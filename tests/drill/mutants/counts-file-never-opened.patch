@@ -7,8 +7,8 @@ Clause: when --ci runs a package whose only problem is a test that passed withou
  func openCountsFile() *os.File {
  	path, ok := os.LookupEnv(protocol.EnvAssertionsFile)
  	_ = os.Unsetenv(protocol.EnvAssertionsFile) // the test's own children are not this run's
--	if !ok || path == "" || subtestsField == nil {
-+	if ok || path == "" || subtestsField == nil {
+-	if !ok || path == "" {
++	if ok || path == "" {
  		return nil
  	}
  	f, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND, 0) //nolint:gosec // G304: the file the runner created

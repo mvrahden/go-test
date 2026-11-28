@@ -1350,6 +1350,7 @@ shards of one run do not add up to every mutant exactly once.
 | `silent-runtime-said-of-every-run` | every suite process that said a hello is counted as on a runtime that reports nothing | cli conformance: the run whose suite process reports holds the note |
 | `hello-keeps-version-1` | the runtime says hello with version 1 while it reports its functions | cli conformance: the suite that exits 0 inside its last test passes |
 | `result-line-must-stand-alone` | a result line that ends a longer line of stdout is not read as one | cli conformance: the run under the wrapper that closes descriptor 3 exits 2 |
+| `counts-file-closed-without-the-subtest-record` | without testing's record of subtests the runtime opens no counts file | gotest: the counts file is not opened once the record is taken away |
 
 ## Adding a mutant
 

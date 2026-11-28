@@ -54,9 +54,9 @@ func openCensus(tt *testing.T, by *string) *census {
 	return c
 }
 
-// countsFile is the file a text run asked for each leaf's count in; nil
-// when none was asked for, or testing's record of subtests cannot be read,
-// so a test that ran one through t.T().Run would read as a leaf.
+// countsFile is the file a text run asked for each leaf's count in; nil when
+// none was asked for. Where testing's record of subtests cannot be read, a
+// test that ran one through t.T().Run reads as a leaf.
 var (
 	countsFile = openCountsFile()
 	countsMu   sync.Mutex
@@ -65,7 +65,7 @@ var (
 func openCountsFile() *os.File {
 	path, ok := os.LookupEnv(protocol.EnvAssertionsFile)
 	_ = os.Unsetenv(protocol.EnvAssertionsFile) // the test's own children are not this run's
-	if !ok || path == "" || subtestsField == nil {
+	if !ok || path == "" {
 		return nil
 	}
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND, 0) //nolint:gosec // G304: the file the runner created
@@ -89,8 +89,11 @@ var subtestsField = func() []int {
 }()
 
 // ranSubtests reports whether tt ran a subtest through its own Run, as the
-// stream's run events show it.
+// stream's run events show it; false where testing keeps no such record.
 func ranSubtests(tt *testing.T) bool {
+	if subtestsField == nil {
+		return false
+	}
 	return reflect.ValueOf(tt).Elem().FieldByIndex(subtestsField).FieldByName("v").Uint() != 0
 }
 

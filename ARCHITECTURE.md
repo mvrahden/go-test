@@ -1442,8 +1442,9 @@ JSON line per leaf as it reports, marking one that had failed, and takes the
 variable out of its environment so the test's own children write none. A
 test that ran a subtest through `t.T().Run` is no leaf; the stream shows it
 by the subtest's `run` event, the side file by testing's unexported
-`hasSub`, read by reflection; where that field is missing the runtime
-writes no file. A leaf that panicked reports before testing fails it, so
+`hasSub`, read by reflection; where that field is missing such a test is
+written as a leaf, and `CountsFileTestSuite` in `pkg/gotest` fails naming
+the field. A leaf that panicked reports before testing fails it, so
 the runner reads a `--- FAIL` line no failed record accounts for as the
 name's last run failing. A count an older runtime does not report, by
 attribute or line, is unknown, never zero. The counter lives in what a test binary links, so its mutants
