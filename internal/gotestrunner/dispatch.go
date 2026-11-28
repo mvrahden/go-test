@@ -256,6 +256,7 @@ func newStreamRun(ctx context.Context, cfg PipelineConfig, overlay *OverlayResul
 	c.censusAside = censusAside(cfg, r.pf.RunFlags)
 	// The flush order holds every package the collector will report on.
 	r.noSuite = slices.Concat(overlay.NoSuitePackages, cfg.NoTestFiles)
+	c.mayRunNothing = mayRunNothing(cfg.GoTestArgs, r.pf.RunFlags)
 	order := flushOrder(cfg, overlay, r.noSuite)
 	c.SetFlushOrder(order)
 	c.EmitSkippedSuites(r.plan.SkippedSuites())

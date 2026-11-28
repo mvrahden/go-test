@@ -69,6 +69,9 @@ type OutputCollector struct {
 	// censusAside is why the census does not judge this test run beyond
 	// its patterns and groups, "" when it does (see censusAside).
 	censusAside string
+	// mayRunNothing is whether a pattern or count of the run can leave a
+	// suite's function without a method to run.
+	mayRunNothing bool
 	// ran are the suites and fuzz wrappers whose binary reported a result
 	// in a text run, which keeps no stream for the census to read.
 	ran []CensusCase
@@ -377,11 +380,12 @@ func warnsNoTests(stderr []byte) bool {
 	return false
 }
 
-// ranNoTests reports whether every suite binary of a package ran no test. One
-// whose process reported a function ran, whatever it printed.
-func ranNoTests(results []SuiteResult) bool {
+// ranNoTests reports whether every suite binary of a package ran no test. In
+// a run no pattern narrows, one whose process reported a function ran,
+// whatever it printed; under a pattern the function may have run no method.
+func ranNoTests(results []SuiteResult, narrowed bool) bool {
 	for i := range results {
-		if len(results[i].Ended) > 0 || (!bytes.Contains(results[i].Stdout, noTestsWarning) && !bytes.Contains(results[i].Stderr, noTestsWarning)) {
+		if (!narrowed && len(results[i].Ended) > 0) || (!bytes.Contains(results[i].Stdout, noTestsWarning) && !bytes.Contains(results[i].Stderr, noTestsWarning)) {
 			return false
 		}
 	}
@@ -600,16 +604,16 @@ func (c *OutputCollector) flushTextPkg(s *pkgState, pkg string) {
 	case failed:
 		fmt.Fprintf(c.stdout, "FAIL\nFAIL\t%s\t%.3fs\n", pkg, dur.Seconds())
 	case c.verbose:
-		fmt.Fprintf(c.stdout, "PASS\nok  \t%s\t%.3fs%s\n", pkg, dur.Seconds(), ranNothingNote(s))
+		fmt.Fprintf(c.stdout, "PASS\nok  \t%s\t%.3fs%s\n", pkg, dur.Seconds(), c.ranNothingNote(s))
 	default:
-		fmt.Fprintf(c.stdout, "ok  \t%s\t%.3fs%s\n", pkg, dur.Seconds(), ranNothingNote(s))
+		fmt.Fprintf(c.stdout, "ok  \t%s\t%.3fs%s\n", pkg, dur.Seconds(), c.ranNothingNote(s))
 	}
 }
 
 // ranNothingNote is go test's note on a passing package whose binaries ran
 // no test, "" otherwise.
-func ranNothingNote(s *pkgState) string {
-	if ranNoTests(s.results) {
+func (c *OutputCollector) ranNothingNote(s *pkgState) string {
+	if ranNoTests(s.results, c.mayRunNothing) {
 		return " " + noTestsToRun
 	}
 	return ""
@@ -791,7 +795,7 @@ func (c *OutputCollector) emitJSONPackageSummary(w io.Writer, pkg string, s *pkg
 	case failed:
 		summaryLine = fmt.Sprintf("FAIL\t%s\t%.3fs\n", pkg, dur.Seconds())
 	default:
-		summaryLine = fmt.Sprintf("ok  \t%s\t%.3fs%s\n", pkg, dur.Seconds(), ranNothingNote(s))
+		summaryLine = fmt.Sprintf("ok  \t%s\t%.3fs%s\n", pkg, dur.Seconds(), c.ranNothingNote(s))
 	}
 	summary := map[string]any{"Time": now, "Action": "output", "Package": pkg, "Output": summaryLine}
 	action := "pass"
