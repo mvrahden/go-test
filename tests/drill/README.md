@@ -1232,6 +1232,7 @@ shards of one run do not add up to every mutant exactly once.
 | `input-hash-reads-a-directory-link-as-a-file` | a link to a directory under testdata is digested as one file | cli conformance: a file reached through a directory link leaves its package current |
 | `input-hash-follows-links-around` | a link back to a directory the hash is already inside is followed again | cli conformance: two links to their own directory keep the run reading |
 | `shared-testdata-hashed-per-package` | a tree several packages ask for is digested by each of them | inputhash suite: eight askers read each file eight times |
+| `input-hash-wait-outlasts-the-run` | a run waits for its input hashes past the end of its context | cmd/gotest suite: the stamp of hashes never made does not return |
 | `manifest-names-no-build-flags` | the manifest never names the build flags the hashes cover | cli conformance: the manifest of a -tags run has no Build |
 | `stats-count-no-stale-package` | the stats count no stale package | cli conformance: `--check-fresh` counts 0 stale |
 | `stream-without-hashes-reads-current` | a verdict without a hash reads as current | cli conformance: go test's own stream reads current, not unknown |

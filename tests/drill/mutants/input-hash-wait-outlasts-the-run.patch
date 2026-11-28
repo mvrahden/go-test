@@ -1,0 +1,13 @@
+Judge: ./cmd/gotest RunInputsTestSuite/TestWaitingForTheHashes
+Expect: ^FAIL .*cmd/gotest RunInputs .* / gives none once the run.s context has ended, the hashes still not made \(
+--- a/cmd/gotest/changed.go
++++ b/cmd/gotest/changed.go
+@@ -55,7 +55,7 @@
+ 	select {
+ 	case <-in.done:
+ 		return in.hashes
+-	case <-ctx.Done():
++	case <-make(chan struct{}):
+ 		return nil
+ 	}
+ }

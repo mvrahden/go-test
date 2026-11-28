@@ -132,7 +132,7 @@ func runSummary(inv Invocation) int { //nolint:gocritic // hugeParam: stable API
 		SkipGroups:      cfg.SkipGroups,
 		Manifest:        manifest,
 		Only:            cfg.Only,
-		Inputs:          plan.inputs.stamp(),
+		Inputs:          plan.inputs.stamp(ctx),
 	}, overlay)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "FAIL: %s\n", err)

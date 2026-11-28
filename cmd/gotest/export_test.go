@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"os"
@@ -13,6 +14,7 @@ import (
 	"github.com/mvrahden/go-test/internal/gotestgen"
 	"github.com/mvrahden/go-test/internal/gotestrunner"
 	"github.com/mvrahden/go-test/internal/gotestspec"
+	"github.com/mvrahden/go-test/internal/inputhash"
 	"github.com/mvrahden/go-test/internal/lint"
 	"github.com/mvrahden/go-test/internal/mutate"
 	"github.com/mvrahden/go-test/internal/protocol"
@@ -521,4 +523,20 @@ func ExportRunWord(exit, packagesPassed int, tests *protocol.Tally) string {
 		r.Tests = &runsTally{Passed: tests.Passed, Failed: tests.Failed, Skipped: tests.Skipped}
 	}
 	return runWord(&r)
+}
+
+// ExportInputsStamp is the stamp, under ctx, of a run's inputs whose
+// hashes are made once ready closes.
+func ExportInputsStamp(ctx context.Context, ready <-chan struct{}, hashes inputhash.Hashes) func(pkg string) string {
+	in := &runInputs{done: make(chan struct{}), hashes: hashes}
+	select {
+	case <-ready:
+		close(in.done)
+	default:
+		go func() {
+			<-ready
+			close(in.done)
+		}()
+	}
+	return in.stamp(ctx)
 }
