@@ -1304,10 +1304,6 @@ export function restoreStoredResults(
     }
     const item = controller.findItem(itemId);
     if (!item) return;
-    if (isCutOffPackage(item, result, store)) {
-      stale.push(itemId);
-      return;
-    }
     applied++;
     switch (result.status) {
       case "pass":
@@ -1332,40 +1328,21 @@ export function restoreStoredResults(
     }
   });
   for (const id of stale) store.delete(id);
-  resolveAncestorItems(run, controller);
+  resolveAncestorItems(run, controller, true);
   run.end();
   return applied;
 }
 
-// isCutOffPackage says a stored package fail is likely an interrupt's
-// rather than a verdict: it took no time and no test below it failed. An
-// interrupt fails every package that had not finished, at once. A package
-// that does not build fails in no time too; discovery marks it with an error.
-function isCutOffPackage(
-  item: vscode.TestItem,
-  result: { status: string; duration?: number },
-  store: TestResultStore,
-): boolean {
-  if (result.status !== "fail" || result.duration !== 0) return false;
-  if (!item.tags.some((t) => t.id === PACKAGE_TAG) || item.error) return false;
-  const anyFailed = (node: vscode.TestItem): boolean => {
-    let found = false;
-    node.children.forEach((child) => {
-      if (found) return;
-      const s = store.get(child.id)?.status;
-      found = s === "fail" || s === "errored" || anyFailed(child);
-    });
-    return found;
-  };
-  return !anyFailed(item);
-}
-
+// resolveAncestorItems derives every container's state from what is below
+// it. With storedOnly a package without a result of its own is not derived
+// from its tests and counts for nothing in its folders.
 export function resolveAncestorItems(
   run: vscode.TestRun,
   controller: GoTestController,
+  storedOnly = false,
 ): void {
   controller.testController.items.forEach((item) => {
-    resolveItemRecursive(run, item, controller);
+    resolveItemRecursive(run, item, controller, storedOnly);
   });
 }
 
@@ -1373,6 +1350,7 @@ function resolveItemRecursive(
   run: vscode.TestRun,
   item: vscode.TestItem,
   controller: GoTestController,
+  storedOnly: boolean,
 ): { anyFailed: boolean; anyResolved: boolean } {
   const isStructural = isStructuralId(item.id);
   const directResult = isStructural ? undefined : controller.getResult(item.id);
@@ -1386,10 +1364,14 @@ function resolveItemRecursive(
     };
   }
 
+  if (storedOnly && isPackage && !directResult) {
+    return { anyFailed: false, anyResolved: false };
+  }
+
   let anyFailed = false;
   let anyResolved = false;
   item.children.forEach((child) => {
-    const r = resolveItemRecursive(run, child, controller);
+    const r = resolveItemRecursive(run, child, controller, storedOnly);
     if (r.anyResolved) anyResolved = true;
     if (r.anyFailed) anyFailed = true;
   });

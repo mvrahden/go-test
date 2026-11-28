@@ -263,24 +263,24 @@ function folderIds(controller: GoTestController): string[] {
   return ids;
 }
 
-describe("a stop after a package died", () => {
-  // play applies the recorded stream under a CLI that marks; the stop is
-  // asked once stopAt events were applied.
-  function play(stopAt: number) {
-    const { controller, store, cache } = setup(stopPackages());
-    const { run, shown } = startRun(controller, [DIED, WAITS, SLEEPS]);
-    let applied = 0;
-    const a = applier(controller, run, cache, () => applied >= stopAt, true);
-    for (const event of stopStream) {
-      a.apply([event]);
-      applied++;
-    }
-    const fake = runs[runs.length - 1];
-    const painted = (id: string) =>
-      fake.painted(controller.findItem(id) as never);
-    return { controller, store, shown, a, painted };
+// play applies the recorded stream under a CLI that marks; the stop is
+// asked once stopAt events were applied.
+function play(stopAt: number) {
+  const { controller, store, cache } = setup(stopPackages());
+  const { run, shown } = startRun(controller, [DIED, WAITS, SLEEPS]);
+  let applied = 0;
+  const a = applier(controller, run, cache, () => applied >= stopAt, true);
+  for (const event of stopStream) {
+    a.apply([event]);
+    applied++;
   }
+  const fake = runs[runs.length - 1];
+  const painted = (id: string) =>
+    fake.painted(controller.findItem(id) as never);
+  return { controller, store, shown, a, painted };
+}
 
+describe("a stop after a package died", () => {
   function expectDiedKept({ store, shown, painted }: ReturnType<typeof play>) {
     expect(shown.get(DIED)).toBe("failed");
     expect(store.get(DIED)?.status).toBe("fail");
@@ -459,8 +459,33 @@ describe("a stream of a CLI without the mark", () => {
   });
 });
 
-describe("restoring a store an interrupt left behind", () => {
-  it("drops package fails that took no time over no failed test, and every folder's own result", () => {
+describe("a reload after a stop", () => {
+  it("shows the package that died failed again, and paints no package the stop took back", () => {
+    const { store } = play(afterDied);
+    const again = setup(stopPackages(), store);
+    restoreStoredResults(again.controller, store);
+    const run = runs[runs.length - 1];
+    const shown = run.verdicts;
+
+    expect(shown.get(DIED)).toBe("failed");
+    expect(shown.get(`${DIED}/DiedTestSuite`)).toBe("failed");
+    expect(shown.get(`${DIED}/DiedTestSuite/TestBQuits`)).toBe("errored");
+    expect(run.painted(again.controller.findItem(DIED) as never)).toBe(
+      "errored",
+    );
+    expect(shown.get(WAITS)).toBeUndefined();
+    expect(shown.get(SLEEPS)).toBeUndefined();
+    expect(shown.get(`${SLEEPS}/SleepsTestSuite`)).toBeUndefined();
+    expect(shown.get(`${SLEEPS}/SleepsTestSuite/TestAQuick`)).toBe("passed");
+    for (const id of folderIds(again.controller)) {
+      expect(shown.get(id), id).toBe("failed");
+    }
+    expect(store.get(DIED)?.status).toBe("fail");
+  });
+});
+
+describe("restoring a store", () => {
+  it("keeps every stored package verdict and drops a folder's own", () => {
     const store = new TestResultStore(undefined);
     store.record(UNIDIFF, "fail", 0);
     store.record("dir:internal", "fail");
@@ -476,17 +501,29 @@ describe("restoring a store an interrupt left behind", () => {
     restoreStoredResults(controller, store);
     const shown = runs[runs.length - 1].verdicts;
 
-    expect(store.get(UNIDIFF)).toBeUndefined();
-    expect(shown.get(UNIDIFF)).toBeUndefined();
+    // A package fail that took no time over no failed test is kept.
+    expect(store.get(UNIDIFF)?.status).toBe("fail");
+    expect(shown.get(UNIDIFF)).toBe("failed");
     expect(store.get("dir:internal")).toBeUndefined();
     expect(store.get("dir:tests/conformance")).toBeUndefined();
-    // A package fail with a failed test below it is a verdict.
     expect(store.get(LIFECYCLE)?.status).toBe("fail");
     expect(shown.get(LIFECYCLE)).toBe("failed");
-    expect(shown.get("dir:tests/conformance")).toBe("failed");
-    // So is one that does not build, and its folder fails by it.
     expect(store.get(ABOUT)?.status).toBe("fail");
+    expect(shown.get("dir:tests/conformance")).toBe("failed");
     expect(shown.get("dir:internal")).toBe("failed");
+  });
+
+  it("derives no package from its tests when the store holds no verdict for it", () => {
+    const store = new TestResultStore(undefined);
+    store.record(`${LIFECYCLE}/EachRowsTestSuite`, "pass", 10);
+    const { controller } = setup(samplePackages(), store);
+
+    restoreStoredResults(controller, store);
+    const shown = runs[runs.length - 1].verdicts;
+
+    expect(shown.get(`${LIFECYCLE}/EachRowsTestSuite`)).toBe("passed");
+    expect(shown.get(LIFECYCLE)).toBeUndefined();
+    expect(shown.get("dir:tests/conformance")).toBeUndefined();
   });
 });
 
