@@ -2,8 +2,11 @@ package gotest
 
 import (
 	"context"
+	"os"
 	"regexp"
 	"testing"
+
+	"github.com/mvrahden/go-test/internal/protocol"
 )
 
 func ExportTCtx(t *T) context.Context { return t.ctx }
@@ -65,3 +68,30 @@ func ExportEach(f *F, t *testing.T, body func(*T)) { f.each(t, body) }
 // ExportNamedR is the recorder a poll of the test named name hands its
 // callback.
 func ExportNamedR(name string) *R { return &R{name: name} }
+
+// ExportReadsSubtests reports whether testing's record of subtests can be
+// read.
+func ExportReadsSubtests() bool { return subtestsField != nil }
+
+// ExportWithoutSubtestRecord makes the package read testing as one without
+// a record of subtests until restore is called.
+func ExportWithoutSubtestRecord() (restore func()) {
+	was := subtestsField
+	subtestsField = nil
+	return func() { subtestsField = was }
+}
+
+// ExportRanSubtests reports whether tt reads as having run a subtest.
+func ExportRanSubtests(tt *testing.T) bool { return ranSubtests(tt) }
+
+// ExportOpensCountsFile reports whether a process told to write its counts
+// to path opens it.
+func ExportOpensCountsFile(path string) bool {
+	_ = os.Setenv(protocol.EnvAssertionsFile, path)
+	f := openCountsFile()
+	if f == nil {
+		return false
+	}
+	_ = f.Close()
+	return true
+}

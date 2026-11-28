@@ -1,0 +1,13 @@
+Expect: ^FAIL .*pkg/gotest .*CountsFile
+Judge: ./pkg/gotest CountsFileTestSuite/TestWithoutTheSubtestRecord
+--- a/pkg/gotest/census.go
++++ b/pkg/gotest/census.go
+@@ -64,7 +64,7 @@
+ func openCountsFile() *os.File {
+ 	path, ok := os.LookupEnv(protocol.EnvAssertionsFile)
+ 	_ = os.Unsetenv(protocol.EnvAssertionsFile) // the test's own children are not this run's
+-	if !ok || path == "" {
++	if !ok || path == "" || subtestsField == nil {
+ 		return nil
+ 	}
+ 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND, 0) //nolint:gosec // G304: the file the runner created

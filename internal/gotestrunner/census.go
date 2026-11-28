@@ -566,10 +566,11 @@ func countsZero(goTestArgs, runFlags []string) bool {
 
 // reportsResult reports whether a text run's suite binary printed its final
 // result line: a binary whose tests never ran, under a TestMain that never
-// calls m.Run or an -exec that never starts it, prints none.
+// calls m.Run or an -exec that never starts it, prints none. The result line
+// may end a longer one, after output that ended without a newline.
 func reportsResult(stdout []byte) bool {
 	for line := range bytes.SplitSeq(stdout, []byte("\n")) {
-		if line := string(bytes.TrimRight(line, "\r")); line == "PASS" || line == "FAIL" {
+		if line := string(bytes.TrimRight(line, "\r")); strings.HasSuffix(line, "PASS") || strings.HasSuffix(line, "FAIL") {
 			return true
 		}
 	}

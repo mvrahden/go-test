@@ -75,6 +75,20 @@ if [ -n "$target" ] && ! git -C "$root" cat-file -e "$target:pkg/gotest/census.g
   echo "ok    passes under runtime $target, which counts no assertion, are not judged"
 fi
 
+# A runtime that says hello 1 reports nothing: a text run never fails it by
+# what it printed, and says once that it ran on one.
+if [ -n "$target" ] && ! git -C "$root" grep -q '"done"' "$target" -- internal/control/control.go; then
+  mkdir -p quiet
+  printf 'package quiet\n\nimport (\n\t"fmt"\n\n\t"github.com/mvrahden/go-test/pkg/gotest"\n)\n\ntype QuietTestSuite struct{}\n\nfunc (s *QuietTestSuite) TestA(t *gotest.T) { fmt.Print("progress: 100%%"); gotest.Equal(t, 1, 1) }\n' >quiet/quiet_suite_test.go
+  if ! GOTEST_CI=0 "$work/gotest" --agent=false ./quiet/ >"$work/quiet.out" 2>"$work/quiet.err" || [ "$(grep -c 'ran on a gotest runtime older than' "$work/quiet.err")" != 1 ]; then
+    cat "$work/quiet.err" >&2
+    echo "FAIL  a suite under runtime $target, which reports nothing, is failed by its output or the run does not say so" >&2
+    exit 1
+  fi
+  rm -rf quiet
+  echo "ok    a suite under runtime $target, which reports nothing, is not failed by its output, and the run says so"
+fi
+
 (cd "$root" && go build -o "$work/render" ./tests/runtimecompat/render)
 "$work/render" ./... | grep -oE 'gotestruntime\.[A-Za-z_0-9]+' | sort -u >"$work/got"
 # The fuzz fan writes its runtime calls from Go (internal/gotestgen/fuzzfan.go).

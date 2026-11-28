@@ -1373,8 +1373,11 @@ guard:
    mode that writes the stream without any of them wiring it. The declared
    set comes from the AST through `gotestast`, the same source `discover`
    uses; the executed set is every `Suite/Method` pair with a terminal action.
-   A text run writes no stream, so it counts a suite as run when its binary
-   printed its result line, and holds its declared units to that.
+   A text run writes no stream, so it counts a generated function as run
+   when its suite process reported the function's end on the control channel
+   or printed its result line
+   ([What a suite process reports](specs/cli/spec.md#requirement-what-a-suite-process-reports)),
+   and holds its declared units to that.
    It is exit 2, not 1, because a dropped test is not a failed test but a
    run that cannot be believed, the same code an uncompilable package gets.
    Only green runs are censused: a red run is already not a false green.
@@ -1442,8 +1445,9 @@ JSON line per leaf as it reports, marking one that had failed, and takes the
 variable out of its environment so the test's own children write none. A
 test that ran a subtest through `t.T().Run` is no leaf; the stream shows it
 by the subtest's `run` event, the side file by testing's unexported
-`hasSub`, read by reflection; where that field is missing the runtime
-writes no file. A leaf that panicked reports before testing fails it, so
+`hasSub`, read by reflection; where that field is missing such a test is
+written as a leaf, and `CountsFileTestSuite` in `pkg/gotest` fails naming
+the field. A leaf that panicked reports before testing fails it, so
 the runner reads a `--- FAIL` line no failed record accounts for as the
 name's last run failing. A count an older runtime does not report, by
 attribute or line, is unknown, never zero. The counter lives in what a test binary links, so its mutants

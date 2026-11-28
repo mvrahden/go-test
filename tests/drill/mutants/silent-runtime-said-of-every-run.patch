@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLISuiteReport .* / a run whose suite process reports says nothing of an older runtime \(
+Clause: when a text run's suite process says hello with version 1 and ends stdout without a newline → a run whose suite process reports says nothing of an older runtime
+--- a/internal/gotestrunner/suitereport.go
++++ b/internal/gotestrunner/suitereport.go
+@@ -49,7 +49,7 @@
+ // returns what to say of the suite, "" for nothing.
+ func (c *OutputCollector) judgeReport(pkg string, r *SuiteResult) string {
+ 	var say string
+-	if r.Hello == 1 {
++	if r.Hello >= 1 {
+ 		c.oldRuntime++
+ 	}
+ 	if failedUnderExit0(r) {

@@ -63,6 +63,10 @@ type SuiteResult struct {
 	// StoppedBy is the reason the suite process gave for a stop the runner
 	// did not send, such as "signal:SIGTERM"; empty when there was none.
 	StoppedBy string
+	// Hello is the version of the hello the process said on its channel, 0
+	// for none; Ended its done lines in order.
+	Hello int
+	Ended []control.Line
 	// Counts holds the protocol.LeafCount lines a text run's process wrote;
 	// nil when none was asked for or none was written.
 	Counts []byte
@@ -362,6 +366,8 @@ func runSuiteProcess(ctx context.Context, target SuiteTarget, env []string, test
 		CutShort:    cutShort.Load(),
 		DeadlineCut: deadlineCut,
 		StoppedBy:   mp.StoppedBy(),
+		Hello:       mp.Hello(),
+		Ended:       mp.Ended(),
 		Counts:      readCounts(counts),
 	}
 }

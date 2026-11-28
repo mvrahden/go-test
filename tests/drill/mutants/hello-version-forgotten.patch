@@ -1,0 +1,12 @@
+Expect: ^FAIL .*internal/gotestrunner .*SuiteSaid
+Judge: ./internal/gotestrunner SuiteSaidTestSuite/TestWhatASuiteProcessSaid
+--- a/internal/gotestrunner/managed_process.go
++++ b/internal/gotestrunner/managed_process.go
+@@ -312,7 +312,6 @@
+ 	for l := range p.config.Link.Lines() {
+ 		switch l.Kind {
+ 		case control.Hello:
+-			p.helloVersion.CompareAndSwap(0, int64(l.Version))
+ 			select {
+ 			case <-p.hello:
+ 			default:

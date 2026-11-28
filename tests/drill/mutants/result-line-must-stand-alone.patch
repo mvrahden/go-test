@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLISuiteReport .* / passes with exit 0 and no census failure \(
+Clause: when a text run's suite, under an -exec wrapper that closes descriptor 3, ends stdout without a newline → passes with exit 0 and no census failure
+--- a/internal/gotestrunner/census.go
++++ b/internal/gotestrunner/census.go
+@@ -570,7 +570,7 @@
+ // may end a longer one, after output that ended without a newline.
+ func reportsResult(stdout []byte) bool {
+ 	for line := range bytes.SplitSeq(stdout, []byte("\n")) {
+-		if line := string(bytes.TrimRight(line, "\r")); strings.HasSuffix(line, "PASS") || strings.HasSuffix(line, "FAIL") {
++		if line := string(bytes.TrimRight(line, "\r")); line == "PASS" || line == "FAIL" {
+ 			return true
+ 		}
+ 	}

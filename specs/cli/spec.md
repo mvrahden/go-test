@@ -87,6 +87,13 @@ In a text run given no -run, -skip, -list or -count=0, nor -test.run, -test.skip
 - **WHEN** a text run gives the binary -test.count=0, -test.run, -test.skip, -test.list or -test.bench after -args
 - **THEN** passes each, never naming a suite as one that ran no tests
 
+### Requirement: A warning a test prints
+A suite process that reported a function gotest generated for it ran its tests: the testing package's warning that no tests ran, printed on stderr by a test, SHALL NOT fail the suite as one that ran no tests.
+
+#### Scenario: A test that prints the binary's warning
+- **WHEN** a passing test prints the testing package's warning that no tests ran on stderr in a text run without a pattern
+- **THEN** passes with exit 0, never naming the suite as one that ran no tests
+
 ### Requirement: Benchmarks a test run leaves out
 A test run SHALL note on stderr, in every mode, how many benchmarks its packages declare that it did not run, and that gotest bench runs them. The cases are the table in `tests/conformance/cli/newcomer_suite_test.go`.
 
@@ -858,7 +865,7 @@ A text run that reaches its packages SHALL end with one line: `gotest:`; PASS fo
 - **AND** under agent output with --ci ends stdout with the closing line naming FAIL, exit 1 and 5 vacuous after the tests not run
 
 ### Requirement: The census in a text run
-A text run SHALL take the census of a -json run, under its rules: a suite whose binary exits 0 without its result line, as under a TestMain that never calls m.Run or an -exec that never starts it, ran none of its declared units, and the run SHALL exit 2, naming each on stderr as -json does. No run's census SHALL judge a run given -count=0 or -h after -args, and a --failed run's SHALL judge only the units it reruns.
+A text run SHALL take the census of a -json run, under its rules: a function gotest generated that its suite process, exiting 0, neither reported on its channel nor closed with its result line, as under a TestMain that never calls m.Run or an -exec that never starts it, ran none of its declared units, and the run SHALL exit 2, naming each on stderr as -json does. No run's census SHALL judge a run given -count=0 or -h after -args, and a --failed run's SHALL judge only the units it reruns.
 
 #### Scenario: A suite binary that never runs its tests
 - **WHEN** a text run's suite binary exits 0 having run nothing, under a TestMain that never calls m.Run or under -exec true
@@ -868,6 +875,39 @@ A text run SHALL take the census of a -json run, under its rules: a suite whose 
 #### Scenario: A run given -count=0
 - **WHEN** a text or a -json run is given -count=0
 - **THEN** passes, noting that the census was skipped
+
+### Requirement: What a suite process reports
+A suite process SHALL tell the runner on its channel, as each function gotest generated for it ends, that it ended and whether it passed, failed or was skipped, a suite its guard skips included. A function the process reported SHALL count as run in a text run's census whatever the process printed: a last line without its newline, a replaced os.Stdout, or output after the result line. A function it did not report counts by the result line alone.
+
+#### Scenario: Output that hides the result line
+- **WHEN** a text run's passing suite hides its result line
+- **THEN** passes each with exit 0 and no census failure
+
+#### Scenario: A process that ends before its function does
+- **WHEN** a text run's suite process exits 0 from inside its last test
+- **THEN** fails with exit 2, naming on stderr both of the suite's declared tests as never ran
+
+### Requirement: A failure a binary exits 0 over
+A suite process that reports a failed function and exits 0, as under a TestMain that calls m.Run and exits 0 whatever it returned, SHALL fail its package and the run with exit 1, in every output mode, saying on stderr that the suite failed and its binary exited 0. A process whose runtime reports no function is judged by its exit code alone.
+
+#### Scenario: A TestMain that exits 0 over a failed test
+- **WHEN** a TestMain calls m.Run and exits 0 over a failed test
+- **THEN** a text run fails the package and exits 1, saying on stderr that the suite failed and its binary exited 0
+- **AND** a -json run closes the stream with a fail carrying exit code 1 and one package failed
+- **AND** under agent output the closing line names FAIL and exit 1
+
+### Requirement: A runtime that reports nothing
+A suite process whose runtime says hello with version 1 reports no function: it is older than v1.42.0. A text run's census SHALL count each of its functions as run, whatever it printed, and the run SHALL say once on stderr, in every output mode, how many suite processes ran on such a runtime and what it does not report: the census, tests that pass without an assertion, and Each rows past a failing one. A process that says no hello is held to its result line, which may end a longer line.
+
+#### Scenario: A suite process that says hello with version 1
+- **WHEN** a text run's suite process says hello with version 1 and ends stdout without a newline
+- **THEN** passes with exit 0 and no census failure
+- **AND** says once on stderr that 1 suite process ran on a runtime older than v1.42.0
+- **AND** a run whose suite process reports says nothing of an older runtime
+
+#### Scenario: A suite process that says no hello
+- **WHEN** a text run's suite, under an -exec wrapper that closes descriptor 3, ends stdout without a newline
+- **THEN** passes with exit 0 and no census failure
 
 ### Requirement: A run's record
 A test run, a -json run, spec and summary SHALL record, when they run their packages, their manifest, their result and the units they failed in `runs/<key>/last.json` under the gotest cache, the key a hash of the working directory, replacing the record before it, but as a --changed run keeps it, and writing nothing into the module. A text run, which keeps no test verdicts, SHALL record no test counts rather than zeros.

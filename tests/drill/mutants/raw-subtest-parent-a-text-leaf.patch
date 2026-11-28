@@ -2,10 +2,10 @@ Expect: assertcount text: stderr names the vacuous passes .*TestCountTestSuite/T
 Judge: ./tests/canary CanaryTestSuite/TestATextRunReadsTheCounts
 --- a/pkg/gotest/census.go
 +++ b/pkg/gotest/census.go
-@@ -90,7 +90,7 @@
- // ranSubtests reports whether tt ran a subtest through its own Run, as the
- // stream's run events show it.
- func ranSubtests(tt *testing.T) bool {
+@@ -93,7 +93,7 @@
+ 	if subtestsField == nil {
+ 		return false
+ 	}
 -	return reflect.ValueOf(tt).Elem().FieldByIndex(subtestsField).FieldByName("v").Uint() != 0
 +	return reflect.ValueOf(tt).Elem().FieldByIndex(subtestsField).FieldByName("v").Uint() > 1
  }

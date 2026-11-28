@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLISuiteReport .* / fails with exit 2, naming on stderr both of the suite's declared tests as never ran \(
+Clause: when a text run's suite process exits 0 from inside its last test → fails with exit 2, naming on stderr both of the suite's declared tests as never ran
+--- a/internal/gotestrunner/suitereport.go
++++ b/internal/gotestrunner/suitereport.go
+@@ -18,7 +18,7 @@
+ 	if r.Hello == 1 {
+ 		return names
+ 	}
+-	if reportsResult(r.Stdout) {
++	if reportsResult(r.Stdout) || r.Hello >= 2 {
+ 		return names
+ 	}
+ 	var ran []string

@@ -1336,6 +1336,21 @@ shards of one run do not add up to every mutant exactly once.
 | `panicking-row-counted-vacuous` | an Each row whose body panicked reports its count | canary: the eachpanic row that panicked reports a count |
 | `failed-row-updates-its-snapshot` | a test that has already failed rewrites its baseline under an update | canary: the snapfailed baseline's failed sections change under GOTEST_UPDATE_SNAPSHOTS |
 | `failed-row-writes-its-snapshot` | a test that has already failed writes a missing baseline | canary: the snapfailed baseline gains the failed row's section |
+| `link-closed-before-its-last-line` | the runner closes a suite's channel without reading it to its end | control: the 20 lines a child wrote before exiting |
+| `hello-version-forgotten` | the runner drops the version a suite process's hello carries | runner: the hello version of a stand-in suite process |
+| `function-end-not-reported` | a generated function's end is not reported on the runner's channel | canary: the text run over the suite hiding its result line exits 2 |
+| `function-end-reported-below-the-guard` | a suite its guard skips never reports its function's end | canary: the text run over the guarded suite that prints exits 2 |
+| `text-census-reads-no-report` | a text run's census counts no function by its process's report | cli conformance: the suite that replaces os.Stdout exits 2 |
+| `unreported-function-counts-as-run` | a text run counts every function of a suite process that said hello, reported or not | cli conformance: the suite that exits 0 inside its last test passes |
+| `printed-warning-fails-a-reporting-suite` | the binary's warning on stderr fails a suite whose process reported its function | cli conformance: the test that prints the warning exits 2 |
+| `failure-under-exit-0-reads-ok` | a suite that reported a failed function passes when its binary exits 0 | cli conformance: the text, -json and agent runs under the TestMain that exits 0 all exit 0 |
+| `failed-function-reported-ok` | a generated function that failed reports its end as ok | canary: the text run under the TestMain that exits 0 passes |
+| `silent-runtime-judged-by-its-output` | a text run holds a suite process that said hello with version 1 to its result line | cli conformance: the run under the wrapper that says hello 1 exits 2 |
+| `silent-runtime-goes-unsaid` | a run says nothing of the suite processes on a runtime that reports nothing | cli conformance: stderr of the run under the wrapper that says hello 1 holds no note |
+| `silent-runtime-said-of-every-run` | every suite process that said a hello is counted as on a runtime that reports nothing | cli conformance: the run whose suite process reports holds the note |
+| `hello-keeps-version-1` | the runtime says hello with version 1 while it reports its functions | cli conformance: the suite that exits 0 inside its last test passes |
+| `result-line-must-stand-alone` | a result line that ends a longer line of stdout is not read as one | cli conformance: the run under the wrapper that closes descriptor 3 exits 2 |
+| `counts-file-closed-without-the-subtest-record` | without testing's record of subtests the runtime opens no counts file | gotest: the counts file is not opened once the record is taken away |
 
 ## Adding a mutant
 

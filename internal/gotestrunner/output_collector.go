@@ -69,6 +69,9 @@ type OutputCollector struct {
 	// censusAside is why the census does not judge this test run beyond
 	// its patterns and groups, "" when it does (see censusAside).
 	censusAside string
+	// mayRunNothing is whether a pattern or count of the run can leave a
+	// suite's function without a method to run.
+	mayRunNothing bool
 	// ran are the suites and fuzz wrappers whose binary reported a result
 	// in a text run, which keeps no stream for the census to read.
 	ran []CensusCase
@@ -82,6 +85,9 @@ type OutputCollector struct {
 	// none reported a count; vacuousFailed are those --ci failed the run on.
 	vacuous       *int
 	vacuousFailed []CensusCase
+	// oldRuntime counts the test run's suite processes whose runtime says
+	// hello with version 1: it reports no function.
+	oldRuntime int
 }
 
 type pkgState struct {
@@ -223,15 +229,12 @@ func (c *OutputCollector) recordResultLocked(pkg string, idx int, r SuiteResult,
 		r.ExitCode = max(r.ExitCode, 1)
 		note = fmt.Sprintf("gotest: --timeout expired while %s %s was running\n", pkg, r.Target.SuiteName)
 	}
-	if c.holdToTests && r.ExitCode == 0 && r.Target.SuiteName != "" && !r.Target.Bench && warnsNoTests(r.Stderr) {
+	if c.holdToTests && r.ExitCode == 0 && r.Target.SuiteName != "" && !r.Target.Bench && ranNone(&r) {
 		r.ExitCode = 2
 		r.Stderr = append(r.Stderr, fmt.Sprintf("gotest: %s ran no tests: the test binary holds no such function, so the generated harness was not part of the build; rerun with --debug to inspect it\n", r.Target.SuiteName)...)
 	}
-	if c.mode == RunBatchText && r.Target.SuiteName != "" && !r.Target.Bench && reportsResult(r.Stdout) {
-		c.ran = append(c.ran, CensusCase{Pkg: pkg, Path: r.Target.SuiteName})
-		for _, f := range r.Target.FuzzFuncs {
-			c.ran = append(c.ran, CensusCase{Pkg: pkg, Path: f})
-		}
+	if r.Target.SuiteName != "" && !r.Target.Bench {
+		note += c.judgeReport(pkg, &r)
 	}
 	if note != "" {
 		r.Stderr = append(r.Stderr, note...)
@@ -377,10 +380,12 @@ func warnsNoTests(stderr []byte) bool {
 	return false
 }
 
-// ranNoTests reports whether every suite binary of a package ran no test.
-func ranNoTests(results []SuiteResult) bool {
+// ranNoTests reports whether every suite binary of a package ran no test. In
+// a run no pattern narrows, one whose process reported a function ran,
+// whatever it printed; under a pattern the function may have run no method.
+func ranNoTests(results []SuiteResult, narrowed bool) bool {
 	for i := range results {
-		if !bytes.Contains(results[i].Stdout, noTestsWarning) && !bytes.Contains(results[i].Stderr, noTestsWarning) {
+		if (!narrowed && len(results[i].Ended) > 0) || (!bytes.Contains(results[i].Stdout, noTestsWarning) && !bytes.Contains(results[i].Stderr, noTestsWarning)) {
 			return false
 		}
 	}
@@ -599,16 +604,16 @@ func (c *OutputCollector) flushTextPkg(s *pkgState, pkg string) {
 	case failed:
 		fmt.Fprintf(c.stdout, "FAIL\nFAIL\t%s\t%.3fs\n", pkg, dur.Seconds())
 	case c.verbose:
-		fmt.Fprintf(c.stdout, "PASS\nok  \t%s\t%.3fs%s\n", pkg, dur.Seconds(), ranNothingNote(s))
+		fmt.Fprintf(c.stdout, "PASS\nok  \t%s\t%.3fs%s\n", pkg, dur.Seconds(), c.ranNothingNote(s))
 	default:
-		fmt.Fprintf(c.stdout, "ok  \t%s\t%.3fs%s\n", pkg, dur.Seconds(), ranNothingNote(s))
+		fmt.Fprintf(c.stdout, "ok  \t%s\t%.3fs%s\n", pkg, dur.Seconds(), c.ranNothingNote(s))
 	}
 }
 
 // ranNothingNote is go test's note on a passing package whose binaries ran
 // no test, "" otherwise.
-func ranNothingNote(s *pkgState) string {
-	if ranNoTests(s.results) {
+func (c *OutputCollector) ranNothingNote(s *pkgState) string {
+	if ranNoTests(s.results, c.mayRunNothing) {
 		return " " + noTestsToRun
 	}
 	return ""
@@ -790,7 +795,7 @@ func (c *OutputCollector) emitJSONPackageSummary(w io.Writer, pkg string, s *pkg
 	case failed:
 		summaryLine = fmt.Sprintf("FAIL\t%s\t%.3fs\n", pkg, dur.Seconds())
 	default:
-		summaryLine = fmt.Sprintf("ok  \t%s\t%.3fs%s\n", pkg, dur.Seconds(), ranNothingNote(s))
+		summaryLine = fmt.Sprintf("ok  \t%s\t%.3fs%s\n", pkg, dur.Seconds(), c.ranNothingNote(s))
 	}
 	summary := map[string]any{"Time": now, "Action": "output", "Package": pkg, "Output": summaryLine}
 	action := "pass"
