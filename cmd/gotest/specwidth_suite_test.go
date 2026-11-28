@@ -42,7 +42,8 @@ func (s *SpecWidthTestSuite) AfterEach(_ *gotest.T, ctx *widthCtx) { ctx.restore
 
 func render(label string) string {
 	var buf bytes.Buffer
-	ExportRenderSpec(&buf, widthTree(label), "terminal", true, nil, true)
+	// As a saved stream: the checkout the tests run in is no line of the tree.
+	ExportRenderSpec(&buf, widthTree(label), "terminal", true, nil, false)
 	return buf.String()
 }
 
