@@ -20,6 +20,7 @@ vi.mock("vscode", () => ({
 vi.mock("./cli.js", async (orig) => ({
   ...(await orig<typeof import("./cli.js")>()),
   buildCliCommand: vi.fn(async (args: string[]) => ({ bin: "gotest", args })),
+  marksInterrupted: vi.fn(async () => true),
 }));
 vi.mock("./runnerUtils.js", async (orig) => ({
   ...(await orig<typeof import("./runnerUtils.js")>()),
@@ -37,7 +38,7 @@ import {
   runPiece,
 } from "./batchRunner.js";
 import { spawnTestProcess } from "./runnerUtils.js";
-import { buildCliCommand } from "./cli.js";
+import { buildCliCommand, marksInterrupted } from "./cli.js";
 import { setEventsDir } from "./eventsFiles.js";
 import { RunProgress } from "./liveProgress.js";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -334,6 +335,7 @@ describe("a --changed batch's running state", () => {
       createDynamicSubtest: () => undefined,
       forgetResult: (id: string) => results.delete(id),
     };
+    const token = { isCancellationRequested: false };
     const config = {
       pkgInfos: [
         { importPath: cart.id, items: [cart], dir: "/w/cart" },
@@ -343,13 +345,13 @@ describe("a --changed batch's running state", () => {
       workspaceDir: "/w",
       testFlags: [],
       run,
-      token: { isCancellationRequested: false },
+      token,
       controller,
       outputChannel: { info: () => {}, warn: () => {}, error: () => {} },
       label: "runner",
       changed: true,
     } as never;
-    return { calls, cleared, config, results };
+    return { calls, cleared, config, results, token };
   }
 
   // Feeds the lines one by one, recording what the run showed after each.
@@ -430,14 +432,14 @@ describe("a --changed batch's running state", () => {
     expect(touches(calls, shop)).toEqual([]);
   });
 
-  it("leaves the packages an interrupt it did not ask for cut off without a verdict", async () => {
+  it("takes back the package the CLI marked interrupted and keeps the one it did not", async () => {
     const { calls, config, results } = harness();
     const lines = [
       manifest({ Ran: 2, Unchanged: 0, Packages: [cart.id, shop.id] }),
       '{"Action":"start","Package":"example.com/cart"}',
       '{"Action":"start","Package":"example.com/shop"}',
-      '{"Action":"fail","Package":"example.com/cart","Elapsed":0}',
-      '{"Action":"fail","Package":"example.com/shop","Elapsed":0}',
+      '{"Action":"fail","Package":"example.com/cart","Elapsed":0,"Interrupted":true}',
+      '{"Action":"fail","Package":"example.com/shop","Elapsed":0.2}',
       '{"Action":"start","Package":"interrupted","RunLevel":true}',
       '{"Action":"fail","Package":"interrupted","RunLevel":true}',
       '{"Action":"fail","Package":"gotest run","RunLevel":true,"Result":{"ExitCode":130}}',
@@ -451,9 +453,48 @@ describe("a --changed batch's running state", () => {
     await executeBatch(config);
     const last = (n: Node) =>
       calls.filter((c) => c.endsWith(" " + n.id)).at(-1);
+    expect(calls).not.toContain(`failed ${cart.id}`);
     expect(last(cart)).toBe(`skipped ${cart.id}`);
-    expect(last(shop)).toBe(`skipped ${shop.id}`);
-    expect(calls.filter((c) => c.startsWith("errored"))).toEqual([]);
     expect(results.has(cart.id)).toBe(false);
+    expect(calls).toContain(`failed ${shop.id}`);
+    expect(calls).not.toContain(`skipped ${shop.id}`);
+    expect(results.get(shop.id)).toBe("fail");
+    expect(calls.filter((c) => c.startsWith("errored"))).toEqual([]);
+  });
+
+  it("under a CLI without the mark, takes back only a fail that came after the stop was asked", async () => {
+    const { calls, config, results, token } = harness();
+    vi.mocked(marksInterrupted).mockResolvedValueOnce(false);
+    const before = [
+      manifest({ Ran: 2, Unchanged: 0, Packages: [cart.id, shop.id] }),
+      '{"Action":"start","Package":"example.com/cart"}',
+      '{"Action":"start","Package":"example.com/shop"}',
+      '{"Action":"fail","Package":"example.com/cart","Elapsed":0}',
+    ];
+    const after = [
+      '{"Action":"fail","Package":"example.com/shop","Elapsed":0}',
+    ];
+    vi.mocked(spawnTestProcess).mockImplementationOnce(
+      async (...args: unknown[]) => {
+        const onLine = args[7] as (l: string) => void;
+        for (const l of before) onLine(l);
+        token.isCancellationRequested = true;
+        for (const l of after) onLine(l);
+        return {
+          stdout: [...before, ...after].join("\n") + "\n",
+          stderr: "",
+          exitCode: 130,
+        };
+      },
+    );
+    await executeBatch(config);
+    const last = (n: Node) =>
+      calls.filter((c) => c.endsWith(" " + n.id)).at(-1);
+    expect(calls).toContain(`failed ${cart.id}`);
+    expect(calls).not.toContain(`skipped ${cart.id}`);
+    expect(results.get(cart.id)).toBe("fail");
+    expect(calls).not.toContain(`failed ${shop.id}`);
+    expect(last(shop)).toBe(`skipped ${shop.id}`);
+    expect(results.has(shop.id)).toBe(false);
   });
 });

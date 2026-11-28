@@ -401,10 +401,9 @@ export interface ApplyOptions {
   buildDir?: string;
   // The package's router for this run: it remembers where each test sat.
   router: TestItemRouter;
-  // The package's fail is an interrupt's, not a verdict: nothing is recorded.
+  // The package's verdict is an interrupt's, not one of a package that ran
+  // to its end: nothing is recorded.
   cutOff?: boolean;
-  // Where the ids of tests marked cut short are told.
-  cutShortIds?: string[];
 }
 
 export function applyEvent(
@@ -451,7 +450,7 @@ export function applyEvent(
         event.Elapsed !== undefined ? event.Elapsed * 1000 : undefined;
       if (options.cutOff) {
         const cut = controller.findItem(importPath);
-        if (cut) takeBackPackage(run, controller, cut, []);
+        if (cut) takeBackPackage(run, controller, cut);
         return undefined;
       }
       controller.recordResult(importPath, event.Action, duration);
@@ -460,13 +459,7 @@ export function applyEvent(
       // process died under them, so they carry no verdict of their own.
       const cutShort =
         event.Action === "fail" && !event.FailedBuild
-          ? markCutShort(
-              run,
-              controller,
-              options.router,
-              outputMap,
-              options.cutShortIds,
-            )
+          ? markCutShort(run, controller, options.router, outputMap)
           : [];
       const pkgItem = controller.findItem(importPath);
       if (pkgItem) {
@@ -585,12 +578,10 @@ function markCutShort(
   controller: GoTestController,
   router: TestItemRouter,
   outputMap: Map<string, string>,
-  ids?: string[],
 ): string[] {
   const open = router.unfinished();
   const innermost: string[] = [];
   for (const t of open) {
-    ids?.push(t.item.id);
     const hasOpenChild = open.some(
       (other) =>
         other.instance === t.instance && other.test.startsWith(t.test + "/"),
@@ -642,22 +633,26 @@ function settleItem(
   return "skipped";
 }
 
+// skipRunningUnder shows skipped what a run still shows running below an
+// item. It derives nothing: a suite that did not end gets no verdict.
+function skipRunningUnder(run: vscode.TestRun, item: vscode.TestItem): void {
+  item.children.forEach((child) => {
+    if (shownIn(run, child.id) === "running") run.skipped(child);
+    skipRunningUnder(run, child);
+  });
+}
+
 // takeBackPackage returns a package an interrupt cut off to no result: its
-// own verdict and the cut-short marks are forgotten and shown skipped, and the
-// folders above it derived again.
+// own verdict is forgotten and shown skipped, with what still ran below it,
+// and the folders above it derived again. What finished below keeps its result.
 function takeBackPackage(
   run: vscode.TestRun,
   controller: GoTestController,
   pkgItem: vscode.TestItem,
-  cutShort: readonly vscode.TestItem[],
 ): void {
   controller.forgetResult(pkgItem.id);
   run.skipped(pkgItem);
-  for (const item of cutShort) {
-    controller.forgetResult(item.id);
-    run.skipped(item);
-  }
-  settleUnder(run, pkgItem);
+  skipRunningUnder(run, pkgItem);
   resolveAncestorsOf(run, pkgItem, controller);
 }
 
@@ -714,10 +709,8 @@ export class StreamApplier {
   interrupted = false;
   // Packages a test of failed, in the stream: their fail is a verdict.
   private readonly testFailed = new Set<string>();
-  private genuineFail = false;
-  // Package fails with no failing test or build behind them, and the tests
-  // marked cut short under them: an interrupt arriving later takes them back.
-  private readonly provisional = new Map<string, string[]>();
+  // A test failed, or a package fail was applied that is not cut off.
+  private anyFail = false;
 
   constructor(
     private readonly controller: GoTestController,
@@ -731,11 +724,13 @@ export class StreamApplier {
     // A stop was asked of the run: from then on a package's fail with no
     // failing test is the stop's, not a verdict.
     private readonly stopped: () => boolean = () => false,
+    // The CLI marks the packages an interrupt cut off: an unmarked fail is a verdict.
+    private readonly marks = false,
   ) {}
 
   // A fail event of a known package was applied that is a verdict.
   get failed(): boolean {
-    return this.genuineFail || this.provisional.size > 0;
+    return this.anyFail;
   }
 
   apply(events: TestEvent[]): AppliedResult[] {
@@ -751,10 +746,7 @@ export class StreamApplier {
           this.runLevel.push(line);
           this.run.appendOutput(`[${event.Package}] ${line}\r\n`);
         }
-        if (!this.interrupted && isInterruptEvent(event)) {
-          this.interrupted = true;
-          this.takeBack();
-        }
+        if (isInterruptEvent(event)) this.interrupted = true;
         continue;
       }
       const dir = this.packageDir(event.Package);
@@ -777,11 +769,21 @@ export class StreamApplier {
         );
         this.routers.set(event.Package, router);
       }
-      const packageFail = !event.Test && event.Action === "fail";
+      const verdict =
+        !event.Test &&
+        (event.Action === "pass" ||
+          event.Action === "fail" ||
+          event.Action === "skip");
       const genuine = !!event.FailedBuild || this.testFailed.has(event.Package);
+      // A marked verdict is the interrupt's. A CLI that does not mark leaves
+      // it to be read from the moment: a fail once the run was stopped.
       const cutOff =
-        packageFail && !genuine && (this.interrupted || this.stopped());
-      const cutShortIds: string[] = [];
+        verdict &&
+        !genuine &&
+        (event.Interrupted === true ||
+          (!this.marks &&
+            event.Action === "fail" &&
+            (this.interrupted || this.stopped())));
       const result = applyEvent(
         this.controller,
         this.run,
@@ -794,43 +796,19 @@ export class StreamApplier {
           buildDir: this.buildDir,
           router,
           cutOff,
-          cutShortIds,
         },
       );
       if (event.Action === "fail" && event.Test) {
         this.testFailed.add(event.Package);
-        this.genuineFail = true;
+        this.anyFail = true;
       }
-      if (packageFail && !cutOff) {
-        if (genuine) this.genuineFail = true;
-        else this.provisional.set(event.Package, cutShortIds);
-      }
-      if (
-        !cutOff &&
-        !event.Test &&
-        (event.Action === "pass" ||
-          event.Action === "fail" ||
-          event.Action === "skip")
-      ) {
+      if (verdict && !cutOff) {
+        if (event.Action === "fail") this.anyFail = true;
         this.reported.add(event.Package);
       }
       if (result) applied.push(result);
     }
     return applied;
-  }
-
-  // takeBack undoes the package fails an interrupt turned out to cause.
-  private takeBack(): void {
-    for (const [importPath, cutShortIds] of this.provisional) {
-      const pkgItem = this.controller.findItem(importPath);
-      this.reported.delete(importPath);
-      if (!pkgItem) continue;
-      const cutShort = cutShortIds
-        .map((id) => this.controller.findItem(id))
-        .filter((i): i is vscode.TestItem => i !== undefined);
-      takeBackPackage(this.run, this.controller, pkgItem, cutShort);
-    }
-    this.provisional.clear();
   }
 }
 
