@@ -852,6 +852,7 @@ each write. Every writer holds `runs/<key>/lock`, the binary cache's file
 lock, and writes by a rename
 ([The packages of a record](specs/cli/spec.md#requirement-the-packages-of-a-record),
 [Run records kept](specs/cli/spec.md#requirement-run-records-kept)).
+A writer that finds the lock held waits for it ([A wait for the run records](specs/lifecycle/spec.md#requirement-a-wait-for-the-run-records)).
 
 ### Mutation Runs
 

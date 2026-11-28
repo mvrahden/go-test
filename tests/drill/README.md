@@ -391,6 +391,10 @@ shards of one run do not add up to every mutant exactly once.
 | `exclusive-scope-held-through-the-run` | a run keeps a scope's lock until it ends, not until the scope ends | lifecycle conformance: a third run's Exclusive suite waits while the second waits for e2e |
 | `exclusive-group-unheld` | a named group takes no lock across runs | lifecycle conformance: the second run's e2e suite starts while the first run's holds |
 | `exclusive-wait-ignores-stop` | a wait for another run's lock outlasts a stop | lifecycle conformance: the interrupted run does not exit 130 while the other run holds |
+| `record-lock-waits-in-silence` | a run waiting for the record lock never says so | lifecycle conformance: the waiting run's stderr never names the record lock |
+| `record-lock-gives-up-after-its-notice` | a run stops waiting for the record lock once it has said that it waits | lifecycle conformance: the run ends unrecorded although the lock was released |
+| `record-lock-wait-outlasts-a-stop` | a wait for the record lock outlasts a stop signal | lifecycle conformance: the interrupted run is still waiting when the holder is asked |
+| `stopped-record-wait-writes-unlocked` | a run stopped while it waits for the record lock writes its record without the lock | lifecycle conformance: the interrupted run rewrites last.json |
 | `exclusive-timeout-unnamed` | a `--timeout` that passes during a wait does not say the run waited | lifecycle conformance: the failure lacks "waited for another gotest run" |
 | `exclusive-off-switch-ignored` | `GOTEST_EXCLUSIVE_LOCK=0` leaves the lock on | lifecycle conformance: the run with the lock off waits for the other run |
 | `exclusive-held-not-inherited` | a run a suite starts ignores the locks its parent holds for it | lifecycle conformance: the nested run waits for its parent until the suite's budget ends |

@@ -345,6 +345,19 @@ A run waiting for another run's exclusive scope SHALL end the wait at a stop, sk
 - **WHEN** a run's --timeout passes while it waits for another run's exclusive scope
 - **THEN** fails, saying the timeout passed while its exclusive suites waited for another gotest run
 
+### Requirement: A wait for the run records
+A run that finds its checkout's run records locked when it ends SHALL wait for the lock and, once it has waited 2s, say so once on stderr with the lock's path, and nothing of it in the -json stream. A stop signal SHALL end the wait: the run says it is not recorded, leaves the records as they were, and ends with its closing line and its tests' own exit code. The wait is outside --timeout. Its scenarios hold the lock by flock, on Unix.
+
+#### Scenario: The records held while a run ends
+- **WHEN** a run ends while another process holds its checkout's record lock, and the lock is then released
+- **THEN** says once on stderr that its record waits, naming the lock's path, and nothing of it in the -json stream
+- **AND** records the run once the lock is free and exits 0
+
+#### Scenario: Stopped while its record waits
+- **WHEN** a run whose record waits for its checkout's record lock is interrupted
+- **THEN** says the run is not recorded and ends with its closing line and exit 0, the lock still held
+- **AND** leaves the checkout's last record and its history as they were
+
 ### Requirement: Runs that do not wait
 A run SHALL not wait for another run when GOTEST_EXCLUSIVE_LOCK=0 is set for it, nor for the run whose suite started it: a gotest run a suite starts while its run holds a scope SHALL take that scope as its own, so a suite never waits for a run that waits for it.
 

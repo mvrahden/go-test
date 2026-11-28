@@ -1,8 +1,12 @@
 package gotestrunner_test
 
 import (
+	"context"
 	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -99,5 +103,143 @@ func (s *RunHistoryTestSuite) TestMergingRuns(t *gotest.T) {
 			gotest.Equal(it, []int{1, 0}, []int{removed, inUse})
 			gotest.Empty(it, gotestrunner.ExportKeptRunsIn(cache, "/work"))
 		})
+	})
+}
+
+// waitNote is the writer a writer of the records tells of its wait, read
+// while it waits.
+type waitNote struct {
+	mu sync.Mutex
+	b  strings.Builder
+}
+
+func (w *waitNote) Write(p []byte) (int, error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.b.Write(p)
+}
+
+func (w *waitNote) String() string {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.b.String()
+}
+
+// lockTaken is what a call for a lock gave.
+type lockTaken struct {
+	unlock func()
+	err    error
+}
+
+// taking is take's result, once it returns.
+func taking(t *gotest.T, take func() (func(), error)) <-chan lockTaken {
+	got := make(chan lockTaken, 1)
+	gotest.Go(t, func() {
+		unlock, err := take()
+		got <- lockTaken{unlock, err}
+	})
+	return got
+}
+
+// within is what got gives; a call still waiting after 10s fails the test.
+func within(t *gotest.T, got <-chan lockTaken) lockTaken {
+	select {
+	case g := <-got:
+		return g
+	case <-time.After(10 * time.Second):
+		gotest.Fail(t, "the call for the lock is still waiting after 10s")
+		return lockTaken{}
+	}
+}
+
+// recordLockOf is a new cache, the path of its record lock of /work and the
+// line a writer says of its wait for it.
+func recordLockOf(t *gotest.T) (cache, path, line string) {
+	cache = t.TempDir()
+	path = filepath.Join(filepath.Dir(gotestrunner.ExportRecordPathIn(cache, "/work")), "lock")
+	return cache, path, "gotest: the run's record waits for " + path + ", which another process holds\n"
+}
+
+// holdRecordLock takes the lock at path and returns its release.
+func holdRecordLock(t *gotest.T, path string) (release func()) {
+	gotest.NoError(t, os.MkdirAll(filepath.Dir(path), 0o750))
+	release, err := gotestrunner.ExportLockFile(path)
+	gotest.NoError(t, err)
+	return release
+}
+
+// saidOnce returns once w holds line and nothing else.
+func saidOnce(t *gotest.T, w *waitNote, line string) {
+	gotest.Eventually(t, 10*time.Second, 10*time.Millisecond, func(poll *gotest.R) {
+		gotest.Equal(poll, line, w.String())
+	})
+}
+
+func (s *RunHistoryTestSuite) TestWaitingForTheRecordLock(t *gotest.T) {
+	t.It("takes a free lock without a word", func(it *gotest.T) {
+		cache, _, _ := recordLockOf(it)
+		w := new(waitNote)
+		unlock, err := gotestrunner.ExportLockRuns(context.Background(), w, 10*time.Millisecond, cache, "/work")
+		gotest.NoError(it, err)
+		unlock()
+		gotest.Empty(it, w.String())
+	})
+	t.It("says once that it waits, naming the lock, and takes it once it is free", func(it *gotest.T) {
+		cache, path, line := recordLockOf(it)
+		release := holdRecordLock(it, path)
+		w := new(waitNote)
+		got := taking(it, func() (func(), error) {
+			return gotestrunner.ExportLockRuns(context.Background(), w, 10*time.Millisecond, cache, "/work")
+		})
+		saidOnce(it, w, line)
+		release()
+		g := within(it, got)
+		gotest.NoError(it, g.err)
+		g.unlock()
+		gotest.Equal(it, line, w.String())
+	})
+	t.It("says nothing of a wait shorter than the quiet time", func(it *gotest.T) {
+		cache, path, _ := recordLockOf(it)
+		release := holdRecordLock(it, path)
+		w := new(waitNote)
+		got := taking(it, func() (func(), error) {
+			return gotestrunner.ExportLockRuns(context.Background(), w, time.Minute, cache, "/work")
+		})
+		time.Sleep(200 * time.Millisecond) // the call waits by now, or is about to
+		release()
+		g := within(it, got)
+		gotest.NoError(it, g.err)
+		g.unlock()
+		gotest.Empty(it, w.String())
+	})
+	t.It("ends the wait at a stop, naming the lock, the holder still holding", func(it *gotest.T) {
+		cache, path, line := recordLockOf(it)
+		release := holdRecordLock(it, path)
+		w := new(waitNote)
+		ctx, cancel := context.WithCancel(context.Background())
+		got := taking(it, func() (func(), error) {
+			return gotestrunner.ExportLockRuns(ctx, w, 10*time.Millisecond, cache, "/work")
+		})
+		saidOnce(it, w, line)
+		cancel()
+		g := within(it, got)
+		release()
+		gotest.Nil(it, g.unlock)
+		gotest.Error(it, g.err)
+		gotest.Equal(it, "stopped while waiting for "+path, g.err.Error())
+		// The abandoned waiter gives back what it gets.
+		again := within(it, taking(it, func() (func(), error) { return gotestrunner.ExportLockFile(path) }))
+		gotest.NoError(it, again.err)
+		again.unlock()
+	})
+	t.It("takes a free lock though the stop came first", func(it *gotest.T) {
+		cache, _, _ := recordLockOf(it)
+		w := new(waitNote)
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		unlock, err := gotestrunner.ExportLockRuns(ctx, w, 10*time.Second, cache, "/work")
+		gotest.NoError(it, err)
+		unlock()
+		gotest.Empty(it, w.String())
 	})
 }

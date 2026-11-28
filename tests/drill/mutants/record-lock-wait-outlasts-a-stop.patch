@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/lifecycle .* / says the run is not recorded and ends with its closing line and exit 0, the lock still held \(
+Clause: when a run whose record waits for its checkout's record lock is interrupted → says the run is not recorded and ends with its closing line and exit 0, the lock still held
+--- a/internal/gotestrunner/runhistory.go
++++ b/internal/gotestrunner/runhistory.go
+@@ -127,7 +127,7 @@
+ 		return unlock, err
+ 	}
+ 	say()
+-	if unlock, err = waitLockFile(ctx, path); err != nil && ctx.Err() != nil {
++	if unlock, err = waitLockFile(context.Background(), path); err != nil && ctx.Err() != nil {
+ 		return nil, fmt.Errorf("stopped while waiting for %s", path)
+ 	}
+ 	return unlock, err

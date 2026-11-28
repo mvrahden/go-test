@@ -1014,10 +1014,16 @@ var (
 	ExportRecordPathIn  = recordPathIn
 	ExportWriteRecordIn = writeRecordIn
 	ExportReadRecordIn  = readRecordIn
-	ExportSaveRunIn     = saveRunIn
 	ExportKeptRunsIn    = keptRunsIn
 	ExportClearRunsIn   = clearRunsIn
 )
+
+// ExportSaveRunIn is saveRunIn under no stop, telling nobody that it waits.
+func ExportSaveRunIn(root string, rec protocol.RunRecord, merge bool, now time.Time) error { //nolint:gocritic // hugeParam: as SaveRun
+	return saveRunIn(context.Background(), io.Discard, root, rec, merge, now)
+}
+
+var ExportLockRuns = lockRuns
 
 // ExportVacuousInText is what a text run's process of pkg leaves vacuous,
 // read from the counts it wrote and its stdout, and whether it counted.

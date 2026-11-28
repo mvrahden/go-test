@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"slices"
 	"time"
@@ -256,7 +257,9 @@ func saveRun(result *gotestrunner.PipelineResult, code int, manifest *protocol.M
 	}
 	stampRecord(&rec, mode, opts.narrowed, result.Unattributed)
 	merge := opts.plan != nil && opts.plan.merge
-	if err := gotestrunner.SaveRun(rec, merge, time.Now()); err != nil {
+	ctx, stop := signal.NotifyContext(context.Background(), shutdownSignals...)
+	defer stop()
+	if err := gotestrunner.SaveRun(ctx, os.Stderr, rec, merge, time.Now()); err != nil {
 		fmt.Fprintf(os.Stderr, "gotest: the run is not recorded for --failed: %s\n", err)
 	}
 	return result.Failed
