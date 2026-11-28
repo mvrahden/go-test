@@ -18,24 +18,27 @@ import (
 // own suite never gives Discount 100, so that boundary survives; only
 // report's suite calls Grade, and under json waits out its first mutant
 // run; only the label binary a test builds calls Label; no test calls
-// Unused; removing Sum's i-- loops forever.
+// Unused; removing Sum's i-- loops forever. The text and md audits run
+// ./calc alone: there no suite executes Grade or Label.
 type AuditMutateTestSuite struct {
 	// base is the module's own record: the audits with --mutate change no
-	// behavior, so no suite runs for a changed behavior.
-	dir, module, diff, empty, base string
+	// behavior, so no suite runs for a changed behavior. calcBase is the
+	// record of ./calc alone.
+	dir, module, diff, empty, base, calcBase string
 	// stall is where report's suite logs each mutant run of json.
 	stall string
 	// tree is the module's files before the audits.
 	tree map[string]string
-	// json, text and md audit with --mutate; spent with a budget spent at
-	// once; failing with a suite that fails anyway; plain without --mutate;
-	// unasked names survived without it; record records the module.
+	// json audits the module with --mutate, text and md ./calc alone;
+	// spent with a budget spent at once; failing with a suite that fails
+	// anyway; plain without --mutate; unasked names survived without it;
+	// record records the module.
 	json, text, md, spent, failing, plain, unasked, record testkit.Run
 	after                                                  map[string]string
 }
 
 func (s *AuditMutateTestSuite) SuiteConfig() gotest.SuiteConfig {
-	return gotest.SuiteConfig{Parallel: true, Timeout: 30 * time.Second, SetupTimeout: 180 * time.Second}
+	return gotest.SuiteConfig{Parallel: true, Timeout: 30 * time.Second, SetupTimeout: 240 * time.Second}
 }
 
 func (s *AuditMutateTestSuite) BeforeAll(t *gotest.T) {
@@ -58,13 +61,15 @@ func (s *AuditMutateTestSuite) BeforeAll(t *gotest.T) {
 	s.tree = s.files(t)
 	s.base = filepath.Join(dir, "base.json")
 	gotest.Equal(t, 0, s.cli(t, nil, "audit", "--record", "--output="+s.base).Exit)
+	s.calcBase = filepath.Join(dir, "calc-base.json")
+	gotest.Equal(t, 0, s.cli(t, nil, "audit", "--record", "--output="+s.calcBase, "./calc").Exit)
 
 	// Under json, report's first mutant run waits until it is stopped.
 	s.stall = filepath.Join(dir, "stall")
 	gotest.NoError(t, os.Mkdir(s.stall, 0o700))
 	s.json = s.audit(t, []string{"MUTMOD_STALL=" + s.stall}, "--mutate", ampleBudget, "--format=json")
-	s.text = s.audit(t, nil, "--mutate", ampleBudget, "--fail-on=survived")
-	s.md = s.audit(t, nil, "--mutate", ampleBudget, "--format=md")
+	s.text = s.calc(t, "--fail-on=survived")
+	s.md = s.calc(t, "--format=md")
 	s.spent = s.audit(t, nil, "--mutate", "--mutate-budget=1ns", "--format=json")
 	s.failing = s.audit(t, []string{"MUTMOD_FAIL=1"}, "--mutate", "--format=json")
 	s.plain = s.cli(t, nil, "audit", "--base-record="+s.empty, "--format=json")
@@ -85,6 +90,13 @@ const ampleBudget = "--mutate-budget=30m"
 
 func (s *AuditMutateTestSuite) audit(t *gotest.T, env []string, args ...string) testkit.Run {
 	return s.cli(t, env, append([]string{"audit", "--base-record=" + s.base, "--diff=" + s.diff}, args...)...)
+}
+
+// calc audits ./calc alone with --mutate: calc's suite is the only judge,
+// so a limit follows that suite's run.
+func (s *AuditMutateTestSuite) calc(t *gotest.T, args ...string) testkit.Run {
+	args = append([]string{"audit", "--base-record=" + s.calcBase, "--diff=" + s.diff, "--mutate", ampleBudget}, args...)
+	return s.cli(t, nil, append(args, "./calc")...)
 }
 
 // cli runs the CLI in the module with the suite's own gotest cache.
@@ -349,15 +361,15 @@ func (s *AuditMutateTestSuite) TestMutantsInTheDocument(t *gotest.T) {
 			gotest.True(it, found, s.text.Stdout)
 			section, _, _ = strings.Cut(section, "\n\n")
 			gotest.Equal(it, strings.Join([]string{
-				"1 survived on 1 line, 13 killed, 1 timeout, 0 not judged, 3 not covered, 3 ignored",
+				"1 survived on 1 line, 7 killed, 1 timeout, 0 not judged, 9 not covered, 3 ignored",
 				"  calc/calc.go · ran by ./calc TestCalcTestSuite",
 				"    14    survived   total > 100 → total >= 100 (boundary); 2 killed · Discount",
 				"    25    timeout    i-- removed (delete-stmt) · Sum",
-				"    8 more lines: 6 killed, 1 not covered, 1 ignored",
+				"    8 more lines: 4 killed, 3 not covered, 1 ignored",
 			}, "\n"), dropRunLine(section))
 		})
 		w.It("the closing line counts the mutants survived, killed, timed out and not judged", func(it *gotest.T) {
-			gotest.Contains(it, lastLine(s.text.Stdout), " | mutation: 1 survived on 1 line, 13 killed, 1 timeout, 0 not judged")
+			gotest.Contains(it, lastLine(s.text.Stdout), " | mutation: 1 survived on 1 line, 7 killed, 1 timeout, 0 not judged")
 		})
 	})
 	t.When("audit --mutate renders --format=md", func(w *gotest.T) {
