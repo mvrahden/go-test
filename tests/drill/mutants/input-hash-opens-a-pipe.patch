@@ -1,0 +1,15 @@
+Expect: ^FAIL .*conformance/cli CLIInputHashLinks .* / exits 0 with its stream closed, each package's verdict stamped with an InputHash \(
+Expect: ^FAIL .*conformance/cli CLIInputHashLinks .* / --changed after it runs nothing, and only that package once a file beside the pipe changed \(
+Clause: when a run is made of packages one of whose testdata holds a named pipe → exits 0 with its stream closed, each package's verdict stamped with an InputHash
+Clause: when a run is made of packages one of whose testdata holds a named pipe → --changed after it runs nothing, and only that package once a file beside the pipe changed
+--- a/internal/inputhash/inputhash.go
++++ b/internal/inputhash/inputhash.go
+@@ -240,7 +240,7 @@
+ 	if err != nil {
+ 		return "missing"
+ 	}
+-	if !fi.Mode().IsRegular() {
++	if !fi.Mode().IsRegular() && false {
+ 		return "irregular"
+ 	}
+ 	f, err := os.Open(path) //nolint:gosec // G304: a file of the package the graph lists

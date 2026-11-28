@@ -838,6 +838,7 @@ digests per package, beside the run and off its critical path, the files
 of every package it reaches in a main module, its testdata trees, the
 versions of other modules and the build settings
 ([A package's input hash](specs/cli/spec.md#requirement-a-packages-input-hash)).
+How links, pipes and devices under a testdata tree count has its own requirement ([Links and special files under testdata](specs/cli/spec.md#requirement-links-and-special-files-under-testdata)).
 The output collector stamps each package's verdict line with its hash as
 the stream is written, and the run's record keeps it per package. Checking
 a saved stream later (`--check-fresh`, `gotest runs`, the audit's evidence)

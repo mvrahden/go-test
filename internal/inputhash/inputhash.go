@@ -5,7 +5,8 @@
 // package and of every package it reaches in a main module (test variants
 // and test main included, gotest's generated files aside), the files they
 // embed, the testdata trees of the package's directory and of each above it
-// in its module, the module version of every other package reached, the
+// in its module, read through their links, a file that is not a regular one
+// by its place alone, the module version of every other package reached, the
 // go, toolchain and godebug lines of each main module's go.mod and of the
 // go.work, and the build settings. Paths are module-relative, so two
 // checkouts of one tree hash alike. Nothing a test reads at run time
@@ -15,6 +16,7 @@ package inputhash
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"hash"
 	"io"
 	"io/fs"
 	"os"
@@ -36,7 +38,7 @@ type Hashes map[string]string
 // Roots are what a load with tests returns: a package, its test variants
 // and its test main, grouped by the package's import path.
 func Packages(roots []*packages.Package, settings Settings) Hashes {
-	h := &hasher{files: map[string]string{}, trees: map[string]string{}, mods: map[string][]string{}, nodes: map[*packages.Package][]string{}}
+	h := newHasher(digestFile)
 	groups := map[string][]*packages.Package{}
 	var order []string
 	for _, p := range roots {
@@ -67,11 +69,22 @@ func PackageOf(p *packages.Package) string {
 }
 
 type hasher struct {
-	mu    sync.Mutex
-	files map[string]string   // absolute path → content digest
-	trees map[string]string   // testdata dir → tree digest
-	mods  map[string][]string // go.mod or go.work path → its lines that matter
-	nodes map[*packages.Package][]string
+	digest func(path string) string // a file's digest; digestFile outside tests
+	mu     sync.Mutex
+	files  map[string]string   // absolute path → content digest
+	trees  map[string]string   // testdata dir → tree digest
+	mods   map[string][]string // go.mod or go.work path → its lines that matter
+	nodes  map[*packages.Package][]string
+}
+
+func newHasher(digest func(path string) string) *hasher {
+	return &hasher{
+		digest: digest,
+		files:  map[string]string{},
+		trees:  map[string]string{},
+		mods:   map[string][]string{},
+		nodes:  map[*packages.Package][]string{},
+	}
 }
 
 // hash is the input hash of one package's roots.
@@ -213,14 +226,23 @@ func (h *hasher) file(path string) string {
 	if ok {
 		return sum
 	}
-	sum = digestFile(path)
+	sum = h.digest(path)
 	h.mu.Lock()
 	h.files[path] = sum
 	h.mu.Unlock()
 	return sum
 }
 
+// digestFile is the digest of a regular file's bytes; any other file is
+// never opened.
 func digestFile(path string) string {
+	fi, err := os.Stat(path)
+	if err != nil {
+		return "missing"
+	}
+	if !fi.Mode().IsRegular() {
+		return "irregular"
+	}
 	f, err := os.Open(path) //nolint:gosec // G304: a file of the package the graph lists
 	if err != nil {
 		return "missing"
@@ -241,20 +263,59 @@ func (h *hasher) tree(dir string) string {
 	if ok {
 		return sum
 	}
-	all := sha256.New()
-	_ = filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return nil
-		}
-		rel, _ := filepath.Rel(dir, path)
-		all.Write([]byte(filepath.ToSlash(rel) + " " + digestFile(path) + "\n"))
-		return nil
-	})
-	sum = hex.EncodeToString(all.Sum(nil))[:32]
+	w := &treeWalk{digest: h.digest, out: sha256.New()}
+	w.dir(dir, "")
+	sum = hex.EncodeToString(w.out.Sum(nil))[:32]
 	h.mu.Lock()
 	h.trees[dir] = sum
 	h.mu.Unlock()
 	return sum
+}
+
+// treeWalk writes one line per file of a tree, directory links followed.
+type treeWalk struct {
+	digest func(path string) string
+	out    hash.Hash
+	chain  []string // real paths of the directories the walk is inside
+}
+
+// dir writes the lines of the directory at path, whose place in the tree
+// is rel. A directory the walk is already inside is one line, cycle.
+func (w *treeWalk) dir(path, rel string) {
+	real, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		real = path
+	}
+	if slices.Contains(w.chain, real) {
+		w.out.Write([]byte(rel + " cycle\n"))
+		return
+	}
+	entries, err := os.ReadDir(path)
+	if err != nil {
+		return
+	}
+	w.chain = append(w.chain, real)
+	for _, e := range entries {
+		p, r := filepath.Join(path, e.Name()), e.Name()
+		if rel != "" {
+			r = rel + "/" + e.Name()
+		}
+		switch {
+		case e.IsDir():
+			w.dir(p, r)
+		case e.Type()&fs.ModeSymlink != 0 && isDir(p):
+			w.dir(p, r)
+		default:
+			w.out.Write([]byte(r + " " + w.digest(p) + "\n"))
+		}
+	}
+	w.chain = w.chain[:len(w.chain)-1]
+}
+
+// isDir reports whether path, its links followed, is a directory.
+func isDir(path string) bool {
+	fi, err := os.Stat(path)
+	return err == nil && fi.IsDir()
 }
 
 // mod is the lines of a go.mod or go.work a build reads beside the module

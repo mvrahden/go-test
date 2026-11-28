@@ -1228,6 +1228,9 @@ shards of one run do not add up to every mutant exactly once.
 | `stale-check-marks-every-package` | `--check-fresh` compares the hash with the wrong field, so no package is current | cli conformance: a package that reads no edited file is marked stale |
 | `input-hash-ignores-build-flags` | the hash leaves out the run's build flags | cli conformance: runs with and without -tags carry one hash |
 | `input-hash-reads-the-whole-directory` | the hash digests each directory above the package instead of its testdata | cli conformance: a file outside the testdata trees makes the package stale |
+| `input-hash-opens-a-pipe` | the hash opens a file under testdata that is not a regular one | cli conformance: a run over a pipe under testdata never ends |
+| `input-hash-reads-a-directory-link-as-a-file` | a link to a directory under testdata is digested as one file | cli conformance: a file reached through a directory link leaves its package current |
+| `input-hash-follows-links-around` | a link back to a directory the hash is already inside is followed again | cli conformance: two links to their own directory keep the run reading |
 | `manifest-names-no-build-flags` | the manifest never names the build flags the hashes cover | cli conformance: the manifest of a -tags run has no Build |
 | `stats-count-no-stale-package` | the stats count no stale package | cli conformance: `--check-fresh` counts 0 stale |
 | `stream-without-hashes-reads-current` | a verdict without a hash reads as current | cli conformance: go test's own stream reads current, not unknown |

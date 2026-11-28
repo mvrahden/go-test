@@ -1,0 +1,15 @@
+Expect: ^FAIL .*conformance/cli CLIInputHashLinks .* / --changed runs each such package again, and no other \(
+Expect: ^FAIL .*conformance/cli CLIInputHashLinks .* / spec --check-fresh of the earlier run's stream marks them stale and the others current \(
+Clause: when a file changes after a run that a package's testdata reaches through a link to a directory, or through a testdata that is such a link → --changed runs each such package again, and no other
+Clause: when a file changes after a run that a package's testdata reaches through a link to a directory, or through a testdata that is such a link → spec --check-fresh of the earlier run's stream marks them stale and the others current
+--- a/internal/inputhash/inputhash.go
++++ b/internal/inputhash/inputhash.go
+@@ -303,7 +303,7 @@
+ 		switch {
+ 		case e.IsDir():
+ 			w.dir(p, r)
+-		case e.Type()&fs.ModeSymlink != 0 && isDir(p):
++		case e.Type()&fs.ModeSymlink != 0 && isDir(p) && false:
+ 			w.dir(p, r)
+ 		default:
+ 			w.out.Write([]byte(r + " " + w.digest(p) + "\n"))
