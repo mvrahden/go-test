@@ -1,6 +1,7 @@
 package control_test
 
 import (
+	"fmt"
 	"strings"
 	"time"
 
@@ -32,6 +33,9 @@ func (s *ProtocolTestSuite) TestParse(t *gotest.T) {
 		{Desc: "a stop by a runner gone", line: "stopped runner-gone", want: control.Line{Kind: control.Stopped, Reason: "runner-gone"}},
 		{Desc: "a stop", line: "stop", want: control.Line{Kind: control.Stop}},
 		{Desc: "a force", line: "force", want: control.Line{Kind: control.Force}},
+		{Desc: "a done line", line: "done 00000000000000ff failed", want: control.Line{Kind: control.Done, Func: 0xff, Ended: control.EndedFailed}},
+		{Desc: "a done line of a function that passed", line: "done ffffffffffffffff ok", want: control.Line{Kind: control.Done, Func: 0xffffffffffffffff, Ended: control.EndedOK}},
+		{Desc: "a done line of a function that was skipped", line: "done 0123456789abcdef skipped", want: control.Line{Kind: control.Done, Func: 0x0123456789abcdef, Ended: control.EndedSkipped}},
 	}
 	for t, e := range gotest.Each(t, entries) {
 		got, ok := control.Parse(e.line)
@@ -63,6 +67,11 @@ func (s *ProtocolTestSuite) TestParse_Malformed(t *gotest.T) {
 		{Desc: "a stop with an argument", line: "stop now"},
 		{Desc: "a stop with a carriage return", line: "stop\r"},
 		{Desc: "a verb in capitals", line: "STOP"},
+		{Desc: "a done with a short function", line: "done ff ok"},
+		{Desc: "a done with a function in capitals", line: "done 00000000000000FF ok"},
+		{Desc: "a done with an unknown ending", line: "done 00000000000000ff passed"},
+		{Desc: "a done without its ending", line: "done 00000000000000ff"},
+		{Desc: "a done with a field too many", line: "done 00000000000000ff ok x"},
 		{Desc: "an unknown verb", line: "ping"},
 		{Desc: "an empty line", line: ""},
 	}
@@ -130,6 +139,17 @@ func (s *ProtocolTestSuite) TestSplit(t *gotest.T) {
 			chunks: []string{"hello 1 9\nbudget 1s\nstopped runner-gone\nforce\n"},
 			want:   []control.Line{{Kind: control.Force}},
 		},
+		{
+			Desc:   "the runner keeps a done line",
+			up:     true,
+			chunks: []string{"stop\ndone 00000000000000ff ok\n"},
+			want:   []control.Line{{Kind: control.Done, Func: 0xff, Ended: control.EndedOK}},
+		},
+		{
+			Desc:   "a suite process drops a done line",
+			chunks: []string{"done 00000000000000ff ok\nstop\n"},
+			want:   []control.Line{{Kind: control.Stop}},
+		},
 	}
 	for t, e := range gotest.Each(t, entries) {
 		gotest.Equal(t, e.want, control.Split(e.up, e.chunks...))
@@ -142,12 +162,13 @@ func (s *ProtocolTestSuite) TestFormat(t *gotest.T) {
 		line control.Line
 		want string
 	}{
-		{Desc: "a hello", line: control.Line{Kind: control.Hello, Version: control.Version, PID: 4242}, want: "hello 1 4242\n"},
+		{Desc: "a hello", line: control.Line{Kind: control.Hello, Version: control.Version, PID: 4242}, want: "hello 2 4242\n"},
 		{Desc: "a budget", line: control.Line{Kind: control.Budget, Duration: 5*time.Minute + 30*time.Second}, want: "budget 5m30s\n"},
 		{Desc: "a budget in microseconds, in ASCII", line: control.Line{Kind: control.Budget, Duration: 1500 * time.Nanosecond}, want: "budget 1.5us\n"},
 		{Desc: "a stopped", line: control.Line{Kind: control.Stopped, Reason: "runner-gone"}, want: "stopped runner-gone\n"},
 		{Desc: "a stop", line: control.Line{Kind: control.Stop}, want: "stop\n"},
 		{Desc: "a force", line: control.Line{Kind: control.Force}, want: "force\n"},
+		{Desc: "a done line", line: control.Line{Kind: control.Done, Func: control.FuncID("TestFooTestSuite"), Ended: control.EndedOK}, want: "done " + fmt.Sprintf("%016x", control.FuncID("TestFooTestSuite")) + " ok\n"},
 	}
 	for t, e := range gotest.Each(t, entries) {
 		got, err := control.Format(e.line)
@@ -170,10 +191,16 @@ func (s *ProtocolTestSuite) TestFormat_Refused(t *gotest.T) {
 		{Desc: "a reason too long for a line", line: control.Line{Kind: control.Stopped, Reason: strings.Repeat("r", control.MaxLine)}},
 		{Desc: "a negative budget", line: control.Line{Kind: control.Budget, Duration: -time.Second}},
 		{Desc: "a hello without a pid", line: control.Line{Kind: control.Hello, Version: control.Version}},
+		{Desc: "a done without an ending", line: control.Line{Kind: control.Done, Func: 1}},
 		{Desc: "no kind", line: control.Line{}},
 	}
 	for t, e := range gotest.Each(t, entries) {
 		_, err := control.Format(e.line)
 		gotest.Error(t, err)
 	}
+}
+
+func (s *ProtocolTestSuite) TestAFunctionsID(t *gotest.T) {
+	gotest.Equal(t, uint64(0xcbf29ce484222325), control.FuncID(""))
+	gotest.NotEqual(t, control.FuncID("TestA"), control.FuncID("TestB"))
 }

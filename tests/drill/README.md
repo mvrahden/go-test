@@ -1336,6 +1336,7 @@ shards of one run do not add up to every mutant exactly once.
 | `panicking-row-counted-vacuous` | an Each row whose body panicked reports its count | canary: the eachpanic row that panicked reports a count |
 | `failed-row-updates-its-snapshot` | a test that has already failed rewrites its baseline under an update | canary: the snapfailed baseline's failed sections change under GOTEST_UPDATE_SNAPSHOTS |
 | `failed-row-writes-its-snapshot` | a test that has already failed writes a missing baseline | canary: the snapfailed baseline gains the failed row's section |
+| `link-closed-before-its-last-line` | the runner closes a suite's channel without reading it to its end | control: the 20 lines a child wrote before exiting |
 
 ## Adding a mutant
 

@@ -50,6 +50,27 @@ func (s *ChannelTestSuite) TestRoundTrip(t *gotest.T, cs *children) {
 	})
 }
 
+func (s *ChannelTestSuite) TestTheLastLinesBeforeTheEnd(t *gotest.T, cs *children) {
+	c := cs.start(t, spec{mode: "report", link: true})
+	c.wait(t)
+	wait := gotest.Go(t, func() { c.link.End(within) })
+	// End is under way before the first read: one that closed at once has
+	// dropped what the reader still held.
+	time.Sleep(testkit.Scaled(100 * time.Millisecond))
+	var got []control.Line
+	for l := range c.link.Lines() {
+		got = append(got, l)
+	}
+	wait()
+
+	t.When("a suite process wrote 20 lines and ended before the runner read them", func(w *gotest.T) {
+		w.It("delivers its hello and all 20 before the link closes", func(it *gotest.T) {
+			gotest.Len(it, got, 21)
+			gotest.Equal(it, control.Line{Kind: control.Done, Func: 20, Ended: control.EndedOK}, got[20])
+		})
+	})
+}
+
 func (s *ChannelTestSuite) TestRunnerSideAlone(t *gotest.T, cs *children) {
 	t.When("the child's end closes without a process", func(w *gotest.T) {
 		link, end := cs.pair(w)

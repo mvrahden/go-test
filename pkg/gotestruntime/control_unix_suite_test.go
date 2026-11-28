@@ -411,8 +411,8 @@ func (s *ControlLinkTestSuite) TestHelloComesBeforeTheFirstSuiteOpens(t *gotest.
 	ended := r.wait(t)
 
 	t.When("a suite process takes the runner's channel and its TestMain waits before the first suite opens", func(w *gotest.T) {
-		w.It("says hello at once, with protocol version 1 and its pid", func(it *gotest.T) {
-			gotest.Equal(it, control.Line{Kind: control.Hello, Version: 1, PID: r.cmd.Process.Pid}, hello)
+		w.It("says hello at once, with the protocol's version and its pid", func(it *gotest.T) {
+			gotest.Equal(it, control.Line{Kind: control.Hello, Version: control.Version, PID: r.cmd.Process.Pid}, hello)
 			gotest.Empty(it, early, "a suite opened before the hello")
 		})
 		w.It("then opens its suite and ends with its tests' status", func(it *gotest.T) {
