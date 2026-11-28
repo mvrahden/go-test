@@ -610,6 +610,11 @@ shards of one run do not add up to every mutant exactly once.
 | `stop-runs-the-seeds-not-started` | a stopped run still replays the fuzz seeds not started | canary: the stopbench second seed runs |
 | `cut-short-releases-nothing` | a stop that cuts a body short ends the process without releasing the fixtures | canary: the stopgrace fixture's release marker is missing |
 | `interrupt-exit-keeps-the-verdict` | an interrupted run exits with the suites' verdict instead of 130 | lifecycle conformance and canary: the stopped run's exit code is not 130 |
+| `interrupted-package-unmarked` | the verdict of a package whose suite an interrupt stopped carries no `Interrupted` | cli conformance: the stopped package is not among the marked |
+| `unstarted-package-unmarked` | the verdict of a package whose suite an interrupt kept from starting carries no `Interrupted` | cli conformance: the later group's package is not among the marked |
+| `interrupted-on-every-verdict` | every suite package's verdict carries `Interrupted` | cli conformance: the package that ended before the stop is marked |
+| `deadline-cut-read-as-interrupt` | a suite the deadline stopped marks its package `Interrupted` | cli conformance: a run its `--timeout` ended holds a marked verdict |
+| `deadline-unstarted-read-as-interrupt` | a suite the deadline kept from starting marks its package `Interrupted` | cli conformance: a run its `--timeout` ended holds a marked verdict |
 | `late-signal-ends-the-settled-suite` | a settled stop gives the stop signals their default action back, so a signal landing after the runner's stop line settled the run ends the process by it | canary: the latesignal run never marks lingered |
 | `runner-end-not-heeded` | a suite process neither stops at the end of its runner's channel nor gets the death signal | canary: after the runner is killed the stopping fixture holds on, AfterAll never runs and the suite process lives |
 | `plain-run-taken-for-the-runner` | a run without the runner's channel is taken for one under the runner, so a plain run's Ctrl-C ends it with its tests' status | ring-0 lifecycle: a plain go test run stopped by Ctrl-C does not end by the signal |

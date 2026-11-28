@@ -653,9 +653,11 @@ const (
 // ExportNewStreamRun is a streaming run of plan booking into c, its fixtures
 // in f, with slots dispatch slots. It ends with ctx.
 func ExportNewStreamRun(ctx context.Context, plan *RunPlan, c *OutputCollector, f *fixtureSession, n int) *streamRun {
+	cfgCtx := ctx
 	ctx, cancel := context.WithCancel(ctx)
 	return &streamRun{
-		ctx: ctx, cancel: cancel, plan: plan, collector: c, fixtures: f,
+		cfgCtx: cfgCtx,
+		ctx:    ctx, cancel: cancel, plan: plan, collector: c, fixtures: f,
 		slots:    newSlots(n),
 		ledger:   newFixtureLedger(nil, nil),
 		releaser: startFixtureReleaser(ctx, func() *SharedFixtureProcess { return nil }),

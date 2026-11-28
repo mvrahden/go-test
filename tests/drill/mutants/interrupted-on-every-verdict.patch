@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLIEventsFileStop .* / marks no other event Interrupted, the ended package's verdict included \(
+Clause: when a -json run is interrupted while one package's suite holds, another package has ended and a third's suite has not started → marks no other event Interrupted, the ended package's verdict included
+--- a/internal/gotestrunner/output_collector.go
++++ b/internal/gotestrunner/output_collector.go
+@@ -818,7 +818,7 @@
+ 	if s.failedBuild != "" {
+ 		verdict["FailedBuild"] = s.failedBuild
+ 	}
+-	if interrupted {
++	if interrupted || true {
+ 		verdict[protocol.InterruptedField] = true
+ 	}
+ 	if c.runLevel[pkg] {

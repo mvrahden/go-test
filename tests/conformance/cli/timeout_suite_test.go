@@ -51,3 +51,23 @@ func (s *CLITimeoutTestSuite) TestAMethodThatReturnsWhenItsContextEnds(t *gotest
 		})
 	})
 }
+
+func (s *CLITimeoutTestSuite) TestADeadlineMarksNoPackageInterrupted(t *gotest.T) {
+	t.When("--timeout expires in a -json run while one package's suite waits and another's has not started", func(w *gotest.T) {
+		cache := protocol.EnvCacheDir + "=" + filepath.Join(w.TempDir(), "cache")
+		warm, err := testkit.RunPackageWithEnv(w.Context(), w.TempDir(), []string{cache, "CLITIMEOUT_WARM=1"}, "../testdata/clitimeoutctx/", "../testdata/stoppinglater/")
+		gotest.NoError(w, err)
+		gotest.Equal(w, 0, warm.Exit, "stdout: %s\nstderr: %s", warm.Stdout, warm.Stderr)
+		limit := "--timeout=" + testkit.Scaled(5*time.Second).String()
+		stream, err := testkit.RunPackageWithEnv(w.Context(), w.TempDir(), []string{cache}, "../testdata/clitimeoutctx/", "../testdata/stoppinglater/", limit)
+		gotest.NoError(w, err)
+		marked, others := interruptedMarks(stream.Stdout)
+
+		w.It("marks no event Interrupted", func(it *gotest.T) {
+			gotest.Equal(it, 1, stream.Exit, "stdout: %s\nstderr: %s", stream.Stdout, stream.Stderr)
+			gotest.Equal(it, "skip", stream.Verdict("TestLaterTestSuite"), "stream:\n%s", stream.Stdout)
+			gotest.Empty(it, marked)
+			gotest.Empty(it, others)
+		})
+	})
+}

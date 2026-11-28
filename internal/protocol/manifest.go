@@ -39,6 +39,10 @@ type Changed struct {
 // hash in.
 const InputHashField = "InputHash"
 
+// InterruptedField is the field a package's verdict event carries, true,
+// when an interrupt cut the package off.
+const InterruptedField = "Interrupted"
+
 // RunResult is what a run judged: its exit code and the verdicts its stream
 // holds, the run's own package aside.
 type RunResult struct {

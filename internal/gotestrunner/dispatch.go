@@ -2,6 +2,7 @@ package gotestrunner
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -105,6 +106,9 @@ func (r *streamRun) runSuite(t SuiteTarget, idx int, mode suiteMode, held chan s
 	keys := plannedKeys(r.plan, &t)
 	stopped := func() {
 		traceSuite("stopped", &t, keys)
+		if errors.Is(r.cfgCtx.Err(), context.Canceled) {
+			r.collector.NoteInterrupted(t.Package)
+		}
 		r.collector.RecordStopped(t.Package, idx, t.SuiteName)
 	}
 	if r.ctx.Err() != nil {
