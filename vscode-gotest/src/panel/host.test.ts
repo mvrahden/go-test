@@ -71,7 +71,7 @@ const channel = {
   debug: vi.fn(),
 } as never;
 
-const specDoc = (pkg: string, failed = 0) =>
+const specDoc = (pkg: string, failed = 0, out = "    s_test.go:3: boom\n") =>
   JSON.stringify({
     packages: [
       {
@@ -107,7 +107,7 @@ const specDoc = (pkg: string, failed = 0) =>
                 focused: false,
                 excluded: false,
                 external: false,
-                output: ["    s_test.go:3: boom\n"],
+                output: [out],
                 children: [],
               },
               {
@@ -390,6 +390,36 @@ describe("the panel's host", () => {
       ["a", false],
     ]);
     expect(after.model.context.live).toBeUndefined();
+  });
+
+  it("draws a failure whose line holds a carriage return", async () => {
+    script.always = {
+      stdout: [
+        specDoc(
+          "m/a",
+          1,
+          "    s_test.go:3: download 10%\rdownload 100% then failed\n",
+        ),
+      ],
+      code: 1,
+    };
+    const { panel, fake } = await setup();
+    await panel.refresh({
+      stream: line({ Action: "fail" }) + "\n",
+      folder: "/ws",
+      at: Date.now(),
+    });
+    await vi.advanceTimersByTimeAsync(COALESCE_MS);
+    const now = ofType(fake, "now").at(-1) as Extract<
+      HostMessage,
+      { type: "now" }
+    >;
+    expect(now.model.error).toBeUndefined();
+    const card = now.model.cards.find((c) => c.kind === "failed");
+    expect(card?.message?.map((l) => l.join(""))).toEqual([
+      "download 10%",
+      "download 100% then failed",
+    ]);
   });
 
   it("sends a package's rows only when they are asked for, and a row's output on request", async () => {
