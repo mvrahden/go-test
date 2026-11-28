@@ -40,7 +40,7 @@ func (s *RelayFallbackTestSuite) BeforeAll(t *gotest.T) {
 		// closed at its end. It closes descriptor 3 with an exec of its own:
 		// macOS's /bin/sh, bash 3.2, keeps a copy of a descriptor closed on
 		// an exec that also runs a command, and the command inherits it.
-		"hello3.sh": "#!/bin/sh\nprintf 'hello 1 %d\\n' $$ >&3\nexec 3>&-\nexec \"$@\"\n",
+		"hello3.sh": "#!/bin/sh\nprintf 'hello 2 %d\\n' $$ >&3\nexec 3>&-\nexec \"$@\"\n",
 	} {
 		gotest.NoError(t, os.WriteFile(filepath.Join(s.wrappers, name), []byte(script), 0o700)) //nolint:gosec // G306: the wrapper must be executable
 	}

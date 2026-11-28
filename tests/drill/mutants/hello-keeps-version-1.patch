@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLISuiteReport .* / fails with exit 2, naming on stderr both of the suite's declared tests as never ran \(
+Clause: when a text run's suite process exits 0 from inside its last test → fails with exit 2, naming on stderr both of the suite's declared tests as never ran
+--- a/internal/control/control.go
++++ b/internal/control/control.go
+@@ -35,7 +35,7 @@
+ 
+ // Version is the protocol version a hello line carries. From 2 on, done lines
+ // follow.
+-const Version = 2
++const Version = 1
+ 
+ // MaxLine is the longest line in bytes, its newline included.
+ const MaxLine = 256

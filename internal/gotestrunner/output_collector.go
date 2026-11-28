@@ -82,6 +82,9 @@ type OutputCollector struct {
 	// none reported a count; vacuousFailed are those --ci failed the run on.
 	vacuous       *int
 	vacuousFailed []CensusCase
+	// oldRuntime counts the test run's suite processes whose runtime says
+	// hello with version 1: it reports no function.
+	oldRuntime int
 }
 
 type pkgState struct {

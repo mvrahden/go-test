@@ -896,6 +896,19 @@ A suite process that reports a failed function and exits 0, as under a TestMain 
 - **AND** a -json run closes the stream with a fail carrying exit code 1 and one package failed
 - **AND** under agent output the closing line names FAIL and exit 1
 
+### Requirement: A runtime that reports nothing
+A suite process whose runtime says hello with version 1 reports no function: it is older than v1.42.0. A text run's census SHALL count each of its functions as run, whatever it printed, and the run SHALL say once on stderr, in every output mode, how many suite processes ran on such a runtime and what it does not report: the census, tests that pass without an assertion, and Each rows past a failing one. A process that says no hello is held to its result line, which may end a longer line.
+
+#### Scenario: A suite process that says hello with version 1
+- **WHEN** a text run's suite process says hello with version 1 and ends stdout without a newline
+- **THEN** passes with exit 0 and no census failure
+- **AND** says once on stderr that 1 suite process ran on a runtime older than v1.42.0
+- **AND** a run whose suite process reports says nothing of an older runtime
+
+#### Scenario: A suite process that says no hello
+- **WHEN** a text run's suite, under an -exec wrapper that closes descriptor 3, ends stdout without a newline
+- **THEN** passes with exit 0 and no census failure
+
 ### Requirement: A run's record
 A test run, a -json run, spec and summary SHALL record, when they run their packages, their manifest, their result and the units they failed in `runs/<key>/last.json` under the gotest cache, the key a hash of the working directory, replacing the record before it, but as a --changed run keeps it, and writing nothing into the module. A text run, which keeps no test verdicts, SHALL record no test counts rather than zeros.
 

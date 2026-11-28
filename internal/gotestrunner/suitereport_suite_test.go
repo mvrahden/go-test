@@ -35,6 +35,9 @@ func (s *SuiteReportTestSuite) TestWhichFunctionsRan(t *gotest.T) {
 		{Desc: "a report of both", hello: 2, stdout: "progress", ended: []control.Line{reported(test, control.EndedOK), reported(fuzz, control.EndedOK)}, want: []string{test, fuzz}},
 		{Desc: "a report of another function", hello: 2, stdout: "progress", ended: []control.Line{reported("TestBTestSuite", control.EndedOK)}},
 		{Desc: "no hello and no result line", stdout: "progress"},
+		{Desc: "hello 1 and no result line", hello: 1, stdout: "progress", want: []string{test, fuzz}},
+		{Desc: "a result line ending a longer line", stdout: "progress: 100%PASS\n", want: []string{test, fuzz}},
+		{Desc: "a word that only holds PASS", stdout: "PASSED all\n"},
 	}
 	for sub, row := range gotest.Each(t, entries) {
 		got := gotestrunner.ExportRanFunctions(&gotestrunner.SuiteResult{
@@ -101,5 +104,31 @@ func (s *SuiteReportTestSuite) TestAFailureUnderExit0(t *gotest.T) {
 		} else {
 			gotest.NotContains(sub, e.String(), "exited 0")
 		}
+	}
+}
+
+func (s *SuiteReportTestSuite) TestARuntimeThatReportsNothingIsSaidOnce(t *gotest.T) {
+	entries := []struct {
+		Desc   string
+		hellos []int
+		bench  bool
+		want   string
+	}{
+		{Desc: "two processes that said hello 1 beside one that said hello 2", hellos: []int{1, 2, 1}, want: "note: 2 suite process(es) ran on a gotest runtime older than v1.42.0, which reports no census of what a text run ran, no test that passes without an assertion, and stops an Each table at its first failing row — update github.com/mvrahden/go-test in go.mod\n"},
+		{Desc: "processes that said hello 2 or none", hellos: []int{2, 0}},
+		{Desc: "a benchmark's process that said hello 1", hellos: []int{1}, bench: true},
+	}
+	for sub, row := range gotest.Each(t, entries) {
+		var o, e bytes.Buffer
+		c := gotestrunner.NewOutputCollector(gotestrunner.RunBatchText, false, gotestrunner.WithWriters(&o, &e))
+		c.Register("example.com/p", len(row.hellos))
+		for i, hello := range row.hellos {
+			c.RecordResult("example.com/p", i, gotestrunner.SuiteResult{
+				Target: gotestrunner.SuiteTarget{SuiteSpec: gotestrunner.SuiteSpec{Package: "example.com/p", SuiteName: "TestATestSuite"}, Bench: row.bench},
+				Stdout: []byte("PASS\n"), Hello: hello,
+			})
+		}
+		gotestrunner.ExportNoteOldRuntime(c)
+		gotest.Equal(sub, row.want, e.String())
 	}
 }

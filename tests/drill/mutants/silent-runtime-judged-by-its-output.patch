@@ -1,0 +1,14 @@
+Expect: ^FAIL .*conformance/cli CLISuiteReport .* / passes with exit 0 and no census failure \(
+Clause: when a text run's suite process says hello with version 1 and ends stdout without a newline → passes with exit 0 and no census failure
+--- a/internal/gotestrunner/suitereport.go
++++ b/internal/gotestrunner/suitereport.go
+@@ -15,9 +15,6 @@
+ // printed its result line, else each one the process reported on its channel.
+ func ranFunctions(r *SuiteResult) []string {
+ 	names := append([]string{r.Target.SuiteName}, r.Target.FuzzFuncs...)
+-	if r.Hello == 1 {
+-		return names
+-	}
+ 	if reportsResult(r.Stdout) {
+ 		return names
+ 	}

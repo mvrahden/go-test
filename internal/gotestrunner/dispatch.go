@@ -531,6 +531,7 @@ func (r *streamRun) finish() PipelineResult {
 		result = PipelineResult{ExitCode: exitCode, Groups: r.clock.runs()}
 		applyDeadlineFailure(c, &result, r.cfg, dispatchErr, running, r.locks.cutWait())
 		applyInterrupt(c, &result, dispatchErr)
+		c.noteOldRuntime()
 	}
 	applySetupFailure(c, &result, setupErr)
 	applyTeardownFailure(c, &result, teardownErr)

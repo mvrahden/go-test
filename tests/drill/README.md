@@ -1345,6 +1345,11 @@ shards of one run do not add up to every mutant exactly once.
 | `printed-warning-fails-a-reporting-suite` | the binary's warning on stderr fails a suite whose process reported its function | cli conformance: the test that prints the warning exits 2 |
 | `failure-under-exit-0-reads-ok` | a suite that reported a failed function passes when its binary exits 0 | cli conformance: the text, -json and agent runs under the TestMain that exits 0 all exit 0 |
 | `failed-function-reported-ok` | a generated function that failed reports its end as ok | canary: the text run under the TestMain that exits 0 passes |
+| `silent-runtime-judged-by-its-output` | a text run holds a suite process that said hello with version 1 to its result line | cli conformance: the run under the wrapper that says hello 1 exits 2 |
+| `silent-runtime-goes-unsaid` | a run says nothing of the suite processes on a runtime that reports nothing | cli conformance: stderr of the run under the wrapper that says hello 1 holds no note |
+| `silent-runtime-said-of-every-run` | every suite process that said a hello is counted as on a runtime that reports nothing | cli conformance: the run whose suite process reports holds the note |
+| `hello-keeps-version-1` | the runtime says hello with version 1 while it reports its functions | cli conformance: the suite that exits 0 inside its last test passes |
+| `result-line-must-stand-alone` | a result line that ends a longer line of stdout is not read as one | cli conformance: the run under the wrapper that closes descriptor 3 exits 2 |
 
 ## Adding a mutant
 

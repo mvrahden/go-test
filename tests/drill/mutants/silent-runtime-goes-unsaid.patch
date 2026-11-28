@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLISuiteReport .* / says once on stderr that 1 suite process ran on a runtime older than v1.42.0 \(
+Clause: when a text run's suite process says hello with version 1 and ends stdout without a newline → says once on stderr that 1 suite process ran on a runtime older than v1.42.0
+--- a/internal/gotestrunner/suitereport.go
++++ b/internal/gotestrunner/suitereport.go
+@@ -69,7 +69,7 @@
+ func (c *OutputCollector) noteOldRuntime() {
+ 	c.mu.Lock()
+ 	defer c.mu.Unlock()
+-	if c.oldRuntime == 0 {
++	if c.oldRuntime >= 0 {
+ 		return
+ 	}
+ 	fmt.Fprintf(c.stderr, "note: %d suite process(es) ran on a gotest runtime older than %s, which reports no census of what a text run ran, no test that passes without an assertion, and stops an Each table at its first failing row — update github.com/mvrahden/go-test in go.mod\n", c.oldRuntime, reportSince)
