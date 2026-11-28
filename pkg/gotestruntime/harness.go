@@ -54,6 +54,7 @@ func OpenSuite(tb testing.TB, s Suite) (cfg, budget gotest.SuiteConfig) {
 		// from the guard to BeforeAll, fails the benchmark instead.
 		defer ReleaseOnPanic(b)
 	}
+	reportEnd(tb)
 	refuseLegacyRunner(tb)
 	// A stop the runner's channel brought while no suite was open counts
 	// first. A suite opening after the run was stopped — another top-level
