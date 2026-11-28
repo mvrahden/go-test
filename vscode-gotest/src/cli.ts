@@ -85,6 +85,9 @@ export async function validateGoBinary(
   }
 }
 
+// Subcommands that refuse go's build flags.
+const NO_BUILD_FLAGS = new Set(["runs"]);
+
 export async function buildCliCommand(
   subcommandArgs: string[],
   workspaceDir?: string,
@@ -93,7 +96,7 @@ export async function buildCliCommand(
   const config = scopedConfig(workspaceDir);
 
   const buildTags = config.get<string>("buildTags", "").trim();
-  if (buildTags) {
+  if (buildTags && !NO_BUILD_FLAGS.has(subcommandArgs[0])) {
     subcommandArgs = [...subcommandArgs, `-tags=${buildTags}`];
   }
 
