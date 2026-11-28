@@ -887,6 +887,15 @@ A suite process SHALL tell the runner on its channel, as each function gotest ge
 - **WHEN** a text run's suite process exits 0 from inside its last test
 - **THEN** fails with exit 2, naming on stderr both of the suite's declared tests as never ran
 
+### Requirement: A failure a binary exits 0 over
+A suite process that reports a failed function and exits 0, as under a TestMain that calls m.Run and exits 0 whatever it returned, SHALL fail its package and the run with exit 1, in every output mode, saying on stderr that the suite failed and its binary exited 0. A process whose runtime reports no function is judged by its exit code alone.
+
+#### Scenario: A TestMain that exits 0 over a failed test
+- **WHEN** a TestMain calls m.Run and exits 0 over a failed test
+- **THEN** a text run fails the package and exits 1, saying on stderr that the suite failed and its binary exited 0
+- **AND** a -json run closes the stream with a fail carrying exit code 1 and one package failed
+- **AND** under agent output the closing line names FAIL and exit 1
+
 ### Requirement: A run's record
 A test run, a -json run, spec and summary SHALL record, when they run their packages, their manifest, their result and the units they failed in `runs/<key>/last.json` under the gotest cache, the key a hash of the working directory, replacing the record before it, but as a --changed run keeps it, and writing nothing into the module. A text run, which keeps no test verdicts, SHALL record no test counts rather than zeros.
 

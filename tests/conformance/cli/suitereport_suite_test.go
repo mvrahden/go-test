@@ -50,6 +50,40 @@ func (s *CLISuiteReportTestSuite) TestAProcessThatEndsBeforeItsFunctionDoes(t *g
 	})
 }
 
+func (s *CLISuiteReportTestSuite) TestATestMainThatExitsZeroOverAFailedTest(t *gotest.T) {
+	const pkg = "../testdata/clireport/exitzero/"
+	dir := t.TempDir()
+	text, err := testkit.RunCLIWithEnv(t.Context(), ".", inCache(dir, "GOTEST_CI=0"), pkg)
+	gotest.NoError(t, err)
+	js, err := testkit.RunPackage(t.Context(), t.TempDir(), pkg)
+	gotest.NoError(t, err)
+	agent, err := testkit.RunCLIWithEnv(t.Context(), ".", inCache(dir, "CLAUDECODE=1"), pkg)
+	gotest.NoError(t, err)
+
+	t.When("a TestMain calls m.Run and exits 0 over a failed test", func(w *gotest.T) {
+		w.It("a text run fails the package and exits 1, saying on stderr that the suite failed and its binary exited 0", func(it *gotest.T) {
+			gotest.Equal(it, 1, text.Exit, "stdout: %s\nstderr: %s", text.Stdout, text.Stderr)
+			gotest.Regexp(it, `(?m)^FAIL\t\S+/clireport/exitzero\t`, text.Stdout)
+			gotest.Contains(it, text.Stderr, "gotest: TestExitZeroTestSuite failed and its binary exited 0: a TestMain must exit with m.Run's result\n")
+			gotest.Equal(it, "gotest: FAIL exit 1 | packages: 0 passed, 1 failed, 0 skipped", lastLine(text.Stderr))
+		})
+		w.It("a -json run closes the stream with a fail carrying exit code 1 and one package failed", func(it *gotest.T) {
+			gotest.Equal(it, 1, js.Exit, "stderr: %s", js.Stderr)
+			_, last := streamEnds(it, js.Stdout)
+			gotest.Equal(it, "fail", last.Action)
+			gotest.NotZero(it, last.Result)
+			gotest.Equal(it, 1, last.Result.ExitCode)
+			gotest.Equal(it, struct{ Passed, Failed, Skipped int }{0, 1, 0}, last.Result.Packages)
+			gotest.Equal(it, struct{ Passed, Failed, Skipped int }{1, 2, 0}, last.Result.Tests)
+			gotest.Zero(it, last.Result.NotRun)
+		})
+		w.It("under agent output the closing line names FAIL and exit 1", func(it *gotest.T) {
+			gotest.Equal(it, 1, agent.Exit, "stdout: %s\nstderr: %s", agent.Stdout, agent.Stderr)
+			gotest.Regexp(it, `^gotest: FAIL exit 1 \| tests: 1 passed, 2 failed, 0 skipped \| packages: 0 passed, 1 failed, 0 skipped \| rerun: `, lastLine(agent.Stdout))
+		})
+	})
+}
+
 func (s *CLISuiteReportTestSuite) TestATestThatPrintsTheBinarysWarning(t *gotest.T) {
 	run, err := testkit.RunCLIWithEnv(t.Context(), ".", inCache(t.TempDir(), "GOTEST_CI=0"), "../testdata/clireport/warning/")
 	gotest.NoError(t, err)

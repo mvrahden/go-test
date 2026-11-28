@@ -1,0 +1,17 @@
+Expect: ^FAIL .*conformance/cli CLISuiteReport .* / a text run fails the package and exits 1, saying on stderr that the suite failed and its binary exited 0 \(
+Expect: ^FAIL .*conformance/cli CLISuiteReport .* / a -json run closes the stream with a fail carrying exit code 1 and one package failed \(
+Expect: ^FAIL .*conformance/cli CLISuiteReport .* / under agent output the closing line names FAIL and exit 1 \(
+Clause: when a TestMain calls m.Run and exits 0 over a failed test → a text run fails the package and exits 1, saying on stderr that the suite failed and its binary exited 0
+Clause: when a TestMain calls m.Run and exits 0 over a failed test → a -json run closes the stream with a fail carrying exit code 1 and one package failed
+Clause: when a TestMain calls m.Run and exits 0 over a failed test → under agent output the closing line names FAIL and exit 1
+--- a/internal/gotestrunner/suitereport.go
++++ b/internal/gotestrunner/suitereport.go
+@@ -34,7 +34,7 @@
+ // failedUnderExit0 reports whether r's process reported a failed function
+ // and exited 0, as under a TestMain that drops m.Run's result.
+ func failedUnderExit0(r *SuiteResult) bool {
+-	return r.ExitCode == 0 && slices.ContainsFunc(r.Ended, func(l control.Line) bool { return l.Ended == control.EndedFailed })
++	return r.ExitCode < 0 && slices.ContainsFunc(r.Ended, func(l control.Line) bool { return l.Ended == control.EndedFailed })
+ }
+ 
+ // judgeReport reads what a test run's suite process reported: a failure its

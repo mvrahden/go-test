@@ -1,6 +1,8 @@
 package gotestrunner_test
 
 import (
+	"bytes"
+
 	"github.com/mvrahden/go-test/internal/control"
 	"github.com/mvrahden/go-test/internal/gotestrunner"
 	"github.com/mvrahden/go-test/pkg/gotest"
@@ -62,5 +64,42 @@ func (s *SuiteReportTestSuite) TestAWarningBesideAReport(t *gotest.T) {
 	for sub, row := range gotest.Each(t, entries) {
 		got := gotestrunner.ExportRanNone(&gotestrunner.SuiteResult{Stderr: []byte(row.stderr), Hello: 2, Ended: row.ended})
 		gotest.Equal(sub, row.want, got)
+	}
+}
+
+func (s *SuiteReportTestSuite) TestAFailureUnderExit0(t *gotest.T) {
+	const said = "gotest: TestATestSuite failed and its binary exited 0: a TestMain must exit with m.Run's result\n"
+	entries := []struct {
+		Desc  string
+		mode  gotestrunner.RunMode
+		bench bool
+		exit  int
+		ended control.Ending
+		want  int
+		says  bool
+	}{
+		{Desc: "a failed function under exit 0, in a text run", mode: gotestrunner.RunBatchText, ended: control.EndedFailed, want: 1, says: true},
+		{Desc: "a failed function under exit 0, in a -json run", mode: gotestrunner.RunCaptureJSON, ended: control.EndedFailed, want: 1, says: true},
+		{Desc: "a function that passed, in a text run", mode: gotestrunner.RunBatchText, ended: control.EndedOK},
+		{Desc: "a function that passed, in a -json run", mode: gotestrunner.RunCaptureJSON, ended: control.EndedOK},
+		{Desc: "a failed function under exit 1, in a text run", mode: gotestrunner.RunBatchText, exit: 1, ended: control.EndedFailed, want: 1},
+		{Desc: "a failed function under exit 1, in a -json run", mode: gotestrunner.RunCaptureJSON, exit: 1, ended: control.EndedFailed, want: 1},
+		{Desc: "a failed benchmark under exit 0", mode: gotestrunner.RunBatchText, bench: true, ended: control.EndedFailed},
+	}
+	for sub, row := range gotest.Each(t, entries) {
+		var o, e bytes.Buffer
+		c := gotestrunner.NewOutputCollector(row.mode, false, gotestrunner.WithWriters(&o, &e))
+		c.Register("example.com/p", 1)
+		c.RecordResult("example.com/p", 0, gotestrunner.SuiteResult{
+			Target:   gotestrunner.SuiteTarget{SuiteSpec: gotestrunner.SuiteSpec{Package: "example.com/p", SuiteName: "TestATestSuite"}, Bench: row.bench},
+			Stdout:   []byte("PASS\n"),
+			ExitCode: row.exit, Hello: 2, Ended: []control.Line{reported("TestATestSuite", row.ended)},
+		})
+		gotest.Equal(sub, row.want, c.WorstExitCode())
+		if row.says {
+			gotest.Contains(sub, e.String(), said)
+		} else {
+			gotest.NotContains(sub, e.String(), "exited 0")
+		}
 	}
 }

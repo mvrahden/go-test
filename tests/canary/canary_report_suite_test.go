@@ -3,6 +3,7 @@ package canary_test //nolint:fail-guard // ring 0: raw checks only, never a gote
 
 import (
 	"bytes"
+	"errors"
 	"os/exec"
 
 	"github.com/mvrahden/go-test/pkg/gotest"
@@ -32,5 +33,16 @@ func (s *CanaryTestSuite) TestAGuardedSuiteThatPrintsIsCounted(t *gotest.T) {
 	t.AssertsBy(rawCheck)
 	if stderr, err := s.textRun(t, "reportguard"); err != nil {
 		t.Errorf("reportguard: the run ended with %v, want exit 0\nstderr:\n%s", err, stderr)
+	}
+}
+
+// A failed test under a TestMain that exits 0 fails the run: the suite
+// process reported its function failed.
+func (s *CanaryTestSuite) TestAFailureUnderExit0FailsTheRun(t *gotest.T) {
+	t.AssertsBy(rawCheck)
+	stderr, err := s.textRun(t, "reportexit0")
+	var exitErr *exec.ExitError
+	if !errors.As(err, &exitErr) || exitErr.ExitCode() != 1 {
+		t.Errorf("reportexit0: the run ended with %v, want exit 1\nstderr:\n%s", err, stderr)
 	}
 }

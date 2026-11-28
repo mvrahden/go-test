@@ -1343,6 +1343,8 @@ shards of one run do not add up to every mutant exactly once.
 | `text-census-reads-no-report` | a text run's census counts no function by its process's report | cli conformance: the suite whose stdout ends without a newline exits 2 |
 | `unreported-function-counts-as-run` | a text run counts every function of a suite process that said hello, reported or not | cli conformance: the suite that exits 0 inside its last test passes |
 | `printed-warning-fails-a-reporting-suite` | the binary's warning on stderr fails a suite whose process reported its function | cli conformance: the test that prints the warning exits 2 |
+| `failure-under-exit-0-reads-ok` | a suite that reported a failed function passes when its binary exits 0 | cli conformance: the text, -json and agent runs under the TestMain that exits 0 all exit 0 |
+| `failed-function-reported-ok` | a generated function that failed reports its end as ok | canary: the text run under the TestMain that exits 0 passes |
 
 ## Adding a mutant
 

@@ -43,6 +43,7 @@ Each directory under `testdata/` is one package with one suite:
 | `guardskip` | a suite its guard skips sets up none of its fixtures: one that would fail leaves the run green |
 | `report` | a passing suite whose last write to stdout has no newline is counted in a text run: its process reported its function |
 | `reportguard` | a suite its guard skips, the guard printing without a newline, is counted in a text run |
+| `reportexit0` | a suite that failed under a `TestMain` exiting 0 fails a text run with exit 1 |
 | `snapshotting` | a value that differs from its committed baseline fails; one that matches passes, carriage returns at line ends included; unnamed `Each` rows and same-named subtests read sections of their own, also under `-trimpath`, and `GOTEST_UPDATE_SNAPSHOTS` spelled `0`, `false`, `FALSE` or `f` rewrites nothing; runs that may write use a staged copy |
 | `snapshotlegacy` | baselines keyed the way the release before exact names keyed them are compared under the new key, left alone under `GOTEST_CI=1` and renamed otherwise; a section its exact key read serves no second key, and `GOTEST_CI=FALSE` is off |
 | `exclusive` | an Exclusive suite starts only after every non-exclusive suite in the run ended |

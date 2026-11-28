@@ -2,7 +2,7 @@ Expect: ^FAIL .*conformance/cli CLISuiteReport .* / passes with exit 0, never na
 Clause: when a passing test prints the testing package's warning that no tests ran on stderr in a text run without a pattern → passes with exit 0, never naming the suite as one that ran no tests
 --- a/internal/gotestrunner/suitereport.go
 +++ b/internal/gotestrunner/suitereport.go
-@@ -27,7 +27,7 @@
+@@ -28,7 +28,7 @@
  // ranNone reports whether r's binary warned that it ran no tests and its
  // process reported no function: a test that ran may print the warning too.
  func ranNone(r *SuiteResult) bool {
@@ -10,4 +10,4 @@ Clause: when a passing test prints the testing package's warning that no tests r
 +	return warnsNoTests(r.Stderr)
  }
  
- // judgeReport reads what a test run's suite process reported: in a text run
+ // failedUnderExit0 reports whether r's process reported a failed function
