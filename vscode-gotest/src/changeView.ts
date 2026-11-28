@@ -315,6 +315,23 @@ function deltaText(rows: BehaviorRow[]): string {
     .join(" · ");
 }
 
+// failedChangeTab is the tab when its model could not be built.
+export function failedChangeTab(error: string): ChangeTab {
+  return {
+    busy: false,
+    canAudit: false,
+    canChooseBase: false,
+    error,
+    decisions: [],
+    shown: 0,
+    accepted: [],
+    routine: [],
+    packages: [],
+    lists: [],
+    openCount: 0,
+  };
+}
+
 // buildChangeTab lays the tab out from what the scope holds.
 export function buildChangeTab(view: ChangeView): ChangeTab {
   const s = view.state;

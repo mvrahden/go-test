@@ -422,6 +422,65 @@ describe("the panel's host", () => {
     ]);
   });
 
+  it("shows the error on the Now tab when its model throws", async () => {
+    const fake = fakePanel(true);
+    panels.push(fake);
+    const cache = {
+      onDidUpdate: () => ({ dispose() {} }),
+      getPackage: () => {
+        throw new Error("boom");
+      },
+      getWorkspaceDir: () => undefined,
+      packagesForWorkspace: () => [],
+      packages: [],
+    };
+    const panel = new PanelHost(
+      channel,
+      cache as never,
+      undefined,
+      undefined,
+      undefined,
+      new LiveRuns(),
+      new Sessions(),
+    );
+    await panel.show();
+    fake.send!({
+      type: "ready",
+      tab: "now",
+      open: [],
+      search: "",
+      filters: [],
+    });
+    await panel.refresh({
+      stream: line({ Action: "fail" }) + "\n",
+      folder: "/ws",
+      at: Date.now(),
+    });
+    await vi.advanceTimersByTimeAsync(COALESCE_MS);
+
+    expect(ofType(fake, "now").at(-1)).toEqual({
+      type: "now",
+      model: {
+        rev: expect.any(Number),
+        error: "Could not draw this tab: boom",
+        context: {},
+        chips: [],
+        cards: [],
+        total: "",
+        groups: [],
+        tree: [],
+        filtering: false,
+        failed: 0,
+      },
+    });
+    const logged = vi
+      .mocked((channel as { error: (m: string) => void }).error)
+      .mock.calls.map((c) => String(c[0]));
+    expect(
+      logged.some((m) => m.includes("[panel] now:") && m.includes("boom")),
+    ).toBe(true);
+  });
+
   it("sends a package's rows only when they are asked for, and a row's output on request", async () => {
     const { panel, fake } = await setup();
     await panel.refresh({

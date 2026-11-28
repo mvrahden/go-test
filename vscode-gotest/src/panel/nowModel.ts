@@ -217,6 +217,22 @@ export function failureOf(
   };
 }
 
+// failedNowModel is the Now tab when its model could not be built.
+export function failedNowModel(rev: number, error: string): NowModel {
+  return {
+    rev,
+    error,
+    context: {},
+    chips: [],
+    cards: [],
+    total: "",
+    groups: [],
+    tree: [],
+    filtering: false,
+    failed: 0,
+  };
+}
+
 // The rows above a node, as a card's path names them.
 interface Walk {
   pkg: SpecPackage;
