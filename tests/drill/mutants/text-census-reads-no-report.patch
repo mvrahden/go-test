@@ -1,4 +1,4 @@
-Expect: ^FAIL .*conformance/cli CLISuiteReport .* / passes each with exit 0 and no census failure / stdout ends without a newline \(
+Expect: ^FAIL .*conformance/cli CLISuiteReport .* / passes each with exit 0 and no census failure / os.Stdout is replaced \(
 Clause: when a text run's passing suite hides its result line → passes each with exit 0 and no census failure
 --- a/internal/gotestrunner/suitereport.go
 +++ b/internal/gotestrunner/suitereport.go

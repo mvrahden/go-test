@@ -1340,7 +1340,7 @@ shards of one run do not add up to every mutant exactly once.
 | `hello-version-forgotten` | the runner drops the version a suite process's hello carries | runner: the hello version of a stand-in suite process |
 | `function-end-not-reported` | a generated function's end is not reported on the runner's channel | canary: the text run over the suite hiding its result line exits 2 |
 | `function-end-reported-below-the-guard` | a suite its guard skips never reports its function's end | canary: the text run over the guarded suite that prints exits 2 |
-| `text-census-reads-no-report` | a text run's census counts no function by its process's report | cli conformance: the suite whose stdout ends without a newline exits 2 |
+| `text-census-reads-no-report` | a text run's census counts no function by its process's report | cli conformance: the suite that replaces os.Stdout exits 2 |
 | `unreported-function-counts-as-run` | a text run counts every function of a suite process that said hello, reported or not | cli conformance: the suite that exits 0 inside its last test passes |
 | `printed-warning-fails-a-reporting-suite` | the binary's warning on stderr fails a suite whose process reported its function | cli conformance: the test that prints the warning exits 2 |
 | `failure-under-exit-0-reads-ok` | a suite that reported a failed function passes when its binary exits 0 | cli conformance: the text, -json and agent runs under the TestMain that exits 0 all exit 0 |

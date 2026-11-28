@@ -316,8 +316,8 @@ and `--against` runs apply the same rule to declared benchmark methods
 (`... declared benchmark(s) never ran`). The census only judges green,
 unfiltered runs; `-run`, `-skip`, `-list` and, for bench, `-bench` print
 `note: census skipped` instead, and so do `-count=0` and `-h` after `-args`.
-The plain text run is censused too (v1.42+), by each suite binary's result
-line; below v1.42 it never was, so gate CI there on `summary`, `spec`,
+The plain text run is censused too (v1.42+), by what each suite process
+reported to the runner, else its result line; below v1.42 it never was, so gate CI there on `summary`, `spec`,
 `-json` or a capturing `bench` run.
 
 **v1.30+ census bookings:** a unit the census finds missing is also booked
