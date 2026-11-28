@@ -62,9 +62,9 @@ func (s *AuditMutateTestSuite) BeforeAll(t *gotest.T) {
 	// Under json, report's first mutant run waits until it is stopped.
 	s.stall = filepath.Join(dir, "stall")
 	gotest.NoError(t, os.Mkdir(s.stall, 0o700))
-	s.json = s.audit(t, []string{"MUTMOD_STALL=" + s.stall}, "--mutate", "--format=json")
-	s.text = s.audit(t, nil, "--mutate", "--fail-on=survived")
-	s.md = s.audit(t, nil, "--mutate", "--format=md")
+	s.json = s.audit(t, []string{"MUTMOD_STALL=" + s.stall}, "--mutate", ampleBudget, "--format=json")
+	s.text = s.audit(t, nil, "--mutate", ampleBudget, "--fail-on=survived")
+	s.md = s.audit(t, nil, "--mutate", ampleBudget, "--format=md")
 	s.spent = s.audit(t, nil, "--mutate", "--mutate-budget=1ns", "--format=json")
 	s.failing = s.audit(t, []string{"MUTMOD_FAIL=1"}, "--mutate", "--format=json")
 	s.plain = s.cli(t, nil, "audit", "--base-record="+s.empty, "--format=json")
@@ -78,6 +78,10 @@ func (s *AuditMutateTestSuite) AfterAll(t *gotest.T) {
 		gotest.NoError(t, os.RemoveAll(s.dir))
 	}
 }
+
+// ampleBudget outlasts the suite's setup at any scale: the budget's end
+// decides no verdict here.
+const ampleBudget = "--mutate-budget=30m"
 
 func (s *AuditMutateTestSuite) audit(t *gotest.T, env []string, args ...string) testkit.Run {
 	return s.cli(t, env, append([]string{"audit", "--base-record=" + s.base, "--diff=" + s.diff}, args...)...)
@@ -242,7 +246,7 @@ func (s *AuditMutateTestSuite) TestAMutantsVerdict(t *gotest.T) {
 		})
 		w.It("marks a mutant that keeps its suite from ending a timeout, apart from the killed ones", func(it *gotest.T) {
 			doc := readMutation(it, s.json)
-			gotest.Equal(it, []string{"delete-stmt i-- →  timeout"}, verdicts(doc.line(it, 25)))
+			gotest.Equal(it, []string{"delete-stmt i-- →  timeout"}, verdicts(doc.line(it, 25)), "budget %s, spent %s", doc.Mutation.Budget, doc.Mutation.Spent)
 			gotest.Equal(it, 1, doc.Mutation.Counts.Timeout)
 		})
 	})
@@ -304,7 +308,7 @@ func (s *AuditMutateTestSuite) TestTheMutationBudget(t *gotest.T) {
 			gotest.NoError(it, err)
 			gotest.NotEqual(it, doc.Mutation.Budget, doc.Mutation.Spent)
 			gotest.Less(it, spent, time.Minute)
-			gotest.Equal(it, "3m0s", readMutation(it, s.json).Mutation.Budget)
+			gotest.Equal(it, "3m0s", readMutation(it, s.failing).Mutation.Budget)
 		})
 	})
 }
