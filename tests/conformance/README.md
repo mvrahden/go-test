@@ -31,7 +31,9 @@ is one the static reading could not list.
 `RunCLI` for a bare invocation, `Run.Verdict` for a test's last verdict and
 `Run.MarkerOrder` for the order of markers a fixture stamped into
 `GOTEST_CANARY_DIR/markers`. Testdata packages live under
-`tests/conformance/testdata`.
+`tests/conformance/testdata`. A CLI the kit starts in a package of this
+repository finds no checkout above it; a scenario about the checkout makes
+one in a temp dir.
 
 ## Specifying a behavior
 

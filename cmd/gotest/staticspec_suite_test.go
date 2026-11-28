@@ -39,6 +39,10 @@ type staticCtx struct {
 func (s *StaticSpecTestSuite) BeforeAll(t *gotest.T) {
 	// Every method's run writes an overlay there.
 	testkit.IsolateTempDir(t)
+	// The spec names the checkout it is read in: the suite reads it in none.
+	cwd, err := os.Getwd()
+	gotest.NoError(t, err)
+	t.Setenv("GIT_CEILING_DIRECTORIES", filepath.Dir(cwd))
 	corpus, err := filepath.Abs(filepath.Join("..", "..", "internal", "gotestast", "testdata", "behaviors"))
 	gotest.NoError(t, err)
 	s.corpus = corpus

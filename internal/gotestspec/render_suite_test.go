@@ -478,6 +478,12 @@ func (s *RenderTestSuite) TestTheTerminalWrapsAtItsWidth(t *gotest.T, _ *renderC
 		out := renderTerminalWith(pkgs, gotestspec.WithWidth(0))
 		gotest.Contains(it, out, "✓ a long label that wraps over lines\n")
 	})
+	t.It("keeps a branch name longer than the width whole on a line of its own", func(it *gotest.T) {
+		const branch = "feat/a-branch-whose-name-is-longer-than-the-terminal-is-wide"
+		out := renderTerminalWith(pkgs, gotestspec.WithWidth(30),
+			gotestspec.WithProvenance(gotestspec.Provenance{Branch: branch, Commit: "c94f5cd5", Dirty: true}))
+		gotest.Contains(it, out, "\n\n"+branch+"\n@ c94f5cd5, uncommitted\nchanges\n\n")
+	})
 }
 
 func (s *RenderTestSuite) TestTheTerminalKeepsATailWithinItsWidth(t *gotest.T, _ *renderCtx) {

@@ -269,7 +269,9 @@ func MarkerOrderOf(got []string, markers ...string) bool {
 // variables, the CI switches, the agent's variables, the live stream switch and the snapshot update switch, plus the marker
 // directory, so a run under test sees only the flags it was given. Its gotest
 // cache uses the drill's private worker root when supplied, otherwise the
-// marker directory; neither fills the user's cache.
+// marker directory; neither fills the user's cache. It names the repository
+// root as git's ceiling: a CLI started below it finds the checkout a check
+// made, never the one the tests run in.
 func childEnv(markerDir string) []string {
 	env := make([]string, 0, len(os.Environ())+2)
 	for _, kv := range os.Environ() {
@@ -281,6 +283,7 @@ func childEnv(markerDir string) []string {
 			strings.HasPrefix(kv, "GOTEST_CI="),
 			strings.HasPrefix(kv, "CI="),
 			strings.HasPrefix(kv, "GOTEST_CANARY_DIR="),
+			strings.HasPrefix(kv, gitCeiling+"="),
 			strings.HasPrefix(kv, agentenv.EnvAgent+"="),
 			strings.HasPrefix(kv, "CLAUDECODE="),
 			strings.HasPrefix(kv, protocol.EnvAgentOutput+"="),
@@ -290,8 +293,15 @@ func childEnv(markerDir string) []string {
 		}
 		env = append(env, kv)
 	}
-	return append(env, "GOTEST_CANARY_DIR="+markerDir, protocol.EnvCacheDir+"="+ChildCacheDir(markerDir))
+	env = append(env, "GOTEST_CANARY_DIR="+markerDir, protocol.EnvCacheDir+"="+ChildCacheDir(markerDir))
+	if root, err := RepoRoot(); err == nil {
+		env = append(env, gitCeiling+"="+root)
+	}
+	return env
 }
+
+// gitCeiling names the directories git does not search above.
+const gitCeiling = "GIT_CEILING_DIRECTORIES"
 
 // ChildEnv is the environment runCLI gives the CLI, for a check that starts
 // the CLI itself: the scrub, the marker directory and the cache inside it,
