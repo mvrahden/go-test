@@ -223,15 +223,12 @@ func (c *OutputCollector) recordResultLocked(pkg string, idx int, r SuiteResult,
 		r.ExitCode = max(r.ExitCode, 1)
 		note = fmt.Sprintf("gotest: --timeout expired while %s %s was running\n", pkg, r.Target.SuiteName)
 	}
-	if c.holdToTests && r.ExitCode == 0 && r.Target.SuiteName != "" && !r.Target.Bench && warnsNoTests(r.Stderr) {
+	if c.holdToTests && r.ExitCode == 0 && r.Target.SuiteName != "" && !r.Target.Bench && ranNone(&r) {
 		r.ExitCode = 2
 		r.Stderr = append(r.Stderr, fmt.Sprintf("gotest: %s ran no tests: the test binary holds no such function, so the generated harness was not part of the build; rerun with --debug to inspect it\n", r.Target.SuiteName)...)
 	}
-	if c.mode == RunBatchText && r.Target.SuiteName != "" && !r.Target.Bench && reportsResult(r.Stdout) {
-		c.ran = append(c.ran, CensusCase{Pkg: pkg, Path: r.Target.SuiteName})
-		for _, f := range r.Target.FuzzFuncs {
-			c.ran = append(c.ran, CensusCase{Pkg: pkg, Path: f})
-		}
+	if r.Target.SuiteName != "" && !r.Target.Bench {
+		note += c.judgeReport(pkg, &r)
 	}
 	if note != "" {
 		r.Stderr = append(r.Stderr, note...)
@@ -377,10 +374,11 @@ func warnsNoTests(stderr []byte) bool {
 	return false
 }
 
-// ranNoTests reports whether every suite binary of a package ran no test.
+// ranNoTests reports whether every suite binary of a package ran no test. One
+// whose process reported a function ran, whatever it printed.
 func ranNoTests(results []SuiteResult) bool {
 	for i := range results {
-		if !bytes.Contains(results[i].Stdout, noTestsWarning) && !bytes.Contains(results[i].Stderr, noTestsWarning) {
+		if len(results[i].Ended) > 0 || (!bytes.Contains(results[i].Stdout, noTestsWarning) && !bytes.Contains(results[i].Stderr, noTestsWarning)) {
 			return false
 		}
 	}

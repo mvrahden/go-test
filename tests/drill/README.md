@@ -1338,6 +1338,11 @@ shards of one run do not add up to every mutant exactly once.
 | `failed-row-writes-its-snapshot` | a test that has already failed writes a missing baseline | canary: the snapfailed baseline gains the failed row's section |
 | `link-closed-before-its-last-line` | the runner closes a suite's channel without reading it to its end | control: the 20 lines a child wrote before exiting |
 | `hello-version-forgotten` | the runner drops the version a suite process's hello carries | runner: the hello version of a stand-in suite process |
+| `function-end-not-reported` | a generated function's end is not reported on the runner's channel | canary: the text run over the suite hiding its result line exits 2 |
+| `function-end-reported-below-the-guard` | a suite its guard skips never reports its function's end | canary: the text run over the guarded suite that prints exits 2 |
+| `text-census-reads-no-report` | a text run's census counts no function by its process's report | cli conformance: the suite whose stdout ends without a newline exits 2 |
+| `unreported-function-counts-as-run` | a text run counts every function of a suite process that said hello, reported or not | cli conformance: the suite that exits 0 inside its last test passes |
+| `printed-warning-fails-a-reporting-suite` | the binary's warning on stderr fails a suite whose process reported its function | cli conformance: the test that prints the warning exits 2 |
 
 ## Adding a mutant
 

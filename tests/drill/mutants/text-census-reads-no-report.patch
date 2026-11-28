@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLISuiteReport .* / passes each with exit 0 and no census failure / stdout ends without a newline \(
+Clause: when a text run's passing suite hides its result line → passes each with exit 0 and no census failure
+--- a/internal/gotestrunner/suitereport.go
++++ b/internal/gotestrunner/suitereport.go
+@@ -17,7 +17,7 @@
+ 	var ran []string
+ 	for _, name := range names {
+ 		id := control.FuncID(name)
+-		if slices.ContainsFunc(r.Ended, func(l control.Line) bool { return l.Func == id }) {
++		if slices.ContainsFunc(r.Ended[:0], func(l control.Line) bool { return l.Func == id }) {
+ 			ran = append(ran, name)
+ 		}
+ 	}
