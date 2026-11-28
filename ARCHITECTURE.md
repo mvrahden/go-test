@@ -838,6 +838,7 @@ digests per package, beside the run and off its critical path, the files
 of every package it reaches in a main module, its testdata trees, the
 versions of other modules and the build settings
 ([A package's input hash](specs/cli/spec.md#requirement-a-packages-input-hash)).
+How links, pipes and devices under a testdata tree count has its own requirement ([Links and special files under testdata](specs/cli/spec.md#requirement-links-and-special-files-under-testdata)).
 The output collector stamps each package's verdict line with its hash as
 the stream is written, and the run's record keeps it per package. Checking
 a saved stream later (`--check-fresh`, `gotest runs`, the audit's evidence)
@@ -851,6 +852,7 @@ each write. Every writer holds `runs/<key>/lock`, the binary cache's file
 lock, and writes by a rename
 ([The packages of a record](specs/cli/spec.md#requirement-the-packages-of-a-record),
 [Run records kept](specs/cli/spec.md#requirement-run-records-kept)).
+A writer that finds the lock held waits for it ([A wait for the run records](specs/lifecycle/spec.md#requirement-a-wait-for-the-run-records)).
 
 ### Mutation Runs
 

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"slices"
 	"time"
@@ -41,24 +42,35 @@ func startInputs(pkgs *gotestgen.RunPackages, buildFlags []string) *runInputs {
 	return in
 }
 
-// all waits for the hashes; nil when they could not be made.
-func (in *runInputs) all() inputhash.Hashes {
+// wait waits for the hashes until ctx ends; nil when they could not be
+// made or were not made in time. Hashes already made win over an ended ctx.
+func (in *runInputs) wait(ctx context.Context) inputhash.Hashes {
 	if in == nil {
 		return nil
 	}
-	<-in.done
-	return in.hashes
+	select {
+	case <-in.done:
+		return in.hashes
+	default:
+	}
+	select {
+	case <-in.done:
+		return in.hashes
+	case <-ctx.Done():
+		return nil
+	}
 }
 
-// of is pkg's hash, "" for none.
-func (in *runInputs) of(pkg string) string { return in.all()[pkg] }
+// all waits for the hashes; nil when they could not be made.
+func (in *runInputs) all() inputhash.Hashes { return in.wait(context.Background()) }
 
-// stamp is the pipeline's view of the hashes; nil without them.
-func (in *runInputs) stamp() func(string) string {
+// stamp is the pipeline's view of the hashes under the context it runs
+// under; nil without them.
+func (in *runInputs) stamp(ctx context.Context) func(string) string {
 	if in == nil {
 		return nil
 	}
-	return in.of
+	return func(pkg string) string { return in.wait(ctx)[pkg] }
 }
 
 // runPlan is what a run decided before it ran beside its config: its
@@ -245,7 +257,9 @@ func saveRun(result *gotestrunner.PipelineResult, code int, manifest *protocol.M
 	}
 	stampRecord(&rec, mode, opts.narrowed, result.Unattributed)
 	merge := opts.plan != nil && opts.plan.merge
-	if err := gotestrunner.SaveRun(rec, merge, time.Now()); err != nil {
+	ctx, stop := signal.NotifyContext(context.Background(), shutdownSignals...)
+	defer stop()
+	if err := gotestrunner.SaveRun(ctx, os.Stderr, rec, merge, time.Now()); err != nil {
 		fmt.Fprintf(os.Stderr, "gotest: the run is not recorded for --failed: %s\n", err)
 	}
 	return result.Failed

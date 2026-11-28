@@ -106,7 +106,7 @@ func execRun(cfg ExecConfig) (exit int, judged *gotestrunner.PipelineResult, pla
 		Manifest:        manifest,
 		Only:            cfg.Only,
 		Stdout:          stdout,
-		Inputs:          plan.inputs.stamp(),
+		Inputs:          plan.inputs.stamp(ctx),
 		Live:            cfg.Live,
 	}, overlay)
 	clock.ran, clock.compile = time.Now(), result.CompileSpan

@@ -960,6 +960,23 @@ A run SHALL stamp each package's verdict event in the -json stream with `InputHa
 - **WHEN** one package is run with and without -tags
 - **THEN** its two verdicts carry two hashes
 
+### Requirement: Links and special files under testdata
+The input hash SHALL read a testdata tree through its links: a link to a file as the file's bytes, a link to a directory, testdata itself included, as that directory's tree at the link's place, and a link back to a directory it is already inside as the link alone. It SHALL open no file that is not a regular one: a named pipe, a socket or a device, linked or not, counts by its place alone, and a run with one under testdata ends as without it. Its scenarios are bound on Unix.
+
+#### Scenario: A directory linked into testdata
+- **WHEN** a file changes after a run that a package's testdata reaches through a link to a directory, or through a testdata that is such a link
+- **THEN** --changed runs each such package again, and no other
+- **AND** spec --check-fresh of the earlier run's stream marks them stale and the others current
+
+#### Scenario: A named pipe under testdata
+- **WHEN** a run is made of packages one of whose testdata holds a named pipe
+- **THEN** exits 0 with its stream closed, each package's verdict stamped with an InputHash
+- **AND** --changed after it runs nothing, and only that package once a file beside the pipe changed
+
+#### Scenario: Links back into their own tree
+- **WHEN** a run is made of a package whose testdata holds two links to the directory that holds them
+- **THEN** exits 0 with its stream closed, the package's verdict stamped with an InputHash
+
 ### Requirement: What an input hash cannot see
 The input hash SHALL cover nothing else: environment variables, the network, the clock and the files a test reads outside those trees are not in it, so a hash proves only that the source a verdict judged is the source the tree holds. The run's manifest SHALL name in `Build` the build flags the hashes cover.
 

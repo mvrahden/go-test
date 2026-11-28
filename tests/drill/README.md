@@ -391,6 +391,10 @@ shards of one run do not add up to every mutant exactly once.
 | `exclusive-scope-held-through-the-run` | a run keeps a scope's lock until it ends, not until the scope ends | lifecycle conformance: a third run's Exclusive suite waits while the second waits for e2e |
 | `exclusive-group-unheld` | a named group takes no lock across runs | lifecycle conformance: the second run's e2e suite starts while the first run's holds |
 | `exclusive-wait-ignores-stop` | a wait for another run's lock outlasts a stop | lifecycle conformance: the interrupted run does not exit 130 while the other run holds |
+| `record-lock-waits-in-silence` | a run waiting for the record lock never says so | lifecycle conformance: the waiting run's stderr never names the record lock |
+| `record-lock-gives-up-after-its-notice` | a run stops waiting for the record lock once it has said that it waits | lifecycle conformance: the run ends unrecorded although the lock was released |
+| `record-lock-wait-outlasts-a-stop` | a wait for the record lock outlasts a stop signal | lifecycle conformance: the interrupted run is still waiting when the holder is asked |
+| `stopped-record-wait-writes-unlocked` | a run stopped while it waits for the record lock writes its record without the lock | lifecycle conformance: the interrupted run rewrites last.json |
 | `exclusive-timeout-unnamed` | a `--timeout` that passes during a wait does not say the run waited | lifecycle conformance: the failure lacks "waited for another gotest run" |
 | `exclusive-off-switch-ignored` | `GOTEST_EXCLUSIVE_LOCK=0` leaves the lock on | lifecycle conformance: the run with the lock off waits for the other run |
 | `exclusive-held-not-inherited` | a run a suite starts ignores the locks its parent holds for it | lifecycle conformance: the nested run waits for its parent until the suite's budget ends |
@@ -1228,6 +1232,11 @@ shards of one run do not add up to every mutant exactly once.
 | `stale-check-marks-every-package` | `--check-fresh` compares the hash with the wrong field, so no package is current | cli conformance: a package that reads no edited file is marked stale |
 | `input-hash-ignores-build-flags` | the hash leaves out the run's build flags | cli conformance: runs with and without -tags carry one hash |
 | `input-hash-reads-the-whole-directory` | the hash digests each directory above the package instead of its testdata | cli conformance: a file outside the testdata trees makes the package stale |
+| `input-hash-opens-a-pipe` | the hash opens a file under testdata that is not a regular one | cli conformance: a run over a pipe under testdata never ends |
+| `input-hash-reads-a-directory-link-as-a-file` | a link to a directory under testdata is digested as one file | cli conformance: a file reached through a directory link leaves its package current |
+| `input-hash-follows-links-around` | a link back to a directory the hash is already inside is followed again | cli conformance: two links to their own directory keep the run reading |
+| `shared-testdata-hashed-per-package` | a tree several packages ask for is digested by each of them | inputhash suite: eight askers read each file eight times |
+| `input-hash-wait-outlasts-the-run` | a run waits for its input hashes past the end of its context | cmd/gotest suite: the stamp of hashes never made does not return |
 | `manifest-names-no-build-flags` | the manifest never names the build flags the hashes cover | cli conformance: the manifest of a -tags run has no Build |
 | `stats-count-no-stale-package` | the stats count no stale package | cli conformance: `--check-fresh` counts 0 stale |
 | `stream-without-hashes-reads-current` | a verdict without a hash reads as current | cli conformance: go test's own stream reads current, not unknown |
