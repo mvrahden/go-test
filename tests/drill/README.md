@@ -1330,6 +1330,12 @@ shards of one run do not add up to every mutant exactly once.
 | `coverage-minimum-judged-with-nothing-run` | a `--changed` run that ran no package still reads a coverage profile for the minimum | cli conformance: the run exits 2 on the profile |
 | `runs-call-an-empty-run-a-pass` | `gotest runs` prints PASS for a run in which nothing passed | cli conformance: the --changed run's line reads PASS exit 0 |
 | `focus-narrows-a-package-without-tests` | a focused run records a package that declares no test as of a part | cli conformance: the package without tests is marked narrowed |
+| `failed-row-panic-ends-the-suite` | a panic in an Each row that had failed is raised again past the method | canary: the eachfailpanic method after the panicking row never runs |
+| `failed-row-panic-unsaid` | a failed Each row that panics does not report the panic | canary: the eachfailpanic row's output lacks the panic's value and line |
+| `failed-row-panic-rows-uncounted` | a method ended by a failed row's panic does not say how many rows were left | canary: the eachfailpanic method's line lacks the count of rows not run |
+| `panicking-row-counted-vacuous` | an Each row whose body panicked reports its count | canary: the eachpanic row that panicked reports a count |
+| `failed-row-updates-its-snapshot` | a test that has already failed rewrites its baseline under an update | canary: the snapfailed baseline's failed sections change under GOTEST_UPDATE_SNAPSHOTS |
+| `failed-row-writes-its-snapshot` | a test that has already failed writes a missing baseline | canary: the snapfailed baseline gains the failed row's section |
 
 ## Adding a mutant
 
