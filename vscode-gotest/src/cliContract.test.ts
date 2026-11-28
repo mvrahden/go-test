@@ -68,7 +68,11 @@ import {
   targetsOf,
 } from "./auditModel.js";
 import { interpretAuditExit } from "./changeScope.js";
-import { parseCliCapabilities, RUNS_COMMAND } from "./cli.js";
+import {
+  EVENTS_SCHEMA_INTERRUPTED,
+  parseCliCapabilities,
+  RUNS_COMMAND,
+} from "./cli.js";
 import { parseRunsDocument, type RunsDocument } from "./runsModel.js";
 import { cardsOf } from "./runsView.js";
 import { parseFreshness, CHECK_FRESH_ARGS } from "./freshness.js";
@@ -1258,6 +1262,7 @@ describe("recorded version", () => {
     // The Runs scope, --changed and --check-fresh are asked by this word.
     expect(caps?.commands).toContain(RUNS_COMMAND);
     expect(caps?.schemas.audit).toBe(AUDIT_SCHEMA);
+    expect(caps?.schemas.events).toBe(EVENTS_SCHEMA_INTERRUPTED);
     expect(Object.keys(out.document as object)).toEqual([
       "version",
       "goVersion",

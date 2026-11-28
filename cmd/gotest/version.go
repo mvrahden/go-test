@@ -9,6 +9,7 @@ import (
 
 	"github.com/mvrahden/go-test/internal/about"
 	"github.com/mvrahden/go-test/internal/gotestaudit"
+	"github.com/mvrahden/go-test/internal/protocol"
 )
 
 // versionDoc is what version --json prints: the CLI, the Go it was built
@@ -32,7 +33,7 @@ func printVersion(args []string) {
 		Version:   about.ResolvedVersion(),
 		GoVersion: runtime.Version(),
 		Platform:  runtime.GOOS + "/" + runtime.GOARCH,
-		Schemas:   map[string]int{"audit": gotestaudit.Schema},
+		Schemas:   map[string]int{"audit": gotestaudit.Schema, "events": protocol.EventsSchema},
 	}
 	for name := range knownSubcommands {
 		doc.Commands = append(doc.Commands, name)

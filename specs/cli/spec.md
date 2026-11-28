@@ -396,6 +396,13 @@ The version subcommand SHALL exit 0 and print the version on stdout.
 - **WHEN** the version subcommand runs with --json
 - **THEN** prints one JSON document naming the version, the subcommands and the audit's schema
 
+### Requirement: The event stream's schema
+`gotest version --json` SHALL name under `schemas` the schema of the go test -json stream as `events`, a number that grows when gotest adds a field to its events: 1 says a package verdict an interrupt cut off carries `Interrupted`. A tool reads it to learn what the stream marks before it starts a run.
+
+#### Scenario: Asking what the stream marks
+- **WHEN** the version subcommand is asked with --json what the stream marks
+- **THEN** names schema 1 of events in schemas
+
 ### Requirement: The setup budget's default in the help
 Every help text that lists --setup-timeout SHALL give its default as the fixtures' declared budgets, 30s until the first reports. The cases are the table in `tests/conformance/cli/help_suite_test.go`.
 

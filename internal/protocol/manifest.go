@@ -43,6 +43,10 @@ const InputHashField = "InputHash"
 // when an interrupt cut the package off.
 const InterruptedField = "Interrupted"
 
+// EventsSchema numbers what gotest adds to go test's events; it grows when
+// a field is added. 1: InterruptedField.
+const EventsSchema = 1
+
 // RunResult is what a run judged: its exit code and the verdicts its stream
 // holds, the run's own package aside.
 type RunResult struct {

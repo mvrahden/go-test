@@ -3229,7 +3229,8 @@
           "watch"
         ],
         "schemas": {
-          "audit": 1
+          "audit": 1,
+          "events": 1
         }
       }
     }
