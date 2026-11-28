@@ -2,6 +2,7 @@ package lint
 
 import (
 	"go/ast"
+	"go/constant"
 	"go/token"
 	"go/types"
 	"strings"
@@ -148,12 +149,18 @@ func isRedundantBefore(pass *analysis.Pass, first, second *parsedAssertion) stri
 	return ""
 }
 
+// isNonZeroIntLit reports whether Len's length is an integer literal whose
+// value is not zero: 0x0, 0b0, 0o0, 00 and 0_0 are zero too.
 func isNonZeroIntLit(lenCall *ast.CallExpr) bool {
 	if len(lenCall.Args) < 3 {
 		return false
 	}
 	lit, ok := lenCall.Args[2].(*ast.BasicLit)
-	return ok && lit.Kind == token.INT && lit.Value != "0"
+	if !ok || lit.Kind != token.INT {
+		return false
+	}
+	v := constant.MakeFromLiteral(lit.Value, token.INT, 0)
+	return v.Kind() == constant.Int && constant.Sign(v) != 0
 }
 
 // isPureOperand reports whether reading e twice yields the same value: a
