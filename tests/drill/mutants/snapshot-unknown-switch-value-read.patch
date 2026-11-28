@@ -3,8 +3,8 @@ Judge: ./pkg/gotest SnapshotInternalsTestSuite/TestMatchSnapshot_RefusesAValueTh
 Clause: when GOTEST_UPDATE_SNAPSHOTS or GOTEST_CI is set to a value that is no boolean → MatchSnapshot under plain go test fails naming the variable and the value, and leaves the baseline as it was
 --- a/pkg/gotest/snapshot.go
 +++ b/pkg/gotest/snapshot.go
-@@ -412,7 +412,7 @@
- // that is no boolean fails it.
+@@ -441,7 +441,7 @@
+ // fails it.
  func MatchSnapshot(t testingT, value any, name ...string) {
  	countAssertion(t)
 -	if err := protocol.CheckSwitches(os.Getenv); err != nil {
