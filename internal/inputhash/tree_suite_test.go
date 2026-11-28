@@ -3,6 +3,7 @@ package inputhash_test
 import (
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/mvrahden/go-test/internal/inputhash"
@@ -44,5 +45,32 @@ func (s *InputHashTreeTestSuite) TestATreeOfRegularFiles(t *gotest.T) {
 
 	t.It("digests each file by its place and its bytes", func(it *gotest.T) {
 		gotest.Equal(it, []string{regularDigest}, inputhash.ExportTree(dir, 1, inputhash.ExportDigestFile))
+	})
+}
+
+func (s *InputHashTreeTestSuite) TestATreeSeveralAskForAtOnce(t *gotest.T) {
+	dir := t.TempDir()
+	write(t, dir, regularTree)
+
+	t.It("reads each file once and gives every asker the same digest", func(it *gotest.T) {
+		var mu sync.Mutex
+		calls := map[string]int{}
+		// The sleep keeps every asker waiting on the first one's read.
+		digest := func(path string) string {
+			mu.Lock()
+			calls[path]++
+			mu.Unlock()
+			time.Sleep(50 * time.Millisecond)
+			return inputhash.ExportDigestFile(path)
+		}
+		got := inputhash.ExportTree(dir, 8, digest)
+		gotest.Len(it, got, 8)
+		for _, sum := range got {
+			gotest.Equal(it, regularDigest, sum)
+		}
+		for rel := range regularTree {
+			path := filepath.Join(dir, filepath.FromSlash(rel))
+			gotest.Equal(it, 1, calls[path], path)
+		}
 	})
 }

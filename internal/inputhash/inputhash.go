@@ -70,9 +70,9 @@ func PackageOf(p *packages.Package) string {
 
 type hasher struct {
 	digest func(path string) string // a file's digest; digestFile outside tests
+	files  memo                     // absolute path → content digest
+	trees  memo                     // testdata dir → tree digest
 	mu     sync.Mutex
-	files  map[string]string   // absolute path → content digest
-	trees  map[string]string   // testdata dir → tree digest
 	mods   map[string][]string // go.mod or go.work path → its lines that matter
 	nodes  map[*packages.Package][]string
 }
@@ -80,11 +80,35 @@ type hasher struct {
 func newHasher(digest func(path string) string) *hasher {
 	return &hasher{
 		digest: digest,
-		files:  map[string]string{},
-		trees:  map[string]string{},
+		files:  memo{m: map[string]*memoEntry{}},
+		trees:  memo{m: map[string]*memoEntry{}},
 		mods:   map[string][]string{},
 		nodes:  map[*packages.Package][]string{},
 	}
+}
+
+// memo holds one digest per key, made once however many ask at once.
+type memo struct {
+	mu sync.Mutex
+	m  map[string]*memoEntry
+}
+
+type memoEntry struct {
+	once sync.Once
+	sum  string
+}
+
+// get is key's digest; later askers wait for the first one's.
+func (m *memo) get(key string, digest func() string) string {
+	m.mu.Lock()
+	e := m.m[key]
+	if e == nil {
+		e = &memoEntry{}
+		m.m[key] = e
+	}
+	m.mu.Unlock()
+	e.once.Do(func() { e.sum = digest() })
+	return e.sum
 }
 
 // hash is the input hash of one package's roots.
@@ -220,17 +244,7 @@ func testdataDirs(p *packages.Package) []string {
 // file is the digest of a file's bytes; one that cannot be read digests
 // as missing.
 func (h *hasher) file(path string) string {
-	h.mu.Lock()
-	sum, ok := h.files[path]
-	h.mu.Unlock()
-	if ok {
-		return sum
-	}
-	sum = h.digest(path)
-	h.mu.Lock()
-	h.files[path] = sum
-	h.mu.Unlock()
-	return sum
+	return h.files.get(path, func() string { return h.digest(path) })
 }
 
 // digestFile is the digest of a regular file's bytes; any other file is
@@ -257,19 +271,11 @@ func digestFile(path string) string {
 
 // tree is the digest of every file under dir, by its place and its bytes.
 func (h *hasher) tree(dir string) string {
-	h.mu.Lock()
-	sum, ok := h.trees[dir]
-	h.mu.Unlock()
-	if ok {
-		return sum
-	}
-	w := &treeWalk{digest: h.digest, out: sha256.New()}
-	w.dir(dir, "")
-	sum = hex.EncodeToString(w.out.Sum(nil))[:32]
-	h.mu.Lock()
-	h.trees[dir] = sum
-	h.mu.Unlock()
-	return sum
+	return h.trees.get(dir, func() string {
+		w := &treeWalk{digest: h.digest, out: sha256.New()}
+		w.dir(dir, "")
+		return hex.EncodeToString(w.out.Sum(nil))[:32]
+	})
 }
 
 // treeWalk writes one line per file of a tree, directory links followed.
