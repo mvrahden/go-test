@@ -100,6 +100,8 @@ type pkgState struct {
 	// fixed is the summary line of a package whose verdict needs no run:
 	// one without suites, or none of whose suites run.
 	fixed string
+	// interrupted: a suite of the package was kept from starting by an interrupt.
+	interrupted bool
 }
 
 type OutputOption func(*OutputCollector)
@@ -477,6 +479,16 @@ func (c *OutputCollector) RecordStopped(pkg string, idx int, suite string) {
 	c.recordResultLocked(pkg, idx, r, census)
 }
 
+// NoteInterrupted says an interrupt kept a suite of pkg from starting: the
+// package's verdict says so.
+func (c *OutputCollector) NoteInterrupted(pkg string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if s, ok := c.pkgs[pkg]; ok {
+		s.interrupted = true
+	}
+}
+
 // Finalize closes a text run: it drains the packages still waiting for an
 // earlier one that never reported and emits a trailing FAIL. JSON modes have
 // written every verdict as it came.
@@ -782,9 +794,13 @@ func withInputHash(line []byte, hash string) []byte {
 func (c *OutputCollector) emitJSONPackageSummary(w io.Writer, pkg string, s *pkgState) {
 	failed := false
 	dur := packageSpan(s.results)
+	interrupted := s.interrupted
 	for i := range s.results {
 		if s.results[i].ExitCode != 0 {
 			failed = true
+		}
+		if s.results[i].CutShort && !s.results[i].DeadlineCut {
+			interrupted = true
 		}
 	}
 	now := time.Now()
@@ -805,6 +821,9 @@ func (c *OutputCollector) emitJSONPackageSummary(w io.Writer, pkg string, s *pkg
 	verdict := map[string]any{"Time": now, "Action": action, "Package": pkg, "Elapsed": dur.Seconds()}
 	if s.failedBuild != "" {
 		verdict["FailedBuild"] = s.failedBuild
+	}
+	if interrupted {
+		verdict[protocol.InterruptedField] = true
 	}
 	if c.runLevel[pkg] {
 		summary["RunLevel"] = true

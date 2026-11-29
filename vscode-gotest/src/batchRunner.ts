@@ -5,7 +5,12 @@ import { tmpdir } from "node:os";
 import type { GoTestController } from "./testController.js";
 import type { CoverageStore } from "./coverageStore.js";
 import { type TestEvent } from "./outputParser.js";
-import { buildCliCommand, clearBinaryCache, formatCliCommand } from "./cli.js";
+import {
+  buildCliCommand,
+  clearBinaryCache,
+  formatCliCommand,
+  marksInterrupted,
+} from "./cli.js";
 import { readModulePath } from "./gomod.js";
 import {
   OnceLog,
@@ -227,6 +232,7 @@ async function runBatch(config: BatchConfig): Promise<BatchResult> {
     // A package's output is kept for the whole run, not dropped at its
     // verdict: a --timeout writes the hung test's verdict after the
     // package's, and under GOTEST_LIVE suites interleave.
+    const marks = await marksInterrupted(workspaceDir, outputChannel);
     const applier = new StreamApplier(
       controller,
       run,
@@ -235,6 +241,7 @@ async function runBatch(config: BatchConfig): Promise<BatchResult> {
       new OnceLog((m) => outputChannel.warn(m)),
       undefined,
       () => token.isCancellationRequested,
+      marks,
     );
     let streamed = "";
     progress?.streaming(() => runPiece(streamed, config));

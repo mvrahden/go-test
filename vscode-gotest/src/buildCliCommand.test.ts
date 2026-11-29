@@ -262,6 +262,44 @@ describe("buildCliCommand", () => {
     clearBinaryCache();
   });
 
+  describe("build tags", () => {
+    beforeEach(() => {
+      mockConfigValues.set("buildTags", "integration");
+      mockConfigValues.set("cliPath", "/usr/local/bin/gotest");
+      mockFileExists.mockResolvedValue(true);
+      mockExecFileAsync.mockResolvedValue({
+        stdout: "gotest v1.90.0\n",
+        stderr: "",
+      });
+    });
+
+    it("leaves them off gotest runs", async () => {
+      const cmd = await buildCliCommand(
+        ["runs", "--format=json"],
+        "/workspace",
+      );
+      expect(cmd.args).toEqual(["runs", "--format=json"]);
+      const imported = await buildCliCommand(
+        ["runs", "--import=/x/run.jsonl"],
+        "/workspace",
+      );
+      expect(imported.args).toEqual(["runs", "--import=/x/run.jsonl"]);
+    });
+
+    it("appends them to every other subcommand", async () => {
+      const discover = await buildCliCommand(
+        ["discover", "./..."],
+        "/workspace",
+      );
+      expect(discover.args).toEqual(["discover", "./...", "-tags=integration"]);
+      const version = await buildCliCommand(
+        ["version", "--json"],
+        "/workspace",
+      );
+      expect(version.args).toEqual(["version", "--json", "-tags=integration"]);
+    });
+  });
+
   describe("step 1: cliPath override", () => {
     it("uses cliPath when file exists and version meets minimum", async () => {
       mockConfigValues.set("cliPath", "/usr/local/bin/gotest");

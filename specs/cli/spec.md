@@ -325,6 +325,19 @@ The go test -json stream SHALL hold JSON lines only, inside GitHub Actions too. 
 - **THEN** marks every event of the shared fixtures package RunLevel, its start line included, and no event of another package
 - **AND** spec's JSON document of that stream marks the shared fixtures package runLevel, and no other
 
+### Requirement: A package an interrupt cut off
+In a -json run an interrupt stopped, the verdict event of each package the interrupt cut off SHALL carry `"Interrupted":true`: a package with a suite whose process the stop ended, and one with a suite the stop kept from starting. The mark says the verdict, `pass` or `fail`, is not of a package that ran to its end. No other event SHALL carry the field, and a run its --timeout ended SHALL mark none: its packages failed by the deadline.
+
+#### Scenario: A package whose suite the stop ended and one whose suite had not started
+- **WHEN** a -json run is interrupted while one package's suite holds, another package has ended and a third's suite has not started
+- **THEN** marks the verdict of the package whose suite it stopped Interrupted
+- **AND** marks the verdict of the package whose suite had not started Interrupted
+- **AND** marks no other event Interrupted, the ended package's verdict included
+
+#### Scenario: A run its --timeout ended
+- **WHEN** --timeout expires in a -json run while one package's suite waits and another's has not started
+- **THEN** marks no event Interrupted
+
 ### Requirement: Where a test event's test sits
 A test event of a suite process in the go test -json stream SHALL carry an object `"Gotest"` before its final `}` when one of its fields applies: `Subtest`, the own level as reported, on every `run`; `Repeat`, the NN of testing's `#NN`, on a run that has it; `Instance` on every event of the second or later run of a top-level name, the 1-based run. A field that does not apply is left out, and an event none applies to carries no object. Every other byte SHALL be go test's.
 
@@ -382,6 +395,13 @@ The version subcommand SHALL exit 0 and print the version on stdout.
 #### Scenario: Asking for the version as JSON
 - **WHEN** the version subcommand runs with --json
 - **THEN** prints one JSON document naming the version, the subcommands and the audit's schema
+
+### Requirement: The event stream's schema
+`gotest version --json` SHALL name under `schemas` the schema of the go test -json stream as `events`, a number that grows when gotest adds a field to its events: 1 says a package verdict an interrupt cut off carries `Interrupted`. A tool reads it to learn what the stream marks before it starts a run.
+
+#### Scenario: Asking what the stream marks
+- **WHEN** the version subcommand is asked with --json what the stream marks
+- **THEN** names schema 1 of events in schemas
 
 ### Requirement: The setup budget's default in the help
 Every help text that lists --setup-timeout SHALL give its default as the fixtures' declared budgets, 30s until the first reports. The cases are the table in `tests/conformance/cli/help_suite_test.go`.

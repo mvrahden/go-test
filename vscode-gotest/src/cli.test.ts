@@ -17,6 +17,7 @@ import {
   formatCliCommand,
   buildBenchArgs,
   buildFuzzArgs,
+  marksInterruptedOf,
   MIN_CLI_VERSION,
   parseCliCapabilities,
 } from "./cli.js";
@@ -187,5 +188,28 @@ describe("parseCliCapabilities", () => {
     ).toEqual({ json: false, version: "v1.41.0", commands: [], schemas: {} });
     expect(parseCliCapabilities("")).toBeUndefined();
     expect(parseCliCapabilities("{broken")).toBeUndefined();
+  });
+
+  it("says a CLI marks interrupted packages from schema 1 of events", () => {
+    expect(
+      marksInterruptedOf(
+        parseCliCapabilities(
+          '{"version":"v1.42.0","commands":[],"schemas":{"audit":1,"events":1}}',
+        ),
+      ),
+    ).toBe(true);
+    expect(
+      marksInterruptedOf(
+        parseCliCapabilities(
+          '{"version":"v1.42.0","commands":[],"schemas":{"audit":1}}',
+        ),
+      ),
+    ).toBe(false);
+    expect(
+      marksInterruptedOf(
+        parseCliCapabilities("gotest v1.41.0 go1.26.0 linux/amd64\n"),
+      ),
+    ).toBe(false);
+    expect(marksInterruptedOf(undefined)).toBe(false);
   });
 });

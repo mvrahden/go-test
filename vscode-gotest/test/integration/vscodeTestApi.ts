@@ -74,6 +74,23 @@ const TERMINAL: Partial<Record<Verdict, number>> = {
   errored: 3,
 };
 
+// What the Test Explorer draws first when a parent's state is derived from
+// its children's.
+const PAINT: Record<Verdict, number> = {
+  started: 6,
+  errored: 5,
+  failed: 4,
+  enqueued: 3,
+  passed: 2,
+  skipped: 1,
+};
+
+// An item as painted reads it: its id and its children.
+export interface PaintedItem {
+  id: string;
+  children: { forEach(fn: (child: PaintedItem) => void): void };
+}
+
 // Records what a run reported, keyed by test item id, as the Test Explorer keeps it: a terminal verdict is not replaced by a lower one.
 export class FakeTestRun {
   readonly verdicts = new Map<string, Verdict>();
@@ -154,6 +171,18 @@ export class FakeTestRun {
       .filter(([, v]) => v === verdict)
       .map(([id]) => id)
       .sort();
+  }
+
+  // painted is what the Test Explorer draws on an item: its own state raised
+  // by its children's, as VS Code's getComputedState derives it.
+  painted(item: PaintedItem): Verdict | undefined {
+    let state = this.verdicts.get(item.id);
+    item.children.forEach((child) => {
+      const below = this.painted(child);
+      if (below === undefined) return;
+      if (state === undefined || PAINT[below] > PAINT[state]) state = below;
+    });
+    return state;
   }
 }
 

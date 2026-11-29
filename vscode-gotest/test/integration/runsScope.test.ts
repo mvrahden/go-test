@@ -264,6 +264,17 @@ describe.skipIf(sh)("run records", () => {
     expect(row.fresh).toBe("1 package, freshness unknown");
   });
 
+  it("reads the records with build tags set for the folder", async () => {
+    try {
+      state.config = { buildTags: "integration" };
+      const { s } = runsScope();
+      await s.refresh(mod);
+      expect(s.view().state.kind).toBe("doc");
+    } finally {
+      state.config = {};
+    }
+  });
+
   it("the Now tab marks the package stale once its source changes, and not before", async () => {
     const panel = new PanelHost(
       createRecordingChannel().channel as never,

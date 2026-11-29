@@ -23,6 +23,11 @@ export class Poster {
     private readonly target: PosterTarget,
     // The message a channel stands for, built when it is posted.
     private readonly build: (ch: Channel) => HostMessage | undefined,
+    // What to post in its place when building it throws.
+    private readonly failed: (
+      ch: Channel,
+      err: unknown,
+    ) => HostMessage | undefined,
     private readonly now: () => number = Date.now,
   ) {}
 
@@ -72,7 +77,12 @@ export class Poster {
       }
       this.dirty.delete(ch);
       this.last.set(ch, t);
-      const msg = this.build(ch);
+      let msg: HostMessage | undefined;
+      try {
+        msg = this.build(ch);
+      } catch (err) {
+        msg = this.failed(ch, err);
+      }
       if (msg) this.target.post(msg);
     }
     if (waiting) this.schedule();

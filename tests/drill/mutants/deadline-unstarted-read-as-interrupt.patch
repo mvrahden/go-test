@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLITimeout .* / marks no event Interrupted \(
+Clause: when --timeout expires in a -json run while one package's suite waits and another's has not started → marks no event Interrupted
+--- a/internal/gotestrunner/dispatch.go
++++ b/internal/gotestrunner/dispatch.go
+@@ -106,7 +106,7 @@
+ 	keys := plannedKeys(r.plan, &t)
+ 	stopped := func() {
+ 		traceSuite("stopped", &t, keys)
+-		if errors.Is(r.cfgCtx.Err(), context.Canceled) {
++		if errors.Is(r.cfgCtx.Err(), context.Canceled) || true {
+ 			r.collector.NoteInterrupted(t.Package)
+ 		}
+ 		r.collector.RecordStopped(t.Package, idx, t.SuiteName)

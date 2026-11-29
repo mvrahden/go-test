@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -45,7 +46,7 @@ func (s *CLIEventsFileStopTestSuite) BeforeAll(t *gotest.T) {
 // in s.cache. STOPPING_HOLD=1ms lets the holding method pass at once: the
 // warm-up is a real run of both packages.
 func (s *CLIEventsFileStopTestSuite) built(t *gotest.T) {
-	cmd := exec.CommandContext(t.Context(), s.cli, "-json", "--events-file="+filepath.Join(t.TempDir(), "warm.json"), "../testdata/passing/", "../testdata/stopping/") //nolint:gosec // G204: binary built by this suite
+	cmd := exec.CommandContext(t.Context(), s.cli, "-json", "--events-file="+filepath.Join(t.TempDir(), "warm.json"), "../testdata/passing/", "../testdata/stopping/", "../testdata/stoppinglater/") //nolint:gosec // G204: binary built by this suite
 	cmd.Env = testkit.ChildEnv(t.TempDir(), protocol.EnvCacheDir+"="+s.cache, "STOPPING_HOLD=1ms")
 	out, err := cmd.CombinedOutput()
 	gotest.NoError(t, err, "the warm-up run:\n%s", out)
@@ -157,9 +158,14 @@ type stoppedRun struct {
 // --events-file, env added to the run's environment, and stops the run with
 // stop once the passing package's events are in the file.
 func (s *CLIEventsFileStopTestSuite) stopWhileHolding(t *gotest.T, stop func(cmd *exec.Cmd, tree *proctree.Tree) error, env ...string) stoppedRun {
+	return s.stopWhileHoldingWith(t, stop, []string{"../testdata/passing/", "../testdata/stopping/"}, env...)
+}
+
+// stopWhileHoldingWith is stopWhileHolding over pkgs.
+func (s *CLIEventsFileStopTestSuite) stopWhileHoldingWith(t *gotest.T, stop func(cmd *exec.Cmd, tree *proctree.Tree) error, pkgs []string, env ...string) stoppedRun {
 	markerDir := t.TempDir()
 	path := filepath.Join(t.TempDir(), "events.json")
-	cmd := exec.Command(s.cli, "-json", "--events-file="+path, "../testdata/passing/", "../testdata/stopping/") //nolint:gosec // G204: binary built by this suite
+	cmd := exec.Command(s.cli, append([]string{"-json", "--events-file=" + path}, pkgs...)...) //nolint:gosec // G204: binary built by this suite
 	cmd.Env = testkit.ChildEnv(markerDir, append([]string{protocol.EnvCacheDir + "=" + s.cache}, env...)...)
 	tree := holding(t, cmd, markerDir)
 	var r stoppedRun
@@ -175,6 +181,33 @@ func (s *CLIEventsFileStopTestSuite) stopWhileHolding(t *gotest.T, stop func(cmd
 	gotest.NoError(t, err)
 	r.file = string(got)
 	return r
+}
+
+// interruptedMarks reads the Interrupted fields of a -json stream: the base
+// names of the packages whose own verdict carries true, sorted, and every
+// other line that holds the field.
+func interruptedMarks(stream string) (pkgs, others []string) {
+	for line := range strings.SplitSeq(stream, "\n") {
+		var ev map[string]json.RawMessage
+		if json.Unmarshal([]byte(line), &ev) != nil {
+			continue
+		}
+		mark, ok := ev["Interrupted"]
+		if !ok {
+			continue
+		}
+		var action, pkg string
+		_ = json.Unmarshal(ev["Action"], &action)
+		_ = json.Unmarshal(ev["Package"], &pkg)
+		_, isTest := ev["Test"]
+		if !isTest && (action == "pass" || action == "fail" || action == "skip") && string(mark) == "true" {
+			pkgs = append(pkgs, path.Base(pkg))
+			continue
+		}
+		others = append(others, line)
+	}
+	slices.Sort(pkgs)
+	return pkgs, others
 }
 
 // keptWhatEnded checks that r's file holds what was in it before the stop,
@@ -236,6 +269,32 @@ func (s *CLIEventsFileStopTestSuite) TestAKilledRunLeavesItsEventsFile(t *gotest
 	t.When("a -json run with --events-file is killed while a suite holds", func(w *gotest.T) {
 		w.It("keeps the events of the suites that ended before the kill, each line whole", func(it *gotest.T) {
 			keptWhatEnded(it, &r)
+		})
+	})
+}
+
+func (s *CLIEventsFileStopTestSuite) TestAnInterruptMarksThePackagesItCutOff(t *gotest.T) {
+	r := s.stopWhileHoldingWith(t, testkit.Interrupt, []string{"../testdata/passing/", "../testdata/stopping/", "../testdata/stoppinglater/"})
+	marked, others := interruptedMarks(r.stdout)
+
+	t.When("a -json run is interrupted while one package's suite holds, another package has ended and a third's suite has not started", func(w *gotest.T) {
+		w.It("marks the verdict of the package whose suite it stopped Interrupted", func(it *gotest.T) {
+			gotest.True(it, r.streamed, "the passing package never ended before the stop:\n%s", r.before)
+			gotest.Contains(it, marked, "stopping", "stream:\n%s", r.stdout)
+		})
+		w.It("marks the verdict of the package whose suite had not started Interrupted", func(it *gotest.T) {
+			later := ""
+			for _, ev := range testkit.ParseEvents([]byte(r.stdout)) {
+				if ev.Test == "TestLaterTestSuite" && (ev.Action == "pass" || ev.Action == "fail" || ev.Action == "skip") {
+					later = ev.Action
+				}
+			}
+			gotest.Equal(it, "skip", later, "the later suite ran or reported nothing:\n%s", r.stdout)
+			gotest.Contains(it, marked, "stoppinglater", "stream:\n%s", r.stdout)
+		})
+		w.It("marks no other event Interrupted, the ended package's verdict included", func(it *gotest.T) {
+			gotest.NotContains(it, marked, "passing")
+			gotest.Empty(it, others)
 		})
 	})
 }

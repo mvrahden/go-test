@@ -43,6 +43,7 @@ const lines = vi.hoisted(() => ({ stream: "" }));
 vi.mock("./cli.js", async (orig) => ({
   ...(await orig<typeof import("./cli.js")>()),
   buildCliCommand: vi.fn(async (args: string[]) => ({ bin: "gotest", args })),
+  marksInterrupted: vi.fn(async () => true),
 }));
 vi.mock("./runnerUtils.js", async (orig) => ({
   ...(await orig<typeof import("./runnerUtils.js")>()),

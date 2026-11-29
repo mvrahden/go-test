@@ -1,15 +1,16 @@
 // What the Test Explorer shows and the result store keeps when a run is cut
 // off, and for containers no event of their own reaches. The tree, the
-// controller, the store and the applier are the real ones; only VS Code's
-// run is a recorder.
+// controller, the store and the applier are the real ones; VS Code's run is
+// the run double, which keeps states as the Test Explorer does.
 
 import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
 
-const runs = vi.hoisted(() => [] as Array<Map<string, string>>);
+const runs = vi.hoisted(() => [] as FakeTestRun[]);
 
-vi.mock("vscode", () => {
+vi.mock("vscode", async () => {
+  const { FakeTestRun } = await import("../test/integration/vscodeTestApi.js");
   const collection = () => {
     const map = new Map<string, any>();
     return {
@@ -48,20 +49,9 @@ vi.mock("vscode", () => {
         },
         createRunProfile: () => ({}),
         createTestRun: () => {
-          const shown = new Map<string, string>();
-          runs.push(shown);
-          const say = (what: string) => (item: { id: string }) =>
-            shown.set(item.id, what);
-          return {
-            started: say("started"),
-            enqueued: say("enqueued"),
-            passed: say("passed"),
-            failed: say("failed"),
-            errored: say("errored"),
-            skipped: say("skipped"),
-            appendOutput: () => {},
-            end: () => {},
-          };
+          const run = new FakeTestRun();
+          runs.push(run);
+          return run;
         },
         dispose() {},
       }),
@@ -96,6 +86,7 @@ import {
 } from "./runnerUtils.js";
 import type { TestEvent } from "./outputParser.js";
 import type { DiscoverPackage } from "./types.js";
+import type { FakeTestRun } from "../test/integration/vscodeTestApi.js";
 
 const MOD = "github.com/mvrahden/go-test";
 const LIFECYCLE = `${MOD}/tests/conformance/lifecycle`;
@@ -112,6 +103,31 @@ const sample = readFileSync(
   .split("\n")
   .filter(Boolean)
   .map((l) => JSON.parse(l) as TestEvent);
+
+// A run of testdata/stopkeeps stopped after one package died: `died` failed
+// by itself before the stop, `waits` ended pass and `sleeps` fail, both marked.
+const KEEP = "gotest.stopkeeps";
+const DIED = `${KEEP}/died`;
+const WAITS = `${KEEP}/waits`;
+const SLEEPS = `${KEEP}/sleeps`;
+const stopStream = readFileSync(
+  path.join(
+    __dirname,
+    "..",
+    "testdata",
+    "interrupted",
+    "stop-after-exit.jsonl",
+  ),
+  "utf-8",
+)
+  .split("\n")
+  .filter(Boolean)
+  .map((l) => JSON.parse(l) as TestEvent);
+// The index after the verdict of the package that died.
+const afterDied =
+  stopStream.findIndex(
+    (e) => e.Package === DIED && e.Action === "fail" && !e.Test,
+  ) + 1;
 
 const isInterruptMarker = (e: TestEvent) =>
   e.RunLevel === true && e.Package === "interrupted";
@@ -140,6 +156,29 @@ function pkg(importPath: string, suites: object[]): DiscoverPackage {
     modulePath: MOD,
     suites,
   } as unknown as DiscoverPackage;
+}
+
+// The three packages of the stopped run, each suite with its methods.
+function stopPackages(): DiscoverPackage[] {
+  const method = (name: string) => ({
+    name,
+    focused: false,
+    excluded: false,
+    parallel: false,
+    file: "x_test.go",
+    line: 2,
+    col: 1,
+  });
+  const one = (ip: string, suiteName: string, methods: string[]) => ({
+    ...pkg(ip, [suite(suiteName, { methods: methods.map(method) })]),
+    modulePath: KEEP,
+    dir: `/ws/${ip.slice(KEEP.length + 1)}`,
+  });
+  return [
+    one(DIED, "DiedTestSuite", ["TestAFine", "TestBQuits"]),
+    one(WAITS, "WaitsTestSuite", ["TestAQuick", "TestBWaits", "TestCAfter"]),
+    one(SLEEPS, "SleepsTestSuite", ["TestAQuick", "TestBSleeps"]),
+  ];
 }
 
 // The sample's packages, with a suite per top-level test it ran.
@@ -183,7 +222,7 @@ function setup(
 // A full run's start: every package cleared, started, its tree enqueued.
 function startRun(controller: GoTestController, importPaths: string[]) {
   const run = controller.createTestRun({} as never, "run");
-  const shown = runs[runs.length - 1];
+  const shown = runs[runs.length - 1].verdicts;
   const items = importPaths.map((ip) => controller.findItem(ip)!);
   for (const item of items) {
     controller.clearResults(item);
@@ -199,6 +238,7 @@ function applier(
   run: ReturnType<GoTestController["createTestRun"]>,
   cache: DiscoveryCache,
   stopped = () => false,
+  marks = false,
 ) {
   return new StreamApplier(
     controller,
@@ -208,6 +248,7 @@ function applier(
     undefined,
     undefined,
     stopped,
+    marks,
   );
 }
 
@@ -222,7 +263,105 @@ function folderIds(controller: GoTestController): string[] {
   return ids;
 }
 
-describe("a run an interrupt cut off", () => {
+// play applies the recorded stream under a CLI that marks; the stop is
+// asked once stopAt events were applied.
+function play(stopAt: number) {
+  const { controller, store, cache } = setup(stopPackages());
+  const { run, shown } = startRun(controller, [DIED, WAITS, SLEEPS]);
+  let applied = 0;
+  const a = applier(controller, run, cache, () => applied >= stopAt, true);
+  for (const event of stopStream) {
+    a.apply([event]);
+    applied++;
+  }
+  const fake = runs[runs.length - 1];
+  const painted = (id: string) =>
+    fake.painted(controller.findItem(id) as never);
+  return { controller, store, shown, a, painted };
+}
+
+describe("a stop after a package died", () => {
+  function expectDiedKept({ store, shown, painted }: ReturnType<typeof play>) {
+    expect(shown.get(DIED)).toBe("failed");
+    expect(store.get(DIED)?.status).toBe("fail");
+    expect(shown.get(`${DIED}/DiedTestSuite`)).toBe("failed");
+    expect(store.get(`${DIED}/DiedTestSuite`)?.status).toBe("fail");
+    expect(shown.get(`${DIED}/DiedTestSuite/TestBQuits`)).toBe("errored");
+    expect(store.get(`${DIED}/DiedTestSuite/TestBQuits`)?.status).toBe(
+      "errored",
+    );
+    expect(shown.get(`${DIED}/DiedTestSuite/TestAFine`)).toBe("passed");
+    expect(store.get(`${DIED}/DiedTestSuite/TestAFine`)?.status).toBe("pass");
+    expect(painted(DIED)).toBe("errored");
+  }
+
+  function expectMarkedTakenBack({
+    store,
+    shown,
+    painted,
+  }: ReturnType<typeof play>) {
+    expect(shown.get(WAITS)).toBe("skipped");
+    expect(store.get(WAITS)).toBeUndefined();
+    expect(shown.get(`${WAITS}/WaitsTestSuite`)).toBe("passed");
+    expect(store.get(`${WAITS}/WaitsTestSuite`)?.status).toBe("pass");
+    expect(shown.get(`${WAITS}/WaitsTestSuite/TestCAfter`)).toBe("skipped");
+    expect(store.get(`${WAITS}/WaitsTestSuite/TestCAfter`)?.status).toBe(
+      "skip",
+    );
+    expect(shown.get(SLEEPS)).toBe("skipped");
+    expect(store.get(SLEEPS)).toBeUndefined();
+    expect(shown.get(`${SLEEPS}/SleepsTestSuite`)).toBe("skipped");
+    expect(store.get(`${SLEEPS}/SleepsTestSuite`)).toBeUndefined();
+    expect(shown.get(`${SLEEPS}/SleepsTestSuite/TestBSleeps`)).toBe("skipped");
+    expect(store.get(`${SLEEPS}/SleepsTestSuite/TestBSleeps`)).toBeUndefined();
+    expect(shown.get(`${SLEEPS}/SleepsTestSuite/TestAQuick`)).toBe("passed");
+    expect(store.get(`${SLEEPS}/SleepsTestSuite/TestAQuick`)?.status).toBe(
+      "pass",
+    );
+    // The Test Explorer derives a parent from its children: a finished test's pass shows on its package.
+    expect(painted(WAITS)).toBe("passed");
+    expect(painted(SLEEPS)).toBe("passed");
+  }
+
+  it("keeps the package that died failed and stored, and its cut-short test errored", () => {
+    const played = play(afterDied);
+    expectDiedKept(played);
+    for (const id of folderIds(played.controller)) {
+      expect(played.shown.get(id), id).toBe("failed");
+    }
+    expect(played.a.failed).toBe(true);
+    expect(played.a.interrupted).toBe(true);
+    expect(played.a.reported.has(DIED)).toBe(true);
+    expect(played.a.reported.has(WAITS)).toBe(false);
+    expect(played.a.reported.has(SLEEPS)).toBe(false);
+  });
+
+  it("takes back the packages the CLI marked, whatever their verdict said", () => {
+    expectMarkedTakenBack(play(afterDied));
+  });
+
+  it("reads the same when nobody asked for the stop", () => {
+    const played = play(Infinity);
+    expectDiedKept(played);
+    expectMarkedTakenBack(played);
+  });
+
+  it("keeps an unmarked package fail that comes after the stop, under a CLI that marks", () => {
+    const { controller, store, cache } = setup(stopPackages());
+    const { run, shown } = startRun(controller, [DIED]);
+    const a = applier(controller, run, cache, () => true, true);
+    a.apply([
+      { Time: "", Action: "start", Package: DIED },
+      { Time: "", Action: "fail", Package: DIED },
+    ]);
+
+    expect(shown.get(DIED)).toBe("failed");
+    expect(store.get(DIED)?.status).toBe("fail");
+    expect(a.reported.has(DIED)).toBe(true);
+  });
+});
+
+describe("a stream of a CLI without the mark", () => {
   function expectNoFailure(
     controller: GoTestController,
     store: TestResultStore,
@@ -243,21 +382,40 @@ describe("a run an interrupt cut off", () => {
     expect(store.get(UNIDIFF)).toBeUndefined();
   }
 
-  it("takes back the package fails when the interrupt is said after them", () => {
+  it("keeps a fail from before the stop and takes back one after it", () => {
+    const { controller, store, cache } = setup(stopPackages());
+    const { run, shown } = startRun(controller, [DIED, WAITS, SLEEPS]);
+    let applied = 0;
+    const a = applier(controller, run, cache, () => applied >= afterDied);
+    for (const event of stopStream) {
+      const unmarked = { ...event };
+      delete unmarked.Interrupted;
+      a.apply([unmarked]);
+      applied++;
+    }
+
+    expect(shown.get(DIED)).toBe("failed");
+    expect(store.get(DIED)?.status).toBe("fail");
+    expect(shown.get(SLEEPS)).toBe("skipped");
+    expect(store.get(SLEEPS)).toBeUndefined();
+    expect(shown.get(WAITS)).toBe("passed");
+    expect(store.get(WAITS)?.status).toBe("pass");
+  });
+
+  it("keeps the package fails an interrupt nobody asked for left", () => {
     const { controller, store, cache } = setup(samplePackages());
     const { run, shown } = startRun(controller, [LIFECYCLE, UNIDIFF]);
     const a = applier(controller, run, cache);
     const marker = sample.findIndex(isInterruptMarker);
     a.apply(sample.slice(0, marker));
-    // Before the marker the stream reads as failures.
-    expect(shown.get(UNIDIFF)).toBe("failed");
     a.apply(sample.slice(marker));
 
+    expect(shown.get(UNIDIFF)).toBe("failed");
+    expect(store.get(UNIDIFF)?.status).toBe("fail");
+    expect(shown.get(LIFECYCLE)).toBe("failed");
+    expect(store.get(LIFECYCLE)?.status).toBe("fail");
     expect(a.interrupted).toBe(true);
-    expect(a.failed).toBe(false);
-    expectNoFailure(controller, store, shown);
-    expect(shown.get(UNIDIFF)).toBe("skipped");
-    // What did pass is kept.
+    expect(a.failed).toBe(true);
     expect(store.get(`${LIFECYCLE}/EachRowsTestSuite`)?.status).toBe("pass");
   });
 
@@ -296,13 +454,38 @@ describe("a run an interrupt cut off", () => {
     expect(store.get(UNIDIFF)?.status).toBe("fail");
     expect(shown.get(UNIDIFF)).toBe("failed");
     expect(shown.get(`dir:internal`)).toBe("failed");
-    expect(store.get(LIFECYCLE)).toBeUndefined();
+    expect(store.get(LIFECYCLE)?.status).toBe("fail");
     expect(a.failed).toBe(true);
   });
 });
 
-describe("restoring a store an interrupt left behind", () => {
-  it("drops package fails that took no time over no failed test, and every folder's own result", () => {
+describe("a reload after a stop", () => {
+  it("shows the package that died failed again, and paints no package the stop took back", () => {
+    const { store } = play(afterDied);
+    const again = setup(stopPackages(), store);
+    restoreStoredResults(again.controller, store);
+    const run = runs[runs.length - 1];
+    const shown = run.verdicts;
+
+    expect(shown.get(DIED)).toBe("failed");
+    expect(shown.get(`${DIED}/DiedTestSuite`)).toBe("failed");
+    expect(shown.get(`${DIED}/DiedTestSuite/TestBQuits`)).toBe("errored");
+    expect(run.painted(again.controller.findItem(DIED) as never)).toBe(
+      "errored",
+    );
+    expect(shown.get(WAITS)).toBeUndefined();
+    expect(shown.get(SLEEPS)).toBeUndefined();
+    expect(shown.get(`${SLEEPS}/SleepsTestSuite`)).toBeUndefined();
+    expect(shown.get(`${SLEEPS}/SleepsTestSuite/TestAQuick`)).toBe("passed");
+    for (const id of folderIds(again.controller)) {
+      expect(shown.get(id), id).toBe("failed");
+    }
+    expect(store.get(DIED)?.status).toBe("fail");
+  });
+});
+
+describe("restoring a store", () => {
+  it("keeps every stored package verdict and drops a folder's own", () => {
     const store = new TestResultStore(undefined);
     store.record(UNIDIFF, "fail", 0);
     store.record("dir:internal", "fail");
@@ -316,19 +499,31 @@ describe("restoring a store an interrupt left behind", () => {
     const { controller } = setup(packages, store);
 
     restoreStoredResults(controller, store);
-    const shown = runs[runs.length - 1];
+    const shown = runs[runs.length - 1].verdicts;
 
-    expect(store.get(UNIDIFF)).toBeUndefined();
-    expect(shown.get(UNIDIFF)).toBeUndefined();
+    // A package fail that took no time over no failed test is kept.
+    expect(store.get(UNIDIFF)?.status).toBe("fail");
+    expect(shown.get(UNIDIFF)).toBe("failed");
     expect(store.get("dir:internal")).toBeUndefined();
     expect(store.get("dir:tests/conformance")).toBeUndefined();
-    // A package fail with a failed test below it is a verdict.
     expect(store.get(LIFECYCLE)?.status).toBe("fail");
     expect(shown.get(LIFECYCLE)).toBe("failed");
-    expect(shown.get("dir:tests/conformance")).toBe("failed");
-    // So is one that does not build, and its folder fails by it.
     expect(store.get(ABOUT)?.status).toBe("fail");
+    expect(shown.get("dir:tests/conformance")).toBe("failed");
     expect(shown.get("dir:internal")).toBe("failed");
+  });
+
+  it("derives no package from its tests when the store holds no verdict for it", () => {
+    const store = new TestResultStore(undefined);
+    store.record(`${LIFECYCLE}/EachRowsTestSuite`, "pass", 10);
+    const { controller } = setup(samplePackages(), store);
+
+    restoreStoredResults(controller, store);
+    const shown = runs[runs.length - 1].verdicts;
+
+    expect(shown.get(`${LIFECYCLE}/EachRowsTestSuite`)).toBe("passed");
+    expect(shown.get(LIFECYCLE)).toBeUndefined();
+    expect(shown.get("dir:tests/conformance")).toBeUndefined();
   });
 });
 

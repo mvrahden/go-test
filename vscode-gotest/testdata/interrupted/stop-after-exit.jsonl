@@ -1,0 +1,58 @@
+{"Time":"2026-11-28T12:53:11.562917456+01:00","Action":"start","Package":"gotest run","RunLevel":true,"Manifest":{"Version":"dev (source checkout)","GoVersion":"go1.27.4","Args":["--agent=false","--","-json","-count=1","./..."],"Commit":"5e09dad3b","Dirty":true}}
+{"Action":"start","Package":"gotest.stopkeeps/died","Time":"2026-11-28T12:53:11.976886079+01:00"}
+{"Time":"2026-11-28T12:53:11.976886079+01:00","Action":"run","Package":"gotest.stopkeeps/died","Test":"TestDiedTestSuite","Gotest":{"Subtest":"TestDiedTestSuite"}}
+{"Time":"2026-11-28T12:53:11.976895968+01:00","Action":"output","Package":"gotest.stopkeeps/died","Test":"TestDiedTestSuite","Output":"=== RUN   TestDiedTestSuite\n","OutputType":"frame"}
+{"Time":"2026-11-28T12:53:11.97724443+01:00","Action":"run","Package":"gotest.stopkeeps/died","Test":"TestDiedTestSuite/TestAFine","Gotest":{"Subtest":"TestAFine"}}
+{"Time":"2026-11-28T12:53:11.977259057+01:00","Action":"output","Package":"gotest.stopkeeps/died","Test":"TestDiedTestSuite/TestAFine","Output":"=== RUN   TestDiedTestSuite/TestAFine\n","OutputType":"frame"}
+{"Time":"2026-11-28T12:53:11.977267052+01:00","Action":"attr","Package":"gotest.stopkeeps/died","Test":"TestDiedTestSuite/TestAFine","Key":"gotest.assertions","Value":"1"}
+{"Time":"2026-11-28T12:53:11.977273234+01:00","Action":"output","Package":"gotest.stopkeeps/died","Test":"TestDiedTestSuite/TestAFine","Output":"=== ATTR  TestDiedTestSuite/TestAFine gotest.assertions 1\n","OutputType":"frame"}
+{"Time":"2026-11-28T12:53:11.9772816+01:00","Action":"output","Package":"gotest.stopkeeps/died","Test":"TestDiedTestSuite/TestAFine","Output":"--- PASS: TestDiedTestSuite/TestAFine (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-11-28T12:53:11.977289544+01:00","Action":"pass","Package":"gotest.stopkeeps/died","Test":"TestDiedTestSuite/TestAFine","Elapsed":0}
+{"Time":"2026-11-28T12:53:11.977294946+01:00","Action":"run","Package":"gotest.stopkeeps/died","Test":"TestDiedTestSuite/TestBQuits","Gotest":{"Subtest":"TestBQuits"}}
+{"Time":"2026-11-28T12:53:11.977296959+01:00","Action":"output","Package":"gotest.stopkeeps/died","Test":"TestDiedTestSuite/TestBQuits","Output":"=== RUN   TestDiedTestSuite/TestBQuits\n","OutputType":"frame"}
+{"Action":"output","Output":"FAIL\tgotest.stopkeeps/died\t0.055s\n","Package":"gotest.stopkeeps/died","Time":"2026-11-28T12:53:11.979576396+01:00"}
+{"Action":"fail","Elapsed":0.055317688,"Package":"gotest.stopkeeps/died","Time":"2026-11-28T12:53:11.979576396+01:00","InputHash":"3e507cad4b35db3293efbca77658e794"}
+{"Action":"start","Package":"gotest.stopkeeps/waits","Time":"2026-11-28T12:53:11.979661307+01:00"}
+{"Time":"2026-11-28T12:53:11.979661307+01:00","Action":"run","Package":"gotest.stopkeeps/waits","Test":"TestWaitsTestSuite","Gotest":{"Subtest":"TestWaitsTestSuite"}}
+{"Time":"2026-11-28T12:53:11.979671506+01:00","Action":"output","Package":"gotest.stopkeeps/waits","Test":"TestWaitsTestSuite","Output":"=== RUN   TestWaitsTestSuite\n","OutputType":"frame"}
+{"Time":"2026-11-28T12:53:11.979694951+01:00","Action":"run","Package":"gotest.stopkeeps/waits","Test":"TestWaitsTestSuite/TestAQuick","Gotest":{"Subtest":"TestAQuick"}}
+{"Time":"2026-11-28T12:53:11.979697867+01:00","Action":"output","Package":"gotest.stopkeeps/waits","Test":"TestWaitsTestSuite/TestAQuick","Output":"=== RUN   TestWaitsTestSuite/TestAQuick\n","OutputType":"frame"}
+{"Time":"2026-11-28T12:53:11.979708166+01:00","Action":"attr","Package":"gotest.stopkeeps/waits","Test":"TestWaitsTestSuite/TestAQuick","Key":"gotest.assertions","Value":"1"}
+{"Time":"2026-11-28T12:53:11.979717013+01:00","Action":"output","Package":"gotest.stopkeeps/waits","Test":"TestWaitsTestSuite/TestAQuick","Output":"=== ATTR  TestWaitsTestSuite/TestAQuick gotest.assertions 1\n","OutputType":"frame"}
+{"Time":"2026-11-28T12:53:11.979728875+01:00","Action":"output","Package":"gotest.stopkeeps/waits","Test":"TestWaitsTestSuite/TestAQuick","Output":"--- PASS: TestWaitsTestSuite/TestAQuick (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-11-28T12:53:11.979731841+01:00","Action":"pass","Package":"gotest.stopkeeps/waits","Test":"TestWaitsTestSuite/TestAQuick","Elapsed":0}
+{"Time":"2026-11-28T12:53:11.979737041+01:00","Action":"run","Package":"gotest.stopkeeps/waits","Test":"TestWaitsTestSuite/TestBWaits","Gotest":{"Subtest":"TestBWaits"}}
+{"Time":"2026-11-28T12:53:11.979739755+01:00","Action":"output","Package":"gotest.stopkeeps/waits","Test":"TestWaitsTestSuite/TestBWaits","Output":"=== RUN   TestWaitsTestSuite/TestBWaits\n","OutputType":"frame"}
+{"Time":"2026-11-28T12:53:15.162454852+01:00","Action":"output","Package":"gotest.stopkeeps/waits","Test":"TestWaitsTestSuite/TestBWaits","Output":"    run stopping: the stop came while this method ran\n"}
+{"Time":"2026-11-28T12:53:15.16255401+01:00","Action":"attr","Package":"gotest.stopkeeps/waits","Test":"TestWaitsTestSuite/TestBWaits","Key":"gotest.assertions","Value":"2"}
+{"Time":"2026-11-28T12:53:15.162595689+01:00","Action":"output","Package":"gotest.stopkeeps/waits","Test":"TestWaitsTestSuite/TestBWaits","Output":"=== ATTR  TestWaitsTestSuite/TestBWaits gotest.assertions 2\n","OutputType":"frame"}
+{"Time":"2026-11-28T12:53:15.162612641+01:00","Action":"output","Package":"gotest.stopkeeps/waits","Test":"TestWaitsTestSuite/TestBWaits","Output":"--- PASS: TestWaitsTestSuite/TestBWaits (3.18s)\n","OutputType":"frame"}
+{"Time":"2026-11-28T12:53:15.162623413+01:00","Action":"pass","Package":"gotest.stopkeeps/waits","Test":"TestWaitsTestSuite/TestBWaits","Elapsed":3.18}
+{"Time":"2026-11-28T12:53:15.162634242+01:00","Action":"run","Package":"gotest.stopkeeps/waits","Test":"TestWaitsTestSuite/TestCAfter","Gotest":{"Subtest":"TestCAfter"}}
+{"Time":"2026-11-28T12:53:15.162640394+01:00","Action":"output","Package":"gotest.stopkeeps/waits","Test":"TestWaitsTestSuite/TestCAfter","Output":"=== RUN   TestWaitsTestSuite/TestCAfter\n","OutputType":"frame"}
+{"Time":"2026-11-28T12:53:15.162645123+01:00","Action":"output","Package":"gotest.stopkeeps/waits","Test":"TestWaitsTestSuite/TestCAfter","Output":"    run stopping\n"}
+{"Time":"2026-11-28T12:53:15.162647628+01:00","Action":"output","Package":"gotest.stopkeeps/waits","Test":"TestWaitsTestSuite/TestCAfter","Output":"--- SKIP: TestWaitsTestSuite/TestCAfter (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-11-28T12:53:15.162649731+01:00","Action":"skip","Package":"gotest.stopkeeps/waits","Test":"TestWaitsTestSuite/TestCAfter","Elapsed":0}
+{"Time":"2026-11-28T12:53:15.182813218+01:00","Action":"output","Package":"gotest.stopkeeps/waits","Test":"TestWaitsTestSuite","Output":"--- PASS: TestWaitsTestSuite (3.20s)\n","OutputType":"frame"}
+{"Time":"2026-11-28T12:53:15.182849005+01:00","Action":"pass","Package":"gotest.stopkeeps/waits","Test":"TestWaitsTestSuite","Elapsed":3.2}
+{"Action":"output","Output":"ok  \tgotest.stopkeeps/waits\t3.214s\n","Package":"gotest.stopkeeps/waits","Time":"2026-11-28T12:53:15.184519026+01:00"}
+{"Action":"pass","Elapsed":3.213792959,"Interrupted":true,"Package":"gotest.stopkeeps/waits","Time":"2026-11-28T12:53:15.184519026+01:00","InputHash":"0ad834b1583c7ff63fc696297a138868"}
+{"Action":"start","Package":"gotest.stopkeeps/sleeps","Time":"2026-11-28T12:53:20.164882581+01:00"}
+{"Action":"output","Output":"gotest: suite binary terminated by signal\n","Package":"gotest.stopkeeps/sleeps"}
+{"Time":"2026-11-28T12:53:11.976817249+01:00","Action":"run","Package":"gotest.stopkeeps/sleeps","Test":"TestSleepsTestSuite","Gotest":{"Subtest":"TestSleepsTestSuite"}}
+{"Time":"2026-11-28T12:53:11.976826557+01:00","Action":"output","Package":"gotest.stopkeeps/sleeps","Test":"TestSleepsTestSuite","Output":"=== RUN   TestSleepsTestSuite\n","OutputType":"frame"}
+{"Time":"2026-11-28T12:53:11.977828158+01:00","Action":"run","Package":"gotest.stopkeeps/sleeps","Test":"TestSleepsTestSuite/TestAQuick","Gotest":{"Subtest":"TestAQuick"}}
+{"Time":"2026-11-28T12:53:11.977836834+01:00","Action":"output","Package":"gotest.stopkeeps/sleeps","Test":"TestSleepsTestSuite/TestAQuick","Output":"=== RUN   TestSleepsTestSuite/TestAQuick\n","OutputType":"frame"}
+{"Time":"2026-11-28T12:53:11.977850009+01:00","Action":"attr","Package":"gotest.stopkeeps/sleeps","Test":"TestSleepsTestSuite/TestAQuick","Key":"gotest.assertions","Value":"1"}
+{"Time":"2026-11-28T12:53:11.977856832+01:00","Action":"output","Package":"gotest.stopkeeps/sleeps","Test":"TestSleepsTestSuite/TestAQuick","Output":"=== ATTR  TestSleepsTestSuite/TestAQuick gotest.assertions 1\n","OutputType":"frame"}
+{"Time":"2026-11-28T12:53:11.977865257+01:00","Action":"output","Package":"gotest.stopkeeps/sleeps","Test":"TestSleepsTestSuite/TestAQuick","Output":"--- PASS: TestSleepsTestSuite/TestAQuick (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-11-28T12:53:11.977867833+01:00","Action":"pass","Package":"gotest.stopkeeps/sleeps","Test":"TestSleepsTestSuite/TestAQuick","Elapsed":0}
+{"Time":"2026-11-28T12:53:11.977871689+01:00","Action":"run","Package":"gotest.stopkeeps/sleeps","Test":"TestSleepsTestSuite/TestBSleeps","Gotest":{"Subtest":"TestBSleeps"}}
+{"Time":"2026-11-28T12:53:11.977873724+01:00","Action":"output","Package":"gotest.stopkeeps/sleeps","Test":"TestSleepsTestSuite/TestBSleeps","Output":"=== RUN   TestSleepsTestSuite/TestBSleeps\n","OutputType":"frame"}
+{"Time":"2026-11-28T12:53:20.163636024+01:00","Action":"output","Package":"gotest.stopkeeps/sleeps","Test":"TestSleepsTestSuite/TestBSleeps","Output":"gotest: a method did not return within 5s of its context ending; it is cut short, the fixtures are torn down and the process ends by the signal\n"}
+{"Action":"output","Output":"FAIL\tgotest.stopkeeps/sleeps\t8.268s\n","Package":"gotest.stopkeeps/sleeps","Time":"2026-11-28T12:53:20.165215122+01:00"}
+{"Action":"fail","Elapsed":8.268146327,"Interrupted":true,"Package":"gotest.stopkeeps/sleeps","Time":"2026-11-28T12:53:20.165215122+01:00","InputHash":"036d8614b65609a4f079136c1c083c59"}
+{"Action":"start","Package":"interrupted","RunLevel":true}
+{"Action":"output","Package":"interrupted","Output":"FAIL: run interrupted while running: gotest.stopkeeps/waits TestWaitsTestSuite, gotest.stopkeeps/sleeps TestSleepsTestSuite\n","RunLevel":true}
+{"Action":"fail","Package":"interrupted","RunLevel":true}
+{"Time":"2026-11-28T12:53:20.166862139+01:00","Action":"fail","Package":"gotest run","Elapsed":8.603944683,"RunLevel":true,"Result":{"ExitCode":130,"Packages":{"Passed":1,"Failed":3,"Skipped":0},"Tests":{"Passed":5,"Failed":0,"Skipped":1},"Vacuous":0}}

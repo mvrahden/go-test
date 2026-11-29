@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLITimeout .* / marks no event Interrupted \(
+Clause: when --timeout expires in a -json run while one package's suite waits and another's has not started → marks no event Interrupted
+--- a/internal/gotestrunner/output_collector.go
++++ b/internal/gotestrunner/output_collector.go
+@@ -795,7 +795,7 @@
+ 		if s.results[i].ExitCode != 0 {
+ 			failed = true
+ 		}
+-		if s.results[i].CutShort && !s.results[i].DeadlineCut {
++		if s.results[i].CutShort {
+ 			interrupted = true
+ 		}
+ 	}
