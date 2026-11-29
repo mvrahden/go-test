@@ -46,7 +46,7 @@ func execRun(cfg ExecConfig) (exit int, judged *gotestrunner.PipelineResult, pla
 
 	// The focus guard sees every package given, those --changed leaves out
 	// among them.
-	if code, err := focusGate(pkgs.Loaded, cfg.CI); err != nil {
+	if code, err := focusGate(pkgs.Loaded, &cfg); err != nil {
 		fmt.Fprintf(os.Stderr, "FAIL: %s\n", err)
 		return 2, nil, nil, ""
 	} else if code != 0 {
@@ -106,7 +106,7 @@ func execRun(cfg ExecConfig) (exit int, judged *gotestrunner.PipelineResult, pla
 		Manifest:        manifest,
 		Only:            cfg.Only,
 		Stdout:          stdout,
-		Inputs:          plan.inputs.stamp(),
+		Inputs:          plan.inputs.stamp(ctx),
 		Live:            cfg.Live,
 	}, overlay)
 	clock.ran, clock.compile = time.Now(), result.CompileSpan

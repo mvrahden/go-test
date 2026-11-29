@@ -59,8 +59,10 @@ invocation runs tests — there is NO `test` subcommand:
   the declared labels and `When` vocabulary from the source it can reach
   from the working directory, so a replay renders exactly like the run;
   packages it cannot load render from the names alone). `--input` exits
-  non-zero when the stream contains failures (same rule as
-  `summary --input`), so replaying a saved stream in CI needs no pipefail
+  as the run that wrote the stream did, and by the stream's own verdicts
+  when the run left no result in it (same rule as `summary --input`:
+  [A replayed stream's exit code](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-a-replayed-streams-exit-code)),
+  so replaying a saved stream in CI needs no pipefail
   gymnastics — the render step itself is the verdict; `--render-only`
   lifts that rule for pure renderers (exit 0 on a failing stream, 2 on an
   unreadable one). From v1.33 a stream with no test events, or one cut
@@ -171,7 +173,7 @@ invocation runs tests — there is NO `test` subcommand:
 - Also: `prepare`, `generate`, `clean`, `version`, `help <cmd>`.
 
 Flags shared by run modes: `--ci` (or env `GOTEST_CI`/`CI`; `0`, `f`, `F`,
-`false`, `FALSE` and `False` are falsy, v1.34+; below, `0` and `false`) — enables the focus guard (committed `F_` prefixes fail
+`false`, `FALSE` and `False` are falsy, v1.34+; below, `0` and `false`; v1.42+ refuses any other `GOTEST_CI` or `GOTEST_UPDATE_SNAPSHOTS` value with exit 2) — enables the focus guard (committed `F_` prefixes fail
 the run) AND makes a missing `MatchSnapshot` baseline fail instead of
 being created. `--update-snapshots` rewrites baselines — in CI too, so
 never pass it there. `--spec` renders the spec view
@@ -314,8 +316,8 @@ and `--against` runs apply the same rule to declared benchmark methods
 (`... declared benchmark(s) never ran`). The census only judges green,
 unfiltered runs; `-run`, `-skip`, `-list` and, for bench, `-bench` print
 `note: census skipped` instead, and so do `-count=0` and `-h` after `-args`.
-The plain text run is censused too (v1.42+), by each suite binary's result
-line; below v1.42 it never was, so gate CI there on `summary`, `spec`,
+The plain text run is censused too (v1.42+), by what each suite process
+reported to the runner, else its result line; below v1.42 it never was, so gate CI there on `summary`, `spec`,
 `-json` or a capturing `bench` run.
 
 **v1.30+ census bookings:** a unit the census finds missing is also booked

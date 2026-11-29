@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/lint LinterRewrites .* / a NotNil or NotEmpty before a Len of zero is left unreported in whatever base the zero is written, since Len of zero accepts the nil and the empty operand( / .*)? \(
+Clause: when an assertion is followed by one that checks the same operand → a NotNil or NotEmpty before a Len of zero is left unreported in whatever base the zero is written, since Len of zero accepts the nil and the empty operand
+--- a/internal/lint/redundant.go
++++ b/internal/lint/redundant.go
+@@ -160,7 +160,7 @@
+ 		return false
+ 	}
+ 	v := constant.MakeFromLiteral(lit.Value, token.INT, 0)
+-	return v.Kind() == constant.Int && constant.Sign(v) != 0
++	return v.Kind() == constant.Int && lit.Value != "0"
+ }
+ 
+ // isPureOperand reports whether reading e twice yields the same value: a

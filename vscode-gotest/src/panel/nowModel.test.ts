@@ -1034,6 +1034,25 @@ describe("what a card or a row asks for", () => {
     });
   });
 
+  it("splits a failure's line at a carriage return", () => {
+    const f = failureOf(
+      ["    cr_test.go:8: download 10%\rdownload 100% then failed\n"],
+      undefined,
+    );
+    expect(f.at?.join("")).toBe("cr_test.go:8");
+    expect(f.message.map((l) => l.join(""))).toEqual([
+      "download 10%",
+      "download 100% then failed",
+    ]);
+    expect(f.more).toBe(false);
+  });
+
+  it("splits at every line terminator", () => {
+    const f = failureOf(["x_test.go:3: a\u2028b\u2029c\r\nd"], undefined);
+    expect(f.message.map((l) => l.join(""))).toEqual(["a", "b", "c", "d"]);
+    expect(f.at?.join("")).toBe("x_test.go:3");
+  });
+
   it("names packages within their module, and times as a row shows them", () => {
     expect(
       Object.fromEntries(

@@ -125,6 +125,9 @@ var witnesses = []witness{
 	{file: "reference/ci.md", quote: "an assertion fails it (v1.42+", label: "v1.42+", path: "pkg/gotest/census.go", literal: "func (t *T) AssertsBy(reason string)"},
 	{file: "reference/api.md", quote: "## Fake time", label: "v1.42+", path: "pkg/gotest/bubble.go", literal: "func Bubble(t *T, fn func(bt *T))"},
 	{file: "SKILL.md", quote: "instead (v1.42+): it", label: "v1.42+", path: "pkg/gotest/bubble.go", literal: "func Settle(t *T)"},
+	{file: "reference/api.md", quote: "and refused for any other value (v1.42+", label: "v1.42+", path: "internal/protocol/protocol.go", literal: "func CheckSwitches"},
+	{file: "reference/ci.md", quote: "v1.42+ refuses a `GOTEST_CI` that is neither", label: "v1.42+", path: "internal/protocol/protocol.go", literal: "func CheckSwitches"},
+	{file: "reference/cli.md", quote: "v1.42+ refuses any other `GOTEST_CI` or `GOTEST_UPDATE_SNAPSHOTS` value", label: "v1.42+", path: "cmd/gotest/cli.go", literal: "protocol.CheckSwitches(os.Getenv)"},
 }
 
 var (

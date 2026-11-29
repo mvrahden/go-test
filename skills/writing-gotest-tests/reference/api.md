@@ -132,7 +132,7 @@ A baseline saved under the older key, without such a suffix, is still compared, 
 `B` and `F` carry `Name()`, so benchmark and fuzz snapshots are keyed by name too.
 Under `-trimpath` the baselines are looked up in the package directory go test runs in, so a snapshot taken in a helper of another package lands beside the package under test.
 A name that spans lines or spells a section header is refused ([Snapshot names](https://github.com/mvrahden/go-test/blob/main/specs/assertions/spec.md#requirement-snapshot-names)).
-`GOTEST_UPDATE_SNAPSHOTS` and `GOTEST_CI` are off when unset or set to `0`, `f`, `F`, `false`, `FALSE` or `False`, and on for any other value; with updates off a stale baseline fails and stays untouched ([Snapshot updates switched off](https://github.com/mvrahden/go-test/blob/main/specs/assertions/spec.md#requirement-snapshot-updates-switched-off)).
+`GOTEST_UPDATE_SNAPSHOTS` and `GOTEST_CI` are off when unset or set to `0`, `f`, `F`, `false`, `FALSE` or `False`, on for `1`, `t`, `T`, `true`, `TRUE` or `True`, and refused for any other value (v1.42+; below, any other value was on; [Switch values that are no boolean](https://github.com/mvrahden/go-test/blob/main/specs/assertions/spec.md#requirement-switch-values-that-are-no-boolean)); with updates off a stale baseline fails and stays untouched ([Snapshot updates switched off](https://github.com/mvrahden/go-test/blob/main/specs/assertions/spec.md#requirement-snapshot-updates-switched-off)).
 Under `--ci` or `--update-snapshots` a whole suite that passed names the sections of its snapshot files no test read (v1.38+, [Sections no test read](https://github.com/mvrahden/go-test/blob/main/specs/assertions/spec.md#requirement-sections-no-test-read)).
 
 ### Typing
@@ -667,6 +667,7 @@ still ends the method — Go's range-over-func cannot resume a loop whose body l
 so a row that should merely be passed over uses `continue` ([Each rows](https://github.com/mvrahden/go-test/blob/main/specs/lifecycle/spec.md#requirement-each-rows)).
 A row whose later lines need an earlier check to hold guards them itself:
 `if t.T().Failed() { continue }`, or puts them in a `t.It`, whose `t` is fatal.
+A row that panics after it failed is reported as that row's failure and ends its method ([A row that panics](https://github.com/mvrahden/go-test/blob/main/specs/lifecycle/spec.md#requirement-a-row-that-panics)); a failed test's snapshot is left as it was ([Snapshots of a failed test](https://github.com/mvrahden/go-test/blob/main/specs/assertions/spec.md#requirement-snapshots-of-a-failed-test)).
 
 ## Utilities
 

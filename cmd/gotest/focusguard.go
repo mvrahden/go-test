@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"go/token"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -76,8 +77,8 @@ func enforceFocusGuard(loaded []*gotestgen.LoadResult) (int, error) {
 // outside it a note on stderr that F_ narrows the run, which never fails it.
 // A collection error outside CI mode is left to generation, which reports it
 // with its location.
-func focusGate(loaded []*gotestgen.LoadResult, ci bool) (int, error) {
-	if ci {
+func focusGate(loaded []*gotestgen.LoadResult, cfg *ExecConfig) (int, error) {
+	if cfg.CI {
 		return enforceFocusGuard(loaded)
 	}
 	suites, err := gotestgen.CollectFromLoaded(loaded)
@@ -85,6 +86,7 @@ func focusGate(loaded []*gotestgen.LoadResult, ci bool) (int, error) {
 		return 0, nil
 	}
 	if violations := CheckFocusViolations(suites); len(violations) > 0 {
+		cfg.Focused = true
 		fmt.Fprintf(os.Stderr, "note: F_ narrows this run to the focused suites and methods (%d, first %s) — the rest is skipped; remove F_ to run everything, --ci refuses it\n", len(violations), strings.Join(strings.Fields(violations[0].String()), " "))
 	}
 	return 0, nil
@@ -108,4 +110,18 @@ func CheckFocusViolations(suites gotestast.TestSuiteSpecSet) []FocusViolation {
 		}
 	}
 	return violations
+}
+
+// noteGenerateFocus says on w that generate ignored the F_ prefixes among
+// loaded. A collection error is left to generation.
+func noteGenerateFocus(w io.Writer, loaded []*gotestgen.LoadResult) {
+	suites, err := gotestgen.CollectFromLoaded(loaded)
+	if err != nil {
+		return
+	}
+	violations := CheckFocusViolations(suites)
+	if len(violations) == 0 {
+		return
+	}
+	fmt.Fprintf(w, "note: generate ignores F_: each harness holds every suite and method its package declares (%d focused, first %s) — go test runs them all, and a gotest run narrows to the focus\n", len(violations), strings.Join(strings.Fields(violations[0].String()), " "))
 }

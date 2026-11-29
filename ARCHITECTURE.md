@@ -795,16 +795,22 @@ compiled. The rest is built in groups:
    Each group gets one `go test -c -json -o <work dir>/bin/<n>/` call
    (`compileGroup`), under the Level 1 semaphore.
 2. **Staging.** Before go runs, `stageGroup` places each package's cached
-   binary in the group's stage dir under go's name: a hard link from the
-   cache, or a copy on Windows and wherever the link is refused, taken
-   under the entry's lock and only when the entry still matches its
+   binary in the group's stage dir under the name go gives it for the
+   platform it builds for (`GoSettings`, `go env GOOS GOARCH`): a hard link
+   from the cache, or a copy on Windows and wherever the link is refused,
+   taken under the entry's lock and only when the entry still matches its
    checksum record. go then leaves an up-to-date binary alone and links a
    stale one anew.
 3. **Readiness.** The stage dir is polled while go runs (`binaryReady`). A
    newly linked binary is ready as soon as go has renamed it into place,
    where go renames (`renameSafe`), else when go exits. A placed binary is
-   confirmed only when this run's go exits 0 and left it there: every run's
-   slot links the same entry, so another run's go touching it says nothing.
+   confirmed only when this run's go exits 0 and the file's modification
+   time has moved since it was placed: go touches a target it finds up to
+   date. A moved time alone confirms nothing, since every run's slot links
+   the same entry and another run's go touches it too. A placed binary go
+   exited 0 without touching is unseen: its package is built again in a
+   call of its own, without the cache
+   ([A run never executes a stale binary](specs/cli/spec.md#requirement-a-run-never-executes-a-stale-binary)).
    Each package is emitted once, its binary or its failure.
 4. **Failures.** Build failures are read from go's `-json` build events,
    attributed by package (`buildevents.go`). A package go left without a
@@ -832,6 +838,7 @@ digests per package, beside the run and off its critical path, the files
 of every package it reaches in a main module, its testdata trees, the
 versions of other modules and the build settings
 ([A package's input hash](specs/cli/spec.md#requirement-a-packages-input-hash)).
+How links, pipes and devices under a testdata tree count has its own requirement ([Links and special files under testdata](specs/cli/spec.md#requirement-links-and-special-files-under-testdata)).
 The output collector stamps each package's verdict line with its hash as
 the stream is written, and the run's record keeps it per package. Checking
 a saved stream later (`--check-fresh`, `gotest runs`, the audit's evidence)
@@ -845,6 +852,7 @@ each write. Every writer holds `runs/<key>/lock`, the binary cache's file
 lock, and writes by a rename
 ([The packages of a record](specs/cli/spec.md#requirement-the-packages-of-a-record),
 [Run records kept](specs/cli/spec.md#requirement-run-records-kept)).
+A writer that finds the lock held waits for it ([A wait for the run records](specs/lifecycle/spec.md#requirement-a-wait-for-the-run-records)).
 
 ### Mutation Runs
 
@@ -1367,8 +1375,11 @@ guard:
    mode that writes the stream without any of them wiring it. The declared
    set comes from the AST through `gotestast`, the same source `discover`
    uses; the executed set is every `Suite/Method` pair with a terminal action.
-   A text run writes no stream, so it counts a suite as run when its binary
-   printed its result line, and holds its declared units to that.
+   A text run writes no stream, so it counts a generated function as run
+   when its suite process reported the function's end on the control channel
+   or printed its result line
+   ([What a suite process reports](specs/cli/spec.md#requirement-what-a-suite-process-reports)),
+   and holds its declared units to that.
    It is exit 2, not 1, because a dropped test is not a failed test but a
    run that cannot be believed, the same code an uncompilable package gets.
    Only green runs are censused: a red run is already not a false green.
@@ -1436,8 +1447,9 @@ JSON line per leaf as it reports, marking one that had failed, and takes the
 variable out of its environment so the test's own children write none. A
 test that ran a subtest through `t.T().Run` is no leaf; the stream shows it
 by the subtest's `run` event, the side file by testing's unexported
-`hasSub`, read by reflection; where that field is missing the runtime
-writes no file. A leaf that panicked reports before testing fails it, so
+`hasSub`, read by reflection; where that field is missing such a test is
+written as a leaf, and `CountsFileTestSuite` in `pkg/gotest` fails naming
+the field. A leaf that panicked reports before testing fails it, so
 the runner reads a `--- FAIL` line no failed record accounts for as the
 name's last run failing. A count an older runtime does not report, by
 attribute or line, is unknown, never zero. The counter lives in what a test binary links, so its mutants
@@ -1597,7 +1609,7 @@ It is why the project's rule is "never call `t.T().Helper()` with gotest asserti
    so an overlay at a new path each run costs no rebuild. The test binaries do
    get reuse: each is cached in
    `~/.cache/gotest/bin/<key>/`, keyed by working directory, build flags,
-   platform and Go version, and a run hard-links it into its own work dir
+   the platform go builds for and Go version, and a run hard-links it into its own work dir
    before go builds there, so go skips the link for an unchanged package; a
    rebuilt binary is published back by a rename (The Compile Stage). Each
    key records its checkout in `.cwd`, and every run's start evicts the

@@ -1,0 +1,21 @@
+Expect: ^FAIL .*conformance/cli CLIVersion / TheStreamSchemaInTheVersion / when the version subcommand is asked with --json what the stream marks / names schema 1 of events in schemas \(
+Clause: when the version subcommand is asked with --json what the stream marks → names schema 1 of events in schemas
+--- a/cmd/gotest/version.go
++++ b/cmd/gotest/version.go
+@@ -9,7 +9,6 @@
+ 
+ 	"github.com/mvrahden/go-test/internal/about"
+ 	"github.com/mvrahden/go-test/internal/gotestaudit"
+-	"github.com/mvrahden/go-test/internal/protocol"
+ )
+ 
+ // versionDoc is what version --json prints: the CLI, the Go it was built
+@@ -33,7 +32,7 @@
+ 		Version:   about.ResolvedVersion(),
+ 		GoVersion: runtime.Version(),
+ 		Platform:  runtime.GOOS + "/" + runtime.GOARCH,
+-		Schemas:   map[string]int{"audit": gotestaudit.Schema, "events": protocol.EventsSchema},
++		Schemas:   map[string]int{"audit": gotestaudit.Schema},
+ 	}
+ 	for name := range knownSubcommands {
+ 		doc.Commands = append(doc.Commands, name)

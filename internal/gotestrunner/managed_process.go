@@ -85,6 +85,10 @@ type ManagedProcess struct {
 	linesDone chan struct{} // closed once the channel's lines ended
 	budget    atomic.Int64  // the largest teardown budget it reported
 	stoppedBy atomic.Value  // string: the reason of its first stopped line
+	// helloVersion is the version of its first hello, 0 before one.
+	helloVersion atomic.Int64
+	saidMu       sync.Mutex
+	ended        []control.Line // its done lines, in order
 	// fellBack: the first stop was a Ctrl-C to the tree, the channel being
 	// untaken or unwritable.
 	fellBack atomic.Bool
@@ -308,6 +312,7 @@ func (p *ManagedProcess) readLink() {
 	for l := range p.config.Link.Lines() {
 		switch l.Kind {
 		case control.Hello:
+			p.helloVersion.CompareAndSwap(0, int64(l.Version))
 			select {
 			case <-p.hello:
 			default:
@@ -322,8 +327,35 @@ func (p *ManagedProcess) readLink() {
 			}
 		case control.Stopped:
 			p.stoppedBy.CompareAndSwap(nil, l.Reason)
+		case control.Done:
+			p.saidMu.Lock()
+			p.ended = append(p.ended, l)
+			p.saidMu.Unlock()
 		}
 	}
+}
+
+// Hello is the version of the hello the suite process said, 0 for none.
+func (p *ManagedProcess) Hello() int { return int(p.helloVersion.Load()) }
+
+// Ended are the done lines the suite process sent so far, in order.
+func (p *ManagedProcess) Ended() []control.Line {
+	p.saidMu.Lock()
+	defer p.saidMu.Unlock()
+	return append([]control.Line(nil), p.ended...)
+}
+
+// linkDrain bounds the wait for a reaped process's channel to end: only a
+// process it left behind still holds it.
+var linkDrain = time.Second
+
+// endLink reads the channel to its end, then closes it.
+func (p *ManagedProcess) endLink() {
+	if p.config.Link == nil {
+		return
+	}
+	p.config.Link.End(linkDrain)
+	<-p.linesDone
 }
 
 // closeLink closes the channel, and once the process ran, waits for its
@@ -422,7 +454,7 @@ func (p *ManagedProcess) wait() {
 	p.tree.Release()
 	// Never before the release: a process still holding the channel reads
 	// its end as the runner gone, and stops.
-	p.closeLink(true)
+	p.endLink()
 	p.drain()
 	close(p.done)
 }

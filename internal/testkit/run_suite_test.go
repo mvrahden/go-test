@@ -89,6 +89,31 @@ func (s *RunOraclesTestSuite) TestRunCLIReportsStreamsAndExit(t *gotest.T) {
 	})
 }
 
+func (s *RunOraclesTestSuite) TestAChildCLISeesNoCheckoutAboveTheRepository(t *gotest.T) {
+	root, err := testkit.RepoRoot()
+	gotest.NoError(t, err)
+	t.When("a CLI is started in a package of the repository", func(w *gotest.T) {
+		run, err := testkit.RunCLI(w.Context(), ".", "spec", "--static", "--format=md", "./testdata/markers/")
+		gotest.NoError(w, err)
+		w.It("reports no checkout", func(it *gotest.T) {
+			gotest.Equal(it, 0, run.Exit, "stderr: %s", run.Stderr)
+			gotest.Regexp(it, `^# Behavior Specification\n\n[^\n]+ nothing was executed\.\n\n## `, run.Stdout)
+		})
+	})
+	t.When("the caller and a check each name a ceiling", func(w *gotest.T) {
+		w.Setenv("GIT_CEILING_DIRECTORIES", "/inherited")
+		var named []string
+		for _, kv := range testkit.ChildEnv(w.TempDir(), "GIT_CEILING_DIRECTORIES=/own") {
+			if value, ok := strings.CutPrefix(kv, "GIT_CEILING_DIRECTORIES="); ok {
+				named = append(named, value)
+			}
+		}
+		w.It("drops the caller's and names the check's last", func(it *gotest.T) {
+			gotest.Equal(it, []string{root, "/own"}, named)
+		})
+	})
+}
+
 // RepoRootTestSuite: the repository is found by its go.mod however the
 // checkout wrote the file's line endings.
 type RepoRootTestSuite struct{}

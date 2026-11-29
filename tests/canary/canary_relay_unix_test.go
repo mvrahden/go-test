@@ -30,7 +30,7 @@ func relayWrappers(t *gotest.T, dir string) {
 		"hold3.sh": "#!/bin/sh\n\"$@\" 3>&-\n",
 		// Says hello for the suite, then runs it with the channel closed at
 		// its end: the stop line cannot be written.
-		"hello3.sh": "#!/bin/sh\nprintf 'hello 1 %d\\n' $$ >&3\nexec 3>&-\nexec \"$@\"\n",
+		"hello3.sh": "#!/bin/sh\nprintf 'hello 2 %d\\n' $$ >&3\nexec 3>&-\nexec \"$@\"\n",
 		// Runs the suite in the background and exits at once.
 		"fork.sh": "#!/bin/sh\n\"$@\" &\nexit 0\n",
 	} {

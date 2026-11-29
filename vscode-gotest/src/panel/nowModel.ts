@@ -180,20 +180,29 @@ function goName(parent: string, n: SpecNode): string {
   return parent ? `${parent}/${own}` : own;
 }
 
+// A line that names where it failed: file:line, then the message.
+const LOCATED = /^([\w.\-/\\]+\.go:\d+): (.*)$/;
+
 // failureOf reads a failure's output: the first file:line it names, and the
 // lines after it up to a stack trace.
 export function failureOf(
   lines: string[],
   dir: string | undefined,
 ): { message: OutputLine[]; at?: OutputLine; more: boolean } {
-  const own = lines.map((l) => l.trim()).filter(Boolean);
-  let start = own.findIndex((l) => /^[\w.\-/\\]+\.go:\d+: /.test(l));
+  // An output line may hold more lines: a carriage return rewrites one.
+  const own = lines
+    .flatMap((l) => l.split(/\r\n|[\n\r\u2028\u2029]/))
+    .map((l) => l.trim())
+    .filter(Boolean);
+  let start = own.findIndex((l) => LOCATED.test(l));
   let at: OutputLine | undefined;
   const msg: string[] = [];
   if (start >= 0) {
-    const m = /^([\w.\-/\\]+\.go:\d+): (.*)$/.exec(own[start])!;
-    at = sourceSegments(m[1], dir);
-    if (m[2]) msg.push(m[2]);
+    const m = LOCATED.exec(own[start]);
+    if (m) {
+      at = sourceSegments(m[1], dir);
+      if (m[2]) msg.push(m[2]);
+    } else msg.push(own[start]);
     start++;
   } else start = 0;
   for (let i = start; i < own.length && msg.length < CARD_LINES; i++) {
@@ -205,6 +214,22 @@ export function failureOf(
     message: msg.map((l) => sourceSegments(l, dir)),
     at,
     more: own.length > msg.length + (at ? 1 : 0),
+  };
+}
+
+// failedNowModel is the Now tab when its model could not be built.
+export function failedNowModel(rev: number, error: string): NowModel {
+  return {
+    rev,
+    error,
+    context: {},
+    chips: [],
+    cards: [],
+    total: "",
+    groups: [],
+    tree: [],
+    filtering: false,
+    failed: 0,
   };
 }
 

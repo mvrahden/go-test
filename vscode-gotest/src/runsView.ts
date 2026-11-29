@@ -129,6 +129,11 @@ function headline(view: RunsView, head: RunsEntry[]): string {
   return `${current.length} ${current.length === 1 ? "run matches" : "runs match"} this tree; the newest ${verdict(current[0])}`;
 }
 
+// failedRunsTab is the tab when its model could not be built.
+export function failedRunsTab(error: string): RunsTab {
+  return { busy: false, error, cards: [], earlier: [] };
+}
+
 // buildRunsTab lays the tab out from what the scope holds.
 export function buildRunsTab(view: RunsView): RunsTab {
   const base: RunsTab = {

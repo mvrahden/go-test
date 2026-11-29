@@ -1,0 +1,12 @@
+Expect: ^FAIL .*internal/control .*Channel
+Judge: ./internal/control ChannelTestSuite/TestTheLastLinesBeforeTheEnd
+--- a/internal/control/control.go
++++ b/internal/control/control.go
+@@ -317,6 +317,7 @@
+ // wrote is delivered, for at most within, then closes as Close does. Lines
+ // must be read meanwhile.
+ func (l *Link) End(within time.Duration) {
++	l.Close()
+ 	timer := time.NewTimer(within)
+ 	defer timer.Stop()
+ 	select {

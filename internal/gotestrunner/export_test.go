@@ -205,6 +205,17 @@ func ExportCensus(mode RunMode, stream string, declared DeclaredUnits, goTestArg
 	return exit, errw.String(), target.String()[before:]
 }
 
+// ExportUncounted writes stream through a capturing collector's JSON
+// writer, notes the packages a run exiting code did not count and returns
+// them sorted.
+func ExportUncounted(stream string, declared DeclaredUnits, code int) []string {
+	var stdout, errw bytes.Buffer
+	c := NewOutputCollector(RunCaptureJSON, false, WithWriters(&stdout, &errw))
+	_, _ = io.WriteString(c.jsonWriter(), stream)
+	c.noteUncounted(PipelineConfig{}, declared, code, nil)
+	return slices.Sorted(maps.Keys(c.uncounted))
+}
+
 // ExportNewStateProcess builds a shared fixture process handle that holds
 // state without a subprocess behind it, for the state-file tests.
 func ExportNewStateProcess(sharedDir string, state map[string]json.RawMessage) *SharedFixtureProcess {
@@ -642,9 +653,11 @@ const (
 // ExportNewStreamRun is a streaming run of plan booking into c, its fixtures
 // in f, with slots dispatch slots. It ends with ctx.
 func ExportNewStreamRun(ctx context.Context, plan *RunPlan, c *OutputCollector, f *fixtureSession, n int) *streamRun {
+	cfgCtx := ctx
 	ctx, cancel := context.WithCancel(ctx)
 	return &streamRun{
-		ctx: ctx, cancel: cancel, plan: plan, collector: c, fixtures: f,
+		cfgCtx: cfgCtx,
+		ctx:    ctx, cancel: cancel, plan: plan, collector: c, fixtures: f,
 		slots:    newSlots(n),
 		ledger:   newFixtureLedger(nil, nil),
 		releaser: startFixtureReleaser(ctx, func() *SharedFixtureProcess { return nil }),
@@ -886,6 +899,7 @@ const (
 	ExportNotReady  = notReady
 	ExportConfirmed = confirmed
 	ExportRebuilt   = rebuilt
+	ExportUnseen    = unseen
 )
 
 var (
@@ -913,6 +927,19 @@ func ExportSetGoCacheDir(dir string) (restore func()) {
 	prev := goCacheDir
 	goCacheDir = func() string { return dir }
 	return func() { goCacheDir = prev }
+}
+
+var (
+	ExportReadGoSettings    = readGoSettings
+	ExportForeignTargetNote = foreignTargetNote
+)
+
+// ExportSetGoSettings makes s what the go command builds for and with until
+// restore.
+func ExportSetGoSettings(s GoSettings) (restore func()) {
+	prev := goSettings
+	goSettings = func() GoSettings { return s }
+	return func() { goSettings = prev }
 }
 
 var ExportLinkFlags = linkFlags
@@ -989,10 +1016,16 @@ var (
 	ExportRecordPathIn  = recordPathIn
 	ExportWriteRecordIn = writeRecordIn
 	ExportReadRecordIn  = readRecordIn
-	ExportSaveRunIn     = saveRunIn
 	ExportKeptRunsIn    = keptRunsIn
 	ExportClearRunsIn   = clearRunsIn
 )
+
+// ExportSaveRunIn is saveRunIn under no stop, telling nobody that it waits.
+func ExportSaveRunIn(root string, rec protocol.RunRecord, merge bool, now time.Time) error { //nolint:gocritic // hugeParam: as SaveRun
+	return saveRunIn(context.Background(), io.Discard, root, rec, merge, now)
+}
+
+var ExportLockRuns = lockRuns
 
 // ExportVacuousInText is what a text run's process of pkg leaves vacuous,
 // read from the counts it wrote and its stdout, and whether it counted.

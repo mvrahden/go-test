@@ -41,6 +41,9 @@ Each directory under `testdata/` is one package with one suite:
 | `setupfailing` | a shared fixture that fails to come up fails only the suites that read it, in the `-json` stream and in a bench run |
 | `teardownaftersetup` | a shared fixture whose `AfterAll` fails beside a sibling that never came up: the stream carries both failures |
 | `guardskip` | a suite its guard skips sets up none of its fixtures: one that would fail leaves the run green |
+| `report` | a passing suite whose last write to stdout has no newline, os.Stdout replaced after it, is counted in a text run: its process reported its function |
+| `reportguard` | a suite its guard skips, the guard printing without a newline and replacing os.Stdout, is counted in a text run |
+| `reportexit0` | a suite that failed under a `TestMain` exiting 0 fails a text run with exit 1 |
 | `snapshotting` | a value that differs from its committed baseline fails; one that matches passes, carriage returns at line ends included; unnamed `Each` rows and same-named subtests read sections of their own, also under `-trimpath`, and `GOTEST_UPDATE_SNAPSHOTS` spelled `0`, `false`, `FALSE` or `f` rewrites nothing; runs that may write use a staged copy |
 | `snapshotlegacy` | baselines keyed the way the release before exact names keyed them are compared under the new key, left alone under `GOTEST_CI=1` and renamed otherwise; a section its exact key read serves no second key, and `GOTEST_CI=FALSE` is off |
 | `exclusive` | an Exclusive suite starts only after every non-exclusive suite in the run ended |
@@ -52,6 +55,9 @@ Each directory under `testdata/` is one package with one suite:
 | `fuzzhooks` | a fuzz execution whose `BeforeEach` fails or panics still runs its `AfterEach` |
 | `eachbreak` | a loop that breaks out of an `Each` table stops at the break: no later row runs and the method goes on after the loop |
 | `eachskip` | a skipping `Each` row skips itself and the method, the rows before it pass; a row that skips or fails the method's own `T` ends the method with that verdict alone |
+| `eachfailpanic` | an `Each` row that panics after an assertion on its `T` failed fails with the panic's value at its line and no stack; its method ends there, saying how many rows did not run, and `AfterEach`, the method after it and `AfterAll` run |
+| `eachpanic` | an `Each` row that panics without having failed ends the suite as a panicking method does, and reports no count: under `--ci` it is not named as a pass without an assertion; the row before it keeps its count |
+| `snapfailed` | a test that has already failed leaves its baseline as it was: no section is rewritten under `GOTEST_UPDATE_SNAPSHOTS` and none is written when missing, each said in one line; a row that passed is still updated and a failed row is still compared; runs use a staged copy |
 | `hookpanics` | a panic in `BeforeEach` is reported even when `AfterEach` then fails a fatal assertion, for a test method and a fuzz execution |
 | `fuzzskiphook` | a fuzz execution whose `BeforeEach` skips is skipped, its body never runs and its `AfterEach` still runs |
 | `hookoverrun` | a fixture `BeforeEach` or `AfterEach`, or a suite `BeforeEach`, that sleeps or waits on its context past the suite's `Timeout` fails the method, located at the hook and naming it; after a `BeforeEach` that overran, neither a later fixture's `BeforeEach`, the suite's `BeforeEach` nor the body runs, and a hook waiting on its context sees it end |

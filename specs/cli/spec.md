@@ -87,6 +87,13 @@ In a text run given no -run, -skip, -list or -count=0, nor -test.run, -test.skip
 - **WHEN** a text run gives the binary -test.count=0, -test.run, -test.skip, -test.list or -test.bench after -args
 - **THEN** passes each, never naming a suite as one that ran no tests
 
+### Requirement: A warning a test prints
+A suite process that reported a function gotest generated for it ran its tests: the testing package's warning that no tests ran, printed on stderr by a test, SHALL NOT fail the suite as one that ran no tests.
+
+#### Scenario: A test that prints the binary's warning
+- **WHEN** a passing test prints the testing package's warning that no tests ran on stderr in a text run without a pattern
+- **THEN** passes with exit 0, never naming the suite as one that ran no tests
+
 ### Requirement: Benchmarks a test run leaves out
 A test run SHALL note on stderr, in every mode, how many benchmarks its packages declare that it did not run, and that gotest bench runs them. The cases are the table in `tests/conformance/cli/newcomer_suite_test.go`.
 
@@ -198,7 +205,7 @@ Each suite process SHALL run only its own suite under a -run pattern: for every 
 - **THEN** runs the test methods and replays no fuzz seed, as go test does
 
 ### Requirement: Go test flags gotest implements
-A go test flag gotest implements itself SHALL keep the meaning go test gives it, or SHALL be refused with a reason. The cases are the table in `tests/conformance/cli/goflags_suite_test.go`.
+A go test flag gotest implements itself SHALL keep the meaning go test gives it, or SHALL be refused with a reason. The cases are the table in `tests/conformance/cli/goflags_suite_test.go`. A -n the go command reads from GOFLAGS, set in the environment or in go's env file, SHALL be refused with exit 2 as the argument is, by every command that builds test binaries; -n=false is no dry run and is accepted.
 
 #### Scenario: A go test flag gotest takes over
 - **WHEN** a go test flag gotest implements itself is given
@@ -212,6 +219,11 @@ A go test flag gotest implements itself SHALL keep the meaning go test gives it,
 #### Scenario: A build-only mode or the fuzz engine
 - **WHEN** -c, -n or -fuzz is given to a run
 - **THEN** refuses each with exit 2, naming what does that job instead
+
+#### Scenario: A dry run asked for through GOFLAGS
+- **WHEN** GOFLAGS carries -n for a run after a test file changed since a passing run
+- **THEN** refuses the run with exit 2 before anything is built, naming GOFLAGS, and prints nothing on stdout
+- **AND** refuses it the same when go's env file sets GOFLAGS
 
 #### Scenario: A profile flag over several suite processes
 - **WHEN** -cpuprofile, -memprofile, -blockprofile, -mutexprofile or -trace is given to a run that starts two suite processes
@@ -313,6 +325,19 @@ The go test -json stream SHALL hold JSON lines only, inside GitHub Actions too. 
 - **THEN** marks every event of the shared fixtures package RunLevel, its start line included, and no event of another package
 - **AND** spec's JSON document of that stream marks the shared fixtures package runLevel, and no other
 
+### Requirement: A package an interrupt cut off
+In a -json run an interrupt stopped, the verdict event of each package the interrupt cut off SHALL carry `"Interrupted":true`: a package with a suite whose process the stop ended, and one with a suite the stop kept from starting. The mark says the verdict, `pass` or `fail`, is not of a package that ran to its end. No other event SHALL carry the field, and a run its --timeout ended SHALL mark none: its packages failed by the deadline.
+
+#### Scenario: A package whose suite the stop ended and one whose suite had not started
+- **WHEN** a -json run is interrupted while one package's suite holds, another package has ended and a third's suite has not started
+- **THEN** marks the verdict of the package whose suite it stopped Interrupted
+- **AND** marks the verdict of the package whose suite had not started Interrupted
+- **AND** marks no other event Interrupted, the ended package's verdict included
+
+#### Scenario: A run its --timeout ended
+- **WHEN** --timeout expires in a -json run while one package's suite waits and another's has not started
+- **THEN** marks no event Interrupted
+
 ### Requirement: Where a test event's test sits
 A test event of a suite process in the go test -json stream SHALL carry an object `"Gotest"` before its final `}` when one of its fields applies: `Subtest`, the own level as reported, on every `run`; `Repeat`, the NN of testing's `#NN`, on a run that has it; `Instance` on every event of the second or later run of a top-level name, the 1-based run. A field that does not apply is left out, and an event none applies to carries no object. Every other byte SHALL be go test's.
 
@@ -370,6 +395,13 @@ The version subcommand SHALL exit 0 and print the version on stdout.
 #### Scenario: Asking for the version as JSON
 - **WHEN** the version subcommand runs with --json
 - **THEN** prints one JSON document naming the version, the subcommands and the audit's schema
+
+### Requirement: The event stream's schema
+`gotest version --json` SHALL name under `schemas` the schema of the go test -json stream as `events`, a number that grows when gotest adds a field to its events: 1 says a package verdict an interrupt cut off carries `Interrupted`. A tool reads it to learn what the stream marks before it starts a run.
+
+#### Scenario: Asking what the stream marks
+- **WHEN** the version subcommand is asked with --json what the stream marks
+- **THEN** names schema 1 of events in schemas
 
 ### Requirement: The setup budget's default in the help
 Every help text that lists --setup-timeout SHALL give its default as the fixtures' declared budgets, 30s until the first reports. The cases are the table in `tests/conformance/cli/help_suite_test.go`.
@@ -441,6 +473,20 @@ gotest summary's first line SHALL count as passed only the tests that passed and
 - **WHEN** gotest summary runs a package with failed, passed and skipped tests
 - **THEN** the headline opens with the failed count, then the passed and the skipped
 
+### Requirement: The headline of a run that failed with no failed test
+gotest summary's first line, in its terminal and Markdown summaries and the GitHub step summary, of a run that ended with another exit code than 0 while no test and no package failed SHALL open with Run failed, that exit code and that no test failed, then the passed, skipped, not-run and vacuous counts that are not zero, and SHALL NOT say All.
+
+#### Scenario: A run that failed with no failed test
+- **WHEN** gotest summary --ci runs a package whose only problem is tests that passed without an assertion
+- **THEN** the headline opens with Run failed with exit 1, says no test failed and counts the passed, skipped and vacuous tests
+- **AND** the Markdown headline and the GitHub step summary open so too
+- **AND** the summary of the run's saved stream opens so too
+
+#### Scenario: A run that failed on its coverage limit
+- **WHEN** gotest summary --min=100 runs a package whose tests pass and cover nothing
+- **THEN** the headline opens with Run failed with exit 1, says no test failed and counts the passed test
+- **AND** the Markdown headline does not say All
+
 ### Requirement: Annotations of a summary
 gotest summary --github SHALL annotate a failed test at its file in its package's directory, and a package that failed to build at the path the compiler printed, which already names the file from the working directory.
 
@@ -451,6 +497,17 @@ gotest summary --github SHALL annotate a failed test at its file in its package'
 #### Scenario: A failed test
 - **WHEN** gotest summary --github runs a package with a failed test
 - **THEN** annotates the failure at the test file in its package's directory
+
+### Requirement: The annotation of a run that failed with no failed test
+gotest summary --github SHALL give a run that ended with another exit code than 0 while no test and no package failed one error annotation without a file, titled gotest run failed, naming the exit code and, for exit code 1 with tests that passed without an assertion, how many did; any other such run's annotation points to the run's own output.
+
+#### Scenario: A run that failed with no failed test
+- **WHEN** gotest summary --github --ci runs a package whose only problem is tests that passed without an assertion
+- **THEN** writes one error annotation without a file, naming exit 1 and the 5 tests that passed without an assertion
+
+#### Scenario: A run that failed on its coverage limit
+- **WHEN** gotest summary --github --min=100 runs a package whose tests pass and cover nothing
+- **THEN** writes one error annotation without a file, naming exit 1 and the run's own output
 
 ### Requirement: A run's result as an in-toto predicate
 `gotest summary --input=<stream> --format=intoto-test-result` SHALL print the in-toto test-result predicate, v0.1, of the run the stream records: FAILED when a test or package failed or the run did not exit 0, WARNED when a test passed without an assertion, else PASSED; each leaf test as `<package>.<test>` in its list; the CLI and Go versions and the arguments from the manifest; the Actions run's url under GitHub Actions. A stream without a manifest SHALL exit 2.
@@ -467,6 +524,13 @@ gotest summary --github SHALL annotate a failed test at its file in its package'
 #### Scenario: A stream gotest did not write
 - **WHEN** summary writes the test-result predicate of a stream without a run manifest
 - **THEN** exits 2 naming --events-file on stderr, with nothing on stdout
+
+### Requirement: The predicate of a failed run exits 0
+`gotest summary --format=intoto-test-result` SHALL exit 0 for a run that failed: the result is the document's.
+
+#### Scenario: The predicate of a run that failed only on its policy
+- **WHEN** summary writes the test-result predicate of a stream whose run failed only on tests that passed without an assertion
+- **THEN** exits 0 and prints result FAILED with those tests in warnedTests
 
 ### Requirement: Hooks that call t.T() where it is nil
 gotest SHALL refuse with exit 2 a suite whose hook calls t.T() where its wrapper makes it nil: every hook under a benchmark method, BeforeAll and AfterAll under a fuzz method. One error names every such hook in source order, at the first. It reads the hook's own body, closures and aliases of t included, not the helpers it calls, and accepts a call whose result is checked for nil. The cases are the table in `tests/conformance/cli/rejections_suite_test.go`.
@@ -593,7 +657,7 @@ A run SHALL link its test binaries without the symbol table and debug informatio
 - **THEN** the test prints the value and the binary carries debug information
 
 ### Requirement: A run never executes a stale binary
-A run SHALL execute a test binary built from the sources, build tags and link flags it was given, whatever an earlier run left in the cache.
+A run SHALL execute a test binary built from the sources, build tags and link flags it was given, whatever an earlier run left in the cache. A cached binary the go command neither rebuilt nor found up to date in this run SHALL NOT be executed: its package is built again without the cache.
 
 #### Scenario: A dependency changes and changes back
 - **WHEN** a dependency's source is changed, run, and restored
@@ -627,6 +691,14 @@ A run SHALL execute a test binary built from the sources, build tags and link fl
 - **WHEN** a run that -run narrows to one package is followed by an unfiltered run
 - **THEN** the second run builds and runs the other package
 
+### Requirement: A run builds for the go command's target platform
+A run SHALL execute a test binary built for the target platform it was given, the go command's GOOS and GOARCH from the environment or go's env file: test binaries are named, built and cached for it, apart from every other platform's. gotest starts each binary on the host, or under -exec; a binary the host cannot start fails its suites with exit 2, naming the platform it was built for. The scenario below gives GOOS=linux on a Windows host and GOOS=windows on any other.
+
+#### Scenario: A target platform the host cannot execute
+- **WHEN** a test file is changed after a passing run and the next run is given another operating system as GOOS
+- **THEN** exits 2 with each suite reported as not started and the platform its binary is built for named on stderr, and prints nothing the cached binary would
+- **AND** leaves the cached binary of the host's platform as the passing run left it
+
 ### Requirement: Clearing the test binary cache
 gotest clean --cache SHALL remove every cached binary no run is linking or copying, with its lock and record, and say how many.
 
@@ -636,7 +708,7 @@ gotest clean --cache SHALL remove every cached binary no run is linking or copyi
 - **AND** refuses a package beside the flag with exit 2
 
 ### Requirement: Saving the event stream
-A run given --events-file SHALL write to that file byte for byte the go test -json stream it prints, and SHALL change none of its other output, coverage or exit code. Each event SHALL reach the file when it reaches stdout, a suite's events when its process ends or, under --live, as written, so a run stopped or killed leaves every event written before, each line whole. summary --input SHALL render the file as the run's summary and exit code, a --min limit excepted: the live run judges it.
+A run given --events-file SHALL write to that file byte for byte the go test -json stream it prints, and SHALL change none of its other output, coverage or exit code. Each event SHALL reach the file when it reaches stdout, a suite's events when its process ends or, under --live, as written, so a run stopped or killed leaves every event written before, each line whole. summary --input SHALL render the file as the run's summary and exit as the run did.
 
 #### Scenario: A -json run with --events-file
 - **WHEN** a -json run is given --events-file
@@ -739,6 +811,34 @@ spec and summary --format=json SHALL name the run they render in `run`, right af
 - **WHEN** spec --format=json renders a stream go test wrote
 - **THEN** holds no run
 
+### Requirement: A replayed stream's exit code
+spec and summary given --input SHALL exit as the run the stream records ended: with the `ExitCode` of the `Result` that closes it when that is not 0, the greatest of them when the stream holds several closed runs, and --format=json SHALL name that code as the run's `exitCode`. --render-only SHALL exit 0 whatever the run did.
+
+#### Scenario: A run that failed only on its policy
+- **WHEN** the saved stream of a --ci run that failed only on tests that passed without an assertion is replayed
+- **THEN** summary --input and spec --input exit 1, as the run did, and 0 with --render-only
+
+#### Scenario: A run that ended with another code
+- **WHEN** the saved stream of a run that ended with exit code 2 or 130 is replayed
+- **THEN** summary --input and spec --input exit with that code
+
+#### Scenario: A stream of several closed runs
+- **WHEN** a stream holds a run that failed only on its policy and a later run that passed
+- **THEN** summary --input and spec --input exit 1
+- **AND** summary --format=json names exit code 1 as the run's
+- **AND** the test-result predicate of the stream says FAILED
+
+### Requirement: A replayed stream without a closing result
+When no closed run ended with another code than 0, or the stream holds no closing Result, as one an older gotest or go test wrote and one filtered of its RunLevel events do, spec and summary given --input SHALL exit by the verdicts the stream holds: 2 when a package failed to build or the stream holds no verdict to report (no test events, or a package it opened never reported), 1 when a test or a package failed, else 0.
+
+#### Scenario: A stream without a closing result
+- **WHEN** a stream that go test wrote, or gotest wrote and a filter stripped of its RunLevel events, is replayed
+- **THEN** exits 1 when it holds a failed test and 0 when it holds none
+
+#### Scenario: A run that did not close its stream
+- **WHEN** the saved stream of a run that never closed it is replayed
+- **THEN** exits 2, naming gotest run as the package without a verdict
+
 ### Requirement: A suite cut short by --timeout
 A suite process an expired --timeout stopped SHALL fail its package on the text, -json and spec pipelines, whatever its tests reported: a method that returned when its context ended did not finish. The FAIL line of the run SHALL name the suite when no method was still running. An interrupt SHALL keep the tests' own verdicts, as the lifecycle spec states. A method running when the stop came SHALL be booked failed in the stream with the line that names the deadline.
 
@@ -785,7 +885,7 @@ A text run that reaches its packages SHALL end with one line: `gotest:`; PASS fo
 - **AND** under agent output with --ci ends stdout with the closing line naming FAIL, exit 1 and 5 vacuous after the tests not run
 
 ### Requirement: The census in a text run
-A text run SHALL take the census of a -json run, under its rules: a suite whose binary exits 0 without its result line, as under a TestMain that never calls m.Run or an -exec that never starts it, ran none of its declared units, and the run SHALL exit 2, naming each on stderr as -json does. No run's census SHALL judge a run given -count=0 or -h after -args, and a --failed run's SHALL judge only the units it reruns.
+A text run SHALL take the census of a -json run, under its rules: a function gotest generated that its suite process, exiting 0, neither reported on its channel nor closed with its result line, as under a TestMain that never calls m.Run or an -exec that never starts it, ran none of its declared units, and the run SHALL exit 2, naming each on stderr as -json does. No run's census SHALL judge a run given -count=0 or -h after -args, and a --failed run's SHALL judge only the units it reruns.
 
 #### Scenario: A suite binary that never runs its tests
 - **WHEN** a text run's suite binary exits 0 having run nothing, under a TestMain that never calls m.Run or under -exec true
@@ -795,6 +895,39 @@ A text run SHALL take the census of a -json run, under its rules: a suite whose 
 #### Scenario: A run given -count=0
 - **WHEN** a text or a -json run is given -count=0
 - **THEN** passes, noting that the census was skipped
+
+### Requirement: What a suite process reports
+A suite process SHALL tell the runner on its channel, as each function gotest generated for it ends, that it ended and whether it passed, failed or was skipped, a suite its guard skips included. A function the process reported SHALL count as run in a text run's census whatever the process printed: a last line without its newline, a replaced os.Stdout, or output after the result line. A function it did not report counts by the result line alone.
+
+#### Scenario: Output that hides the result line
+- **WHEN** a text run's passing suite hides its result line
+- **THEN** passes each with exit 0 and no census failure
+
+#### Scenario: A process that ends before its function does
+- **WHEN** a text run's suite process exits 0 from inside its last test
+- **THEN** fails with exit 2, naming on stderr both of the suite's declared tests as never ran
+
+### Requirement: A failure a binary exits 0 over
+A suite process that reports a failed function and exits 0, as under a TestMain that calls m.Run and exits 0 whatever it returned, SHALL fail its package and the run with exit 1, in every output mode, saying on stderr that the suite failed and its binary exited 0. A process whose runtime reports no function is judged by its exit code alone.
+
+#### Scenario: A TestMain that exits 0 over a failed test
+- **WHEN** a TestMain calls m.Run and exits 0 over a failed test
+- **THEN** a text run fails the package and exits 1, saying on stderr that the suite failed and its binary exited 0
+- **AND** a -json run closes the stream with a fail carrying exit code 1 and one package failed
+- **AND** under agent output the closing line names FAIL and exit 1
+
+### Requirement: A runtime that reports nothing
+A suite process whose runtime says hello with version 1 reports no function: it is older than v1.42.0. A text run's census SHALL count each of its functions as run, whatever it printed, and the run SHALL say once on stderr, in every output mode, how many suite processes ran on such a runtime and what it does not report: the census, tests that pass without an assertion, and Each rows past a failing one. A process that says no hello is held to its result line, which may end a longer line.
+
+#### Scenario: A suite process that says hello with version 1
+- **WHEN** a text run's suite process says hello with version 1 and ends stdout without a newline
+- **THEN** passes with exit 0 and no census failure
+- **AND** says once on stderr that 1 suite process ran on a runtime older than v1.42.0
+- **AND** a run whose suite process reports says nothing of an older runtime
+
+#### Scenario: A suite process that says no hello
+- **WHEN** a text run's suite, under an -exec wrapper that closes descriptor 3, ends stdout without a newline
+- **THEN** passes with exit 0 and no census failure
 
 ### Requirement: A run's record
 A test run, a -json run, spec and summary SHALL record, when they run their packages, their manifest, their result and the units they failed in `runs/<key>/last.json` under the gotest cache, the key a hash of the working directory, replacing the record before it, but as a --changed run keeps it, and writing nothing into the module. A text run, which keeps no test verdicts, SHALL record no test counts rather than zeros.
@@ -822,6 +955,14 @@ A test run, a -json run, spec and summary SHALL record, when they run their pack
 - **WHEN** --failed is given without a record, after a run that failed nothing, or with a package that did not fail
 - **THEN** runs nothing and exits 2, saying why on stderr
 
+### Requirement: A failure whose test is gone
+--failed SHALL run nothing and exit 1, naming the failures on stderr, when a failure it would rerun in a package given names no test that package declares any more: rerunning it would run nothing and pass.
+
+#### Scenario: A failure whose test is gone
+- **WHEN** --failed follows a run of which a failed method was renamed since
+- **THEN** runs nothing and exits 1, naming on stderr the failure that names no test any more
+- **AND** spec --failed and summary --failed exit 1 with the same line
+
 ### Requirement: A package's input hash
 A run SHALL stamp each package's verdict event in the -json stream with `InputHash`, a digest of the source the verdict judged: the files of the package and of each package it reaches in a main module, generated files aside, with what they embed; the testdata trees of its directory and of those above it in its module; every other module's version; the go, toolchain and godebug lines of go.mod and go.work; the build flags, Go version, platform and CLI version.
 
@@ -838,6 +979,23 @@ A run SHALL stamp each package's verdict event in the -json stream with `InputHa
 #### Scenario: Other build flags
 - **WHEN** one package is run with and without -tags
 - **THEN** its two verdicts carry two hashes
+
+### Requirement: Links and special files under testdata
+The input hash SHALL read a testdata tree through its links: a link to a file as the file's bytes, a link to a directory, testdata itself included, as that directory's tree at the link's place, and a link back to a directory it is already inside as the link alone. It SHALL open no file that is not a regular one: a named pipe, a socket or a device, linked or not, counts by its place alone, and a run with one under testdata ends as without it. Its scenarios are bound on Unix.
+
+#### Scenario: A directory linked into testdata
+- **WHEN** a file changes after a run that a package's testdata reaches through a link to a directory, or through a testdata that is such a link
+- **THEN** --changed runs each such package again, and no other
+- **AND** spec --check-fresh of the earlier run's stream marks them stale and the others current
+
+#### Scenario: A named pipe under testdata
+- **WHEN** a run is made of packages one of whose testdata holds a named pipe
+- **THEN** exits 0 with its stream closed, each package's verdict stamped with an InputHash
+- **AND** --changed after it runs nothing, and only that package once a file beside the pipe changed
+
+#### Scenario: Links back into their own tree
+- **WHEN** a run is made of a package whose testdata holds two links to the directory that holds them
+- **THEN** exits 0 with its stream closed, the package's verdict stamped with an InputHash
 
 ### Requirement: What an input hash cannot see
 The input hash SHALL cover nothing else: environment variables, the network, the clock and the files a test reads outside those trees are not in it, so a hash proves only that the source a verdict judged is the source the tree holds. The run's manifest SHALL name in `Build` the build flags the hashes cover.
@@ -861,7 +1019,7 @@ spec and summary given --input and --check-fresh SHALL hash the stream's package
 - **THEN** refuses with exit 2, naming --input
 
 ### Requirement: Running what changed
---changed SHALL run, of the packages given, those whose verdict the working directory's record does not hold as current: their input hash differs, or the record holds no verdict of them, a failed one or one narrowed by -run, -skip, --group or --failed. Without a record it SHALL run every package and say so on stderr. Beside --failed a package chosen only for its failure SHALL rerun only what failed. It SHALL work in a text or -json run, spec and summary.
+--changed SHALL run, of the packages given, those whose verdict the working directory's record does not hold as current: their input hash differs, or the record holds no verdict of them, a failed one, one of a part of their tests, or one taken under a mode that does not cover this run's. Without a record it SHALL run every package and say so on stderr. Beside --failed a package chosen only for its failure SHALL rerun only what failed. It SHALL work in a text or -json run, spec and summary.
 
 #### Scenario: A run after a change
 - **WHEN** --changed follows a run, after a file two of its packages read changed
@@ -892,7 +1050,7 @@ A --changed run SHALL say how far it was narrowed: its manifest's `Changed` coun
 - **AND** closes the stream with 0 units not run
 
 ### Requirement: The packages of a record
-A run's record SHALL list each package it judged with its verdict, its InputHash, its time and whether -run, -skip, --group or --failed narrowed it. A --changed run SHALL keep from the record before it the packages it did not run and their failed units, so the record holds the last verdict of every package. Writers SHALL take the checkout's lock, so runs side by side lose no package.
+A run's record SHALL list each package it judged with its verdict, its InputHash, its time, the mode the verdict was taken under and whether the verdict is of a part of the package's tests. A --changed run SHALL keep from the record before it the packages it did not run and their failed units, so the record holds the last verdict of every package. Writers SHALL take the checkout's lock, so runs side by side lose no package.
 
 #### Scenario: The packages of a narrowed run
 - **WHEN** a -run narrowed run of a package ends
@@ -901,6 +1059,102 @@ A run's record SHALL list each package it judged with its verdict, its InputHash
 #### Scenario: The record after a --changed run
 - **WHEN** a --changed run leaves out packages the record before it held
 - **THEN** the record keeps their verdicts and hashes beside those of the packages it ran
+
+#### Scenario: The mode in a record
+- **WHEN** a --ci -short run of a package ends
+- **THEN** its record lists the package with a Mode whose Policy and Short are on
+- **AND** the record of a plain run lists it with both off
+
+### Requirement: The mode a verdict was taken under
+A run's record SHALL stamp each package's verdict with its mode, `Mode`: `Policy`, whether CI mode's gates judged it, by --ci or the environment, and `Short`, whether its tests ran under -short, or -test.short after -args. --changed SHALL hold a recorded verdict as current only when its mode covers the run's: the same `Short`, and `Policy` on or the run's off, since a verdict CI mode took stands for a plain run and never the reverse.
+
+#### Scenario: After a -short run
+- **WHEN** --changed follows a -short run of a package unchanged since
+- **THEN** a plain --changed run runs the package again, saying on stderr that the record does not hold its verdict under this run's -short and --ci
+- **AND** a -short --changed run leaves it out
+
+#### Scenario: CI mode and a plain run
+- **WHEN** --changed follows a run of a package unchanged since, one of the two under --ci
+- **THEN** after a plain run, --ci --changed runs the package again and fails on its test that passed without an assertion
+- **AND** after a --ci run, a plain --changed run leaves the package out
+
+### Requirement: A verdict without a mode
+A verdict without a mode, as a record written before modes were stamped holds, SHALL cover no run. When packages unchanged since their verdict run again for their mode alone, --changed SHALL say so on stderr with their number.
+
+#### Scenario: A record without modes
+- **WHEN** --changed reads a record whose packages carry no mode
+- **THEN** runs every package given once, saying so on stderr
+- **AND** leaves them out on the next --changed run
+
+### Requirement: A verdict of a part of a package's tests
+A record SHALL mark a package's verdict as of a part of its tests, `Narrowed`, when the run selected among the tests by anything outside the package's own source: -run, -skip, --group or --skip-group; --failed, for every package it did not rerun whole; -count=0; -test.run, -test.skip, -test.list, -test.bench or -test.count=0 after -args, or a flag there asking the binary for its usage; and a focused suite or method anywhere among the packages given, for every package of the run.
+
+#### Scenario: A run narrowed by focus
+- **WHEN** --changed follows a run that a focused method in one package narrowed, the focus removed since
+- **THEN** runs again the other package, whose failing test the focus kept from running, and exits 1
+
+#### Scenario: A --failed run given packages
+- **WHEN** --changed follows a --failed run given two packages, the one that had not failed broken since
+- **THEN** runs that package again and exits 1
+
+#### Scenario: Flags that leave nothing to run
+- **WHEN** --changed follows a passing run of a package with a failing test given -count=0, or -test.run, -test.count=0 or -h after -args
+- **THEN** each such run's record marks the package's verdict as of a part
+- **AND** --changed after the -count=0 run runs the package again and exits 1
+
+### Requirement: A verdict of a part is never current
+A verdict of a part of a package's tests SHALL never be held as current. A package in which nothing ran for a reason in its own source, having no test files, every method excluded or benchmarks only, SHALL not be marked so: its input hash covers the reason. A focus SHALL mark so only the packages declaring a test or fuzz target an unfocused run runs: from a package declaring none it takes nothing.
+
+#### Scenario: Packages that run nothing by their own source
+- **WHEN** --changed follows a run of a package whose methods are all excluded, one holding only benchmarks, one without test files and one that passed
+- **THEN** leaves all four out as unchanged
+
+#### Scenario: A focused run beside a package that declares no test
+- **WHEN** a run is narrowed by a focus and one of its packages declares no test
+- **THEN** that package's verdict stays current and a later --changed run leaves it out
+
+### Requirement: What a failed run leaves in its record
+A record SHALL list as failed each package a failure of the run names, a test that passed without an assertion and failed a --ci run and a declared test the census found without a verdict among them. A run that failed without a failed package, as on a shared fixture's teardown or the coverage minimum, and a run in which a shared fixture's teardown failed beside other failures SHALL mark every passing verdict it records as of a part: no pass of that run is held as current.
+
+#### Scenario: A pass without an assertion that failed a --ci run
+- **WHEN** --ci --changed follows a --ci run that failed only on a test that passed without an assertion
+- **THEN** the first run's record lists that test's package as failed
+- **AND** --changed runs that package again, leaves the other out and exits 1
+
+#### Scenario: A teardown failure alone
+- **WHEN** --changed follows a run that only a shared fixture's teardown failed
+- **THEN** runs both packages of that run again and exits 1
+
+#### Scenario: A teardown failure beside a failed test
+- **WHEN** --changed follows a run that a shared fixture's teardown and a test failed, the test fixed since
+- **THEN** runs all three packages of that run again and exits 1 on the teardown
+
+#### Scenario: A coverage minimum that failed
+- **WHEN** --min --changed follows a run that only its coverage minimum failed
+- **THEN** runs the package again and exits 1 on the minimum
+
+### Requirement: Packages a failed run did not count
+A run the census did not judge, as one that failed, SHALL mark as of a part each package holding a declared test without a verdict.
+
+#### Scenario: A package a failed run did not count
+- **WHEN** --changed follows a run that a test failed, beside a package whose binary ran none of its tests, the failing test fixed since
+- **THEN** runs both again, leaves out the third that passed, and exits 2, naming the test that never ran
+- **AND** a further --changed run runs that package alone and exits 2
+
+### Requirement: What a --changed run that ran nothing leaves
+A --changed run that ran no package SHALL leave the record as it found it, and keep its own record in the history.
+
+#### Scenario: A --changed run that ran nothing
+- **WHEN** a --changed run given only an unchanged package follows a run that failed another package
+- **THEN** the record keeps the failed run's exit code, arguments and failures, and the history holds both runs
+
+### Requirement: A coverage minimum when nothing ran
+A --changed run that ran no package SHALL not judge the coverage minimum, --min or the configuration's min-coverage, and SHALL say on stderr that it was skipped, in a text or -json run, spec and summary: no profile holds anything to measure.
+
+#### Scenario: Nothing ran under a minimum
+- **WHEN** --changed with a coverage minimum follows a passing run with the same minimum, nothing changed since
+- **THEN** runs nothing and exits 0, noting on stderr that the coverage minimum was skipped, for --min and for min-coverage in the configuration
+- **AND** spec and summary note so too and exit 0
 
 ### Requirement: Run records kept
 Each run that records itself SHALL also keep its record alone, with the path of its --events-file, as a file of its own in the checkout's history under the gotest cache, written by a rename; each write SHALL remove all but the newest 50 and those kept over 30 days. gotest clean --cache SHALL remove the records of every checkout no run is writing.
@@ -934,6 +1188,13 @@ Each run that records itself SHALL also keep its record alone, with the path of 
 - **WHEN** gotest runs --import names a saved stream of a run
 - **THEN** lists it among the records as imported, with its packages and the file's path
 - **AND** refuses with exit 2 a file that holds no package verdict
+
+### Requirement: The word of a listed run
+The text format of `gotest runs` SHALL print for each run the closing line's word: FAIL for a non-zero exit code, EMPTY for exit 0 with nothing passed, tests where the run counted them and packages otherwise, and PASS for any other.
+
+#### Scenario: A run that ran nothing
+- **WHEN** gotest runs follows a --changed run that left every package out
+- **THEN** the text format prints EMPTY exit 0 for it and PASS exit 0 for the run before it
 
 ### Requirement: An agent's hook events
 `gotest hook <event>` SHALL read a coding agent's hook event as JSON on stdin and never deny the agent a tool: it SHALL exit 0, writing nothing or one JSON object, for post-edit and pre-shell one whose hookSpecificOutput carries additionalContext and no permission decision, and SHALL exit 1, never 2, on an event it does not know.

@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLIInputHashLinks .* / exits 0 with its stream closed, the package's verdict stamped with an InputHash \(
+Clause: when a run is made of a package whose testdata holds two links to the directory that holds them → exits 0 with its stream closed, the package's verdict stamped with an InputHash
+--- a/internal/inputhash/inputhash.go
++++ b/internal/inputhash/inputhash.go
+@@ -286,7 +286,7 @@
+ 	if err != nil {
+ 		real = path
+ 	}
+-	if slices.Contains(w.chain, real) {
++	if false {
+ 		w.out.Write([]byte(rel + " cycle\n"))
+ 		return
+ 	}

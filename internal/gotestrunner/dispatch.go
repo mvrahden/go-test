@@ -2,6 +2,7 @@ package gotestrunner
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -105,6 +106,9 @@ func (r *streamRun) runSuite(t SuiteTarget, idx int, mode suiteMode, held chan s
 	keys := plannedKeys(r.plan, &t)
 	stopped := func() {
 		traceSuite("stopped", &t, keys)
+		if errors.Is(r.cfgCtx.Err(), context.Canceled) {
+			r.collector.NoteInterrupted(t.Package)
+		}
 		r.collector.RecordStopped(t.Package, idx, t.SuiteName)
 	}
 	if r.ctx.Err() != nil {
@@ -256,6 +260,7 @@ func newStreamRun(ctx context.Context, cfg PipelineConfig, overlay *OverlayResul
 	c.censusAside = censusAside(cfg, r.pf.RunFlags)
 	// The flush order holds every package the collector will report on.
 	r.noSuite = slices.Concat(overlay.NoSuitePackages, cfg.NoTestFiles)
+	c.mayRunNothing = mayRunNothing(cfg.GoTestArgs, r.pf.RunFlags)
 	order := flushOrder(cfg, overlay, r.noSuite)
 	c.SetFlushOrder(order)
 	c.EmitSkippedSuites(r.plan.SkippedSuites())
@@ -524,12 +529,14 @@ func (r *streamRun) finish() PipelineResult {
 		if r.fixtures.failedSetup() && exitCode == 0 {
 			exitCode = 1
 		}
+		c.noteUncounted(r.cfg, r.overlay.Declared, exitCode, dispatchErr)
 		exitCode = c.takeCensus(r.cfg, r.overlay.Declared, exitCode, dispatchErr)
 		exitCode = c.judgeVacuous(r.cfg.CI, exitCode)
 		running := c.bookDeadline(dispatchErr)
 		result = PipelineResult{ExitCode: exitCode, Groups: r.clock.runs()}
 		applyDeadlineFailure(c, &result, r.cfg, dispatchErr, running, r.locks.cutWait())
 		applyInterrupt(c, &result, dispatchErr)
+		c.noteOldRuntime()
 	}
 	applySetupFailure(c, &result, setupErr)
 	applyTeardownFailure(c, &result, teardownErr)

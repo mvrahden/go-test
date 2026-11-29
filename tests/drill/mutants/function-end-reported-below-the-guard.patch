@@ -1,0 +1,21 @@
+Expect: reportguard: the run ended with exit status 2, want exit 0
+Judge: ./tests/canary CanaryTestSuite/TestAGuardedSuiteThatPrintsIsCounted
+Clause: when a text run's passing suite hides its result line → passes each with exit 0 and no census failure
+--- a/pkg/gotestruntime/harness.go
++++ b/pkg/gotestruntime/harness.go
+@@ -54,7 +54,6 @@
+ 		// from the guard to BeforeAll, fails the benchmark instead.
+ 		defer ReleaseOnPanic(b)
+ 	}
+-	reportEnd(tb)
+ 	refuseLegacyRunner(tb)
+ 	// A stop the runner's channel brought while no suite was open counts
+ 	// first. A suite opening after the run was stopped — another top-level
+@@ -68,6 +67,7 @@
+ 			tb.Skipf("suite guard: %s", reason)
+ 		}
+ 	}
++	reportEnd(tb)
+ 	// A stop skips the methods not started and runs AfterAll, with or without
+ 	// fixtures to hold, and waits for the suite to end; registered first, the
+ 	// watch ends after every other cleanup of tb.

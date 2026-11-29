@@ -18,6 +18,7 @@ import (
 type census struct {
 	n      atomic.Int64
 	nested atomic.Bool
+	void   atomic.Bool            // the test's body panicked: no count
 	by     atomic.Pointer[string] // the reason AssertsBy declared
 }
 
@@ -30,8 +31,8 @@ var (
 )
 
 // openCensus counts the assertions of tt until it ends, then reports them
-// as tt's attributes unless tt opened a subtest or was skipped. by is the
-// reason the test above declared, nil for none.
+// as tt's attributes unless tt opened a subtest, was skipped or was voided.
+// by is the reason the test above declared, nil for none.
 func openCensus(tt *testing.T, by *string) *census {
 	c := &census{}
 	c.by.Store(by)
@@ -40,7 +41,7 @@ func openCensus(tt *testing.T, by *string) *census {
 	tt.Cleanup(func() {
 		censuses.Delete(tt)
 		openCensuses.Add(-1)
-		if c.nested.Load() || tt.Skipped() {
+		if c.nested.Load() || c.void.Load() || tt.Skipped() {
 			return
 		}
 		by, n := c.by.Load(), c.n.Load()
@@ -53,9 +54,9 @@ func openCensus(tt *testing.T, by *string) *census {
 	return c
 }
 
-// countsFile is the file a text run asked for each leaf's count in; nil
-// when none was asked for, or testing's record of subtests cannot be read,
-// so a test that ran one through t.T().Run would read as a leaf.
+// countsFile is the file a text run asked for each leaf's count in; nil when
+// none was asked for. Where testing's record of subtests cannot be read, a
+// test that ran one through t.T().Run reads as a leaf.
 var (
 	countsFile = openCountsFile()
 	countsMu   sync.Mutex
@@ -64,7 +65,7 @@ var (
 func openCountsFile() *os.File {
 	path, ok := os.LookupEnv(protocol.EnvAssertionsFile)
 	_ = os.Unsetenv(protocol.EnvAssertionsFile) // the test's own children are not this run's
-	if !ok || path == "" || subtestsField == nil {
+	if !ok || path == "" {
 		return nil
 	}
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND, 0) //nolint:gosec // G304: the file the runner created
@@ -88,8 +89,11 @@ var subtestsField = func() []int {
 }()
 
 // ranSubtests reports whether tt ran a subtest through its own Run, as the
-// stream's run events show it.
+// stream's run events show it; false where testing keeps no such record.
 func ranSubtests(tt *testing.T) bool {
+	if subtestsField == nil {
+		return false
+	}
 	return reflect.ValueOf(tt).Elem().FieldByIndex(subtestsField).FieldByName("v").Uint() != 0
 }
 
@@ -103,6 +107,13 @@ func writeCount(tt *testing.T, n int64, by bool) {
 	countsMu.Lock()
 	defer countsMu.Unlock()
 	_, _ = countsFile.Write(append(line, '\n'))
+}
+
+// voidCount keeps tt, a test whose body panicked, from reporting a count.
+func voidCount(tt *testing.T) {
+	if c := censusOf(tt); c != nil {
+		c.void.Store(true)
+	}
 }
 
 // censusOf is the census of tb's test; nil when it has none.

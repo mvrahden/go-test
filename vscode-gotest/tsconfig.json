@@ -17,5 +17,10 @@
     "sourceMap": true
   },
   "include": ["src/**/*"],
-  "exclude": ["node_modules", "dist", "src/runDouble.test.ts"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "src/runDouble.test.ts",
+    "src/explorerStates.test.ts"
+  ]
 }

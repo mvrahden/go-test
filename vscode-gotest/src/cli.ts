@@ -51,6 +51,10 @@ export const AUDIT_CLI_VERSION = "v1.42.0";
 export const RUNS_CLI_VERSION = "v1.42.0";
 export const RUNS_COMMAND = "runs";
 
+// The stream schema from which a package verdict an interrupt cut off
+// carries Interrupted; asked of the CLI as schemas.events.
+export const EVENTS_SCHEMA_INTERRUPTED = 1;
+
 export interface CliCommand {
   bin: string;
   args: string[];
@@ -81,6 +85,9 @@ export async function validateGoBinary(
   }
 }
 
+// Subcommands that refuse go's build flags.
+const NO_BUILD_FLAGS = new Set(["runs"]);
+
 export async function buildCliCommand(
   subcommandArgs: string[],
   workspaceDir?: string,
@@ -89,7 +96,7 @@ export async function buildCliCommand(
   const config = scopedConfig(workspaceDir);
 
   const buildTags = config.get<string>("buildTags", "").trim();
-  if (buildTags) {
+  if (buildTags && !NO_BUILD_FLAGS.has(subcommandArgs[0])) {
     subcommandArgs = [...subcommandArgs, `-tags=${buildTags}`];
   }
 
@@ -989,6 +996,25 @@ export async function hasRuns(
   try {
     const caps = await folderCapabilities(workspaceDir, log);
     return !!caps?.json && caps.commands.includes(RUNS_COMMAND);
+  } catch {
+    return false;
+  }
+}
+
+// marksInterruptedOf says whether a CLI marks the packages an interrupt cut off.
+export function marksInterruptedOf(caps: CliCapabilities | undefined): boolean {
+  return (
+    !!caps?.json && (caps.schemas.events ?? 0) >= EVENTS_SCHEMA_INTERRUPTED
+  );
+}
+
+// marksInterrupted asks the folder's CLI; false when it cannot say.
+export async function marksInterrupted(
+  workspaceDir: string,
+  log?: vscode.LogOutputChannel,
+): Promise<boolean> {
+  try {
+    return marksInterruptedOf(await folderCapabilities(workspaceDir, log));
   } catch {
     return false;
   }

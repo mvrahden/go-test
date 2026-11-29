@@ -1,0 +1,13 @@
+Judge: ./internal/inputhash InputHashTreeTestSuite/TestATreeSeveralAskForAtOnce
+Expect: ^FAIL .*internal/inputhash InputHashTree .* / reads each file once and gives every asker the same digest \(
+--- a/internal/inputhash/inputhash.go
++++ b/internal/inputhash/inputhash.go
+@@ -101,7 +101,7 @@
+ // get is key's digest; later askers wait for the first one's.
+ func (m *memo) get(key string, digest func() string) string {
+ 	m.mu.Lock()
+-	e := m.m[key]
++	var e *memoEntry
+ 	if e == nil {
+ 		e = &memoEntry{}
+ 		m.m[key] = e

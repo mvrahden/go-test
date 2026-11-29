@@ -22,8 +22,12 @@ import { sessions as windowSessions, type Sessions } from "../sessions.js";
 import type { DiscoveryCache } from "../discovery.js";
 import type { ChangeScope } from "../changeScope.js";
 import type { RunsScope } from "../runsScope.js";
-import { buildChangeTab, changePackageRows } from "../changeView.js";
-import { buildRunsTab } from "../runsView.js";
+import {
+  buildChangeTab,
+  changePackageRows,
+  failedChangeTab,
+} from "../changeView.js";
+import { buildRunsTab, failedRunsTab } from "../runsView.js";
 import { flakyHint } from "../runsModel.js";
 import {
   CHECK_FRESH_ARGS,
@@ -33,6 +37,7 @@ import {
 import {
   buildNowModel,
   failedIds,
+  failedNowModel,
   fullOutput,
   liveFailures,
   findByNames,
@@ -138,6 +143,28 @@ function currentBranch(dir: string): Promise<string | undefined> {
   );
 }
 
+// failedPicture is what a tab shows when its model threw: the error, in the
+// tab's own message. The badges and the running list have none.
+export function failedPicture(
+  ch: Channel,
+  rev: number,
+  err: unknown,
+): HostMessage | undefined {
+  const text =
+    "Could not draw this tab: " +
+    (err instanceof Error ? err.message : String(err));
+  switch (ch) {
+    case "now":
+      return { type: "now", model: failedNowModel(rev, text) };
+    case "change":
+      return { type: "change", model: failedChangeTab(text) };
+    case "runs":
+      return { type: "runs", model: failedRunsTab(text) };
+    default:
+      return undefined;
+  }
+}
+
 export class PanelHost implements vscode.Disposable {
   private panel: vscode.WebviewPanel | undefined;
   private disposables: vscode.Disposable[] = [];
@@ -214,6 +241,12 @@ export class PanelHost implements vscode.Disposable {
         post: (m) => this.post(m),
       },
       (ch) => this.build(ch),
+      (ch, err) => {
+        this.outputChannel.error(
+          `[panel] ${ch}: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`,
+        );
+        return failedPicture(ch, this.rev, err);
+      },
     );
     this.disposables.push(live.onDidChange((run) => this.liveChanged(run)));
     this.disposables.push(

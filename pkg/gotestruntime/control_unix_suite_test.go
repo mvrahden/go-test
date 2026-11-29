@@ -411,13 +411,30 @@ func (s *ControlLinkTestSuite) TestHelloComesBeforeTheFirstSuiteOpens(t *gotest.
 	ended := r.wait(t)
 
 	t.When("a suite process takes the runner's channel and its TestMain waits before the first suite opens", func(w *gotest.T) {
-		w.It("says hello at once, with protocol version 1 and its pid", func(it *gotest.T) {
-			gotest.Equal(it, control.Line{Kind: control.Hello, Version: 1, PID: r.cmd.Process.Pid}, hello)
+		w.It("says hello at once, with the protocol's version and its pid", func(it *gotest.T) {
+			gotest.Equal(it, control.Line{Kind: control.Hello, Version: control.Version, PID: r.cmd.Process.Pid}, hello)
 			gotest.Empty(it, early, "a suite opened before the hello")
 		})
 		w.It("then opens its suite and ends with its tests' status", func(it *gotest.T) {
 			gotest.Contains(it, r.markers(), "opened")
 			gotest.Equal(it, "exit status 0", ended, r.output())
+		})
+	})
+}
+
+func (s *ControlLinkTestSuite) TestASuiteReportsItsEnd(t *gotest.T, r *linkRun) {
+	if suiteProcess(t) {
+		return
+	}
+	r.start(t, linkSuite, "TestASuiteReportsItsEnd", child{mode: holdQuick})
+	ended := r.wait(t)
+
+	t.When("a suite process's generated function ends", func(w *gotest.T) {
+		w.It("tells the runner once, naming the function and that it passed", func(it *gotest.T) {
+			gotest.Equal(it, "exit status 0", ended, r.output())
+			gotest.Eventually(it, 10*time.Second, 10*time.Millisecond, func(poll *gotest.R) {
+				gotest.Equal(poll, []control.Line{{Kind: control.Done, Func: control.FuncID(linkSuite), Ended: control.EndedOK}}, r.seen(control.Done))
+			})
 		})
 	})
 }

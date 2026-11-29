@@ -171,6 +171,11 @@ beforeAll(async () => {
     goMod,
     readFileSync(goMod, "utf-8").replaceAll("REPO_ROOT", repoRoot),
   );
+  // A run under a focus refreshes no pass, so --changed would run the package again.
+  const cart = path.join(mod, "shop", "cart_suite_test.go");
+  const focused = readFileSync(cart, "utf-8");
+  expect(focused).toContain("F_TestTotal");
+  writeFileSync(cart, focused.replace("F_TestTotal", "TestTotal"));
   for (const k of ["GOWORK", "GOTEST_CACHE_DIR", "GOTEST_SLOW_BUILD_THRESHOLD"])
     saved[k] = process.env[k];
   process.env.GOWORK = "off";
@@ -257,6 +262,17 @@ describe.skipIf(sh)("run records", () => {
     const [row] = rows(s);
     expect(row.who).toMatch(/^Imported from current\.json/);
     expect(row.fresh).toBe("1 package, freshness unknown");
+  });
+
+  it("reads the records with build tags set for the folder", async () => {
+    try {
+      state.config = { buildTags: "integration" };
+      const { s } = runsScope();
+      await s.refresh(mod);
+      expect(s.view().state.kind).toBe("doc");
+    } finally {
+      state.config = {};
+    }
   });
 
   it("the Now tab marks the package stale once its source changes, and not before", async () => {

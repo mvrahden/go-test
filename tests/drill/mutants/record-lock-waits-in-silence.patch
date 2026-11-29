@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/lifecycle .* / says once on stderr that its record waits, naming the lock's path, and nothing of it in the -json stream \(
+Clause: when a run ends while another process holds its checkout's record lock, and the lock is then released → says once on stderr that its record waits, naming the lock's path, and nothing of it in the -json stream
+--- a/internal/gotestrunner/runhistory.go
++++ b/internal/gotestrunner/runhistory.go
+@@ -126,7 +126,7 @@
+ 	if !errors.Is(err, context.DeadlineExceeded) {
+ 		return unlock, err
+ 	}
+-	say()
++	_ = say
+ 	if unlock, err = waitLockFile(ctx, path); err != nil && ctx.Err() != nil {
+ 		return nil, fmt.Errorf("stopped while waiting for %s", path)
+ 	}

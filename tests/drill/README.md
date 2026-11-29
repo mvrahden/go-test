@@ -288,6 +288,7 @@ shards of one run do not add up to every mutant exactly once.
 | `notempty-pointer-to-a-number-passes` | `IsEmptyable` takes every pointer as one that can be empty, so `NotEmpty` on a pointer to a number is a nil check | ring-0 predicates suite |
 | `noerror-error-method-panics` | `ErrorText` reads `<nil>` for an error whose `Error` method panicked, naming neither its type nor the panic | ring-0 predicates suite |
 | `elementsmatch-unhashable-panics` | `CheckElementsMatch` passes lists whose elements `==` cannot compare | ring-0 predicates suite |
+| `elementsmatch-matches-nan` | `CheckElementsMatch` passes lists holding a NaN, which matches nothing | ring-0 predicates suite |
 | `fail-is-noop` | `fail()` in `pkg/gotest` records nothing | canary: the fixtures that must fail stay green |
 | `failfast-drops-the-skipped` | a FailFast suite drops the methods it did not run instead of reporting them | canary: the FailFast fixture's later methods have no skip verdict |
 | `failfast-reads-before-cleanup` | a parallel FailFast method's verdict is read before its cleanups ran | canary: both methods of the cleanup-failing FailFast fixture run under `-parallel=1` |
@@ -357,6 +358,14 @@ shards of one run do not add up to every mutant exactly once.
 | `tree-fail-is-pass` | `BuildTree` classifies `fail` events as `pass` | ring-0 tree suite (the canary reads raw events, not the tree) |
 | `branch-keeps-a-pass-over-a-failure` | a suite whose own line says pass stays passed above a failed method | spec conformance: the composed stream's suite renders unlike the one go test failed |
 | `failed-branch-counted-as-its-own` | a branch failed by a failure beneath it counts as a failure of its own | spec conformance: the composed stream counts two failures |
+| `first-verdict-of-a-test-stands` | a test keeps the first verdict a stream holds for it | spec conformance: the method that failed in the later run reads passed |
+| `package-keeps-only-its-later-verdict` | a package that failed on its own reads passed once a later run of it passed | spec conformance: the crashed package's stream counts no failed package |
+| `replay-exit-ignores-the-result` | a replay exits by the verdicts alone, whatever code the run closed its stream with | cli conformance: the vacuous-only run's stream replays 0, the stopped run's 1 |
+| `replay-exit-trusts-the-result-alone` | a replay of a stream without a closing result exits 0 over a failed test | cli conformance: go test's failed stream replays 0 |
+| `replay-keeps-only-the-later-run` | a test that failed reads passed once a later run of it passed | spec conformance: the failed run's method, suite and package read passed |
+| `stream-ends-as-its-last-run` | a stream of several closed runs reads by the last one's exit code | cli conformance: a failed run followed by a passed one replays 0 and names exit code 0 |
+| `testresult-exits-as-the-run` | `--format=intoto-test-result` exits with the run's code | cli conformance: the predicate of a failed run exits 1 |
+| `unclosed-run-replays-by-its-tree` | a run that never closed its stream replays as a whole one | cli conformance: the unclosed stream exits 0 |
 | `declared-node-shown-as-passed` | `--declared` gives a declared node the stream did not report a pass | spec conformance: the left-out method's rows carry a verdict |
 | `not-run-uncounted` | the behaviors without a verdict are not counted as not run | spec conformance: the declared package counts 0 not run, and a behavior that started without a verdict counts nowhere |
 | `no-verdict-row-timed` | the terminal spec times a behavior that started and reported no verdict | spec conformance: the row reads `○ DeleteUser` instead of NOT RUN |
@@ -393,6 +402,10 @@ shards of one run do not add up to every mutant exactly once.
 | `exclusive-scope-held-through-the-run` | a run keeps a scope's lock until it ends, not until the scope ends | lifecycle conformance: a third run's Exclusive suite waits while the second waits for e2e |
 | `exclusive-group-unheld` | a named group takes no lock across runs | lifecycle conformance: the second run's e2e suite starts while the first run's holds |
 | `exclusive-wait-ignores-stop` | a wait for another run's lock outlasts a stop | lifecycle conformance: the interrupted run does not exit 130 while the other run holds |
+| `record-lock-waits-in-silence` | a run waiting for the record lock never says so | lifecycle conformance: the waiting run's stderr never names the record lock |
+| `record-lock-gives-up-after-its-notice` | a run stops waiting for the record lock once it has said that it waits | lifecycle conformance: the run ends unrecorded although the lock was released |
+| `record-lock-wait-outlasts-a-stop` | a wait for the record lock outlasts a stop signal | lifecycle conformance: the interrupted run is still waiting when the holder is asked |
+| `stopped-record-wait-writes-unlocked` | a run stopped while it waits for the record lock writes its record without the lock | lifecycle conformance: the interrupted run rewrites last.json |
 | `exclusive-timeout-unnamed` | a `--timeout` that passes during a wait does not say the run waited | lifecycle conformance: the failure lacks "waited for another gotest run" |
 | `exclusive-off-switch-ignored` | `GOTEST_EXCLUSIVE_LOCK=0` leaves the lock on | lifecycle conformance: the run with the lock off waits for the other run |
 | `exclusive-held-not-inherited` | a run a suite starts ignores the locks its parent holds for it | lifecycle conformance: the nested run waits for its parent until the suite's budget ends |
@@ -565,6 +578,10 @@ shards of one run do not add up to every mutant exactly once.
 | `snapshot-name-unchecked` | a snapshot name that spans lines is written as it is | canary: the failing fixture's bad name passes |
 | `snapshot-update-switch-any-value` | `GOTEST_UPDATE_SNAPSHOTS=0` rewrites baselines | canary: the stale baseline passes and the file changes |
 | `switch-false-spellings-on` | `FALSE` and `f` switch `GOTEST_CI` and `GOTEST_UPDATE_SNAPSHOTS` on | canary: a stale baseline is rewritten and a missing one refused |
+| `switch-unknown-value-runs` | a run given a `GOTEST_CI` or `GOTEST_UPDATE_SNAPSHOTS` value that is no boolean goes on | assertions conformance: the run exits 1 instead of 2 and its tests run |
+| `snapshot-unknown-switch-value-read` | `MatchSnapshot` reads and writes baselines under a switch value that is no boolean | ring-0 snapshot internals suite: the snapshot passes and a file is written |
+| `switch-true-spellings-refused` | `GOTEST_UPDATE_SNAPSHOTS` spelled `true` or `T` is refused | assertions conformance: the stale baseline is not rewritten |
+| `switch-empty-value-refused` | `GOTEST_UPDATE_SNAPSHOTS` set to the empty string is refused | assertions conformance: the missing baseline is not written |
 | `snapshot-legacy-ignored` | a baseline under the key the release before exact names used is not looked up | canary: the `snapshotlegacy` sections fail under `GOTEST_CI=1` |
 | `snapshot-legacy-renamed-under-ci` | an old-keyed section is renamed under `GOTEST_CI` | canary: the `snapshotlegacy` baseline changes in a CI run |
 | `snapshot-legacy-not-renamed` | an old-keyed section that matches keeps its old key | canary: the `snapshotlegacy` baseline is not migrated |
@@ -604,6 +621,11 @@ shards of one run do not add up to every mutant exactly once.
 | `stop-runs-the-seeds-not-started` | a stopped run still replays the fuzz seeds not started | canary: the stopbench second seed runs |
 | `cut-short-releases-nothing` | a stop that cuts a body short ends the process without releasing the fixtures | canary: the stopgrace fixture's release marker is missing |
 | `interrupt-exit-keeps-the-verdict` | an interrupted run exits with the suites' verdict instead of 130 | lifecycle conformance and canary: the stopped run's exit code is not 130 |
+| `interrupted-package-unmarked` | the verdict of a package whose suite an interrupt stopped carries no `Interrupted` | cli conformance: the stopped package is not among the marked |
+| `unstarted-package-unmarked` | the verdict of a package whose suite an interrupt kept from starting carries no `Interrupted` | cli conformance: the later group's package is not among the marked |
+| `interrupted-on-every-verdict` | every suite package's verdict carries `Interrupted` | cli conformance: the package that ended before the stop is marked |
+| `deadline-cut-read-as-interrupt` | a suite the deadline stopped marks its package `Interrupted` | cli conformance: a run its `--timeout` ended holds a marked verdict |
+| `deadline-unstarted-read-as-interrupt` | a suite the deadline kept from starting marks its package `Interrupted` | cli conformance: a run its `--timeout` ended holds a marked verdict |
 | `late-signal-ends-the-settled-suite` | a settled stop gives the stop signals their default action back, so a signal landing after the runner's stop line settled the run ends the process by it | canary: the latesignal run never marks lingered |
 | `runner-end-not-heeded` | a suite process neither stops at the end of its runner's channel nor gets the death signal | canary: after the runner is killed the stopping fixture holds on, AfterAll never runs and the suite process lives |
 | `plain-run-taken-for-the-runner` | a run without the runner's channel is taken for one under the runner, so a plain run's Ctrl-C ends it with its tests' status | ring-0 lifecycle: a plain go test run stopped by Ctrl-C does not end by the signal |
@@ -709,6 +731,12 @@ shards of one run do not add up to every mutant exactly once.
 | `profiled-binary-stripped` | a run with a profile flag strips its binary all the same | cli conformance: a `-cpuprofile` run's binary has no DWARF |
 | `placed-binary-run-before-go-confirms-it` | a cached binary placed for go to confirm is handed out while go still runs, before go touched or replaced it | cli conformance: a run after a source change prints the old value |
 | `shared-touch-read-as-confirmation` | the cache key leaves out GOFLAGS and a newer mtime on the placed binary counts as go's confirmation, though another run's go touches the same entry | cli conformance: a run with a GOFLAGS build tag beside a plain one executes the untagged binary |
+| `goflags-n-accepted` | a `-n` the go command reads from `GOFLAGS` is no longer refused | cli conformance: a run under `GOFLAGS=-n` is not refused with the usage error |
+| `go-settings-read-from-the-environment-alone` | the go command's settings are taken from the process environment and the host, never from `go env` | cli conformance: a `-n` set in go's env file is not refused |
+| `stage-slot-named-for-the-host` | a package's stage slot is named for the CLI's own operating system, not the one go builds for | cli conformance: under another `GOOS` the package fails to build instead of failing at its start |
+| `binary-cache-keyed-for-the-host` | the binary cache key takes the CLI's own platform, not the one go builds for | cli conformance: a run for another `GOOS` replaces the host's cached binary |
+| `foreign-binary-start-unexplained` | a suite whose binary did not start is reported without the platform it was built for | cli conformance: the stderr of a run for another `GOOS` lacks the platform line |
+| `unseen-cached-binary-confirmed` | a placed cached binary counts as confirmed once go exited 0, though go never touched it | runner: the row "same file, not newer, exit 0" reads confirmed, and the package is not built again |
 | `goflags-dropped-from-the-build` | the go command that builds a run's binaries is started with `GOFLAGS` emptied | cli conformance: build tags and link flags given in GOFLAGS do not reach the binary |
 | `stage-builds-without-vet` | the compile stage passes `-vet=off` to every build | cli conformance: a run without `-vet=off` misses a vet finding |
 | `publish-leaves-its-temp-file` | a rebuilt binary is copied onto its cache entry and its temporary file is left beside it | cli conformance: runs at once leave a temporary file in the cache |
@@ -842,6 +870,9 @@ shards of one run do not add up to every mutant exactly once.
 | `external-generic-alias-dropped` | an alias of a generic suite in the external test package is read as a suite without cases | canary: none of the `shapes/pxgenericalias` aliases' methods passes |
 | `focus-method-not-run-wide` | only a focused suite, never a focused method, focuses the whole run | canary: the `shapes/focusmethod` unfocused suite in the other package is not skipped |
 | `focus-fuzz-method-not-run-wide` | a focused fuzz method does not focus the whole run | conformance: the discovery It for a focused fuzz method sees the unfocused suite in the other package run |
+| `generate-narrows-under-focus` | `generate` narrows each harness to the run's focus, so a package without a focused item loses its harness | discovery conformance: the unfocused method and the other package's harness are missing, and go test does not run them |
+| `generate-focus-unannounced` | `generate` writes every harness whole under a focus but says nothing | discovery conformance: stderr holds no note |
+| `focus-ignored-by-a-run` | a run generates the whole harness, ignoring the focus | discovery conformance: the run of the focused packages runs the unfocused method and the other suite |
 | `hooks-calling-t-alias-unseen` | the hooks of a generic suite another package declares are read with the alias's package's types | cli conformance: the cross-package alias row runs instead of failing with exit 2 |
 | `fuzz-alias-methods-read-in-alias-package` | a fuzz method of a generic suite another package declares is read with the alias's package's types | conformance: the fuzz It for a cross-package alias sees the method refused as never calling `f.Fuzz` |
 | `fuzz-alias-type-parameter-unread` | a fuzz callback's type parameter is not read as the type the alias instantiates | conformance: the fuzz It for a type-parameter callback sees the target refused as not fuzzable |
@@ -862,6 +893,8 @@ shards of one run do not add up to every mutant exactly once.
 | `lint-errors-is-fixed` | `True(errors.Is(err, target))` gets an `ErrorIs` fix | conformance: the lint It for `errors.Is` finds the nil-target row's verdict changed |
 | `lint-guard-fixed` | `ErrorIs` with a nil target is rewritten into `NoError` | conformance: the lint It for guards finds the row's verdict changed |
 | `lint-redundant-notnil-unguarded` | a `NotNil` that fails its type guard is removed as redundant | conformance: the lint It for redundant assertions finds the string row's verdict changed |
+| `lint-redundant-notnil-of-an-interface` | a `NotNil` of an interface or of a type parameter with no core type is removed as redundant | conformance: the lint It for such operands finds the `NotNil` removed and the verdict changed |
+| `lint-redundant-len-zero-read-by-text` | a `Len` length is read by its text, so a zero written `0x0` or `00` counts as non-zero and the `NotEmpty` or `NotNil` before it is removed | conformance: the lint It for a Len of zero finds the assertion removed and the verdict changed |
 | `lint-redundant-impure-operand` | an assertion before one on the same call or receive is removed as redundant | conformance: the lint It for impure operands finds the call rows' verdicts changed |
 | `lint-redundant-impure-argument` | only the checked operand must be pure; a call among the other arguments may write it | conformance: the lint It for impure operands finds the target-call row's verdict changed |
 | `lint-bool-rewrite-any-operand` | `Equal(t, true, v)` becomes `True(t, v)` whatever `v`'s type | conformance: the lint It for bool literals sees the fix for a named bool and an `any` fail to compile |
@@ -1073,6 +1106,9 @@ shards of one run do not add up to every mutant exactly once.
 | `annotation-test-path-unprefixed` | a failed test is annotated at its file's base name, without its package directory | cli conformance: a failed test's annotation names the file in its package's directory |
 | `summary-markdown-all-dropped` | the Markdown headline of a run in which every test passed does not say All | cli conformance: the Markdown headline of an all-pass run says All |
 | `summary-headline-no-pass-unsaid` | the headline of a run in which nothing passed does not say so | cli conformance: an all-skipped run's headline says no tests passed |
+| `run-failure-annotation-with-an-empty-file` | the annotation of a run that failed with no failed test is written with an empty `file=` | cli conformance: no `::error title=gotest run failed::` line |
+| `summary-heading-passes-a-policy-failure` | the summary of a run that failed with no failed test opens with the passed count | cli conformance: the vacuous-only and the coverage-limit run's headline says tests passed |
+| `summary-policy-failure-unannotated` | a run that failed with no failed test gets no annotation | cli conformance: the vacuous-only run's `--github` summary holds no `::error` line |
 | `summary-failed-headline-drops-passes` | the headline of a run with failures leaves out the passed count | cli conformance: a failed run's headline names the failed, passed and skipped counts |
 | `summary-markdown-all-beside-skips` | the Markdown headline says All beside skipped tests | cli conformance: the Markdown headline of a run with skips does not say All |
 | `summary-markdown-all-beside-a-note` | the Markdown headline says All above a note of stdlib tests not run | cli conformance: the Markdown summary with the stdlib note does not say All |
@@ -1175,6 +1211,7 @@ shards of one run do not add up to every mutant exactly once.
 | `audit-head-branch-dropped` | the head's provenance names no branch | audit conformance: the branch It finds none on the head |
 | `audit-needs-decision-only-on-failure` | only a failing row needs a decision | audit conformance: the decision It finds the vacuous row undecided |
 | `version-json-without-schema` | `version --json` names a schema the audit does not write | cli conformance: the version It finds schema 2 |
+| `version-json-without-events-schema` | `version --json` names no schema of the event stream | cli conformance: the stream schema It finds no events entry |
 | `audit-base-records-a-missing-directory` | a directory the commit lacks is recorded as a package that cannot be read | audit conformance: the missing-directory It sees exit 2 |
 | `scenarios-openspec-dir-unread` | the default directories leave out openspec/specs | scenarios conformance: the It of its clause fails |
 | `scenarios-bare-keywords-unread` | a clause whose keyword is bare capitals is not read | scenarios conformance: the It of its clause fails |
@@ -1205,12 +1242,19 @@ shards of one run do not add up to every mutant exactly once.
 | `scenarios-unknown-status-taken` | an unknown status is taken | scenarios conformance: the It of its clause fails |
 | `scenarios-evidence-status-taken` | an evidence status is taken without evidence | scenarios conformance: the It of its clause fails |
 | `scenarios-broken-package-passes` | a package that does not compile leaves the exit at 0 | scenarios conformance: the It of its clause fails |
+| `scenarios-verify-exit-ignored` | the exit of the run --verify made is not judged | scenarios conformance: the It of its clause fails |
+| `scenarios-verify-passing-run-failed` | a run of --verify that passed is marked failed | scenarios conformance: the It of its clause fails |
 | `input-hash-on-test-events` | the input hash is stamped on test verdicts too, not only on a package's | cli conformance: a -json run's test events carry an InputHash |
 | `spec-json-drops-the-input-hash` | spec's JSON gives no package its `inputHash` | cli conformance: the document's hashes are not the stream's |
 | `input-hash-skips-dependencies` | a package's hash leaves out the packages it imports | cli conformance: a dependency's edit leaves its importer current |
 | `stale-check-marks-every-package` | `--check-fresh` compares the hash with the wrong field, so no package is current | cli conformance: a package that reads no edited file is marked stale |
 | `input-hash-ignores-build-flags` | the hash leaves out the run's build flags | cli conformance: runs with and without -tags carry one hash |
 | `input-hash-reads-the-whole-directory` | the hash digests each directory above the package instead of its testdata | cli conformance: a file outside the testdata trees makes the package stale |
+| `input-hash-opens-a-pipe` | the hash opens a file under testdata that is not a regular one | cli conformance: a run over a pipe under testdata never ends |
+| `input-hash-reads-a-directory-link-as-a-file` | a link to a directory under testdata is digested as one file | cli conformance: a file reached through a directory link leaves its package current |
+| `input-hash-follows-links-around` | a link back to a directory the hash is already inside is followed again | cli conformance: two links to their own directory keep the run reading |
+| `shared-testdata-hashed-per-package` | a tree several packages ask for is digested by each of them | inputhash suite: eight askers read each file eight times |
+| `input-hash-wait-outlasts-the-run` | a run waits for its input hashes past the end of its context | cmd/gotest suite: the stamp of hashes never made does not return |
 | `manifest-names-no-build-flags` | the manifest never names the build flags the hashes cover | cli conformance: the manifest of a -tags run has no Build |
 | `stats-count-no-stale-package` | the stats count no stale package | cli conformance: `--check-fresh` counts 0 stale |
 | `stream-without-hashes-reads-current` | a verdict without a hash reads as current | cli conformance: go test's own stream reads current, not unknown |
@@ -1226,7 +1270,7 @@ shards of one run do not add up to every mutant exactly once.
 | `changed-lists-the-packages-left-out` | a `--changed` run's manifest lists in `Changed` every loaded package, those it left out too | cli conformance: `Changed.Packages` names the unchanged package |
 | `changed-without-a-record-lists-nothing` | a `--changed` run without a record lists no package in `Changed` | cli conformance: `Changed.Packages` is empty |
 | `changed-run-narrows-with-run` | a `--changed` run narrows itself with `-run`, which stands the census down | cli conformance: the closing event has no count of units not run |
-| `record-ignores-run-narrowing` | a `-run` narrowed run's packages are recorded as whole | cli conformance: the recorded package is not marked narrowed |
+| `record-ignores-run-narrowing` | a run whose flags select its tests records its packages as whole | cli conformance: the recorded package is not marked narrowed |
 | `changed-run-replaces-the-record` | a `--changed` run replaces the record instead of keeping the packages it left out | cli conformance: the record holds only the packages the run ran |
 | `record-forgets-the-events-file` | a run's kept record never names its `--events-file` | cli conformance: the third record names no events file |
 | `clean-keeps-run-records` | `gotest clean --cache` leaves the run records | cli conformance: the history and last.json are still there |
@@ -1260,6 +1304,21 @@ shards of one run do not add up to every mutant exactly once.
 | `audit-run-child-note-dropped` | no note says how a binary a test starts counts | audit conformance: the note It finds no such note |
 | `audit-run-interrupt-kills-the-audit` | an interrupt ends the audit with its run unstopped | audit conformance: the interrupted-run It sees no exit 130 |
 | `audit-last-stream-wins` | of two current streams the last judges a behavior | audit conformance: the two-current-streams It finds the fresh/c rows judged by the second stream |
+| `audit-run-exit-ignored` | the code of the run `--run` made is not kept | audit conformance: the failed-run It finds no finding |
+| `audit-text-run-unnamed` | the text format names no failed run | audit conformance: the renderings It finds no run: block |
+| `audit-markdown-run-unnamed` | the Markdown names no failed run | audit conformance: the renderings It finds no Run heading |
+| `audit-test-file-package-unrun` | a changed test file's package is not run | audit conformance: the hook-only It finds no run |
+| `audit-nothing-ran-unsaid` | an empty run set is not said | audit conformance: the nothing-to-run It finds no note |
+| `audit-added-skip-unseen` | a skip call added to a body is not found | audit conformance: the skip It finds one finding of three |
+| `audit-kept-skip-flagged` | a body that keeps its skip count is found | audit conformance: the kept-skip It finds a finding |
+| `audit-skips-of-an-uncounted-record` | skip counts are compared where a record has none | audit conformance: the old-record It finds findings and no note |
+| `audit-skipped-row-proven` | a row the run skipped counts as proven | audit conformance: the guard It counts 0 not run |
+| `audit-excluded-row-unproven` | a row X_ excludes counts as not run | audit conformance: the X_ It counts 3 not run |
+| `audit-untested-package-proven` | a changed package the run tested nothing of lists no file | audit conformance: the untested It sees exit 0 |
+| `audit-unproven-without-a-function` | a changed file without a function reads as without coverage data | audit conformance: the type-only It finds docs/doc.go listed |
+| `audit-base-ancestry-unsaid` | a base that is no ancestor of HEAD is not said | audit conformance: the ancestry It finds no note |
+| `audit-shallow-base-noted` | a shallow checkout is asked for ancestry | audit conformance: the shallow It finds a note |
+| `audit-base-follows-a-link` | a workspace link of the exported base is written through | audit conformance: the link It finds the file the link points at |
 | `mutate-boundary-never-written` | an ordering gets no boundary mutant, only its negation | audit conformance: the mutants It and the survivor It find no boundary mutant |
 | `mutate-schemata-written-into-the-module` | the mutants' source is also written beside each file of the module | audit conformance: the module It finds a file the audit added |
 | `mutate-tests-of-the-mutated-package-only` | only the mutated package's own tests judge its mutants | audit conformance: the suites It finds Grade's line judged by no suite |
@@ -1284,6 +1343,41 @@ shards of one run do not add up to every mutant exactly once.
 | `mutate-ignore-without-a-reason-keeps` | a comment without a reason keeps its function | audit conformance: the reasonless It finds Half's mutant ignored |
 | `mutate-ignores-unrecorded` | a record lists no mutate-ignore comment | audit conformance: the record It finds none |
 | `mutate-ignores-not-compared` | mutate-ignore comments are left out of the comparison | audit conformance: the suppression It finds no finding |
+| `changed-ignores-the-mode` | `--changed` holds a verdict as current whatever mode it was taken under | cli conformance: the package judged under -short does not run again |
+| `record-forgets-the-mode` | a run's record stamps no package with its mode | cli conformance: the record's package has no Mode, and an unchanged package runs again |
+| `focus-leaves-the-record-whole` | a run narrowed by `F_` records its packages as whole | cli conformance: the package the focus kept from running is left out |
+| `failed-refreshes-packages-it-skipped` | `--failed` records as whole a package given that it ran nothing of | cli conformance: the package broken since is left out |
+| `changed-keeps-a-policy-failure` | a package whose test failed a `--ci` run for passing without an assertion is recorded as passed | cli conformance: the record lists the package as pass, and --changed leaves it out |
+| `uncounted-package-refreshed-as-a-pass` | a failed run records as a whole pass a package whose binary ran none of its tests | cli conformance: --changed leaves that package out and exits 0 |
+| `unattributed-failure-refreshes-passes` | a run that failed outside its packages records their passes as whole | cli conformance: --changed after the teardown failure runs nothing |
+| `teardown-failure-kept-from-the-record` | a teardown failure beside a failed test is not told to the record | cli conformance: --changed runs only the package that had failed |
+| `unexplained-exit-refreshes-passes` | a run that exits non-zero with no failed package records its passes as whole | cli conformance: --changed under the minimum runs nothing |
+| `empty-changed-run-replaces-the-record` | a `--changed` run that ran no package overwrites the record's run | cli conformance: the record holds exit code 0 and the --changed arguments |
+| `failed-with-nothing-left-passes` | `--failed` reruns a failure whose test is gone, runs nothing and passes | cli conformance: the rerun after the rename exits 0 |
+| `coverage-minimum-judged-with-nothing-run` | a `--changed` run that ran no package still reads a coverage profile for the minimum | cli conformance: the run exits 2 on the profile |
+| `runs-call-an-empty-run-a-pass` | `gotest runs` prints PASS for a run in which nothing passed | cli conformance: the --changed run's line reads PASS exit 0 |
+| `focus-narrows-a-package-without-tests` | a focused run records a package that declares no test as of a part | cli conformance: the package without tests is marked narrowed |
+| `failed-row-panic-ends-the-suite` | a panic in an Each row that had failed is raised again past the method | canary: the eachfailpanic method after the panicking row never runs |
+| `failed-row-panic-unsaid` | a failed Each row that panics does not report the panic | canary: the eachfailpanic row's output lacks the panic's value and line |
+| `failed-row-panic-rows-uncounted` | a method ended by a failed row's panic does not say how many rows were left | canary: the eachfailpanic method's line lacks the count of rows not run |
+| `panicking-row-counted-vacuous` | an Each row whose body panicked reports its count | canary: the eachpanic row that panicked reports a count |
+| `failed-row-updates-its-snapshot` | a test that has already failed rewrites its baseline under an update | canary: the snapfailed baseline's failed sections change under GOTEST_UPDATE_SNAPSHOTS |
+| `failed-row-writes-its-snapshot` | a test that has already failed writes a missing baseline | canary: the snapfailed baseline gains the failed row's section |
+| `link-closed-before-its-last-line` | the runner closes a suite's channel without reading it to its end | control: the 20 lines a child wrote before exiting |
+| `hello-version-forgotten` | the runner drops the version a suite process's hello carries | runner: the hello version of a stand-in suite process |
+| `function-end-not-reported` | a generated function's end is not reported on the runner's channel | canary: the text run over the suite hiding its result line exits 2 |
+| `function-end-reported-below-the-guard` | a suite its guard skips never reports its function's end | canary: the text run over the guarded suite that prints exits 2 |
+| `text-census-reads-no-report` | a text run's census counts no function by its process's report | cli conformance: the suite that replaces os.Stdout exits 2 |
+| `unreported-function-counts-as-run` | a text run counts every function of a suite process that said hello, reported or not | cli conformance: the suite that exits 0 inside its last test passes |
+| `printed-warning-fails-a-reporting-suite` | the binary's warning on stderr fails a suite whose process reported its function | cli conformance: the test that prints the warning exits 2 |
+| `failure-under-exit-0-reads-ok` | a suite that reported a failed function passes when its binary exits 0 | cli conformance: the text, -json and agent runs under the TestMain that exits 0 all exit 0 |
+| `failed-function-reported-ok` | a generated function that failed reports its end as ok | canary: the text run under the TestMain that exits 0 passes |
+| `silent-runtime-judged-by-its-output` | a text run holds a suite process that said hello with version 1 to its result line | cli conformance: the run under the wrapper that says hello 1 exits 2 |
+| `silent-runtime-goes-unsaid` | a run says nothing of the suite processes on a runtime that reports nothing | cli conformance: stderr of the run under the wrapper that says hello 1 holds no note |
+| `silent-runtime-said-of-every-run` | every suite process that said a hello is counted as on a runtime that reports nothing | cli conformance: the run whose suite process reports holds the note |
+| `hello-keeps-version-1` | the runtime says hello with version 1 while it reports its functions | cli conformance: the suite that exits 0 inside its last test passes |
+| `result-line-must-stand-alone` | a result line that ends a longer line of stdout is not read as one | cli conformance: the run under the wrapper that closes descriptor 3 exits 2 |
+| `counts-file-closed-without-the-subtest-record` | without testing's record of subtests the runtime opens no counts file | gotest: the counts file is not opened once the record is taken away |
 
 ## Adding a mutant
 

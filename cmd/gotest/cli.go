@@ -249,7 +249,7 @@ func runText(inv Invocation, own OwnFlags, goTestArgs []string, jsonMode bool, a
 	}
 
 	code, result, plan, phases := execRun(cfg)
-	code = enforceCoverage(coverProfile, minCoverage, code)
+	code = enforceCoverage(plan, coverProfile, minCoverage, code)
 	m := <-manifest
 	if m != nil && plan != nil && m != cfg.Manifest {
 		m.Build, m.Changed = plan.inputs.flags, plan.changed
@@ -364,6 +364,9 @@ func refuseControl(own OwnFlags, input string) bool {
 }
 
 func parseExecFlags(own OwnFlags, goTestArgs []string, projCfg *config.ProjectConfig) (ExecConfig, error) {
+	if err := protocol.CheckSwitches(os.Getenv); err != nil {
+		return ExecConfig{}, err
+	}
 	control, err := parseControlFlag(own)
 	if err != nil {
 		return ExecConfig{}, err
@@ -390,6 +393,9 @@ func parseExecFlags(own OwnFlags, goTestArgs []string, projCfg *config.ProjectCo
 	}
 	if compileParallel == 0 {
 		compileParallel = projCfg.CompileParallel
+	}
+	if err := refuseDryRun(gotestrunner.ReadGoSettings().GOFLAGS); err != nil {
+		return ExecConfig{}, err
 	}
 	if hasFlag(goTestArgs, "-o") {
 		return ExecConfig{}, fmt.Errorf("-o is not supported: gotest builds each suite's binary itself; use `gotest generate` to see the sources, or -exec to run the binaries under a command")
@@ -473,6 +479,50 @@ func refuseSelection(goTestArgs []string) error {
 	return nil
 }
 
+// refuseDryRun refuses a -n the go command reads from GOFLAGS: go would build nothing, and a cached binary would stand in for the run's.
+func refuseDryRun(goflags string) error {
+	for _, field := range goflagsFields(goflags) {
+		name, value, hasValue := strings.Cut(field, "=")
+		if name != "-n" && name != "--n" {
+			continue
+		}
+		if off, err := strconv.ParseBool(value); hasValue && err == nil && !off {
+			continue
+		}
+		return fmt.Errorf("-n in GOFLAGS is not supported: gotest has no dry run; drop it from GOFLAGS (the environment, or go env -w), and use --debug to keep the generated sources and the work dir of a real run")
+	}
+	return nil
+}
+
+// goflagsFields splits GOFLAGS as the go command does: white space separates
+// fields, and a field that starts with a quote runs to the next same quote,
+// which it loses. An unterminated quote runs to the end.
+func goflagsFields(goflags string) []string {
+	const space = " \t\n\r"
+	var fields []string
+	for {
+		goflags = strings.TrimLeft(goflags, space)
+		if goflags == "" {
+			return fields
+		}
+		if q := goflags[0]; q == '\'' || q == '"' {
+			end := strings.IndexByte(goflags[1:], q)
+			if end < 0 {
+				return append(fields, goflags[1:])
+			}
+			fields = append(fields, goflags[1:end+1])
+			goflags = goflags[end+2:]
+			continue
+		}
+		end := strings.IndexAny(goflags, space)
+		if end < 0 {
+			end = len(goflags)
+		}
+		fields = append(fields, goflags[:end])
+		goflags = goflags[end:]
+	}
+}
+
 // ensureCoverProfile makes sure a -coverprofile is in play when a coverage
 // consumer (--min, --badge) needs one: the caller's own profile wins, else
 // a temporary one is added and removed by the returned cleanup.
@@ -492,15 +542,17 @@ func ensureCoverProfile(goTestArgs []string, needed bool) ([]string, string, fun
 	return gotestrunner.InsertBeforeArgs(goTestArgs, "-coverprofile="+profile), profile, func() { _ = os.RemoveAll(dir) }, nil
 }
 
-func enforceCoverage(coverProfile string, minCoverage, code int) int {
-	code, failure := coverageVerdict(coverProfile, minCoverage, code)
+func enforceCoverage(plan *runPlan, coverProfile string, minCoverage, code int) int {
+	code, failure := coverageVerdict(plan, coverProfile, minCoverage, code)
 	fmt.Fprint(os.Stderr, failure)
 	return code
 }
 
-// coverageVerdict is the exit code a --min limit leaves code at, and what
-// stderr says when the limit fails the run; "" when it does not.
-func coverageVerdict(coverProfile string, minCoverage, code int) (int, string) {
+// coverageVerdict is the exit code a --min limit leaves code at, and what stderr says of it: why the limit fails the run, or that a --changed run that ran no package was not judged; "" for neither.
+func coverageVerdict(plan *runPlan, coverProfile string, minCoverage, code int) (int, string) {
+	if minCoverage > 0 && plan != nil && plan.changed != nil && plan.changed.Ran == 0 {
+		return code, "note: coverage minimum skipped under --changed: no package ran\n"
+	}
 	if code != 0 || minCoverage <= 0 || coverProfile == "" {
 		return code, ""
 	}

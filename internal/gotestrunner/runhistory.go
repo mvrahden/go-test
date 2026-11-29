@@ -1,15 +1,18 @@
 package gotestrunner
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/mvrahden/go-test/internal/protocol"
@@ -27,6 +30,10 @@ const (
 	HistoryAge   = 30 * 24 * time.Hour
 )
 
+// recordLockQuiet is how long a writer waits for the record lock before it
+// says so: runs side by side queue on it for less at their end.
+const recordLockQuiet = 2 * time.Second
+
 // historyDir is where the runs made in dir keep their records.
 func historyDir(root, dir string) string {
 	return filepath.Join(filepath.Dir(recordPathIn(root, dir)), "history")
@@ -34,18 +41,20 @@ func historyDir(root, dir string) string {
 
 // SaveRun records rec as the last run made in rec.Dir and keeps it in the
 // checkout's history. With merge, last.json keeps the packages rec did not
-// run, and their failed units, from the record before it. now dates it.
-func SaveRun(rec protocol.RunRecord, merge bool, now time.Time) error { //nolint:gocritic // hugeParam: once per run
+// run, and their failed units, from the record before it. A merging run
+// that ran no package leaves last.json as it is. now dates it. A wait for
+// the records' lock is said on stderr and ends, the run unrecorded, with ctx.
+func SaveRun(ctx context.Context, stderr io.Writer, rec protocol.RunRecord, merge bool, now time.Time) error { //nolint:gocritic // hugeParam: once per run
 	root, err := cacheRoot()
 	if err != nil {
 		return err
 	}
-	return saveRunIn(root, rec, merge, now)
+	return saveRunIn(ctx, stderr, root, rec, merge, now)
 }
 
-func saveRunIn(root string, rec protocol.RunRecord, merge bool, now time.Time) error { //nolint:gocritic // hugeParam: once per run
+func saveRunIn(ctx context.Context, stderr io.Writer, root string, rec protocol.RunRecord, merge bool, now time.Time) error { //nolint:gocritic // hugeParam: once per run
 	rec.Time = now.UTC()
-	unlock, err := lockRuns(root, rec.Dir)
+	unlock, err := lockRuns(ctx, stderr, recordLockQuiet, root, rec.Dir)
 	if err != nil {
 		return err
 	}
@@ -53,6 +62,9 @@ func saveRunIn(root string, rec protocol.RunRecord, merge bool, now time.Time) e
 	last := rec
 	if merge {
 		if before, err := readRecordIn(root, rec.Dir); err == nil {
+			if len(rec.Packages) == 0 && len(rec.Failed) == 0 {
+				return keep(root, rec, now)
+			}
 			last = mergeRecords(before, rec)
 		}
 	}
@@ -73,7 +85,7 @@ func ImportRun(rec protocol.RunRecord, now time.Time) error { //nolint:gocritic 
 	if rec.Time.IsZero() {
 		rec.Time = now.UTC()
 	}
-	unlock, err := lockRuns(root, rec.Dir)
+	unlock, err := lockRuns(context.Background(), os.Stderr, recordLockQuiet, root, rec.Dir)
 	if err != nil {
 		return err
 	}
@@ -81,20 +93,44 @@ func ImportRun(rec protocol.RunRecord, now time.Time) error { //nolint:gocritic 
 	return keep(root, rec, now)
 }
 
-// lockRuns takes the checkout's lock of its run records.
-func lockRuns(root, dir string) (func(), error) {
+// lockRuns takes the checkout's lock of its run records. A wait longer
+// than quiet is said once on stderr, and ends with ctx.
+func lockRuns(ctx context.Context, stderr io.Writer, quiet time.Duration, root, dir string) (func(), error) {
 	base := filepath.Dir(recordPathIn(root, dir))
+	path := filepath.Join(base, "lock")
+	var once sync.Once
+	say := func() {
+		once.Do(func() {
+			fmt.Fprintf(stderr, "gotest: the run's record waits for %s, which another process holds\n", path)
+		})
+	}
 	for {
 		// A clean may remove the directory while a run waits for it.
 		if err := os.MkdirAll(base, 0o755); err != nil {
 			return nil, err
 		}
-		unlock, err := lockFile(filepath.Join(base, "lock"))
+		unlock, err := waitRecordLock(ctx, path, quiet, say)
 		if errors.Is(err, errLockReplaced) || errors.Is(err, os.ErrNotExist) {
 			continue
 		}
 		return unlock, err
 	}
+}
+
+// waitRecordLock takes the lock at path: for quiet whatever ctx says, so a
+// free lock is always taken, then, having said that it waits, until ctx ends.
+func waitRecordLock(ctx context.Context, path string, quiet time.Duration, say func()) (func(), error) {
+	first, cancel := context.WithTimeout(context.Background(), quiet)
+	unlock, err := waitLockFile(first, path)
+	cancel()
+	if !errors.Is(err, context.DeadlineExceeded) {
+		return unlock, err
+	}
+	say()
+	if unlock, err = waitLockFile(ctx, path); err != nil && ctx.Err() != nil {
+		return nil, fmt.Errorf("stopped while waiting for %s", path)
+	}
+	return unlock, err
 }
 
 // mergeRecords is next over before: next's run, before's packages and

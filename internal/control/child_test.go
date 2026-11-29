@@ -49,6 +49,7 @@ func TestMain(m *testing.M) {
 //   - probe: reports whether it holds the channel, then lingers
 //   - claim: claims whatever it was given
 //   - claimstd: claims its own standard streams
+//   - report: says hello and 20 done lines, then exits
 func runChild(mode string) int {
 	if v, ok := os.LookupEnv(envChannel); ok {
 		_ = os.Unsetenv(envChannel)
@@ -72,6 +73,8 @@ func runChild(mode string) int {
 		return probe()
 	case "claim":
 		return claimOnly()
+	case "report":
+		return reportEnds()
 	case "claimstd":
 		_ = os.Setenv(control.Env, standardValue())
 		return claimOnly()
@@ -105,6 +108,19 @@ func roundTrip() int {
 	report("first", outcome(first, err))
 	second, err := e.Next(nil)
 	report("second", outcome(second, err))
+	return 0
+}
+
+func reportEnds() int {
+	e := claimed()
+	if e == nil || e.Hello(os.Getpid()) != nil {
+		return 2
+	}
+	for fn := uint64(1); fn <= 20; fn++ {
+		if e.Done(fn, control.EndedOK) != nil {
+			return 2
+		}
+	}
 	return 0
 }
 

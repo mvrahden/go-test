@@ -3,11 +3,12 @@
 // inherits one end and finds it named in GOTEST_CONTROL, and the two sides
 // exchange newline-terminated ASCII lines of at most 256 bytes:
 //
-//	hello 1 <pid>      up: the suite took the channel; 1 is the protocol version
-//	budget <duration>  up: the teardown budget the suite asks for
-//	stopped <reason>   up: a stop the runner did not send began
-//	stop               down: the first stop
-//	force              down: the second stop
+//	hello 2 <pid>             up: the suite took the channel; 2 is the protocol version
+//	budget <duration>         up: the teardown budget the suite asks for
+//	stopped <reason>          up: a stop the runner did not send began
+//	done <function> <ending>  up: a generated function ended; ok, failed or skipped
+//	stop                      down: the first stop
+//	force                     down: the second stop
 //
 // The end of the stream means the other side is gone. Unknown lines, lines
 // sent the wrong way and longer lines are ignored.
@@ -17,6 +18,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"io"
 	"os"
 	"os/exec"
@@ -31,8 +33,9 @@ import (
 // Env names the variable that tells a suite process where its end is.
 const Env = "GOTEST_CONTROL"
 
-// Version is the protocol version a hello line carries.
-const Version = 1
+// Version is the protocol version a hello line carries. From 2 on, done lines
+// follow.
+const Version = 2
 
 // MaxLine is the longest line in bytes, its newline included.
 const MaxLine = 256
@@ -47,9 +50,10 @@ const (
 	Stopped
 	Stop
 	Force
+	Done
 )
 
-var kindNames = [...]string{Hello: "hello", Budget: "budget", Stopped: "stopped", Stop: "stop", Force: "force"}
+var kindNames = [...]string{Hello: "hello", Budget: "budget", Stopped: "stopped", Stop: "stop", Force: "force", Done: "done"}
 
 func (k Kind) String() string {
 	if int(k) < len(kindNames) && kindNames[k] != "" {
@@ -59,7 +63,36 @@ func (k Kind) String() string {
 }
 
 // up reports whether the suite process sends lines of this kind.
-func (k Kind) up() bool { return k == Hello || k == Budget || k == Stopped }
+func (k Kind) up() bool { return k == Hello || k == Budget || k == Stopped || k == Done }
+
+// Ending is how a generated function ended.
+type Ending uint8
+
+const (
+	EndedOK Ending = iota + 1
+	EndedFailed
+	EndedSkipped
+)
+
+func (e Ending) String() string {
+	switch e {
+	case EndedOK:
+		return "ok"
+	case EndedFailed:
+		return "failed"
+	case EndedSkipped:
+		return "skipped"
+	}
+	return "Ending(" + strconv.Itoa(int(e)) + ")"
+}
+
+// FuncID is how a done line names a top-level function: the FNV-1a 64-bit
+// hash of its name, which fits a line whatever the name holds.
+func FuncID(name string) uint64 {
+	h := fnv.New64a()
+	_, _ = h.Write([]byte(name))
+	return h.Sum64()
+}
 
 // Line is one parsed line. Only the fields of its kind are set.
 type Line struct {
@@ -68,6 +101,8 @@ type Line struct {
 	PID      int           // hello
 	Duration time.Duration // budget
 	Reason   string        // stopped
+	Func     uint64        // done: FuncID of the function that ended
+	Ended    Ending        // done
 }
 
 // ErrStopped is what Next returns when its stop channel closed first.
@@ -99,8 +134,37 @@ func parse(b []byte) (Line, bool) {
 		return Line{Kind: Stop}, true
 	case f[0] == "force" && len(f) == 1:
 		return Line{Kind: Force}, true
+	case f[0] == "done" && len(f) == 3:
+		fn, okF := funcID(f[1])
+		if ended, okE := ending(f[2]); okF && okE {
+			return Line{Kind: Done, Func: fn, Ended: ended}, true
+		}
 	}
 	return Line{}, false
+}
+
+// funcID parses the 16 lowercase hexadecimal digits of a FuncID.
+func funcID(s string) (uint64, bool) {
+	if len(s) != 16 {
+		return 0, false
+	}
+	for i := range len(s) {
+		if (s[i] < '0' || s[i] > '9') && (s[i] < 'a' || s[i] > 'f') {
+			return 0, false
+		}
+	}
+	n, err := strconv.ParseUint(s, 16, 64)
+	return n, err == nil
+}
+
+// ending parses the word a done line ends with.
+func ending(s string) (Ending, bool) {
+	for e := EndedOK; e <= EndedSkipped; e++ {
+		if s == e.String() {
+			return e, true
+		}
+	}
+	return 0, false
 }
 
 // decimal parses digits only: no sign, no spaces.
@@ -130,6 +194,8 @@ func format(l Line) ([]byte, error) {
 		s = "stopped " + l.Reason
 	case Stop, Force:
 		s = l.Kind.String()
+	case Done:
+		s = fmt.Sprintf("done %016x %s", l.Func, l.Ended)
 	}
 	if back, ok := parse([]byte(s)); !ok || back != l || len(s) >= MaxLine {
 		return nil, fmt.Errorf("control: %q is not a line", s)
@@ -206,7 +272,7 @@ func (l *Link) read() {
 	}
 }
 
-// Lines delivers the hello, budget and stopped lines as they arrive. It is
+// Lines delivers the hello, budget, stopped and done lines as they arrive. It is
 // closed once the suite's side is gone, or the Link is closed.
 func (l *Link) Lines() <-chan Line { return l.lines }
 
@@ -245,6 +311,19 @@ func (l *Link) Close() {
 		}
 		<-l.exited
 	})
+}
+
+// End waits for the suite's side to end the stream, so that every line it
+// wrote is delivered, for at most within, then closes as Close does. Lines
+// must be read meanwhile.
+func (l *Link) End(within time.Duration) {
+	timer := time.NewTimer(within)
+	defer timer.Stop()
+	select {
+	case <-l.exited:
+	case <-timer.C:
+	}
+	l.Close()
 }
 
 // setEnv names value in cmd's environment, replacing an earlier entry.
@@ -310,6 +389,11 @@ func (e *Endpoint) Budget(d time.Duration) error { return e.send(Line{Kind: Budg
 // The reason is one word.
 func (e *Endpoint) Stopped(reason string) error {
 	return e.send(Line{Kind: Stopped, Reason: reason})
+}
+
+// Done reports that the generated function fn names ended, and how.
+func (e *Endpoint) Done(fn uint64, ended Ending) error {
+	return e.send(Line{Kind: Done, Func: fn, Ended: ended})
 }
 
 func (e *Endpoint) send(line Line) error {
