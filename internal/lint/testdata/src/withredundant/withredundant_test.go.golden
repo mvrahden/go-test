@@ -77,6 +77,58 @@ func TestNotNilBeforeLenZero(t *testing.T) {
 	gotest.Len(t, s, 0) //nolint:assertion-simplify // testing that NotNil+Len(0) is not redundant
 }
 
+func TestNotEmptyBeforeLenZeroInAnyBase(t *testing.T) {
+	var s []int
+	gotest.NotEmpty(t, s)
+	gotest.Len(t, s, 0x0)
+	gotest.NotEmpty(t, s)
+	gotest.Len(t, s, 0X0)
+	gotest.NotEmpty(t, s)
+	gotest.Len(t, s, 0b0)
+	gotest.NotEmpty(t, s)
+	gotest.Len(t, s, 0B0)
+	gotest.NotEmpty(t, s)
+	gotest.Len(t, s, 0o0)
+	gotest.NotEmpty(t, s)
+	gotest.Len(t, s, 0O0)
+	gotest.NotEmpty(t, s)
+	gotest.Len(t, s, 00)
+	gotest.NotEmpty(t, s)
+	gotest.Len(t, s, 0_0)
+	gotest.NotEmpty(t, s)
+	gotest.Len(t, s, 0x_0)
+	gotest.NotEmpty(t, s)
+	gotest.Len(t, s, 000)
+	gotest.NotEmpty(t, s)
+	gotest.Len(t, s, 0x00)
+}
+
+func TestNotNilBeforeLenZeroInAnyBase(t *testing.T) {
+	var s []int
+	gotest.NotNil(t, s)
+	gotest.Len(t, s, 0x0)
+	gotest.NotNil(t, s)
+	gotest.Len(t, s, 00)
+}
+
+func TestNotEmptyBeforeLenHex(t *testing.T) {
+	var s []int
+	// want `NotEmpty is redundant before Len`
+	gotest.Len(t, s, 0x3)
+}
+
+func TestNotEmptyBeforeLenOctal(t *testing.T) {
+	var s []int
+	// want `NotEmpty is redundant before Len`
+	gotest.Len(t, s, 03)
+}
+
+func TestNotNilBeforeLenBinary(t *testing.T) {
+	var s []int
+	// want `NotNil is redundant before Len`
+	gotest.Len(t, s, 0b11)
+}
+
 func TestDifferentVariables(t *testing.T) {
 	err1 := errors.New("x")
 	err2 := errors.New("y")
