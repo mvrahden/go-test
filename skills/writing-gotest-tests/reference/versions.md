@@ -747,8 +747,8 @@ What v1.41 changes:
 
 ## v1.42
 
-**v1.42 runs only with its own runtime.** A v1.42 CLI refuses, before any
-test runs and with exit 2, a module whose `go.mod` resolves gotest below
+**A v1.42 CLI needs gotest v1.42.0 or newer in `go.mod`.** It refuses,
+before any test runs and with exit 2, a module that resolves gotest below
 v1.42.0, and names the `go get -tool` command that moves the pin; the
 VS Code extension refuses a CLI below v1.42.0 with the same command. A
 `go get -tool` pin moves the CLI and the runtime together, so only a CLI
