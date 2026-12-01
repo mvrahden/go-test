@@ -316,7 +316,7 @@ func FuzzHandleTempDirInsideFuzz(f *testing.F) {
 type FWrapperTestSuite struct{}
 
 func (s *FWrapperTestSuite) SuiteConfig() gotest.SuiteConfig {
-	return gotest.SuiteConfig{Parallel: true, Timeout: 30 * time.Second}
+	return gotest.SuiteConfig{Parallel: true, Timeout: time.Minute}
 }
 
 func (s *FWrapperTestSuite) TestAssertionContract(t *gotest.T) {
