@@ -21,6 +21,9 @@ import (
 // accepts on Load.
 const schemaVersion = 1
 
+// BaselineSchema is the schemaVersion of a saved baseline.
+const BaselineSchema = schemaVersion
+
 // Baseline is a persisted snapshot of benchmark results, keyed by package,
 // suite, and benchmark name.
 type Baseline struct {

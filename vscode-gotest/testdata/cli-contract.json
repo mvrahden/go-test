@@ -3230,7 +3230,10 @@
         ],
         "schemas": {
           "audit": 1,
-          "events": 1
+          "bench": 1,
+          "benchBaseline": 1,
+          "events": 1,
+          "scenarios": 1
         }
       }
     }

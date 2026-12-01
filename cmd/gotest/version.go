@@ -9,6 +9,8 @@ import (
 
 	"github.com/mvrahden/go-test/internal/about"
 	"github.com/mvrahden/go-test/internal/gotestaudit"
+	"github.com/mvrahden/go-test/internal/gotestbench"
+	"github.com/mvrahden/go-test/internal/gotestscenarios"
 	"github.com/mvrahden/go-test/internal/protocol"
 )
 
@@ -23,6 +25,18 @@ type versionDoc struct {
 	Schemas   map[string]int `json:"schemas"`
 }
 
+// documentSchemas numbers what gotest writes for a tool to read: each
+// document that carries a schema, and the event stream.
+func documentSchemas() map[string]int {
+	return map[string]int{
+		"audit":         gotestaudit.Schema,
+		"bench":         gotestbench.ReportSchema,
+		"benchBaseline": gotestbench.BaselineSchema,
+		"events":        protocol.EventsSchema,
+		"scenarios":     gotestscenarios.Schema,
+	}
+}
+
 // printVersion prints the version line, or with --json one JSON document.
 func printVersion(args []string) {
 	if !slices.Contains(args, "--json") {
@@ -33,7 +47,7 @@ func printVersion(args []string) {
 		Version:   about.ResolvedVersion(),
 		GoVersion: runtime.Version(),
 		Platform:  runtime.GOOS + "/" + runtime.GOARCH,
-		Schemas:   map[string]int{"audit": gotestaudit.Schema, "events": protocol.EventsSchema},
+		Schemas:   documentSchemas(),
 	}
 	for name := range knownSubcommands {
 		doc.Commands = append(doc.Commands, name)

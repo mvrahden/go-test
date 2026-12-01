@@ -421,6 +421,13 @@ The version subcommand SHALL exit 0 and print the version on stdout.
 - **WHEN** the version subcommand is asked with --json what the stream marks
 - **THEN** names schema 1 of events in schemas
 
+### Requirement: Every schema in the version
+`gotest version --json` SHALL name under `schemas`, beside the stream's `events`, every document gotest writes that carries a schema number, with that number: `audit`, the audit's document and record; `scenarios`, the scenarios document; `bench`, the report of bench --json; `benchBaseline`, a saved benchmark baseline. A tool reads them before it parses a document, and a document gotest starts to number is added here.
+
+#### Scenario: Asking which documents carry a schema
+- **WHEN** the version subcommand is asked with --json which documents carry a schema
+- **THEN** names audit, bench, benchBaseline, events and scenarios in schemas, each with 1, and no other
+
 ### Requirement: The setup budget's default in the help
 Every help text that lists --setup-timeout SHALL give its default as the fixtures' declared budgets, 30s until the first reports. The cases are the table in `tests/conformance/cli/help_suite_test.go`.
 
