@@ -1,0 +1,15 @@
+Expect: ^FAIL .*conformance/cli .* / exits 0 under CI=true beside GOTEST_CI=0 \(
+Expect: ^FAIL .*conformance/cli .* / fails with exit 1 under GOTEST_CI=1 \(
+Clause: when a run without --ci holds a test that passed without an assertion → exits 0 under CI=true beside GOTEST_CI=0
+Clause: when a run without --ci holds a test that passed without an assertion → fails with exit 1 under GOTEST_CI=1
+--- a/cmd/gotest/focusguard.go
++++ b/cmd/gotest/focusguard.go
+@@ -18,7 +18,7 @@
+ // falls back to the standard CI variable with the same rule — so a typo'd
+ // opt-in never silently disables the CI gate.
+ func detectCIEnv() bool {
+-	if v := os.Getenv(protocol.EnvCI); v != "" {
++	if v := os.Getenv(protocol.EnvCI); v != "" && false {
+ 		return protocol.SwitchOn(v)
+ 	}
+ 	return protocol.SwitchOn(os.Getenv("CI"))

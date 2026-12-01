@@ -1143,6 +1143,10 @@ shards of one run do not add up to every mutant exactly once.
 | `asserts-by-not-handed-down` | an It opened after `AssertsBy` does not get the reason | canary: the assertcount It below a declaration reports no reason |
 | `asserts-by-empty-reason-accepted` | `AssertsBy("")` is taken as a reason | canary: the emptyreason fixture passes |
 | `vacuous-passes-under-ci` | `--ci` keeps exit 0 for a run with a vacuous pass | cli conformance: a vacuous pass under --ci exits 0 |
+| `ci-variable-arms-nothing` | the standard CI variable turns CI mode on in neither place that reads it | cli conformance: the CI mode Its for CI=true find exit 0 |
+| `gotest-ci-read-as-unset` | GOTEST_CI is read as unset, so it neither arms nor disarms | cli conformance: the CI mode Its for GOTEST_CI=1 and GOTEST_CI=0 find the other exit |
+| `github-actions-arms-ci-mode` | GITHUB_ACTIONS=true turns CI mode on | cli conformance: the CI mode It for GITHUB_ACTIONS alone finds exit 1 |
+| `ci-flag-loses-to-gotest-ci` | --ci yields to GOTEST_CI=0 | cli conformance: the CI mode It for the flag beside GOTEST_CI=0 finds exit 0 |
 | `vacuous-declared-means-ignored` | the runner counts a pass that declared how it asserts as vacuous | cli conformance: the package's asserting tests fail under --ci |
 | `vacuous-note-dropped` | a run outside CI mode says nothing of its vacuous passes | cli conformance: no note names the vacuous pass |
 | `vacuous-count-left-out` | the run's closing event carries no `Vacuous` | cli conformance: the stream closes without a vacuous count |

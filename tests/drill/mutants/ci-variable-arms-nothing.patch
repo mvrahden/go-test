@@ -1,0 +1,26 @@
+Expect: ^FAIL .*conformance/cli .* / fails with exit 1 under CI=true, naming the test on stderr \(
+Expect: ^FAIL .*conformance/cli .* / fails with exit 1 before anything runs, naming the method where it is declared \(
+Clause: when a run without --ci holds a test that passed without an assertion → fails with exit 1 under CI=true, naming the test on stderr
+Clause: when a run without --ci holds a focused method under CI=true → fails with exit 1 before anything runs, naming the method where it is declared
+--- a/cmd/gotest/focusguard.go
++++ b/cmd/gotest/focusguard.go
+@@ -21,7 +21,7 @@
+ 	if v := os.Getenv(protocol.EnvCI); v != "" {
+ 		return protocol.SwitchOn(v)
+ 	}
+-	return protocol.SwitchOn(os.Getenv("CI"))
++	return protocol.SwitchOn(os.Getenv("CI")) && false
+ }
+ 
+ type FocusViolation struct {
+--- a/internal/gotestrunner/pipeline.go
++++ b/internal/gotestrunner/pipeline.go
+@@ -327,7 +327,7 @@
+ 
+ func RunPipeline(ctx context.Context, cfg PipelineConfig, overlay *OverlayResult) (PipelineResult, error) { //nolint:gocritic // hugeParam: stable API
+ 	if !cfg.CI && os.Getenv(protocol.EnvCI) == "" {
+-		if protocol.SwitchOn(os.Getenv("CI")) {
++		if protocol.SwitchOn(os.Getenv("CI")) && false {
+ 			cfg.CI = true
+ 		}
+ 	}

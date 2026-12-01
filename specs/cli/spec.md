@@ -115,6 +115,24 @@ Every boolean flag SHALL take --x, --x=true and --x=false, the last occurrence S
 - **WHEN** a boolean flag is spelled in each accepted form
 - **THEN** reads --x, --x=true and --x=false, lets the last occurrence win and refuses any other value
 
+### Requirement: What turns CI mode on
+CI mode SHALL be on under --ci, under GOTEST_CI set to a true spelling and, while GOTEST_CI is unset or empty, under the standard `CI` variable set to anything but a false spelling of strconv.ParseBool. GOTEST_CI set to a false spelling SHALL keep it off whatever `CI` says, --ci SHALL turn it on whatever either says, and `GITHUB_ACTIONS` alone SHALL NOT turn it on. Each gate a requirement states for --ci is CI mode's, however it was turned on.
+
+#### Scenario: The CI variable without --ci
+- **WHEN** a run without --ci holds a test that passed without an assertion
+- **THEN** fails with exit 1 under CI=true, naming the test on stderr
+- **AND** fails with exit 1 under GOTEST_CI=1
+- **AND** exits 0 under CI=true beside GOTEST_CI=0
+- **AND** exits 0 under GITHUB_ACTIONS=true alone
+
+#### Scenario: A focused method under the CI variable
+- **WHEN** a run without --ci holds a focused method under CI=true
+- **THEN** fails with exit 1 before anything runs, naming the method where it is declared
+
+#### Scenario: --ci beside GOTEST_CI=0
+- **WHEN** --ci runs beside GOTEST_CI=0 a package holding a test that passed without an assertion
+- **THEN** fails with exit 1, naming the test on stderr under the flag
+
 ### Requirement: The focus guard
 With --ci, a run SHALL fail with exit 1 before anything runs when a suite or any of its test, benchmark or fuzz methods carries the F_ prefix, naming each where it is declared.
 

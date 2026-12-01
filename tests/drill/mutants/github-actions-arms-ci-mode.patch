@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli .* / exits 0 under GITHUB_ACTIONS=true alone \(
+Clause: when a run without --ci holds a test that passed without an assertion → exits 0 under GITHUB_ACTIONS=true alone
+--- a/cmd/gotest/focusguard.go
++++ b/cmd/gotest/focusguard.go
+@@ -21,7 +21,7 @@
+ 	if v := os.Getenv(protocol.EnvCI); v != "" {
+ 		return protocol.SwitchOn(v)
+ 	}
+-	return protocol.SwitchOn(os.Getenv("CI"))
++	return protocol.SwitchOn(os.Getenv("CI")) || os.Getenv("GITHUB_ACTIONS") == "true"
+ }
+ 
+ type FocusViolation struct {
