@@ -43,10 +43,10 @@ The tables below are the canonical action surface — a drift guard test keeps t
 | `fuzz-for` | Approximate wall-clock budget for the whole fuzz session (default: the CLI's own, one minute) |
 | `fuzz-cache` | Carry Go's fuzz cache between runs so each session resumes where the last stopped; `false` for a from-seeds run (default `true`) |
 | `events-file` | Also save the run's go test `-json` event stream to this path (`--events-file`); prefer one under `runner.temp`; needs gotest v1.36.0 or newer, and the step fails naming it with an older CLI; default empty saves nothing |
-| `audit` | `auto` (default) appends `gotest audit`'s comparison with the pull request's base to the step summary on `pull_request` events; `true` also on other events, against `github.event.before`; `false` never ([Audit and attestation](#audit-and-attestation)) |
+| `audit` | `false` (default) never audits; `auto` appends `gotest audit`'s comparison with the pull request's base to the step summary on `pull_request` events; `true` also on other events, against `github.event.before` ([Audit and attestation](#audit-and-attestation)) |
 | `audit-fail-on` | Finding classes the audit fails the step on (`--fail-on`), comma-separated; default empty reports and never fails |
-| `audit-mutate` | Also judge the mutants of the changed lines (`--mutate`): a duration such as `5m` is their budget (`--mutate-budget`), `true` the CLI's default; default empty mutates nothing |
-| `attest` | Attest the run's result with the in-toto test-result predicate through `actions/attest`; the job must grant `id-token: write` and `attestations: write` (default `false`) |
+| `audit-mutate` | Experimental. Also judge the mutants of the changed lines (`--mutate`): a duration such as `5m` is their budget (`--mutate-budget`), `true` the CLI's default; default empty mutates nothing |
+| `attest` | Experimental. Attest the run's result with the in-toto test-result predicate through `actions/attest`; the job must grant `id-token: write` and `attestations: write` (default `false`) |
 | `version` | `gomod` (default) runs the CLI from go.mod; a tag (e.g. `v1.0.0`, `latest`) installs globally |
 
 ### Outputs
@@ -65,11 +65,12 @@ The tables below are the canonical action surface — a drift guard test keeps t
 
 ## Audit and attestation
 
-On a `pull_request` event the action runs [`gotest audit`](../specs/audit/spec.md) after the tests and appends its Markdown document to the step summary: the behaviors the pull request adds, removes, rewords, moves and changes against `github.event.pull_request.base.sha`, the weakenings, and, from the run's own event stream and its coverage profile when `coverage` made one, the evidence for each changed behavior and the changed lines no test executed. The action keeps that stream in `runner.temp` when `events-file` is not set. `actions/checkout` fetches one commit, so the action fetches the base commit alone (`git fetch --depth=1 origin <sha>`); where that fails, the summary says the audit was skipped and why. `audit: true` also audits other events against `github.event.before`, the commit a push started from, and says the audit was skipped on an event that names none, such as a push that created its branch. The audit only reports: the step fails only when `audit-fail-on` names classes the document lists, and then also when the audit cannot judge them. Mutation reruns the suites that executed a changed line once per mutant, so it stays off unless `audit-mutate` asks for it ([Mutants of the changed lines](../specs/audit/spec.md#requirement-mutants-of-the-changed-lines)); `audit-fail-on: survived` then fails the step on a line no test noticed made wrong.
+With `audit: auto`, on a `pull_request` event the action runs [`gotest audit`](../specs/audit/spec.md) after the tests and appends its Markdown document to the step summary: the behaviors the pull request adds, removes, rewords, moves and changes against `github.event.pull_request.base.sha`, the weakenings, and, from the run's own event stream and its coverage profile when `coverage` made one, the evidence for each changed behavior and the changed lines no test executed. The action keeps that stream in `runner.temp` when `events-file` is not set. `actions/checkout` fetches one commit, so the action fetches the base commit alone (`git fetch --depth=1 origin <sha>`); where that fails, the summary says the audit was skipped and why. `audit: true` also audits other events against `github.event.before`, the commit a push started from, and says the audit was skipped on an event that names none, such as a push that created its branch. The audit only reports: the step fails only when `audit-fail-on` names classes the document lists, and then also when the audit cannot judge them. Mutation reruns the suites that executed a changed line once per mutant, so it stays off unless `audit-mutate` asks for it ([Mutants of the changed lines](../specs/audit/spec.md#requirement-mutants-of-the-changed-lines)); `audit-fail-on: survived` then fails the step on a line no test noticed made wrong. Mutation and attestation are experimental: a later release may change or remove `audit-mutate` and `attest` without the notice a breaking change gets.
 
 ```yaml
 - uses: mvrahden/go-test@v1
   with:
+    audit: auto
     coverage: true
     audit-fail-on: removed,focus,excluded
 ```
