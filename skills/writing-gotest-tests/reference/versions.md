@@ -747,6 +747,17 @@ What v1.41 changes:
 
 ## v1.42
 
+**v1.42 runs only with its own runtime.** A v1.42 CLI refuses, before any
+test runs and with exit 2, a module whose `go.mod` resolves gotest below
+v1.42.0, and names the `go get -tool` command that moves the pin; the
+VS Code extension refuses a CLI below v1.42.0 with the same command. A
+`go get -tool` pin moves the CLI and the runtime together, so only a CLI
+from elsewhere meets it: a binary on `PATH`, the Action's `version` input,
+the editor. A replaced module is not checked; where its runtime is older,
+the run says so in one note and judges it without the census and the
+assertion count
+([older runtime](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-a-runtime-that-reports-nothing)).
+
 What v1.42 changes. Items 1 to 9 can turn a green suite red on upgrade;
 read them first.
 

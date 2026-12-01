@@ -162,7 +162,7 @@ beforeAll(async () => {
   );
   expect(built.status, `go build failed: ${built.stderr}`).toBe(0);
   currentCli = wrapper("gotest-current", "v1.42.0", real, true);
-  oldCli = wrapper("gotest-old", "v1.41.0", real, false);
+  oldCli = wrapper("gotest-old", "v1.42.0", real, false);
 
   mod = path.join(tmp, "mod");
   cpSync(path.join(audit, "head"), mod, { recursive: true });

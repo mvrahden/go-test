@@ -21,6 +21,9 @@ export { resolveGoBinary } from "./goBinary.js";
 
 const execFileAsync = promisify(execFile);
 const DEFAULT_MODULE_PATH = "github.com/mvrahden/go-test/cmd/gotest";
+// v1.42.0 is the release whose runtime counts assertions and reports what
+// a suite process ran, and whose CLI records runs and audits a change, so
+// the CLI's runtime floor moved there and this floor with it.
 // v1.39.0 is the release whose generated code calls the shared fixture
 // program and the benchmark and fuzz constructors in the runtime, so the
 // CLI's runtime floor moved there and this floor with it.
@@ -39,11 +42,12 @@ const DEFAULT_MODULE_PATH = "github.com/mvrahden/go-test/cmd/gotest";
 // that older versions do not have. Never below the CLI's
 // gotestgen.MinRuntimeVersion (a Go test guards the order): a CLI the
 // extension accepts must enforce a runtime floor no newer than itself.
-export const MIN_CLI_VERSION = "v1.39.0";
+export const MIN_CLI_VERSION = "v1.42.0";
 
 // The Change scope reads `gotest audit`, which v1.42.0 brings. Whether a
 // CLI has it is asked of the CLI (`version --json`); this is the version
-// the upgrade advice names. Below it the rest of the extension still works.
+// the upgrade advice names. The extension's floor is the same release, so a
+// released CLI always has it.
 export const AUDIT_CLI_VERSION = "v1.42.0";
 
 // Run records (`gotest runs`), --changed and spec's --check-fresh come with
