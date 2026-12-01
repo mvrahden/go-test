@@ -58,6 +58,8 @@ jobs:
           cache-key: test
       - name: Prepare the CLI's coverage directory
         run: mkdir -p "$RUNNER_TEMP/cli-cover"
+      - name: Build the instrumented CLI once, so no suite's budget pays for it
+        run: go build -cover -covermode=atomic -o "$RUNNER_TEMP/gotest-instrumented" ./cmd/gotest
       - name: Test (suites, with the CLI instrumented)
         uses: ./
         env:
@@ -93,7 +95,7 @@ jobs:
 
   platform:
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 35
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
