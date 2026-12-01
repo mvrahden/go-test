@@ -12,10 +12,12 @@ import (
 // against; bump it when the renderer uses a newer runtime symbol or the
 // runner a newer protocol (v1.38.0: the stop travels on the control
 // channel; v1.39.0: the shared fixture program and the benchmark and fuzz
-// constructors live in the runtime), and never leave it on a retracted
+// constructors live in the runtime; v1.42.0: the runtime counts each
+// test's assertions and reports what a suite process ran, which CI mode's
+// gate and the text run's census read), and never leave it on a retracted
 // release (v1.34.0 is one). The extension's MIN_CLI_VERSION is a separate,
 // CLI-side floor that must never fall below it (a test guards the order).
-const MinRuntimeVersion = "v1.39.0"
+const MinRuntimeVersion = "v1.42.0"
 
 // CheckRuntimeVersion refuses to generate against a runtime older than
 // MinRuntimeVersion. Replaced and main modules have no version to check.
