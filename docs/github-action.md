@@ -88,7 +88,7 @@ Without them, as on a pull request from a fork, the attestation fails softly: th
 
 ## Event Stream
 
-`events-file` keeps the run's go test `-json` event stream, per-test timings of passing tests included, without a second run. Upload it for later analysis, `gotestsum --raw-command -- cat events.json` for JUnit, or `gotest summary --input` to render it again:
+`events-file` keeps the run's go test `-json` event stream, per-test timings of passing tests included, without a second run. Upload it for later analysis, `gotestsum --raw-command -- jq -c 'select(.Package != "gotest run")' events.json` for JUnit ([Commands](../README.md#commands)), or `gotest summary --input` to render it again:
 
 ```yaml
 - uses: mvrahden/go-test@v1

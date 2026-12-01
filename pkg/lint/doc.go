@@ -56,7 +56,11 @@
 // //nolint:<rule> one of its rules; nolintlint does not know the rule ids,
 // so tell it about them (allow-unused, or its exclusions) where it runs.
 //
-// Every driver reads a nolint comment the same way: one reaching a gotest
-// rule gives its reason after " //" (//nolint:<rule> // <reason>), or the
-// nolint-reason rule reports it. Only gotest lint -suppressions lists them.
+// A nolint comment reaching a gotest rule gives its reason after " //"
+// (//nolint:<rule> // <reason>), or the nolint-reason rule reports it, in
+// a file that is no test too, and no skip setting silences that rule.
+// golangci-lint applies its own nolint first: there a bare //nolint,
+// //nolint:all and //nolint:gotestlint drop the report with the rest, so
+// only gotest lint and go vet hold those three to a reason. Only gotest
+// lint -suppressions lists them.
 package lint

@@ -112,7 +112,7 @@ aliases: ["/reference.html"]
       </table>
 
       <div class="callout">
-        <code>F_</code> and <code>X_</code> work on both types and methods. <code>X_</code> takes precedence over <code>F_</code>. Use <code>--ci</code> to fail the build if any focus prefix is committed and to enable snapshot read-only mode. CI mode is auto-detected from the <code>CI</code> environment variable.
+        <code>F_</code> and <code>X_</code> work on both types and methods. <code>X_</code> takes precedence over <code>F_</code>. Use <code>--ci</code> to fail the build if any focus prefix is committed or a test passed without an assertion, and to enable snapshot read-only mode. CI mode is auto-detected from the <code>CI</code> environment variable.
       </div>
     </section>
 
@@ -704,7 +704,7 @@ percentage = covered / total</div>
         <thead><tr><th>Flag</th><th>Effect</th></tr></thead>
         <tbody>
           <tr><td><code>--debug</code></td><td>Keep the run&#39;s work dir, overlay included, and print where it is; a later run removes it after 7 days. The test binaries keep their debug information, and a test run ends with one stderr line of the time each phase took (discover, generate, compile, run, report, total); compile overlaps run, so its span is counted inside run&#39;s.</td></tr>
-          <tr><td><code>--ci</code></td><td>CI mode: fail on <code>F_</code> prefixes, snapshot read-only; on by itself where <code>CI</code> is set, opt out with <code>GOTEST_CI=0</code>.</td></tr>
+          <tr><td><code>--ci</code></td><td>CI mode: fail on <code>F_</code> prefixes and on a test that passed without an assertion, snapshot read-only; on by itself where <code>CI</code> is set, opt out with <code>GOTEST_CI=0</code>.</td></tr>
           <tr><td><code>--no-cache</code></td><td>Bypass the test binary cache and link afresh (generation is not cached).</td></tr>
           <tr><td><code>--spec</code></td><td>Render the spec view instead of the default output (default and watch modes).</td></tr>
           <tr><td><code>--update-snapshots</code></td><td>Regenerate snapshot files.</td></tr>
@@ -759,7 +759,7 @@ percentage = covered / total</div>
           <tr><td><code>--evidence=&lt;stream&gt;</code></td><td>A saved <code>-json</code> stream of a run of the head, repeatable: each changed behavior's verdict, current or stale (<code>audit</code>).</td></tr>
           <tr><td><code>--base-evidence=&lt;stream&gt;</code></td><td>A saved <code>-json</code> stream of a run of the base, repeatable, for the run-time assertions of an assertions finding (<code>audit</code>).</td></tr>
           <tr><td><code>--run</code></td><td>Run the packages of the changed behaviors, with coverage of the changed production packages, a binary built with <code>go build -cover</code> that a test starts included, and take the run as current evidence (<code>audit</code>).</td></tr>
-          <tr><td><code>--mutate</code></td><td>Run as <code>--run</code> does, then judge the mutants of the changed lines by the suites that executed each, within <code>--mutate-budget</code> (<code>audit</code>).</td></tr>
+          <tr><td><code>--mutate</code></td><td>Experimental. Run as <code>--run</code> does, then judge the mutants of the changed lines by the suites that executed each, within <code>--mutate-budget</code> (<code>audit</code>).</td></tr>
           <tr><td><code>--mutate-budget=&lt;d&gt;</code></td><td>The time the mutants of <code>audit --mutate</code> may take, three minutes by default.</td></tr>
           <tr><td><code>--mutate-strings</code></td><td>Mutate string literals too (<code>audit --mutate</code>).</td></tr>
           <tr><td><code>--diff=&lt;file|-&gt;</code></td><td>The changed lines the unproven ones are read from, as a unified diff, where <code>--base</code> does not give them (<code>audit</code>).</td></tr>

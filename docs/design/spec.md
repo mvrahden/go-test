@@ -136,7 +136,7 @@ gotest [subcommand] [packages...] [go-test-flags...] [--gotest-flags...]
 | Flag | Effect |
 |---|---|
 | `--debug` | Keep the run's work dir, overlay included, and print where it is; a later run removes it after 7 days. The test binaries keep their debug information, and a test run ends with one stderr line of the time each phase took (discover, generate, compile, run, report, total); compile overlaps run, so its span is counted inside run's |
-| `--ci` | CI mode: fail on `F_` prefixes, snapshot read-only; on by itself where `CI` is set, opt out with `GOTEST_CI=0` |
+| `--ci` | CI mode: fail on `F_` prefixes and on a test that passed without an assertion, snapshot read-only; on by itself where `CI` is set, opt out with `GOTEST_CI=0` ([What turns CI mode on](../../specs/cli/spec.md#requirement-what-turns-ci-mode-on)) |
 | `--no-cache` | Bypass the test binary cache and link afresh (generation is not cached) |
 | `--spec` | Render the spec view instead of the default output (default and watch modes) |
 | `--update-snapshots` | Regenerate snapshot files |
@@ -191,7 +191,7 @@ gotest [subcommand] [packages...] [go-test-flags...] [--gotest-flags...]
 | `--evidence=<stream>` | A saved `-json` stream of a run of the head, repeatable: each changed behavior's verdict, current or stale (`audit`) ([Evidence from runs](../../specs/audit/spec.md#requirement-evidence-from-runs)) |
 | `--base-evidence=<stream>` | A saved `-json` stream of a run of the base, repeatable, for the run-time assertions of an assertions finding (`audit`) ([Assertions at run time](../../specs/audit/spec.md#requirement-assertions-at-run-time)) |
 | `--run` | Run the packages of the changed behaviors, with coverage of the changed production packages, a binary built with `go build -cover` that a test starts included, and take the run as current evidence (`audit`) ([The audit's own run](../../specs/audit/spec.md#requirement-the-audits-own-run), [Coverage of the binaries a test starts](../../specs/audit/spec.md#requirement-coverage-of-the-binaries-a-test-starts)) |
-| `--mutate` | Run as `--run` does, then judge the mutants of the changed lines by the suites that executed each, within `--mutate-budget` (`audit`) ([Mutants of the changed lines](../../specs/audit/spec.md#requirement-mutants-of-the-changed-lines), [A mutant's verdict](../../specs/audit/spec.md#requirement-a-mutants-verdict)) |
+| `--mutate` | Experimental. Run as `--run` does, then judge the mutants of the changed lines by the suites that executed each, within `--mutate-budget` (`audit`) ([Mutants of the changed lines](../../specs/audit/spec.md#requirement-mutants-of-the-changed-lines), [A mutant's verdict](../../specs/audit/spec.md#requirement-a-mutants-verdict)) |
 | `--mutate-budget` | The time the mutants of `audit --mutate` may take, three minutes by default ([The mutation budget](../../specs/audit/spec.md#requirement-the-mutation-budget)) |
 | `--mutate-strings` | Mutate string literals too (`audit --mutate`) |
 | `--diff=<file\|->` | The changed lines the unproven ones are read from, as a unified diff, where `--base` does not give them (`audit`) |
@@ -1610,7 +1610,7 @@ Every package a pattern matches ends in exactly one verdict. A package that fail
 - An empty pattern (`""`, e.g. an unset `"$PKG"`) is the current directory, as `go test` reads it (`go list` rejects it); in every mode that takes patterns, `lint` included. A `.go` file argument is a usage error in every mode but `lint` (which, like `go vet`, accepts files): exit 2, `FAIL: gotest takes packages, not files: <files>` on stderr. `go test` builds files as the ad-hoc package `command-line-arguments`, which has no suites to generate for.
 - `watch` reports a run that matched no package like any failed load, on stderr or as a `watch-error` event under `-json`, and keeps watching: the first package written into a watched directory runs.
 
-The `--ci` flag fails the run when any `F_` (focus) prefix is committed, preventing accidental focus leaks in CI.
+The `--ci` flag fails the run when any `F_` (focus) prefix is committed or a test passed without an assertion ([Passes without an assertion under CI mode](../../specs/cli/spec.md#requirement-passes-without-an-assertion-under-ci-mode)).
 
 ---
 

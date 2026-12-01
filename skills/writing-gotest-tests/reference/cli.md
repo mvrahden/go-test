@@ -11,7 +11,9 @@ invocation runs tests — there is NO `test` subcommand:
   arguments, the commit and dirty flag and the agent (`AI_AGENT`, else
   `claude-code` under `CLAUDECODE=1`); its verdict's `Result` carries the
   exit code and the counts. `spec`/`summary --format=json` repeat them as
-  `run`).
+  `run`). A converter that counts packages drops `gotest run` by its name,
+  never by `RunLevel`, which a failed shared fixture and a failed build
+  carry too; `summary --input` wants the stream unfiltered.
   `-o` is refused with exit 2, and so are (v1.38+) `-c`, `-n`, `-overlay`,
   `-fuzz` (use `gotest fuzz`), and a profile flag (`-cpuprofile`, `-trace`, …) on a run
   that starts more than one suite process. `-run '^Test<Suite>$'` reaches
@@ -149,16 +151,16 @@ invocation runs tests — there is NO `test` subcommand:
   writes to the `GOCOVERDIR` the run sets);
   `--fail-on=proof` fails on a failing, not run, vacuous or stale
   behavior, an unproven line or a survived one. `-v` lists the rows text
-  groups. `--mutate` (**v1.42+**) runs as `--run` does, then makes each
-  changed line a test executed wrong, one mutant at a time, and reruns the
-  suites that executed it: a mutant no test fails *survived*, and
+  groups. `--mutate` (**v1.42+**), experimental, runs as `--run` does,
+  then makes each changed line a test executed wrong, one mutant at a time,
+  and reruns the suites that executed it: a mutant no test fails *survived*, and
   `--fail-on=survived` exits 1 on one. `--mutate-budget=<d>` (default 3m)
   bounds the time, the rest reads not judged; `--mutate-strings` adds
   string literals; `--parallel=<n>` bounds the tests the runs make.
 - `go tool gotest summary --input=<events file> --format=intoto-test-result`
   (**v1.42+**) — prints the saved run's result as the in-toto test-result
   predicate (PASSED, WARNED for a test that passed without an assertion,
-  FAILED), for an attestation.
+  FAILED), for an attestation. Experimental.
 - `go tool gotest scenarios` (**v1.42+**) — binds the OpenSpec scenarios
   under `specs/` and `openspec/specs/` (or `--specs=<paths>`) to the
   suites' `When`/`It` labels by text, read from source, and lists the
