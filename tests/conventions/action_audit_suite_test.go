@@ -117,7 +117,7 @@ func twoCommits(t *gotest.T) (dir, base, head string) {
 }
 
 func (s *ActionAuditTestSuite) TestAPullRequestRunKeepsItsStreamAndProfile(t *gotest.T) {
-	run := s.runStep(t, t.TempDir(), "test", map[string]string{"coverage": "true"}, "EVENT_NAME=pull_request")
+	run := s.runStep(t, t.TempDir(), "test", map[string]string{"coverage": "true", "audit": "auto"}, "EVENT_NAME=pull_request")
 	gotest.Equal(t, 0, run.exit, "stdout: %s", run.stdout)
 	stream, profile := filepath.Join(run.temp, "gotest-run-events.json"), filepath.Join(run.temp, "gotest-cover.out")
 	call := run.call("summary --github")
@@ -150,12 +150,35 @@ func (s *ActionAuditTestSuite) TestAnUnknownAuditValueFailsBeforeRunning(t *gote
 	gotest.Empty(t, run.calls)
 }
 
+func (s *ActionAuditTestSuite) TestTheAuditIsOffUnlessAsked(t *gotest.T) {
+	action := readAction(t)
+	gotest.Equal(t, "false", action.Inputs["audit"].Default)
+	run := s.runStep(t, t.TempDir(), "test", map[string]string{"coverage": "true"}, "EVENT_NAME=pull_request")
+	gotest.Equal(t, 0, run.exit, "stdout: %s", run.stdout)
+	gotest.Len(t, run.calls, 1, "no --help probe: calls %v", run.calls)
+	gotest.NotContains(t, run.calls[0], "--events-file")
+	gotest.NotContains(t, run.output, "stream=")
+	gotest.NotContains(t, run.output, "profile=")
+
+	dir, base, _ := twoCommits(t)
+	audit := s.runStep(t, dir, "audit", nil, "EVENT_NAME=pull_request", "PR_BASE="+base)
+	gotest.Equal(t, 0, audit.exit, "stdout: %s", audit.stdout)
+	gotest.Empty(t, audit.calls)
+	gotest.Empty(t, audit.summary)
+}
+
+func (s *ActionAuditTestSuite) TestMutationAndAttestationAreMarkedExperimental(t *gotest.T) {
+	action := readAction(t)
+	gotest.Regexp(t, "^Experimental: ", action.Inputs["audit-mutate"].Description)
+	gotest.Regexp(t, "^Experimental: ", action.Inputs["attest"].Description)
+}
+
 func (s *ActionAuditTestSuite) TestTheAuditComparesWithThePullRequestBase(t *gotest.T) {
 	dir, base, _ := twoCommits(t)
 	stream, profile := filepath.Join(dir, "events.json"), filepath.Join(dir, "cover.out")
 	gotest.NoError(t, os.WriteFile(stream, []byte("{}\n"), 0o600))
 	gotest.NoError(t, os.WriteFile(profile, []byte("mode: set\n"), 0o600))
-	run := s.runStep(t, dir, "audit", map[string]string{"packages": "./a/...\n./b"},
+	run := s.runStep(t, dir, "audit", map[string]string{"packages": "./a/...\n./b", "audit": "auto"},
 		"EVENT_NAME=pull_request", "PR_BASE="+base, "STREAM="+stream, "PROFILE="+profile, "STANDIN_AUDIT_EXIT=2")
 	gotest.Equal(t, 0, run.exit, "without audit-fail-on the step passes: stdout: %s", run.stdout)
 	report := filepath.Join(run.temp, "gotest-audit.md")
@@ -167,7 +190,7 @@ func (s *ActionAuditTestSuite) TestTheAuditComparesWithThePullRequestBase(t *got
 
 func (s *ActionAuditTestSuite) TestAuditFailOnFailsTheStep(t *gotest.T) {
 	dir, base, _ := twoCommits(t)
-	run := s.runStep(t, dir, "audit", map[string]string{"audit-fail-on": "removed,focus"},
+	run := s.runStep(t, dir, "audit", map[string]string{"audit-fail-on": "removed,focus", "audit": "auto"},
 		"EVENT_NAME=pull_request", "PR_BASE="+base, "STANDIN_AUDIT_EXIT=1")
 	gotest.Equal(t, 1, run.exit)
 	call := run.call("audit --base")
@@ -191,7 +214,7 @@ func (s *ActionAuditTestSuite) TestTheAuditMutatesOnlyWhenAsked(t *gotest.T) {
 		{Desc: "asked of a gotest without it", input: "5m", env: []string{"STANDIN_NO_MUTATE=1"}, stdout: "::warning title=gotest audit::the gotest in use has no audit --mutate; the audit mutates nothing"},
 		{Desc: "asked with no duration", input: "soon", exit: 2, stdout: "::error::audit-mutate must be empty, true or a duration such as 5m; got soon"},
 	}) {
-		run := s.runStep(t, dir, "audit", map[string]string{"audit-mutate": tc.input}, append([]string{"EVENT_NAME=pull_request", "PR_BASE=" + base}, tc.env...)...)
+		run := s.runStep(t, dir, "audit", map[string]string{"audit-mutate": tc.input, "audit": "auto"}, append([]string{"EVENT_NAME=pull_request", "PR_BASE=" + base}, tc.env...)...)
 		gotest.Equal(t, tc.exit, run.exit, "stdout: %s", run.stdout)
 		if tc.stdout != "" {
 			gotest.Contains(t, run.stdout, tc.stdout)
@@ -215,7 +238,7 @@ func (s *ActionAuditTestSuite) TestAShallowCheckoutFetchesTheBase(t *gotest.T) {
 	cmd := exec.CommandContext(t.Context(), "git", "-C", dir, "cat-file", "-e", base+"^{commit}") //nolint:gosec // G204: git on the test's own clone
 	gotest.Error(t, cmd.Run(), "the clone lacks the base")
 
-	run := s.runStep(t, dir, "audit", nil, "EVENT_NAME=pull_request", "PR_BASE="+base)
+	run := s.runStep(t, dir, "audit", map[string]string{"audit": "auto"}, "EVENT_NAME=pull_request", "PR_BASE="+base)
 	gotest.Equal(t, 0, run.exit, "stdout: %s\nstderr: %s", run.stdout, run.stderr)
 	gotest.Contains(t, run.call("audit --base"), "audit --base="+base+" ")
 	auditGit(t, dir, "cat-file", "-e", base+"^{commit}")
@@ -224,7 +247,7 @@ func (s *ActionAuditTestSuite) TestAShallowCheckoutFetchesTheBase(t *gotest.T) {
 func (s *ActionAuditTestSuite) TestAnUnfetchableBaseSkipsTheAudit(t *gotest.T) {
 	dir, _, _ := twoCommits(t)
 	missing := strings.Repeat("ab", 20)
-	run := s.runStep(t, dir, "audit", nil, "EVENT_NAME=pull_request", "PR_BASE="+missing)
+	run := s.runStep(t, dir, "audit", map[string]string{"audit": "auto"}, "EVENT_NAME=pull_request", "PR_BASE="+missing)
 	gotest.Equal(t, 0, run.exit, "stdout: %s", run.stdout)
 	gotest.Empty(t, run.call("audit --base"))
 	gotest.Contains(t, run.summary, "> gotest audit skipped: the base commit "+missing+" could not be fetched\n")
@@ -233,7 +256,7 @@ func (s *ActionAuditTestSuite) TestAnUnfetchableBaseSkipsTheAudit(t *gotest.T) {
 func (s *ActionAuditTestSuite) TestWhenTheAuditDoesNotRun(t *gotest.T) {
 	dir, base, _ := twoCommits(t)
 	t.When("audit is auto on a push", func(w *gotest.T) {
-		run := s.runStep(w, dir, "audit", nil, "EVENT_NAME=push", "PUSH_BEFORE="+base)
+		run := s.runStep(w, dir, "audit", map[string]string{"audit": "auto"}, "EVENT_NAME=push", "PUSH_BEFORE="+base)
 		w.It("does nothing", func(it *gotest.T) {
 			gotest.Equal(it, 0, run.exit)
 			gotest.Empty(it, run.calls)

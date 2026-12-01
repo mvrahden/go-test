@@ -115,6 +115,24 @@ Every boolean flag SHALL take --x, --x=true and --x=false, the last occurrence S
 - **WHEN** a boolean flag is spelled in each accepted form
 - **THEN** reads --x, --x=true and --x=false, lets the last occurrence win and refuses any other value
 
+### Requirement: What turns CI mode on
+CI mode SHALL be on under --ci, under GOTEST_CI set to a true spelling and, while GOTEST_CI is unset or empty, under the standard `CI` variable set to anything but a false spelling of strconv.ParseBool. GOTEST_CI set to a false spelling SHALL keep it off whatever `CI` says, --ci SHALL turn it on whatever either says, and `GITHUB_ACTIONS` alone SHALL NOT turn it on. Each gate a requirement states for --ci is CI mode's, however it was turned on.
+
+#### Scenario: The CI variable without --ci
+- **WHEN** a run without --ci holds a test that passed without an assertion
+- **THEN** fails with exit 1 under CI=true, naming the test on stderr
+- **AND** fails with exit 1 under GOTEST_CI=1
+- **AND** exits 0 under CI=true beside GOTEST_CI=0
+- **AND** exits 0 under GITHUB_ACTIONS=true alone
+
+#### Scenario: A focused method under the CI variable
+- **WHEN** a run without --ci holds a focused method under CI=true
+- **THEN** fails with exit 1 before anything runs, naming the method where it is declared
+
+#### Scenario: --ci beside GOTEST_CI=0
+- **WHEN** --ci runs beside GOTEST_CI=0 a package holding a test that passed without an assertion
+- **THEN** fails with exit 1, naming the test on stderr under the flag
+
 ### Requirement: The focus guard
 With --ci, a run SHALL fail with exit 1 before anything runs when a suite or any of its test, benchmark or fuzz methods carries the F_ prefix, naming each where it is declared.
 
@@ -403,12 +421,34 @@ The version subcommand SHALL exit 0 and print the version on stdout.
 - **WHEN** the version subcommand is asked with --json what the stream marks
 - **THEN** names schema 1 of events in schemas
 
+### Requirement: Every schema in the version
+`gotest version --json` SHALL name under `schemas`, beside the stream's `events`, every document gotest writes that carries a schema number, with that number: `audit`, the audit's document and record; `scenarios`, the scenarios document; `bench`, the report of bench --json; `benchBaseline`, a saved benchmark baseline. A tool reads them before it parses a document, and a document gotest starts to number is added here.
+
+#### Scenario: Asking which documents carry a schema
+- **WHEN** the version subcommand is asked with --json which documents carry a schema
+- **THEN** names audit, bench, benchBaseline, events and scenarios in schemas, each with 1, and no other
+
 ### Requirement: The setup budget's default in the help
 Every help text that lists --setup-timeout SHALL give its default as the fixtures' declared budgets, 30s until the first reports. The cases are the table in `tests/conformance/cli/help_suite_test.go`.
 
 #### Scenario: A help text that lists --setup-timeout
 - **WHEN** a help text lists --setup-timeout
 - **THEN** gives its default as the fixtures' declared budgets, 30s until the first reports
+
+### Requirement: CI mode in the help
+Every help text that lists --ci SHALL say on the flag's line what CI mode does: it fails a run on an F_ prefix and on a pass with no assertion, and reads snapshots without writing them. The cases are the table in `tests/conformance/cli/help_suite_test.go`.
+
+#### Scenario: A help text that lists --ci
+- **WHEN** a help text lists --ci
+- **THEN** names the F_ prefix, a pass with no assertion and read-only snapshots on the flag's line
+
+### Requirement: What the help marks experimental
+The help SHALL mark as experimental what a later release may change or remove without the notice a breaking change gets: `gotest help audit` SHALL mark --mutate on the line that lists it, and `gotest help summary` SHALL mark the intoto-test-result format where it names it.
+
+#### Scenario: A help text that lists an experimental flag or format
+- **WHEN** a help text lists an experimental flag or format
+- **THEN** help audit marks --mutate experimental on the flag's line
+- **AND** help summary marks intoto-test-result experimental where it names the format
 
 ### Requirement: A shared fixture with per-test hooks
 gotest SHALL refuse with exit 2 a shared fixture that declares BeforeEach or AfterEach, in the suite's package or another: shared fixtures have no per-test hooks, so the hook would never run. The error is located at the hook and says where the per-test work goes instead.

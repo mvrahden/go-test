@@ -38,7 +38,8 @@ func (s *ActionStepsTestSuite) SuiteGuard() string {
 // actionFile is the part of action.yml a step's environment is built from.
 type actionFile struct {
 	Inputs map[string]struct {
-		Default string `yaml:"default"`
+		Default     string `yaml:"default"`
+		Description string `yaml:"description"`
 	} `yaml:"inputs"`
 	Runs struct {
 		Steps []workflowStep `yaml:"steps"`

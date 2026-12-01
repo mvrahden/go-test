@@ -11,6 +11,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -377,6 +378,139 @@ func (s *ReferenceTestSuite) TestEveryEnvironmentVariableIsKnown(t *gotest.T) {
 				tabled = append(tabled, m[1])
 			}
 			gotest.ElementsMatch(it, userEnv, tabled)
+		})
+	})
+}
+
+// documentSchemaRows table each type that carries a schema number: the key
+// version --json names it under and the constant it must read there.
+var documentSchemaRows = []struct{ Desc, typ, key, constant string }{
+	{Desc: "the audit document", typ: "internal/gotestaudit.Document", key: "audit", constant: "gotestaudit.Schema"},
+	{Desc: "the audit record", typ: "internal/gotestaudit.Record", key: "audit", constant: "gotestaudit.Schema"},
+	{Desc: "the scenarios document", typ: "internal/gotestscenarios.Document", key: "scenarios", constant: "gotestscenarios.Schema"},
+	{Desc: "the bench report", typ: "internal/gotestbench.Report", key: "bench", constant: "gotestbench.ReportSchema"},
+	{Desc: "the bench baseline", typ: "internal/gotestbench.Baseline", key: "benchBaseline", constant: "gotestbench.BaselineSchema"},
+}
+
+// carriesSchema reports whether a struct has a field tagged json "schema"
+// or "schemaVersion".
+func carriesSchema(st *ast.StructType) bool {
+	for _, field := range st.Fields.List {
+		if field.Tag == nil {
+			continue
+		}
+		tag, err := strconv.Unquote(field.Tag.Value)
+		if err != nil {
+			continue
+		}
+		name, _, _ := strings.Cut(reflect.StructTag(tag).Get("json"), ",")
+		if name == "schema" || name == "schemaVersion" {
+			return true
+		}
+	}
+	return false
+}
+
+// schemaDocuments maps each struct type of the non-test Go files under
+// cmd, internal and pkg that has a field tagged json "schema" or
+// "schemaVersion" to the place declaring it, keyed <dir>.<Type>.
+func schemaDocuments(t *gotest.T) map[string]string {
+	seen := map[string]string{}
+	for _, dir := range []string{"cmd", "internal", "pkg"} {
+		err := filepath.WalkDir(filepath.Join(repoRoot, dir), func(path string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			slash := filepath.ToSlash(path)
+			if d.IsDir() {
+				if d.Name() == "testdata" || strings.HasSuffix(slash, "/internal/testkit") || strings.HasSuffix(slash, "/internal/drill") {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+				return nil
+			}
+			fset := token.NewFileSet()
+			f, err := parser.ParseFile(fset, path, nil, parser.SkipObjectResolution)
+			if err != nil {
+				return err
+			}
+			rel, err := filepath.Rel(repoRoot, filepath.Dir(path))
+			if err != nil {
+				return err
+			}
+			ast.Inspect(f, func(n ast.Node) bool {
+				spec, ok := n.(*ast.TypeSpec)
+				if !ok {
+					return true
+				}
+				if st, ok := spec.Type.(*ast.StructType); ok && carriesSchema(st) {
+					seen[filepath.ToSlash(rel)+"."+spec.Name.Name] = fmt.Sprintf("%s:%d", slash, fset.Position(spec.Pos()).Line)
+				}
+				return true
+			})
+			return nil
+		})
+		gotest.NoError(t, err)
+	}
+	return seen
+}
+
+// versionSchemas maps each key of the map documentSchemas returns in
+// cmd/gotest/version.go to its value as written.
+func versionSchemas(t *gotest.T) map[string]string {
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, filepath.Join(repoRoot, "cmd", "gotest", "version.go"), nil, parser.SkipObjectResolution)
+	gotest.NoError(t, err)
+	schemas := map[string]string{}
+	for _, decl := range f.Decls {
+		fn, ok := decl.(*ast.FuncDecl)
+		if !ok || fn.Name.Name != "documentSchemas" || fn.Body == nil {
+			continue
+		}
+		ast.Inspect(fn.Body, func(n ast.Node) bool {
+			kv, ok := n.(*ast.KeyValueExpr)
+			if !ok {
+				return true
+			}
+			if key, err := strconv.Unquote(printed(fset, kv.Key)); err == nil {
+				schemas[key] = printed(fset, kv.Value)
+			}
+			return true
+		})
+	}
+	return schemas
+}
+
+func (s *ReferenceTestSuite) TestTheVersionNamesEveryDocumentSchema(t *gotest.T) {
+	t.When("the types that carry a schema number are compared with the table", func(w *gotest.T) {
+		w.It("each is tabled, and every tabled type exists", func(it *gotest.T) {
+			var tabled []string
+			for i := range documentSchemaRows {
+				tabled = append(tabled, documentSchemaRows[i].typ)
+			}
+			slices.Sort(tabled)
+			gotest.Equal(it, tabled, slices.Sorted(maps.Keys(schemaDocuments(it))), "a document type with a schema field is missing from documentSchemaRows, or a row names a type that is gone")
+		})
+	})
+	t.When("each tabled document is looked up in version --json's schemas", func(w *gotest.T) {
+		got := versionSchemas(w)
+		w.It("is named under its key with its own constant", func(it *gotest.T) {
+			for i := range documentSchemaRows {
+				row := &documentSchemaRows[i]
+				gotest.Equal(it, row.constant, got[row.key], "%s", row.Desc)
+			}
+		})
+		w.It("and the map holds no key but the tabled ones and events", func(it *gotest.T) {
+			keys := []string{"events"}
+			for i := range documentSchemaRows {
+				if !slices.Contains(keys, documentSchemaRows[i].key) {
+					keys = append(keys, documentSchemaRows[i].key)
+				}
+			}
+			slices.Sort(keys)
+			gotest.Equal(it, keys, slices.Sorted(maps.Keys(got)))
 		})
 	})
 }

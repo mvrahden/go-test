@@ -2,12 +2,12 @@ Expect: ^FAIL .*conformance/cli CLIVersion / VersionAsJSON / when the version su
 Clause: when the version subcommand runs with --json → prints one JSON document naming the version, the subcommands and the audit's schema
 --- a/cmd/gotest/version.go
 +++ b/cmd/gotest/version.go
-@@ -33,7 +33,7 @@
- 		Version:   about.ResolvedVersion(),
- 		GoVersion: runtime.Version(),
- 		Platform:  runtime.GOOS + "/" + runtime.GOARCH,
--		Schemas:   map[string]int{"audit": gotestaudit.Schema, "events": protocol.EventsSchema},
-+		Schemas:   map[string]int{"audit": gotestaudit.Schema + 1, "events": protocol.EventsSchema},
- 	}
- 	for name := range knownSubcommands {
- 		doc.Commands = append(doc.Commands, name)
+@@ -29,7 +29,7 @@
+ // document that carries a schema, and the event stream.
+ func documentSchemas() map[string]int {
+ 	return map[string]int{
+-		"audit":         gotestaudit.Schema,
++		"audit":         gotestaudit.Schema + 1,
+ 		"bench":         gotestbench.ReportSchema,
+ 		"benchBaseline": gotestbench.BaselineSchema,
+ 		"events":        protocol.EventsSchema,

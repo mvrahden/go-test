@@ -13,6 +13,9 @@ import (
 // the persisted comparison anchor.
 const reportSchemaVersion = 1
 
+// ReportSchema is the schemaVersion of the report bench --json writes.
+const ReportSchema = reportSchemaVersion
+
 // Report is the versioned JSON document `gotest bench --json` emits: the
 // run's results in baseline shape, plus — when a comparison ran — its deltas
 // and the gate verdict. Consumers (the VS Code extension) read this instead

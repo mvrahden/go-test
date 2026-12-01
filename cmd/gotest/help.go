@@ -103,7 +103,7 @@ Subcommands:
 Run "gotest help <subcommand>" for subcommand-specific help.
 
 Flags (gotest — use --double-dash):
-  --ci                    CI mode: fail on F_ prefixes, snapshot read-only
+  --ci                    CI mode: fail on F_, on a pass with no assertion; snapshots read-only
   --debug                 Keep the work dir and print it; end with the time
                           each phase took; a later run removes it after 7 days
   --spec                  Render spec view instead of default output
@@ -202,7 +202,7 @@ in a process of its own. Test binaries are kept between runs, so a package
 that did not change is not linked again.
 
 Flags:
-  --ci                    CI mode: fail on F_ prefixes, snapshot read-only
+  --ci                    CI mode: fail on F_, on a pass with no assertion; snapshots read-only
   --debug                 Keep the work dir and print it; end with the time
                           each phase took; a later run removes it after 7 days
   --spec                  Render spec view instead of default output
@@ -341,7 +341,7 @@ Flags:
                           those of what is shown. Exit 2 when nothing is there.
                           Not with --static
   --no-color              Disable ANSI color codes
-  --ci                    CI mode: fail on F_ prefixes, snapshot read-only
+  --ci                    CI mode: fail on F_, on a pass with no assertion; snapshots read-only
   --debug                 Keep the work dir and print it; a later run
                           removes it after 7 days
   --update-snapshots      Regenerate snapshot files
@@ -403,8 +403,8 @@ that match no package exit 2 as well: a run of nothing is not green.
 
 Flags:
   --format=<fmt>          Output format: terminal (default), md, json; with
-                          --input also intoto-test-result, the in-toto
-                          test-result predicate (v0.1) of the saved run
+                          --input also intoto-test-result (experimental), the
+                          in-toto test-result predicate (v0.1) of the saved run
   --output=<file>         Write to file instead of stdout
   --events-file=<file>    Also write the run's go test -json event stream to
                           file as it happens; summary --input reads it back
@@ -421,7 +421,7 @@ Flags:
                           (auto-detected via $GITHUB_ACTIONS)
   --coverage=<file>       Include coverage from profile in summary output
   --badge=<file>          Write a coverage badge SVG (enables -coverprofile)
-  --ci                    CI mode: fail on F_ prefixes, snapshot read-only
+  --ci                    CI mode: fail on F_, on a pass with no assertion; snapshots read-only
   --debug                 Keep the work dir and print it; a later run
                           removes it after 7 days
   --update-snapshots      Regenerate snapshot files
@@ -469,7 +469,7 @@ keeps watching: the first package written there runs.
 
 Flags:
   --debounce=<dur>        Re-run delay after change (default: 200ms)
-  --ci                    CI mode: fail on F_ prefixes, snapshot read-only
+  --ci                    CI mode: fail on F_, on a pass with no assertion; snapshots read-only
   --debug                 Keep the work dir and print it; a later run
                           removes it after 7 days
   --spec                  Render spec view after each run

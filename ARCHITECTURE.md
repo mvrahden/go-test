@@ -856,7 +856,7 @@ A writer that finds the lock held waits for it ([A wait for the run records](spe
 
 ### Mutation Runs
 
-`gotest audit --mutate` judges a change's lines through this runner, never
+`gotest audit --mutate`, experimental, judges a change's lines through this runner, never
 by starting test binaries itself
 ([Mutants of the changed lines](specs/audit/spec.md#requirement-mutants-of-the-changed-lines)).
 `internal/mutate` writes, from `go/types`, every mutant of the changed
@@ -1515,8 +1515,10 @@ miscounts test functions embedded in string fixtures.
 
 **Boundaries.**
 
-- The plain text run is not censused; that would need test2json in the
-  fast loop.
+- The plain text run is censused by generated function, not by test
+  ([The census in a text run](specs/cli/spec.md#requirement-the-census-in-a-text-run)):
+  a method dropped inside a function that ran is seen only by a run that
+  writes the stream.
 - Filtered runs are not censused. Nothing in gotest models `go test`'s
   selection flags; a filtered census would have to start there.
 - `When`/`It` rows are not censused; that would need the static spec's

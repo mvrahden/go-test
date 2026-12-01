@@ -563,6 +563,9 @@ shards of one run do not add up to every mutant exactly once.
 | `poll-args-unchecked` | a zero tick or waitFor is polled with | canary: the failing fixture's zero-tick method passes and no message says the durations must be positive |
 | `poll-cut-off-at-the-deadline` | a poll still running at waitFor counts as hung, with no grace | canary: the `latepolls` fixture's late polls fail as still running |
 | `watch-help-names-the-old-setup-default` | `help watch` gives `--setup-timeout`'s default as a flat 2m | cli conformance: the help watch row lacks the declared-budgets default |
+| `help-ci-names-one-gate` | help spec describes --ci by the focus guard alone | cli conformance: the --ci help It finds the old line under help spec |
+| `help-mutate-unmarked` | help audit lists --mutate without the experimental mark | cli conformance: the experimental It for help audit finds no mark |
+| `help-testresult-unmarked` | help summary names intoto-test-result without the experimental mark | cli conformance: the experimental It for help summary finds no mark |
 | `poll-final-skipped` | the deadline fails `Eventually` without a last poll | canary: the passing fixture's final poll never runs |
 | `poll-waited-out` | a poll that runs past the deadline is waited for | canary: the failing fixture's hanging polls pass once their sleep ends, and no message names a poll still running past its deadline |
 | `poll-grace-one-tick` | a poll in flight at the deadline gets one tick, not waitFor, before it counts as hung | canary: the `latepolls` fixture's polls of many ticks fail as still running |
@@ -1143,6 +1146,10 @@ shards of one run do not add up to every mutant exactly once.
 | `asserts-by-not-handed-down` | an It opened after `AssertsBy` does not get the reason | canary: the assertcount It below a declaration reports no reason |
 | `asserts-by-empty-reason-accepted` | `AssertsBy("")` is taken as a reason | canary: the emptyreason fixture passes |
 | `vacuous-passes-under-ci` | `--ci` keeps exit 0 for a run with a vacuous pass | cli conformance: a vacuous pass under --ci exits 0 |
+| `ci-variable-arms-nothing` | the standard CI variable turns CI mode on in neither place that reads it | cli conformance: the CI mode Its for CI=true find exit 0 |
+| `gotest-ci-read-as-unset` | GOTEST_CI is read as unset, so it neither arms nor disarms | cli conformance: the CI mode Its for GOTEST_CI=1 and GOTEST_CI=0 find the other exit |
+| `github-actions-arms-ci-mode` | GITHUB_ACTIONS=true turns CI mode on | cli conformance: the CI mode It for GITHUB_ACTIONS alone finds exit 1 |
+| `ci-flag-loses-to-gotest-ci` | --ci yields to GOTEST_CI=0 | cli conformance: the CI mode It for the flag beside GOTEST_CI=0 finds exit 0 |
 | `vacuous-declared-means-ignored` | the runner counts a pass that declared how it asserts as vacuous | cli conformance: the package's asserting tests fail under --ci |
 | `vacuous-note-dropped` | a run outside CI mode says nothing of its vacuous passes | cli conformance: no note names the vacuous pass |
 | `vacuous-count-left-out` | the run's closing event carries no `Vacuous` | cli conformance: the stream closes without a vacuous count |
@@ -1212,6 +1219,7 @@ shards of one run do not add up to every mutant exactly once.
 | `audit-needs-decision-only-on-failure` | only a failing row needs a decision | audit conformance: the decision It finds the vacuous row undecided |
 | `version-json-without-schema` | `version --json` names a schema the audit does not write | cli conformance: the version It finds schema 2 |
 | `version-json-without-events-schema` | `version --json` names no schema of the event stream | cli conformance: the stream schema It finds no events entry |
+| `version-json-drops-a-schema` | version --json leaves the scenarios document's schema out | cli conformance: the every-schema It finds four entries |
 | `audit-base-records-a-missing-directory` | a directory the commit lacks is recorded as a package that cannot be read | audit conformance: the missing-directory It sees exit 2 |
 | `scenarios-openspec-dir-unread` | the default directories leave out openspec/specs | scenarios conformance: the It of its clause fails |
 | `scenarios-bare-keywords-unread` | a clause whose keyword is bare capitals is not read | scenarios conformance: the It of its clause fails |

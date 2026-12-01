@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli .* / fails with exit 1, naming the test on stderr under the flag \(
+Clause: when --ci runs beside GOTEST_CI=0 a package holding a test that passed without an assertion → fails with exit 1, naming the test on stderr under the flag
+--- a/cmd/gotest/cli.go
++++ b/cmd/gotest/cli.go
+@@ -434,7 +434,7 @@
+ 		SetupTimeout:    setupTimeout,
+ 		GlobalTimeout:   globalTimeout,
+ 		Debug:           own.Bool("--debug"),
+-		CI:              own.Bool("--ci") || detectCIEnv(),
++		CI:              (own.Bool("--ci") && os.Getenv(protocol.EnvCI) == "") || detectCIEnv(),
+ 		UpdateSnapshots: own.Bool("--update-snapshots"),
+ 		NoCache:         own.Bool("--no-cache"),
+ 		Parallel:        parallel,

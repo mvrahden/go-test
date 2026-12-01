@@ -1,0 +1,20 @@
+Expect: ^FAIL .*conformance/cli .* / names audit, bench, benchBaseline, events and scenarios in schemas, each with 1, and no other \(
+Clause: when the version subcommand is asked with --json which documents carry a schema → names audit, bench, benchBaseline, events and scenarios in schemas, each with 1, and no other
+--- a/cmd/gotest/version.go
++++ b/cmd/gotest/version.go
+@@ -10,7 +10,6 @@
+ 	"github.com/mvrahden/go-test/internal/about"
+ 	"github.com/mvrahden/go-test/internal/gotestaudit"
+ 	"github.com/mvrahden/go-test/internal/gotestbench"
+-	"github.com/mvrahden/go-test/internal/gotestscenarios"
+ 	"github.com/mvrahden/go-test/internal/protocol"
+ )
+ 
+@@ -33,7 +32,6 @@
+ 		"bench":         gotestbench.ReportSchema,
+ 		"benchBaseline": gotestbench.BaselineSchema,
+ 		"events":        protocol.EventsSchema,
+-		"scenarios":     gotestscenarios.Schema,
+ 	}
+ }
+ 

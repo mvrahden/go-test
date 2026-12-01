@@ -735,33 +735,223 @@ What v1.40 changes:
    selects and never prints `(cached)`, as before; to rerun only what a
    change touches, use `gotest watch`.
 
+## v1.41
+
+What v1.41 changes:
+
+1. **A `.gotest.yml` type error reads differently** — a value of the wrong
+   type is reported on one line that holds `cannot construct`; below v1.41
+   the text was `unmarshal errors:` with an indented `cannot unmarshal`
+   line under it. The exit code is the same; only a script that matches
+   the text sees it.
+
 ## v1.42
 
-What v1.42 changes:
+What v1.42 changes. Items 1 to 9 can turn a green suite red on upgrade;
+read them first.
 
-1. **An `Each` row's failure lets the rows after it run** — a failing
-   assertion on a row's `t` fails the row and the method, and the row
-   and the rows after it go on. Below v1.42 the first failing assertion
-   in a row ended the method there. A row that relied on that to stop
-   before a dereference now panics after the failure; guard it with
-   `if t.T().Failed() { continue }` or move it into a `t.It`.
+1. **CI mode fails a pass without an assertion, and `CI` in the
+   environment turns CI mode on** — CI mode is on under `--ci`, under
+   `GOTEST_CI` set to a true value and, with `GOTEST_CI` unset, wherever
+   the standard `CI` variable is set to anything but a false value. Most
+   CI systems set it; `GITHUB_ACTIONS` alone does not count
+   ([what turns it on](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-what-turns-ci-mode-on)).
+   The arming is as old as CI mode. New is its second gate, item 2: a
+   suite that was green in CI below v1.42 fails there with exit 1 when one
+   of its tests passes having made no gotest assertion, without `--ci` on
+   the command line. `GOTEST_CI=0` turns CI mode off, the focus guard and
+   read-only snapshots with it, and loses to an explicit `--ci`.
 
-2. **The text run takes the census and ends on a verdict line** — a suite
-   binary that ran none of its tests (a `TestMain` that never calls
-   `m.Run`, an `-exec` that never starts it) fails `go tool gotest ./...`
-   with exit 2, and the run's last stderr line, or under an agent its last
-   stdout line, says the verdict, the exit code and the counts
-   (`cli.md`). Below v1.42 the text run exited 0 there and ended on go
-   test's text; gate on `-json`, `spec` or `summary` instead. `-count=0`
-   and `-h` after `-args` no longer fail a `-json` run's census.
+2. **A pass that asserted nothing is vacuous** — each leaf reports how
+   many gotest assertions it made; the spec marks one that passed with
+   none, every run names it, and CI mode fails the run on it with exit 1
+   ([gate](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-passes-without-an-assertion-under-ci-mode),
+   [count](https://github.com/mvrahden/go-test/blob/main/specs/assertions/spec.md#requirement-counting-assertions)).
+   The count sees gotest's own assertions, `MatchSnapshot` and polls, in
+   the test, its hooks, its helpers and a `gotest.Go` goroutine. It does
+   not see a check made by other code: `t.T().Errorf` or `Fatalf`, a
+   `testing.TB` helper or another assertion library given `t.T()`, a
+   mock's expectations verified at the end. Such a test declares its means
+   with `t.AssertsBy(reason)` (`api.md`, A test asserts, or says how it
+   checks). No tool writes the declarations: run `go tool gotest ./...`
+   once outside CI mode, whose note names every such test, before CI
+   does. Below v1.42 such a pass is green everywhere.
 
-3. **`--failed`** reruns only what the last run in the directory failed.
-   Below v1.42 rerun by `-run` with the names the run printed.
+3. **A `nolint` comment needs a reason** — one that can reach a gotest
+   rule is written `//nolint:<rule> // <reason>`; without the reason the
+   `nolint-reason` rule reports the comment and `gotest lint` exits 3
+   ([rule](https://github.com/mvrahden/go-test/blob/main/specs/lint/spec.md#requirement-a-nolint-comment-gives-its-reason)).
+   It reports a bare `//nolint` in a file that is no test too, the comment
+   cannot silence its own report, and no `lint.skip` or `-skip-` setting
+   turns the rule off. Under golangci-lint a bare `//nolint`,
+   `//nolint:all` and `//nolint:gotestlint` drop the report with the rest.
+   `go tool gotest lint -suppressions` lists every such comment with its
+   reason. Below v1.42 the reason was optional.
 
-4. **A pass that asserted nothing is vacuous** — each leaf reports how
-   many assertions it made; the spec marks one that passed with none,
-   the run names it, and `--ci` fails the run on it with exit 1.
-   `t.AssertsBy(reason)` declares a test that checks by other means
-   (`api.md`, A test asserts, or says how it checks). Below v1.42 such a
-   pass is green everywhere; a newer CLI over an older module's runtime
-   sees no counts and judges nothing.
+4. **An `Each` row's failure lets the rows after it run** — a failing
+   assertion on a row's `t` fails the row and the method, and the row and
+   the rows after it go on
+   ([rows](https://github.com/mvrahden/go-test/blob/main/specs/lifecycle/spec.md#requirement-each-rows)). Below v1.42
+   the first failing assertion in a row ended the method there. A row that
+   relied on that to stop before it used a value it had just found missing
+   now goes on and panics: the panic is reported as that row's failure,
+   its method ends there with a line that says how many rows did not run,
+   and the suite's later methods run
+   ([panic](https://github.com/mvrahden/go-test/blob/main/specs/lifecycle/spec.md#requirement-a-row-that-panics)).
+   Guard the lines after with `if t.T().Failed() { continue }` or move
+   them into a `t.It`. A row that panics without having failed ends the
+   suite, as a panic in any method does.
+
+5. **The text run takes the census** — a suite binary that ran none of
+   its tests (a `TestMain` that never calls `m.Run`, an `-exec` that never
+   starts it) fails `go tool gotest ./...` with exit 2
+   ([census](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-the-census-in-a-text-run)).
+   It counts a suite by what its process reported to the runner, else by
+   its result line, so nothing a test prints fails a passing suite
+   ([report](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-what-a-suite-process-reports)).
+   Below v1.42 the text run exited 0 there; gate on `-json`, `spec` or
+   `summary` instead. `-count=0` and `-h` after `-args` no longer fail a
+   `-json` run's census.
+
+6. **A `TestMain` that exits 0 over a failed test fails the run** — with
+   exit 1, and the run names the suite
+   ([exit 0](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-a-failure-a-binary-exits-0-over)).
+   Below v1.42, as under `go test`, `m.Run(); os.Exit(0)` was green.
+   Exit with `m.Run`'s result.
+
+7. **`GOTEST_CI` and `GOTEST_UPDATE_SNAPSHOTS` take a boolean or nothing**
+   — a value that is neither a true nor a false spelling of
+   `strconv.ParseBool` ends the run with exit 2, naming the variable and
+   the value; without the CLI, `MatchSnapshot` fails with the same message
+   ([values](https://github.com/mvrahden/go-test/blob/main/specs/assertions/spec.md#requirement-switch-values-that-are-no-boolean)).
+   Below v1.42 any other value, `off` and `no` included, counted as on.
+   The standard `CI` variable keeps its rule: anything but a false
+   spelling is on.
+
+8. **`GOFLAGS=-n` and a platform the host cannot run** — `-n` from
+   `GOFLAGS` or go's env file is refused with exit 2, as the `-n` argument
+   is; use `--debug` to keep a real run's work directory. A run built for
+   a platform the host cannot execute exits 2 and names both platforms
+   ([flags](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-go-test-flags-gotest-implements)).
+   Below v1.42 both could print `ok` from a binary of an earlier run.
+
+9. **`ElementsMatch` and NaN** — a list holding an element that is not
+   equal to itself fails the assertion
+   ([NaN](https://github.com/mvrahden/go-test/blob/main/specs/assertions/spec.md#requirement-a-nan-among-list-elements)).
+   Below v1.42 two NaNs matched any two values.
+
+10. **Every text run ends on one closing line** — `gotest: PASS`, `FAIL`
+    or `EMPTY`, `exit N` and the counts, last on stderr
+    ([line](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-the-closing-line)); a package
+    without test files counts as skipped on it. Under an agent (`AI_AGENT`
+    set, or `CLAUDECODE=1`) the run prints only what failed and the line
+    is last on stdout
+    ([agent output](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-agent-output));
+    `--agent=false` or `GOTEST_AGENT=0` turns that off. Below v1.42 a text
+    run ended on go test's text.
+
+11. **Runs leave records** — each run writes what it ran and how each
+    package ended into the gotest cache
+    ([kept](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-run-records-kept));
+    `go tool gotest clean --cache` removes them. `--failed` reruns only
+    what the last run in the directory failed, and exits 1 when a recorded
+    failure names a test that is gone
+    ([rerun](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-rerunning-what-failed)).
+    `--changed` runs only the packages whose inputs changed since a
+    recorded pass, and trusts that pass only when the package's tests all
+    ran and passed under the same `-short` and a CI mode that covers the
+    run's
+    ([changed](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-running-what-changed),
+    [mode](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-the-mode-a-verdict-was-taken-under));
+    a run narrowed by `-run`, `-skip`, a focus or `--failed` refreshes no
+    pass. `gotest runs` lists them. Below v1.42 rerun by `-run` with the
+    names the run printed.
+
+12. **The `-json` stream holds events of gotest's own** — it opens and
+    closes with events of a package named `gotest run`, marked
+    `RunLevel`, that carry the run's manifest and its result, and each
+    leaf adds an `attr` event with its assertion count
+    ([stream](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-the-go-test--json-stream)).
+    A converter that counts packages, such as gotestsum, sees one package
+    more: drop it with `jq -c 'select(.Package != "gotest run")'`. Do not
+    filter on `RunLevel`: a failed shared fixture and a failed build are
+    marked so too. A package verdict an interrupt cut off carries
+    `Interrupted`
+    ([mark](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-a-package-an-interrupt-cut-off)).
+    `gotest version --json` names the subcommands and the schema of each
+    document
+    ([schemas](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-every-schema-in-the-version)).
+    Below v1.42 the stream held go test's events and the stamped subtest
+    names only.
+
+13. **`summary --input` and `spec --input` exit as the run ended** — with
+    the code the stream's closing result records, 1, 2 or 130 included,
+    and a run that failed with no failed test is headed as failed
+    ([replay](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-a-replayed-streams-exit-code)).
+    Feed them the stream as gotest wrote it: one with the `gotest run`
+    events filtered out has no result and is judged by its verdicts, as
+    below v1.42. `--render-only` still exits 0.
+
+14. **Two runs of one module take turns at `Exclusive` suites** — a
+    second run waits, and says that it waits
+    ([across runs](https://github.com/mvrahden/go-test/blob/main/specs/lifecycle/spec.md#requirement-exclusive-across-runs));
+    `GOTEST_EXCLUSIVE_LOCK=0` lets a run go on regardless. Below v1.42
+    they overlapped.
+
+15. **A failed test writes no snapshot** — `MatchSnapshot` creates no
+    baseline and replaces none for a test that has already failed, under
+    `--update-snapshots` too
+    ([snapshots](https://github.com/mvrahden/go-test/blob/main/specs/assertions/spec.md#requirement-snapshots-of-a-failed-test)).
+    Fix the failure, then update. Below v1.42 a failed test could rewrite
+    its baselines.
+
+16. **`gotest lint -fix` leaves three rewrites out** — a `NotNil` before
+    `Len`, `NotEmpty` or `Contains` on an interface or type parameter is
+    no longer called redundant, `Equal` with an explicit type argument is
+    never rewritten, and a `NotEmpty` or `NotNil` before a `Len` of a zero
+    written in another base (`0x0`, `00`) is kept. Below v1.42 each fix
+    could remove the one assertion that was failing.
+
+17. **`gotest generate` under a focus writes every test** — with an `F_`
+    method among the packages it writes each package's harness whole and
+    notes that a focus exists
+    ([generate](https://github.com/mvrahden/go-test/blob/main/specs/discovery/spec.md#requirement-generating-under-a-focus)).
+    Below v1.42 it wrote the focused method alone and removed the other
+    harnesses. A gotest run under a focus is unchanged.
+
+18. **`gotest audit` and `gotest scenarios`** are new: the first compares
+    a branch's suites with its base and lists what got weaker, a new
+    `t.AssertsBy` and a `Skip` call the change adds among it
+    ([skip](https://github.com/mvrahden/go-test/blob/main/specs/audit/spec.md#requirement-a-skip-the-head-adds)); the
+    second binds a spec's scenarios to `When`/`It` labels (`cli.md`). Both
+    fail under their policy when a run they made themselves failed
+    ([audit](https://github.com/mvrahden/go-test/blob/main/specs/audit/spec.md#requirement-a-run-of-the-audit-that-fails),
+    [scenarios](https://github.com/mvrahden/go-test/blob/main/specs/scenarios/spec.md#requirement-a-run-of-its-own-that-fails)).
+
+19. **Experimental: `audit --mutate` and the in-toto predicate** — a later
+    release may change or remove `gotest audit --mutate`,
+    `summary --format=intoto-test-result` and the Action's `audit-mutate`
+    and `attest` inputs without the notice a breaking change gets. Build
+    no gate on them yet.
+
+20. **The Action's audit is off unless asked for** — `audit: auto` audits
+    pull requests against their base, `audit: true` other events too; the
+    default is `false` (`ci.md`).
+
+21. **The plugin installs hooks** — the Claude Code plugin's hooks run on
+    file edits, shell commands and the end of a turn; in a module that
+    declares the tool they run that module's own `go tool gotest`, else a
+    `gotest` on `PATH`.
+
+22. **The VS Code extension** — the setting `gotest.specView.autoRefresh`
+    is `gotest.panel.autoRefresh`, and the "gotest Sessions" view is gone:
+    running work shows in the panel's Runs tab.
+
+23. **Fake time: `gotest.Bubble` and `gotest.Settle`** — `gotest.Bubble(t,
+    fn)` runs `fn` on `testing/synctest`'s fake clock, on a T of the test,
+    and `gotest.Settle(bt)` waits until the bubble's other goroutines are
+    durably blocked
+    ([bubbles](https://github.com/mvrahden/go-test/blob/main/specs/assertions/spec.md#requirement-bubbles)).
+    `It`, `When`, `Each` and a nested `Bubble` are refused on the bubble's T
+    ([refused](https://github.com/mvrahden/go-test/blob/main/specs/assertions/spec.md#requirement-what-a-bubble-refuses));
+    see `api.md`, Fake time. Below v1.42 there is neither.

@@ -55,16 +55,16 @@ inputs:
     description: "Also save the run's go test -json event stream to this path, for upload-artifact, gotestsum or gotest summary --input; empty (the default) saves nothing. Prefer a path under runner.temp so it stays out of the checkout. Artifacts are not masked like logs: a token a test prints ends up in the file."
     default: ""
   audit:
-    description: "After the tests, append gotest audit's comparison with the base commit to the step summary, with the run's stream as evidence and its coverage profile when it made one: auto (default) on pull_request events against the pull request's base, true also on other events against the pushed range's first parent (github.event.before), false never"
-    default: "auto"
+    description: "After the tests, append gotest audit's comparison with the base commit to the step summary, with the run's stream as evidence and its coverage profile when it made one: false (default) never, auto on pull_request events against the pull request's base, true also on other events against the pushed range's first parent (github.event.before)"
+    default: "false"
   audit-fail-on:
     description: "Finding classes the audit fails the step on (gotest audit --fail-on), comma-separated; empty (the default) reports and never fails"
     default: ""
   audit-mutate:
-    description: "Also judge the mutants of the changed lines (gotest audit --mutate), which reruns the suites that executed each line once per mutant: a duration such as 5m is the time they may take (--mutate-budget), true the CLI's default budget; empty (the default) mutates nothing"
+    description: "Experimental: also judge the mutants of the changed lines (gotest audit --mutate), which reruns the suites that executed each line once per mutant: a duration such as 5m is the time they may take (--mutate-budget), true the CLI's default budget; empty (the default) mutates nothing"
     default: ""
   attest:
-    description: "Attest the run's result with the in-toto test-result predicate through actions/attest, its subject the tested commit's source; the caller's job must grant id-token: write and attestations: write"
+    description: "Experimental: attest the run's result with the in-toto test-result predicate through actions/attest, its subject the tested commit's source; the caller's job must grant id-token: write and attestations: write"
     default: "false"
   version:
     description: "gotest version: 'gomod' (default) runs the CLI go.mod declares; or a version tag such as v1.33.0 to install that binary. Pin the version go.mod requires: a binary that drifts from it is refused or runs the wrong runtime."
@@ -174,7 +174,7 @@ runs:
           cmd=("$GOTEST_BIN")
         fi
 
-        audit="${INPUT_AUDIT:-auto}"
+        audit="${INPUT_AUDIT:-false}"
         case "$audit" in auto | true | false) ;; *)
           echo "::error::audit must be auto, true or false; got ${audit}"; exit 2;;
         esac
@@ -378,7 +378,8 @@ runs:
           exit 0
         }
 
-        if [ "${INPUT_AUDIT:-auto}" = "auto" ] && [ "$EVENT_NAME" != "pull_request" ]; then
+        audit="${INPUT_AUDIT:-false}"
+        if [ "$audit" = "false" ] || { [ "$audit" = "auto" ] && [ "$EVENT_NAME" != "pull_request" ]; }; then
           exit 0
         fi
         mutate=()
