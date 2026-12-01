@@ -428,6 +428,21 @@ Every help text that lists --setup-timeout SHALL give its default as the fixture
 - **WHEN** a help text lists --setup-timeout
 - **THEN** gives its default as the fixtures' declared budgets, 30s until the first reports
 
+### Requirement: CI mode in the help
+Every help text that lists --ci SHALL say on the flag's line what CI mode does: it fails a run on an F_ prefix and on a pass with no assertion, and reads snapshots without writing them. The cases are the table in `tests/conformance/cli/help_suite_test.go`.
+
+#### Scenario: A help text that lists --ci
+- **WHEN** a help text lists --ci
+- **THEN** names the F_ prefix, a pass with no assertion and read-only snapshots on the flag's line
+
+### Requirement: What the help marks experimental
+The help SHALL mark as experimental what a later release may change or remove without the notice a breaking change gets: `gotest help audit` SHALL mark --mutate on the line that lists it, and `gotest help summary` SHALL mark the intoto-test-result format where it names it.
+
+#### Scenario: A help text that lists an experimental flag or format
+- **WHEN** a help text lists an experimental flag or format
+- **THEN** help audit marks --mutate experimental on the flag's line
+- **AND** help summary marks intoto-test-result experimental where it names the format
+
 ### Requirement: A shared fixture with per-test hooks
 gotest SHALL refuse with exit 2 a shared fixture that declares BeforeEach or AfterEach, in the suite's package or another: shared fixtures have no per-test hooks, so the hook would never run. The error is located at the hook and says where the per-test work goes instead.
 

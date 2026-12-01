@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli .* / help audit marks --mutate experimental on the flag's line \(
+Clause: when a help text lists an experimental flag or format → help audit marks --mutate experimental on the flag's line
+--- a/cmd/gotest/audit.go
++++ b/cmd/gotest/audit.go
+@@ -439,7 +439,7 @@
+   --run                 Run the packages of the changed behaviors, with
+                         coverage of the changed production packages, as
+                         current evidence
+-  --mutate              Experimental. Run as --run does, then judge the mutants
++  --mutate              Run as --run does, then judge the mutants
+                         of the changed lines by the suites that executed each:
+                         killed, survived, timeout, or not judged once the
+                         budget is spent. //gotest:mutate-ignore <reason>

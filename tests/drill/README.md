@@ -563,6 +563,9 @@ shards of one run do not add up to every mutant exactly once.
 | `poll-args-unchecked` | a zero tick or waitFor is polled with | canary: the failing fixture's zero-tick method passes and no message says the durations must be positive |
 | `poll-cut-off-at-the-deadline` | a poll still running at waitFor counts as hung, with no grace | canary: the `latepolls` fixture's late polls fail as still running |
 | `watch-help-names-the-old-setup-default` | `help watch` gives `--setup-timeout`'s default as a flat 2m | cli conformance: the help watch row lacks the declared-budgets default |
+| `help-ci-names-one-gate` | help spec describes --ci by the focus guard alone | cli conformance: the --ci help It finds the old line under help spec |
+| `help-mutate-unmarked` | help audit lists --mutate without the experimental mark | cli conformance: the experimental It for help audit finds no mark |
+| `help-testresult-unmarked` | help summary names intoto-test-result without the experimental mark | cli conformance: the experimental It for help summary finds no mark |
 | `poll-final-skipped` | the deadline fails `Eventually` without a last poll | canary: the passing fixture's final poll never runs |
 | `poll-waited-out` | a poll that runs past the deadline is waited for | canary: the failing fixture's hanging polls pass once their sleep ends, and no message names a poll still running past its deadline |
 | `poll-grace-one-tick` | a poll in flight at the deadline gets one tick, not waitFor, before it counts as hung | canary: the `latepolls` fixture's polls of many ticks fail as still running |

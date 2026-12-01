@@ -1,0 +1,14 @@
+Judge: ./tests/conformance/cli CLIHelpTestSuite/TestCIModeInTheHelp/a_help_text_lists_--ci/names_the_F__prefix,_a_pass_with_no_assertion_and_read-only_snapshots_on_the_flag's_line/help_spec
+Expect: ^FAIL .*conformance/cli .* / names the F_ prefix, a pass with no assertion and read-only snapshots on the flag's line / help spec \(
+Clause: when a help text lists --ci → names the F_ prefix, a pass with no assertion and read-only snapshots on the flag's line
+--- a/cmd/gotest/help.go
++++ b/cmd/gotest/help.go
+@@ -341,7 +341,7 @@
+                           those of what is shown. Exit 2 when nothing is there.
+                           Not with --static
+   --no-color              Disable ANSI color codes
+-  --ci                    CI mode: fail on F_, on a pass with no assertion; snapshots read-only
++  --ci                    CI mode: fail on F_ prefixes, snapshot read-only
+   --debug                 Keep the work dir and print it; a later run
+                           removes it after 7 days
+   --update-snapshots      Regenerate snapshot files

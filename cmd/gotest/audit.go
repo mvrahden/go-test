@@ -439,8 +439,8 @@ Flags:
   --run                 Run the packages of the changed behaviors, with
                         coverage of the changed production packages, as
                         current evidence
-  --mutate              Run as --run does, then judge the mutants of the
-                        changed lines by the suites that executed each:
+  --mutate              Experimental. Run as --run does, then judge the mutants
+                        of the changed lines by the suites that executed each:
                         killed, survived, timeout, or not judged once the
                         budget is spent. //gotest:mutate-ignore <reason>
                         keeps a line or a function from mutation
