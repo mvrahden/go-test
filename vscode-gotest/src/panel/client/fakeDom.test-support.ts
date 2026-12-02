@@ -123,12 +123,15 @@ export class FakeEl {
 export const SHELL_IDS = [
   "tab-btn-now",
   "tab-btn-change",
+  "tab-btn-scenarios",
   "tab-btn-runs",
   "tab-now",
   "tab-change",
+  "tab-scenarios",
   "tab-runs",
   "badge-now",
   "badge-change",
+  "badge-scenarios",
   "primary",
   "updating",
   "menu",
@@ -150,6 +153,8 @@ export const SHELL_IDS = [
   "runs-running",
   "runs-ctx",
   "runs-body",
+  "scenarios-ctx",
+  "scenarios-body",
 ];
 
 export function fakeDom() {

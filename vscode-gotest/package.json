@@ -94,16 +94,24 @@
         "title": "Go Test: Show Focused Tests"
       },
       {
-        "command": "gotest.showSpecView",
+        "command": "gotest.showNowView",
         "title": "Go Test: Show Panel (Now)",
         "icon": {
-          "light": "static/spec-icon.svg",
-          "dark": "static/spec-icon.svg"
+          "light": "static/panel-icon.svg",
+          "dark": "static/panel-icon.svg"
         }
+      },
+      {
+        "command": "gotest.showSpecView",
+        "title": "Go Test: Show Panel (Now)"
       },
       {
         "command": "gotest.showChangeView",
         "title": "Go Test: Show Panel (Change)"
+      },
+      {
+        "command": "gotest.showScenariosView",
+        "title": "Go Test: Show Panel (Scenarios)"
       },
       {
         "command": "gotest.showRunsView",
@@ -221,6 +229,10 @@
           "when": "false"
         },
         {
+          "command": "gotest.showSpecView",
+          "when": "false"
+        },
+        {
           "command": "gotest.toggleFocus",
           "when": "false"
         },
@@ -231,7 +243,7 @@
       ],
       "editor/title": [
         {
-          "command": "gotest.showSpecView",
+          "command": "gotest.showNowView",
           "when": "gotest.active",
           "group": "navigation"
         }

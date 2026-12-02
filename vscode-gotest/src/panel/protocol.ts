@@ -330,6 +330,8 @@ export interface ScenariosTab {
   total: string;
   // Failing and ambiguous scenarios: the tab's badge.
   attention: number;
+  // Some clause is bound, so Verify has packages to run.
+  canVerify?: boolean;
 }
 
 // One scenario of an opened capability.

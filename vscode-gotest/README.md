@@ -104,13 +104,14 @@ A status bar item shows active watcher count and lets you stop all watchers with
 
 ### The panel
 
-**Go Test: Show Panel (Now)** opens the panel; **(Change)** and **(Runs)** open it on those tabs. It has three tabs, each with one primary action and the rest under **More actions** (⋯):
+**Go Test: Show Panel (Now)** opens the panel; **(Change)**, **(Scenarios)** and **(Runs)** open it on those tabs. It has four tabs, each with one primary action and the rest under **More actions** (⋯):
 
 - **Now** — what the newest verdicts say of the working tree. Primary: **Run changed**
 - **Change** — what the working tree did to the tests against a base. Primary: **Run what changed**
+- **Scenarios** — which written scenarios hold on the working tree. Primary: **Verify**
 - **Runs** — the folder's run records, and what runs now. Primary: **Import a CI run**
 
-A tab's label carries a count when it needs attention: Now the failures, Change the open decisions. Switching tabs is immediate: each tab shows what it last had, with a small *Updating…* mark while the extension fetches newer. The panel reopens on the tab it was left on, with the packages that were open, the search and the scroll of each tab. Its page is set once; after that the extension sends each tab small updates, a package's rows only when it is opened and a test's whole output only when asked, and nothing while the panel is hidden.
+A tab's label carries a count when it needs attention: Now the failures, Change the open decisions, Scenarios those failing or ambiguous. Switching tabs is immediate: each tab shows what it last had, with a small *Updating…* mark while the extension fetches newer. The panel reopens on the tab it was left on, with the packages that were open, the search and the scroll of each tab. Its page is set once; after that the extension sends each tab small updates, a package's rows only when it is opened and a test's whole output only when asked, and nothing while the panel is hidden.
 
 ### Now
 
@@ -150,6 +151,20 @@ The audit of a change: what the working tree did to the tests against a base, as
 - **Information, not compared, notes** — the document's other lists, when it has them
 - **Run what changed** — `gotest audit --run`: the CLI runs the packages of the changed behaviors, with coverage of the changed production packages, and takes that run as evidence. **Stop** sends the stop to the CLI's standard input, the run's fixtures are torn down, and the document it still writes shows the run as stopped. **Audit again from source** (More actions) is the fast audit without a run
 - **An older CLI** — before it audits, the tab asks the folder's CLI what it can do (`gotest version --json`); one without `audit` gets the `go get` that upgrades to v1.42.0, with **Upgrade** when `go.mod` pins the CLI; one that writes a newer schema asks for a newer extension
+
+### Scenarios
+
+The scenarios a repository writes in `specs/` or `openspec/specs/`, bound to its suites by text, as `gotest scenarios --format=json` reports them ([Scenarios from OpenSpec](https://github.com/mvrahden/go-test#scenarios-from-openspec)). The CLI binds and judges; the extension lays the document out and judges nothing itself. The verdicts are the newest ones the Now tab keeps, piped to the CLI with `--check-fresh`, so a clause and its behavior read the same in both tabs, and a scenario whose tests changed since their run is *stale*.
+
+- **The sentence** — how many scenarios fail or are ambiguous, and whether the verdicts come from the Now tab or from source alone
+- **Chips** — **Failing**, **Ambiguous**, **Unbound**, **Stale**, **Vacuous**, **Not run** and **Verified**, each with its count; pressing one or more narrows the cards and the capabilities to those
+- **Needs attention** — a card per failing, ambiguous and unbound scenario, the first six: its capability and requirement, its title, each GIVEN, WHEN, THEN and AND as written with a mark for what its behavior did, the CLI's reason when it gives one, and **Open spec**, **Open test**, **Show in Now** and **Run**. The rest are counted by status
+- **Capabilities** — a row per spec with its requirements and its scenarios counted by status, those with something to look at first. A capability's scenarios load when it is opened, under their requirements, each status a word (*FAILING*, *ambiguous*, *unbound*, *stale*, *vacuous*, *not run*, *verified*)
+- **Show in Now** — on a clause or a card, reveals the behavior's row in the Now tab, as **Go Test: Show in Panel** does, through the Test Explorer item discovery holds at that line; a place discovery does not know opens the file at the line instead
+- **Verify** — runs the packages that hold a bound behavior, the way **Run all tests** runs, so the verdicts land in Now and Scenarios alike. It is off while nothing is bound
+- **When it asks again** — after a run ends, and once a burst of edits to Go files, `go.mod`, testdata, a `spec.md` or `.gotest.yml` settles, while the tab is on show; never while a run is in progress. A folder without spec files says so with a link to how scenarios are written, and is asked again only when a `spec.md` or `.gotest.yml` changes
+- **An older CLI** — one without `scenarios`, or whose document cannot mark a scenario stale, gets the `go get` that upgrades to v1.43.0, with **Upgrade** when `go.mod` pins the CLI; one that writes a newer schema asks for a newer extension
+- The opened capabilities, the chips and the scroll are kept across a reload
 
 ### Runs
 
@@ -268,6 +283,7 @@ The palette offers these. Commands that act on one test, benchmark or fuzz targe
 | Go Test: Show Focused Tests | List all focused tests and navigate to them |
 | Go Test: Show Panel (Now) | Open the panel on Now: the newest verdicts and what needs attention |
 | Go Test: Show Panel (Change) | Open the panel on Change: the audit of the working tree against its base |
+| Go Test: Show Panel (Scenarios) | Open the panel on Scenarios: which written scenarios hold on the working tree |
 | Go Test: Show Panel (Runs) | Open the panel on Runs: the run records and the sessions running now |
 | Go Test: Show in Panel | From the Test Explorer's context menu: the item's row in the Now tab, opened to and focused |
 | Go Test: Run Changed Packages | Run `--changed` in the active folder: only the packages whose inputs changed since the last run record |
