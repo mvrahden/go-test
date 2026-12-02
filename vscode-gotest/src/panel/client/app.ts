@@ -37,7 +37,8 @@ export function panelApp(env: AppEnv) {
     badges?: { now: number; change: number };
   };
   const has = env.initial.has;
-  const shown = (t: Tab) => t === "now" || has[t];
+  // The Scenarios tab is not drawn yet: never shown.
+  const shown = (t: Tab) => t === "now" || (t !== "scenarios" && has[t]);
   const first: Tab = env.initial.tab ?? (isTab(saved.tab) ? saved.tab : "now");
 
   const st = {
@@ -123,6 +124,7 @@ export function panelApp(env: AppEnv) {
   const PRIMARY: Record<Tab, string> = {
     now: "Run changed",
     change: "Run what changed",
+    scenarios: "",
     runs: "Import a CI run",
   };
 
@@ -140,6 +142,7 @@ export function panelApp(env: AppEnv) {
       ["chooseBase", "Compare with another base…"],
       ["cancel", "Stop the audit"],
     ],
+    scenarios: [],
     runs: [
       ["runsRefresh", "List the records again"],
       ["runChanged", "Run changed"],
@@ -572,6 +575,7 @@ export function panelApp(env: AppEnv) {
   const draw: Record<Tab, () => void> = {
     now: drawNow,
     change: drawChange,
+    scenarios: () => {},
     runs: drawRuns,
   };
 

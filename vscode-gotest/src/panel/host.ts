@@ -506,6 +506,8 @@ export class PanelHost implements vscode.Disposable {
           type: "badges",
           now: this.failedCount(),
           change: this.change ? this.openDecisions() : 0,
+          // Counted once the panel draws the Scenarios tab.
+          scenarios: 0,
         };
       case "running":
         return { type: "running", items: this.runningItems() };
