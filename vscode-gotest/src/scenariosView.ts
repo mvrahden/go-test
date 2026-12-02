@@ -4,6 +4,7 @@
 import {
   MESSAGE_BUDGET,
   type CapabilityRow,
+  type Picker,
   type ScenarioCard,
   type ScenarioChip,
   type ScenarioRow,
@@ -16,6 +17,7 @@ import type {
   ScenariosDocument,
   ScenarioStatus,
 } from "./scenariosModel.js";
+import type { ScenariosState } from "./scenariosScope.js";
 
 export const NO_SPECS_TITLE = "No scenarios in this folder";
 
@@ -143,10 +145,16 @@ function capabilityOf(name: string, list: Scenario[]): CapabilityRow {
   };
 }
 
+// attentionOf is the tab's badge: the failing and ambiguous scenarios.
+export function attentionOf(doc: ScenariosDocument): number {
+  const st = doc.summary.statuses;
+  return (st.failing ?? 0) + (st.ambiguous ?? 0);
+}
+
 function headlineOf(doc: ScenariosDocument): string {
   const st = doc.summary.statuses;
   const n = doc.summary.scenarios;
-  const attention = (st.failing ?? 0) + (st.ambiguous ?? 0);
+  const attention = attentionOf(doc);
   if (attention > 0)
     return `${attention} of ${plural(n, "scenario")} failing or ambiguous`;
   if ((st.unbound ?? 0) > 0)
@@ -199,7 +207,7 @@ export function buildScenariosTab(
     label,
     count: st[status] ?? 0,
   })).filter((c) => c.status !== "bound" || c.count > 0);
-  const attention = (st.failing ?? 0) + (st.ambiguous ?? 0);
+  const attention = attentionOf(doc);
   const shown = doc.scenarios.filter((s) => matches(s, opts));
 
   const cards: ScenarioCard[] = [];
@@ -298,4 +306,91 @@ export function capabilityRows(
   }
   const more = list.length - rows.length;
   return more > 0 ? { rows, more } : { rows };
+}
+
+// scenarioTargets are where a scenario's actions go: its spec, the test it
+// opens, and each clause's behavior, in the order its card lists them.
+export function scenarioTargets(
+  doc: ScenariosDocument,
+  key: string,
+):
+  | {
+      spec: [string, number];
+      test?: ScenarioCard["test"];
+      clauses: ScenarioCard["clauses"];
+    }
+  | undefined {
+  const s = doc.scenarios.find((x) => keyOf(x) === key);
+  if (!s) return undefined;
+  return { spec: [s.file, s.line], test: testOf(s), clauses: clausesOf(s) };
+}
+
+// What the tab needs beside the scope's view: the folders to pick from,
+// the advice for an older CLI, and the chips pressed.
+export interface ScenariosTabInputs extends ScenariosFilter {
+  folders?: Picker[];
+  // The release that brings the tab, and how to get it.
+  floor: string;
+  advice: string;
+  canUpgrade: boolean;
+  canVerify: boolean;
+}
+
+// scenariosTabOf lays the tab out from what the scope holds.
+export function scenariosTabOf(
+  view: { folder?: string; state: ScenariosState; busy: boolean },
+  inputs: ScenariosTabInputs,
+): ScenariosTab {
+  const s = view.state;
+  const page = (empty: ScenariosTab["empty"]): ScenariosTab => ({
+    folders: inputs.folders,
+    busy: view.busy,
+    empty,
+    chips: [],
+    cards: [],
+    capabilities: [],
+    total: "",
+    attention: 0,
+  });
+  switch (s.kind) {
+    case "idle":
+      return page({
+        title: "Scenarios",
+        text: view.folder
+          ? "Reading the scenarios of this folder…"
+          : "No gotest folder to read scenarios from.",
+      });
+    case "none":
+      return page({
+        title: NO_SPECS_TITLE,
+        text: s.text,
+        action: { act: "readme", label: "Scenarios from OpenSpec" },
+      });
+    case "older":
+      return page({
+        title: `The Scenarios tab needs gotest ${inputs.floor}`,
+        text: `${s.version ? `This folder's CLI is ${s.version}. ` : ""}It reads gotest scenarios with stale marks, which ${inputs.floor} brings; the rest of the extension works as before. ${inputs.advice}`,
+        action: inputs.canUpgrade
+          ? { act: "upgrade", label: "Upgrade…" }
+          : undefined,
+      });
+    case "newer":
+      return page({
+        title: "Update the extension",
+        text: `This folder's CLI${s.version ? " " + s.version : ""} writes a scenarios document newer than this extension reads.`,
+      });
+    case "error":
+      return {
+        ...failedScenariosTab(s.text),
+        folders: inputs.folders,
+        busy: view.busy,
+      };
+    case "doc":
+      return {
+        ...buildScenariosTab(s.doc, inputs),
+        folders: inputs.folders,
+        busy: view.busy,
+        canVerify: inputs.canVerify,
+      };
+  }
 }
