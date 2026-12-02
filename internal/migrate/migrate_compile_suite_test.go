@@ -55,8 +55,14 @@ var compileErr = regexp.MustCompile(`(?m)^(?:vet: )?(\S+\.go):(\d+):\d+: (.*)$`)
 func unmarkedErrors(t *gotest.T, dir string, flags ...string) []string {
 	args := append([]string{"test", "-count=1", "-run=^$"}, flags...)
 	stdout, stderr, _ := goCmd(t, dir, append(args, "./...")...)
+	return unmarkedIn(t, dir, stdout+stderr)
+}
+
+// unmarkedIn lists the compile errors in the go command's output for the
+// module at dir whose line has no marker above it.
+func unmarkedIn(t *gotest.T, dir, output string) []string {
 	var unmarked []string
-	for _, m := range compileErr.FindAllStringSubmatch(stdout+stderr, -1) {
+	for _, m := range compileErr.FindAllStringSubmatch(output, -1) {
 		path := m[1]
 		if !filepath.IsAbs(path) {
 			path = filepath.Join(dir, path)
