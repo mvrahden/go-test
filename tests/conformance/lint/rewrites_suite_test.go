@@ -32,8 +32,10 @@ type LinterRewritesTestSuite struct {
 }
 
 func (s *LinterRewritesTestSuite) SuiteConfig() gotest.SuiteConfig {
-	// BeforeAll runs go test twice over every row and lint -fix and go vet
-	// once per row: two minutes on a Windows runner.
+	// BeforeAll runs go test twice over every row, and lint -fix and go vet
+	// once over all of them: 20s on a developer machine. The budget is the one
+	// a fix per row needed on a Windows runner, until that runner has measured
+	// this.
 	return gotest.SuiteConfig{Parallel: true, Timeout: 30 * time.Second, SetupTimeout: 5 * time.Minute}
 }
 
@@ -324,26 +326,30 @@ func (s *LinterRewritesTestSuite) BeforeAll(t *gotest.T) {
 	s.before, _ = rowVerdicts(t, s.dir)
 	s.findings = rowFindings(t, s.dir)
 
-	// Each row is fixed alone, so its verdict reads only its own fix.
+	// Each row is a package of its own, so its verdict reads only its own
+	// fix. One lint -fix and one go vet take them all; only when either
+	// objects is each row fixed and vetted alone, to say which one it was.
 	s.fixed = map[string]string{}
 	s.fixErr = map[string]string{}
 	fixes := make([]string, len(rewriteRows))
-	sources := make([]string, len(rewriteRows))
-	slots := make(chan struct{}, 8)
-	waits := make([]func(), len(rewriteRows))
-	for i := range rewriteRows {
-		waits[i] = gotest.Go(t, func() {
-			slots <- struct{}{}
-			defer func() { <-slots }()
-			fixes[i] = fixRow(t, s.dir, rowPkg(i))
-			src, err := os.ReadFile(filepath.Join(s.dir, rowPkg(i), "row_test.go"))
-			gotest.NoError(t, err)
-			sources[i] = string(src)
-		})
+	if fixRow(t, s.dir, "...") != "" {
+		slots := make(chan struct{}, 8)
+		waits := make([]func(), len(rewriteRows))
+		for i := range rewriteRows {
+			waits[i] = gotest.Go(t, func() {
+				slots <- struct{}{}
+				defer func() { <-slots }()
+				fixes[i] = fixRow(t, s.dir, rowPkg(i))
+			})
+		}
+		for _, wait := range waits {
+			wait()
+		}
 	}
-	for i, wait := range waits {
-		wait()
-		s.fixed[rowPkg(i)] = sources[i]
+	for i := range rewriteRows {
+		src, err := os.ReadFile(filepath.Join(s.dir, rowPkg(i), "row_test.go"))
+		gotest.NoError(t, err)
+		s.fixed[rowPkg(i)] = string(src)
 		s.fixErr[rowPkg(i)] = fixes[i]
 	}
 	s.after, s.afterOut = rowVerdicts(t, s.dir)
