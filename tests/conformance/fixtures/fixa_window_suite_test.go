@@ -15,12 +15,11 @@ type FixtureWindowTestSuite struct{}
 func (s *FixtureWindowTestSuite) SuiteConfig() gotest.SuiteConfig {
 	cfg := gotest.IntegrationSuiteConfig()
 	cfg.Parallel = true
-	// A fixture with a Timeout hangs until its process is told to shut down.
-	// The stopped run's fixture hangs through that too, and so does a late
-	// fixture's AfterAll: their processes are force-killed after the teardown
-	// budget they report, 30s or 32s for a late fixture and 2m30s for the
-	// stopped run, which counts its unstarted fixture at the default.
-	cfg.Timeout = 4 * time.Minute
+	// A fixture with a Timeout hangs until its process is told to shut down,
+	// and so does a late fixture's AfterAll: their processes are force-killed
+	// after the teardown budget they report, 30s or 32s. The slowest method
+	// takes 35s, twice that cold under -race.
+	cfg.Timeout = 2 * time.Minute
 	return cfg
 }
 
