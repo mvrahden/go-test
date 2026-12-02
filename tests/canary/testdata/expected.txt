@@ -252,6 +252,11 @@ dagrelease pass TestBulkTestSuite
 dagrelease pass TestBulkTestSuite/TestOne
 dagrelease pass TestTailTestSuite
 dagrelease pass TestTailTestSuite/TestReadsThem
+scaledbudget exit 1
+scaledbudget fail -
+scaledbudget pass -
+scaledbudget pass TestHeldTestSuite
+scaledbudget pass TestHeldTestSuite/TestReadsIt
 timeoutscale exit 1
 timeoutscale fail -
 timeoutscale fail TestBudgetedTestSuite

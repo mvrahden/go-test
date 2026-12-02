@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/lifecycle .* / the run fails, saying the setup timed out after 3s \(
+Clause: when GOTEST_TIMEOUT_SCALE is 0.1 and a shared fixture process reports no budget for 5s → the run fails, saying the setup timed out after 3s
+--- a/internal/gotestrunner/sharedfixture.go
++++ b/internal/gotestrunner/sharedfixture.go
+@@ -240,7 +240,7 @@
+ 		c.timer.Stop()
+ 		c.C = nil
+ 	case at.IsZero():
+-		floor := scaled(setupReportFloor)
++		floor := setupReportFloor
+ 		c.arm(c.began.Add(floor), floor)
+ 	default:
+ 		c.arm(at, budget)

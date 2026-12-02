@@ -195,7 +195,7 @@ A suite binding a shared fixture SHALL fail under plain go test before any metho
 When no --setup-timeout is given, the wait for a shared fixture's setup SHALL be the budget the fixture declares, counting every attempt and every release between them, for a setup at the start of the run and for one started later for the exclusive tail or a bench slot; a fixture that hangs past that budget SHALL fail the run, which SHALL end within 60s, and the suites that read it SHALL never run.
 
 #### Scenario: A container fixture slower than the default budget
-- **WHEN** a shared fixture declaring ContainerFixtureConfig takes 35s to come up and no --setup-timeout is given
+- **WHEN** GOTEST_TIMEOUT_SCALE is 0.1 and a shared fixture declaring ContainerFixtureConfig takes 5s to come up and no --setup-timeout is given
 - **THEN** the run passes: the wait is the fixture's declared budget
 
 #### Scenario: A fixture that hangs past its budget
@@ -278,21 +278,21 @@ Shared fixtures SHALL be released concurrently, each after the fixtures that dep
 - **THEN** releases the independent ones at once and the dependent before its dependency
 
 #### Scenario: A budget computed from the longest chain
-- **WHEN** shared fixtures declaring 2s, 3s on a 2s one, and a released 10s one are resident and an AfterAll never returns
-- **THEN** their process is force-killed after 30s plus the longest chain still resident, 35s, and the run fails
+- **WHEN** GOTEST_TIMEOUT_SCALE is 0.1 and shared fixtures declaring 20s, 30s on a 20s one, and a released 100s one are resident and an AfterAll never returns
+- **THEN** their process is force-killed after 3s plus the longest chain still resident, 8s, and the run fails
 
 ### Requirement: A late fixture's teardown budget
 A shared fixture started for the exclusive tail or a bench slot SHALL be released under the teardown budget its declared Timeout gives, that Timeout and 30s more, not the default's; an AfterAll that never returns SHALL be given up once that budget has passed and SHALL fail the run. A process holding nothing but releases given up that way SHALL be force-killed at the end of the run without waiting a budget out again.
 
 #### Scenario: A tail fixture whose AfterAll never returns
-- **WHEN** a shared fixture started for the exclusive tail declares a 2s Timeout and its AfterAll never returns
-- **THEN** its process is force-killed once its 32s teardown budget has passed, and the run fails
-- **AND** ends the run within 60s, without a second wait for the release given up
+- **WHEN** GOTEST_TIMEOUT_SCALE is 0.2 and a shared fixture started for the exclusive tail declares a 10s Timeout and its AfterAll never returns
+- **THEN** its process is force-killed once its 8s teardown budget has passed, and the run fails
+- **AND** ends the run within 16s, without a second wait for the release given up
 
 #### Scenario: A bench slot's fixture whose AfterAll never returns
-- **WHEN** a shared fixture started for a bench slot declares a 2s Timeout and its AfterAll never returns
-- **THEN** the slot's release is given up once its 32s teardown budget has passed, and the run fails
-- **AND** ends the run within 60s, without a second wait for the release given up
+- **WHEN** GOTEST_TIMEOUT_SCALE is 0.2 and a shared fixture started for a bench slot declares a 10s Timeout and its AfterAll never returns
+- **THEN** the slot's release is given up once its 8s teardown budget has passed, and the run fails
+- **AND** ends the run within 16s, without a second wait for the release given up
 
 ### Requirement: A stopped run ends the wait for a late fixture
 A run whose --timeout expires while a shared fixture started for the exclusive tail hangs SHALL end the wait, fail, and leave no fixture process behind.
@@ -357,12 +357,12 @@ When the CLI is killed, its shared fixture process SHALL end the setup's context
 - **THEN** the setup's context ends, the fixture's AfterAll runs, then its process exits
 
 #### Scenario: An AfterAll that never returns
-- **WHEN** the CLI is killed and the shared fixture's AfterAll never returns
-- **THEN** the fixture process exits with status 1 once the 31s teardown budget it reported has passed
+- **WHEN** GOTEST_TIMEOUT_SCALE is 0.1, the CLI is killed and the shared fixture's AfterAll never returns
+- **THEN** the fixture process exits with status 1 once the 4s teardown budget it reported has passed
 
 #### Scenario: A BeforeAll that ignores its context
-- **WHEN** the CLI is killed while a shared fixture's BeforeAll ignores its context
-- **THEN** the fixture process exits with status 1 once its 1s setup budget and 31s teardown budget have passed
+- **WHEN** GOTEST_TIMEOUT_SCALE is 0.1 and the CLI is killed while a shared fixture's BeforeAll ignores its context
+- **THEN** the fixture process exits with status 1 once its 1s setup budget and 4s teardown budget have passed
 
 ### Requirement: A shared fixture process asked to stop
 A `stop` line on the shared fixture process's standard input SHALL end its setups' contexts and run every AfterAll as a stop signal does, and the runner SHALL stop it by that line, by a signal only when the line cannot be written; a `force` line SHALL end the releases' contexts, so an AfterAll that honours its context returns at once, and SHALL first stop a process no stop is under way in; the end of its standard input SHALL still mean the runner is gone.

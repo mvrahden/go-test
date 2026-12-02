@@ -15,9 +15,9 @@ type FixtureReleaseOrderTestSuite struct{}
 func (s *FixtureReleaseOrderTestSuite) SuiteConfig() gotest.SuiteConfig {
 	cfg := gotest.DefaultSuiteConfig()
 	cfg.Parallel = true
-	// The hanging release is force-killed after its 35s budget; about 50s
-	// with the build, twice that cold under -race.
-	cfg.Timeout = 2 * time.Minute
+	// The hanging release is force-killed after its 8s budget under a scale
+	// of 0.1; about 25s with the build, twice that cold under -race.
+	cfg.Timeout = time.Minute
 	return cfg
 }
 
@@ -35,12 +35,12 @@ func (s *FixtureReleaseOrderTestSuite) TestReleasesRunTogether(t *gotest.T) {
 }
 
 func (s *FixtureReleaseOrderTestSuite) TestTheBudgetIsTheLongestChain(t *gotest.T) {
-	run, err := testkit.RunPackageWithEnv(t.Context(), t.TempDir(), []string{"FIXADAG_HANG=1"}, "../testdata/fixadag/")
+	run, err := testkit.RunPackageWithEnv(t.Context(), t.TempDir(), []string{"GOTEST_TIMEOUT_SCALE=0.1", "FIXADAG_HANG=1"}, "../testdata/fixadag/")
 	gotest.NoError(t, err)
-	t.When("shared fixtures declaring 2s, 3s on a 2s one, and a released 10s one are resident and an AfterAll never returns", func(w *gotest.T) {
-		w.It("their process is force-killed after 30s plus the longest chain still resident, 35s, and the run fails", func(it *gotest.T) {
+	t.When("GOTEST_TIMEOUT_SCALE is 0.1 and shared fixtures declaring 20s, 30s on a 20s one, and a released 100s one are resident and an AfterAll never returns", func(w *gotest.T) {
+		w.It("their process is force-killed after 3s plus the longest chain still resident, 8s, and the run fails", func(it *gotest.T) {
 			gotest.Contains(it, run.Markers, "bulk.AfterAll ends")
-			gotest.Regexp(it, `shared fixture teardown was force-killed after 35s\b`, run.Stderr)
+			gotest.Regexp(it, `shared fixture teardown was force-killed after 8s\b`, run.Stderr)
 			gotest.Equal(it, 1, run.Exit, "stdout: %s\nstderr: %s", run.Stdout, run.Stderr)
 		})
 	})

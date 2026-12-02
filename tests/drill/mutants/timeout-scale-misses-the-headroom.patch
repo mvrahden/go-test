@@ -1,0 +1,15 @@
+Expect: scaledbudget: the hung release was not force-killed after the scaled 5s
+Judge: ./tests/canary CanaryBudgetsTestSuite/TestTheScaleReachesTheTeardownHeadroom
+Clause: when GOTEST_TIMEOUT_SCALE is 0.1 and a shared fixture declaring a 20s Timeout is resident and its AfterAll never returns → its process is force-killed after 3s plus the fixture's 2s, 5s, and the run fails
+Clause: when GOTEST_TIMEOUT_SCALE is 2 and a shared fixture declaring a 1s Timeout is resident and its AfterAll never returns → its process is force-killed after 1m plus the fixture's 2s, 1m2s, and the run fails
+--- a/pkg/gotestruntime/sharedlifetime.go
++++ b/pkg/gotestruntime/sharedlifetime.go
+@@ -16,7 +16,7 @@
+ const sharedTeardownHeadroom = 30 * time.Second
+ 
+ // sharedHeadroom is sharedTeardownHeadroom scaled by GOTEST_TIMEOUT_SCALE.
+-func sharedHeadroom() time.Duration { return scaleTimeout(sharedTeardownHeadroom) }
++func sharedHeadroom() time.Duration { return sharedTeardownHeadroom }
+ 
+ // orphanSetupBound stands in for the budget of a setup that declared no
+ // deadline, once nobody is left to wait for it, before the scale.

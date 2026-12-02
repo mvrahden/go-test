@@ -1,0 +1,13 @@
+Judge: ./internal/gotestrunner ScaleTestSuite/TestTheWaitsForAFixtureProcess
+Expect: ^FAIL .*internal/gotestrunner Scale .* / gives a process that reported no teardown budget 12s, or 3s without a deadline \(
+--- a/internal/gotestrunner/sharedfixture.go
++++ b/internal/gotestrunner/sharedfixture.go
+@@ -414,7 +414,7 @@
+ 	defer p.mu.Unlock()
+ 	switch {
+ 	case p.teardownTimeout == 0:
+-		return scaled(unreportedTeardownBudget)
++		return unreportedTeardownBudget
+ 	case p.teardownTimeout < 0:
+ 		return scaled(30 * time.Second)
+ 	}

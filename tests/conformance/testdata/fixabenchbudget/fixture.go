@@ -1,6 +1,7 @@
 // Package fixabenchbudget has a shared fixture started late, for a bench slot,
-// that declares a two-second Timeout and whose AfterAll never returns,
+// that declares a 10s Timeout and whose AfterAll never returns,
 // ignoring its context and the process's shutdown.
+// Its checks run it at GOTEST_TIMEOUT_SCALE=0.2.
 package fixabenchbudget
 
 import (
@@ -33,7 +34,7 @@ type LateSharedFixture struct {
 }
 
 func (f *LateSharedFixture) SharedFixtureConfig() gotest.FixtureConfig {
-	return gotest.FixtureConfig{Timeout: 2 * time.Second}
+	return gotest.FixtureConfig{Timeout: 10 * time.Second}
 }
 
 func (f *LateSharedFixture) BeforeAll(ctx context.Context) error {

@@ -1,7 +1,7 @@
-Expect: latebudget: the late fixture was not released under its 32s teardown budget
+Expect: latebudget: the late fixture was not released under its 8s teardown budget
 Judge: ./tests/canary CanaryBudgetsTestSuite/TestALateFixtureIsReleasedUnderItsDeclaredBudget
-Clause: when a shared fixture started for the exclusive tail declares a 2s Timeout and its AfterAll never returns → its process is force-killed once its 32s teardown budget has passed, and the run fails
-Clause: when a shared fixture started for a bench slot declares a 2s Timeout and its AfterAll never returns → the slot's release is given up once its 32s teardown budget has passed, and the run fails
+Clause: when GOTEST_TIMEOUT_SCALE is 0.2 and a shared fixture started for the exclusive tail declares a 10s Timeout and its AfterAll never returns → its process is force-killed once its 8s teardown budget has passed, and the run fails
+Clause: when GOTEST_TIMEOUT_SCALE is 0.2 and a shared fixture started for a bench slot declares a 10s Timeout and its AfterAll never returns → the slot's release is given up once its 8s teardown budget has passed, and the run fails
 --- a/pkg/gotestruntime/sharedprogram.go
 +++ b/pkg/gotestruntime/sharedprogram.go
 @@ -587,5 +587,5 @@

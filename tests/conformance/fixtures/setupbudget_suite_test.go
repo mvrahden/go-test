@@ -14,14 +14,14 @@ type SetupBudgetTestSuite struct{}
 func (s *SetupBudgetTestSuite) SuiteConfig() gotest.SuiteConfig {
 	cfg := gotest.IntegrationSuiteConfig()
 	cfg.Parallel = true
-	cfg.Timeout = 2 * time.Minute // the fixture under test takes 35s
+	cfg.Timeout = time.Minute // a fixture under test hangs until its process is killed
 	return cfg
 }
 
 func (s *SetupBudgetTestSuite) TestContainerConfig(t *gotest.T) {
-	run, err := testkit.RunPackage(t.Context(), t.TempDir(), "../testdata/slowsetup/")
+	run, err := testkit.RunPackageWithEnv(t.Context(), t.TempDir(), []string{"GOTEST_TIMEOUT_SCALE=0.1"}, "../testdata/slowsetup/")
 	gotest.NoError(t, err)
-	t.When("a shared fixture declaring ContainerFixtureConfig takes 35s to come up and no --setup-timeout is given", func(w *gotest.T) {
+	t.When("GOTEST_TIMEOUT_SCALE is 0.1 and a shared fixture declaring ContainerFixtureConfig takes 5s to come up and no --setup-timeout is given", func(w *gotest.T) {
 		w.It("the run passes: the wait is the fixture's declared budget", func(it *gotest.T) {
 			gotest.Equal(it, "pass", run.Verdict("TestContainerTestSuite/TestStateArrived"), "stderr: %s", run.Stderr)
 			gotest.Equal(it, 0, run.Exit, "stderr: %s", run.Stderr)

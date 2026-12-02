@@ -197,7 +197,7 @@ A suite's AfterAll that leaves through runtime.Goexit without failing or skippin
 When the default deadline of a suite that declares no Timeout or SetupTimeout ends the context of a test method, BeforeAll or AfterAll still running, the harness SHALL write one line naming it and the default, unbuffered on stderr or, under -json, with its test, and SHALL leave its verdict as it is. A declared budget reports its own verdict, so it gets no such line, and neither does a context a stop or the end of its phase ended.
 
 #### Scenario: A method waits past the default deadline
-- **WHEN** a method of a suite that declares no Timeout waits on t.Context() past the default 30s deadline
+- **WHEN** GOTEST_TIMEOUT_SCALE is 0.1 and a method of a suite that declares no Timeout waits on t.Context() past the default 30s deadline, scaled to 3s
 - **THEN** prints one line naming the method and the default deadline
 - **AND** leaves the method's verdict as it is
 

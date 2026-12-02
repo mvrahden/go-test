@@ -1,6 +1,6 @@
-Expect: ^FAIL .*conformance/fixtures .* / ends the run within 60s, without a second wait for the release given up \(
-Clause: when a shared fixture started for the exclusive tail declares a 2s Timeout and its AfterAll never returns → ends the run within 60s, without a second wait for the release given up
-Clause: when a shared fixture started for a bench slot declares a 2s Timeout and its AfterAll never returns → ends the run within 60s, without a second wait for the release given up
+Expect: ^FAIL .*conformance/fixtures .* / ends the run within 16s, without a second wait for the release given up \(
+Clause: when GOTEST_TIMEOUT_SCALE is 0.2 and a shared fixture started for the exclusive tail declares a 10s Timeout and its AfterAll never returns → ends the run within 16s, without a second wait for the release given up
+Clause: when GOTEST_TIMEOUT_SCALE is 0.2 and a shared fixture started for a bench slot declares a 10s Timeout and its AfterAll never returns → ends the run within 16s, without a second wait for the release given up
 --- a/internal/gotestrunner/sharedfixture.go
 +++ b/internal/gotestrunner/sharedfixture.go
 @@ -685,7 +685,7 @@

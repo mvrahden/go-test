@@ -1,6 +1,6 @@
 Expect: defaultdeadline: the waiting method was named 0 times, want once
 Judge: ./tests/canary CanaryBudgetsTestSuite/TestAContextTheDefaultDeadlineEndedIsNamed
-Clause: when a method of a suite that declares no Timeout waits on t.Context() past the default 30s deadline → prints one line naming the method and the default deadline
+Clause: when GOTEST_TIMEOUT_SCALE is 0.1 and a method of a suite that declares no Timeout waits on t.Context() past the default 30s deadline, scaled to 3s → prints one line naming the method and the default deadline
 --- a/pkg/gotestruntime/methodbudget.go
 +++ b/pkg/gotestruntime/methodbudget.go
 @@ -41,10 +41,7 @@ type phaseWatch struct{ done, stopped chan struct{} }

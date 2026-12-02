@@ -53,7 +53,7 @@ const prSetChildSubreaper = 0x24
 // Sequential: the fixture is configured through the environment.
 type SharedFixtureSetupOrphanTestSuite struct{}
 
-// SuiteConfig: locally 31.2s, 30.25s of it the budgets waited out; the rest
+// SuiteConfig: the budgets waited out are 3.5s under a scale of 0.1; the rest
 // seven times slower is 37s, twice that 74s. Not Exclusive: the verdict is a
 // lower bound, which a busy machine only makes later.
 func (s *SharedFixtureSetupOrphanTestSuite) SuiteConfig() gotest.SuiteConfig {
@@ -63,8 +63,10 @@ func (s *SharedFixtureSetupOrphanTestSuite) SuiteConfig() gotest.SuiteConfig {
 }
 
 func (s *SharedFixtureSetupOrphanTestSuite) TestAHungSetupEndsWithItsBudgetsOnceTheRunnerIsGone(t *gotest.T) {
-	// The setup budget is the declared Timeout; the teardown budget adds 30s.
-	t.Setenv(fixtures.EnvSlowSetupTimeout, (250 * time.Millisecond).String())
+	// Under a scale of 0.1 the setup budget is the declared Timeout scaled,
+	// 0.25s; the teardown budget adds 30s scaled, 3.25s.
+	t.Setenv("GOTEST_TIMEOUT_SCALE", "0.1")
+	t.Setenv(fixtures.EnvSlowSetupTimeout, (2500 * time.Millisecond).String())
 	t.Setenv(fixtures.EnvSlowSetupDelay, (5 * time.Minute).String())
 	if _, _, errno := syscall.RawSyscall(syscall.SYS_PRCTL, prSetChildSubreaper, 1, 0); errno != 0 {
 		gotest.NoError(t, errno, "becoming the subreaper of the fixture process")
@@ -107,7 +109,7 @@ func (s *SharedFixtureSetupOrphanTestSuite) TestAHungSetupEndsWithItsBudgetsOnce
 			}
 			gotest.True(it, ws.Exited(), "the process ended by a signal, not by its own exit")
 			gotest.Equal(it, 1, ws.ExitStatus())
-			gotest.GreaterOrEqual(it, time.Since(killed), 30*time.Second, "the process gave its setup and teardown less than their budgets")
+			gotest.GreaterOrEqual(it, time.Since(killed), 3*time.Second, "the process gave its setup and teardown less than their budgets")
 		})
 	})
 }

@@ -246,11 +246,16 @@ func (s *canary) check(t *gotest.T, pkg string, flags ...string) result {
 
 // checkIn is check with dir as the canary dir.
 func (s *canary) checkIn(t *gotest.T, pkg, dir string, flags ...string) result {
+	return s.checkWith(t, pkg, dir, nil, flags...)
+}
+
+// checkWith is checkIn with env on top of the child's environment.
+func (s *canary) checkWith(t *gotest.T, pkg, dir string, env []string, flags ...string) result {
 	want, ok := s.expected[pkg]
 	if !ok {
 		fatalf(t, "no golden entry for %s", pkg)
 	}
-	r := s.runWith(t, pkg, dir, nil, flags...)
+	r := s.runWith(t, pkg, dir, env, flags...)
 	if r.code != want.exit {
 		t.Errorf("%s: exit code %d, want %d", pkg, r.code, want.exit)
 	}
