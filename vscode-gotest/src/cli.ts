@@ -6,6 +6,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { promisify } from "node:util";
 import { resolveGoBinary, fileExists, clearGoBinaryCache } from "./goBinary.js";
 import { ManagedChild } from "./managedChild.js";
+import { SCENARIOS_SCHEMA } from "./scenariosModel.js";
 import {
   goLine,
   hasReplaceDirective,
@@ -54,6 +55,12 @@ export const AUDIT_CLI_VERSION = "v1.42.0";
 // the same release; a CLI that lists `runs` among its commands has all three.
 export const RUNS_CLI_VERSION = "v1.42.0";
 export const RUNS_COMMAND = "runs";
+
+// The Scenarios tab reads schema 2 of `gotest scenarios --format=json`, the
+// one that can mark a scenario stale; this is the release the upgrade advice
+// names. Whether a CLI writes it is asked of the CLI.
+export const SCENARIOS_CLI_VERSION = "v1.43.0";
+export const SCENARIOS_COMMAND = "scenarios";
 
 // The stream schema from which a package verdict an interrupt cut off
 // carries Interrupted; asked of the CLI as schemas.events.
@@ -1022,6 +1029,29 @@ export async function marksInterrupted(
   } catch {
     return false;
   }
+}
+
+// What a CLI's scenarios command is to the Scenarios tab: none without it,
+// older or newer when its document's schema is not the one the tab reads.
+export type ScenariosSupport = "ok" | "older" | "newer" | "none";
+
+// scenariosSupportOf reads it from what `version --json` said.
+export function scenariosSupportOf(
+  caps: CliCapabilities | undefined,
+): ScenariosSupport {
+  if (!caps?.json || !caps.commands.includes(SCENARIOS_COMMAND)) return "none";
+  const schema = caps.schemas.scenarios ?? 0;
+  if (schema < SCENARIOS_SCHEMA) return "older";
+  if (schema > SCENARIOS_SCHEMA) return "newer";
+  return "ok";
+}
+
+// scenariosSupport asks the folder's CLI.
+export async function scenariosSupport(
+  workspaceDir: string,
+  log?: vscode.LogOutputChannel,
+): Promise<ScenariosSupport> {
+  return scenariosSupportOf(await folderCapabilities(workspaceDir, log));
 }
 
 export function clearBinaryCache(): void {

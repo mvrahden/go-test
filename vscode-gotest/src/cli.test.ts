@@ -20,6 +20,8 @@ import {
   marksInterruptedOf,
   MIN_CLI_VERSION,
   parseCliCapabilities,
+  SCENARIOS_CLI_VERSION,
+  scenariosSupportOf,
 } from "./cli.js";
 
 // Every other test reads the floor from cli.ts; this one pins its value, so
@@ -211,5 +213,45 @@ describe("parseCliCapabilities", () => {
       ),
     ).toBe(false);
     expect(marksInterruptedOf(undefined)).toBe(false);
+  });
+});
+
+describe("scenariosSupportOf", () => {
+  const caps = (commands: string[], schemas: Record<string, number>) =>
+    parseCliCapabilities(
+      JSON.stringify({ version: "v1.43.0", commands, schemas }),
+    );
+
+  it("says ok for a CLI that writes schema 2 of the scenarios document", () => {
+    expect(scenariosSupportOf(caps(["scenarios"], { scenarios: 2 }))).toBe(
+      "ok",
+    );
+  });
+
+  it("says older for a scenarios command below schema 2, or of no schema", () => {
+    expect(scenariosSupportOf(caps(["scenarios"], { scenarios: 1 }))).toBe(
+      "older",
+    );
+    expect(scenariosSupportOf(caps(["scenarios"], {}))).toBe("older");
+  });
+
+  it("says newer for a schema past 2", () => {
+    expect(scenariosSupportOf(caps(["scenarios"], { scenarios: 3 }))).toBe(
+      "newer",
+    );
+  });
+
+  it("says none without the scenarios command", () => {
+    expect(scenariosSupportOf(caps(["audit"], { scenarios: 2 }))).toBe("none");
+    expect(
+      scenariosSupportOf(
+        parseCliCapabilities("gotest v1.41.0 go1.26.0 linux/amd64\n"),
+      ),
+    ).toBe("none");
+    expect(scenariosSupportOf(undefined)).toBe("none");
+  });
+
+  it("names the release that brings schema 2 for the upgrade advice", () => {
+    expect(SCENARIOS_CLI_VERSION).toBe("v1.43.0");
   });
 });
