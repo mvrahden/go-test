@@ -44,7 +44,7 @@ func (s *ScenariosEvidenceTestSuite) AfterAll(t *gotest.T) {
 
 func (s *ScenariosEvidenceTestSuite) TestEvidence(t *gotest.T) {
 	t.When("scenarios is given a saved stream with --input", func(w *gotest.T) {
-		w.It("lists each bound scenario as verified, failing, not-run or vacuous as its Its ran", func(it *gotest.T) {
+		w.It("lists each bound scenario as verified, failing, not-run or vacuous as its behaviors ran", func(it *gotest.T) {
 			gotest.Equal(it, "input", s.input.Evidence)
 			gotest.Equal(it, map[string]string{
 				"A paid order":           "verified",
@@ -64,7 +64,7 @@ func (s *ScenariosEvidenceTestSuite) TestEvidence(t *gotest.T) {
 		})
 	})
 
-	t.When("a clause's It was skipped or its suite's guard kept it from running", func(w *gotest.T) {
+	t.When("a clause's behavior was skipped or its suite's guard kept it from running", func(w *gotest.T) {
 		w.It("lists the scenario as not-run, not verified", func(it *gotest.T) {
 			for _, title := range []string{"A gateway that is down", "A bank that is offline"} {
 				sc := byTitle(it, &s.input, checkoutSpec, title)
@@ -75,7 +75,7 @@ func (s *ScenariosEvidenceTestSuite) TestEvidence(t *gotest.T) {
 	})
 
 	t.When("scenarios is given --verify", func(w *gotest.T) {
-		w.It("runs the packages that hold a bound It and no other, and judges the scenarios by that run", func(it *gotest.T) {
+		w.It("runs the packages that hold a bound behavior and no other, and judges the scenarios by that run", func(it *gotest.T) {
 			gotest.Equal(it, "run", s.verified.Evidence)
 			gotest.NotZero(it, s.verified.Run)
 			gotest.Equal(it, []string{"scenmod/checkout", "scenmod/shop"}, s.verified.Run.Packages)
@@ -86,8 +86,8 @@ func (s *ScenariosEvidenceTestSuite) TestEvidence(t *gotest.T) {
 }
 
 func (s *ScenariosEvidenceTestSuite) TestRows(t *gotest.T) {
-	t.When("a bound When sits under the rows of an Each table", func(w *gotest.T) {
-		w.It("binds each clause to one It, every row's run counting toward its verdict", func(it *gotest.T) {
+	t.When("a bound group sits under the rows of an Each table", func(w *gotest.T) {
+		w.It("binds each clause to one behavior, every row's run counting toward its verdict", func(it *gotest.T) {
 			sizes := byTitle(it, &s.input, cartSpec, "Sizes")
 			gotest.Equal(it, "verified", sizes.Status)
 			gotest.Equal(it, []string{"shop/cart_suite_test.go:66"}, at(sizes.Clauses[0].Its))

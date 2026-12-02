@@ -1,5 +1,5 @@
-Expect: ^FAIL .*conformance/scenarios ScenariosBinding / BindingByText / when a scenario has a GIVEN / binds it only where its When sits directly in a When labelled with the GIVEN text \(
-Clause: when a scenario has a GIVEN → binds it only where its When sits directly in a When labelled with the GIVEN text
+Expect: ^FAIL .*conformance/scenarios ScenariosBinding / BindingByText / when a scenario has a GIVEN / binds it only where its group sits directly in a group labelled with the GIVEN text \(
+Clause: when a scenario has a GIVEN → binds it only where its group sits directly in a group labelled with the GIVEN text
 --- a/internal/gotestscenarios/bind.go
 +++ b/internal/gotestscenarios/bind.go
 @@ -207,7 +207,7 @@

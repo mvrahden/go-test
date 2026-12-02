@@ -1,5 +1,5 @@
-Expect: ^FAIL .*conformance/scenarios ScenariosBinding / Ambiguity / when a clause's text equals Its declared at two places under Whens with the scenario's text / lists the scenario as ambiguous, naming the file and line of both Its \(
-Clause: when a clause's text equals Its declared at two places under Whens with the scenario's text → lists the scenario as ambiguous, naming the file and line of both Its
+Expect: ^FAIL .*conformance/scenarios ScenariosBinding / Ambiguity / when a clause's text equals behaviors declared at two places under groups with the scenario's text / lists the scenario as ambiguous, naming the file and line of both behaviors \(
+Clause: when a clause's text equals behaviors declared at two places under groups with the scenario's text → lists the scenario as ambiguous, naming the file and line of both behaviors
 --- a/internal/gotestscenarios/bind.go
 +++ b/internal/gotestscenarios/bind.go
 @@ -258,7 +258,7 @@

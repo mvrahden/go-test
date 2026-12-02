@@ -1,5 +1,5 @@
-Expect: ^FAIL .*conformance/scenarios ScenariosBinding / BehaviorsNoClauseStates / when a bound When holds an It no clause states and --unstated is not given / lists no unstated behavior \(
-Clause: when a bound When holds an It no clause states and --unstated is not given → lists no unstated behavior
+Expect: ^FAIL .*conformance/scenarios ScenariosBinding / BehaviorsNoClauseStates / when a bound group holds a behavior no clause states and --unstated is not given / lists no unstated behavior \(
+Clause: when a bound group holds a behavior no clause states and --unstated is not given → lists no unstated behavior
 --- a/internal/gotestscenarios/bind.go
 +++ b/internal/gotestscenarios/bind.go
 @@ -57,7 +57,7 @@

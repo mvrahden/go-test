@@ -1,5 +1,5 @@
-Expect: ^FAIL .*conformance/scenarios ScenariosBinding / BindingByText / when a scenario's WHEN text is no When's label, or a THEN text is no It's under it / lists the scenario as unbound, naming the clause that has no When or no It \(
-Clause: when a scenario's WHEN text is no When's label, or a THEN text is no It's under it → lists the scenario as unbound, naming the clause that has no When or no It
+Expect: ^FAIL .*conformance/scenarios ScenariosBinding / BindingByText / when a scenario's WHEN text labels no group, or a THEN text labels no behavior under it / lists the scenario as unbound, naming the clause that no group or no behavior states \(
+Clause: when a scenario's WHEN text labels no group, or a THEN text labels no behavior under it → lists the scenario as unbound, naming the clause that no group or no behavior states
 --- a/internal/gotestscenarios/bind.go
 +++ b/internal/gotestscenarios/bind.go
 @@ -257,7 +257,7 @@

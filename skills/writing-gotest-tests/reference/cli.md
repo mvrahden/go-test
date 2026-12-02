@@ -167,7 +167,7 @@ invocation runs tests — there is NO `test` subcommand:
   suites' `When`/`It` labels by text, read from source, and lists the
   unbound and ambiguous ones; `--verify` runs the bound packages, or
   `--input=<events file>` reads a run, to judge each bound scenario
-  verified, failing, not-run or vacuous; `--unstated` lists the Its no
+  verified, failing, not-run or vacuous; `--unstated` lists the behaviors no
   clause states, `--fail-on=<statuses>` exits 1 on a listed status,
   `--format=json|md` for tools and pull requests.
 - `go tool gotest summary ./...` — run and print a failure-first summary
