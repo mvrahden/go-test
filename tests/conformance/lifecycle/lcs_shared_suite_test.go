@@ -83,25 +83,42 @@ func setupPID(markers []string) int {
 	return 0
 }
 
-// pipelineRow names a pipeline by the arguments that select it.
+// pipelineRow names a pipeline by the name it is started under.
 type pipelineRow struct {
 	Desc string
-	args []string
 }
 
 func (s *SharedStopTestSuite) TestInterruptedOnEveryPipeline(t *gotest.T) {
 	t.When("the run is interrupted on the text, -json or spec pipeline while a method bound to a shared fixture ignores its context", func(w *gotest.T) {
 		w.It("exits 130 and runs the shared fixture's AfterAll before gotest exits, on every pipeline", func(it *gotest.T) {
+			// The runs are interrupted at once: each then waits out the 5s
+			// its method is given to stop, and none reads the clock.
+			type live struct {
+				cmd       *exec.Cmd
+				tree      *proctree.Tree
+				markerDir string
+			}
+			pipelines := map[string][]string{"text": nil, "-json": {"-json"}, "spec": {"spec", "--no-color"}}
+			started := map[string]live{}
+			for desc, args := range pipelines {
+				markerDir := it.TempDir()
+				cmd := lcsCommand(s.cli, markerDir, "IgnoreTestSuite", nil, args)
+				started[desc] = live{cmd, reached(it, cmd, markerDir, "running"), markerDir}
+			}
+			for _, l := range started {
+				signalled(it, l.cmd, l.tree, testkit.Interrupt(l.cmd, l.tree))
+			}
+			runs := map[string]testkit.Run{}
+			for desc, l := range started {
+				runs[desc], _ = lcsEnded(l.cmd, l.tree, l.markerDir, time.Now(), 60*time.Second)
+			}
 			for sub, row := range gotest.Each(it, []pipelineRow{
-				{Desc: "text", args: nil},
-				{Desc: "-json", args: []string{"-json"}},
-				{Desc: "spec", args: []string{"spec", "--no-color"}},
+				{Desc: "text"},
+				{Desc: "-json"},
+				{Desc: "spec"},
 			}) {
-				markerDir := sub.TempDir()
-				cmd := lcsCommand(s.cli, markerDir, "IgnoreTestSuite", nil, row.args)
-				tree := reached(sub, cmd, markerDir, "running")
-				signalled(sub, cmd, tree, testkit.Interrupt(cmd, tree))
-				run, _ := lcsEnded(cmd, tree, markerDir, time.Now(), 60*time.Second)
+				run, ran := runs[row.Desc]
+				gotest.True(sub, ran, "no pipeline is started for this row")
 				gotest.Equal(sub, 130, run.Exit, "stdout: %s\nstderr: %s", run.Stdout, run.Stderr)
 				gotest.Contains(sub, run.Markers, "shared.AfterAll ends", "stderr: %s", run.Stderr)
 			}
