@@ -56,7 +56,7 @@ func (s *ScenariosRunTestSuite) TestARunOfItsOwn(t *gotest.T) {
 			gotest.NotZero(it, doc.Run.ExitCode)
 			gotest.Equal(it, 1, *doc.Run.ExitCode)
 			gotest.Equal(it, map[string]int{"not-run": 1}, doc.Summary.Statuses)
-			gotest.Equal(it, 1, doc.Schema)
+			gotest.Equal(it, 2, doc.Schema)
 		})
 	})
 	t.When("--verify runs bound packages that pass", func(t *gotest.T) {

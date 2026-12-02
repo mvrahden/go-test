@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/scenarios ScenariosFresh / APolicyOnStale / when --fail-on=stale is given with --input and --check-fresh and a scenario is stale / exits 1 \(
+Clause: when --fail-on=stale is given with --input and --check-fresh and a scenario is stale → exits 1
+--- a/internal/gotestscenarios/policy.go
++++ b/internal/gotestscenarios/policy.go
+@@ -14,7 +14,7 @@
+ const ClassAll = "all"
+ 
+ // Classes are what --fail-on can name, in the order a verdict lists them.
+-var Classes = []string{StatusAmbiguous, StatusFailing, StatusStale, StatusUnbound, StatusNotRun, StatusVacuous, ClassUnstated}
++var Classes = []string{StatusAmbiguous, StatusFailing, StatusUnbound, StatusNotRun, StatusVacuous, ClassUnstated}
+ 
+ // DefaultFailOn is the policy of a document with evidence when --fail-on
+ // is not given.

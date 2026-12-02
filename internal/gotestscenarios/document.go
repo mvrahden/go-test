@@ -8,8 +8,9 @@ import (
 	"github.com/mvrahden/go-test/internal/gotestspec"
 )
 
-// Schema is the document's shape; it grows only by adding fields.
-const Schema = 1
+// Schema is the document's shape; it grows by adding fields or statuses.
+// 2: StatusStale.
+const Schema = 2
 
 // What a document's verdicts come from.
 const (
@@ -20,7 +21,8 @@ const (
 
 // Statuses of a scenario and of a clause. Bound is a binding without
 // evidence; verified, failing, not-run and vacuous are what evidence says
-// of a bound one.
+// of a bound one. Stale is a scenario's alone: evidence whose package
+// changed since the run.
 const (
 	StatusBound     = "bound"
 	StatusUnbound   = "unbound"
@@ -29,6 +31,7 @@ const (
 	StatusFailing   = "failing"
 	StatusNotRun    = "not-run"
 	StatusVacuous   = "vacuous"
+	StatusStale     = "stale"
 )
 
 // Document is every scenario of the specs read, bound to the tree's Its.

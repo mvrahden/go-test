@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/scenarios ScenariosFresh / EvidenceOlderThanTheTree / when a bound behavior's file changes after the saved run and scenarios judges that stream with --check-fresh / lists the scenario as stale, its clauses as the run judged them \(
+Clause: when a bound behavior's file changes after the saved run and scenarios judges that stream with --check-fresh → lists the scenario as stale, its clauses as the run judged them
+--- a/cmd/gotest/scenarios.go
++++ b/cmd/gotest/scenarios.go
+@@ -275,7 +275,7 @@
+ // --check-fresh, marks each package whose inputs changed since the run.
+ func judgedTree(a *scenariosArgs, loaded []*gotestgen.LoadResult, declared []*gotestspec.Package, events []gotestspec.TestEvent) ([]*gotestspec.Package, error) {
+ 	tree := overlayEvents(loaded, declared, events)
+-	if !a.checkFresh {
++	if !a.checkFresh || true {
+ 		return tree, nil
+ 	}
+ 	if err := markFreshness(context.Background(), tree, events); err != nil {

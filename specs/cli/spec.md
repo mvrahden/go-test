@@ -426,7 +426,7 @@ The version subcommand SHALL exit 0 and print the version on stdout.
 
 #### Scenario: Asking which documents carry a schema
 - **WHEN** the version subcommand is asked with --json which documents carry a schema
-- **THEN** names audit, bench, benchBaseline, events and scenarios in schemas, each with 1, and no other
+- **THEN** names audit, bench, benchBaseline and events in schemas with 1 and scenarios with 2, and no other
 
 ### Requirement: The setup budget's default in the help
 Every help text that lists --setup-timeout SHALL give its default as the fixtures' declared budgets, 30s until the first reports. The cases are the table in `tests/conformance/cli/help_suite_test.go`.
