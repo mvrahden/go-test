@@ -3,6 +3,7 @@ package lint_test
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -88,52 +89,60 @@ func (s *LintTestSuite) TestSuggestedFixes(t *gotest.T) {
 // whose output does not compile is source damage whatever the diagnostics
 // say, and analysistest only compares text.
 func (s *LintTestSuite) TestGoldenFilesTypeCheck(t *gotest.T) {
-	testdata := analysistest.TestData()
-	// Each load takes seconds and none depends on another, so they run at once.
-	errs := make([][]string, len(rewriteFixtures))
-	waits := make([]func(), len(rewriteFixtures))
-	for i, fixture := range rewriteFixtures {
-		waits[i] = gotest.Go(t, func() { errs[i] = goldenTypeErrors(testdata, fixture) })
-	}
-	for _, wait := range waits {
-		wait()
-	}
+	// One load for all of them: what they import is type-checked once.
+	errs := goldenTypeErrors(analysistest.TestData(), rewriteFixtures...)
 	t.When("a rewrite fixture's golden files stand in for its sources", func(w *gotest.T) {
-		for i, fixture := range rewriteFixtures {
+		for _, fixture := range rewriteFixtures {
 			w.It("type-checks "+fixture, func(it *gotest.T) {
-				gotest.Empty(it, errs[i])
+				gotest.Empty(it, errs[fixture])
 			})
 		}
 	})
 }
 
-// goldenTypeErrors loads fixture the way analysistest does (GOPATH mode over
-// testdata) with every .go file overlaid by its .golden, and returns the
-// errors of the fixture package and its test variants. A fixture without a
-// golden is reported as an error, since there is nothing to check.
-func goldenTypeErrors(testdata, fixture string) []string {
-	dir := filepath.Join(testdata, "src", fixture)
-	goldens := gotest.Must(filepath.Glob(filepath.Join(dir, "*.golden")))
-	if len(goldens) == 0 {
-		return []string{"no golden in " + fixture}
-	}
+// goldenTypeErrors loads the fixtures the way analysistest does (GOPATH mode
+// over testdata), in one load, with every .go file overlaid by its .golden,
+// and returns per fixture the errors of its package and its test variants. A
+// fixture without a golden is reported as an error, since there is nothing to
+// check.
+func goldenTypeErrors(testdata string, fixtures ...string) map[string][]string {
+	errs := map[string][]string{}
 	overlay := map[string][]byte{}
-	for _, golden := range goldens {
-		overlay[strings.TrimSuffix(golden, ".golden")] = gotest.Must(os.ReadFile(golden))
+	var patterns []string
+	for _, fixture := range fixtures {
+		goldens := gotest.Must(filepath.Glob(filepath.Join(testdata, "src", fixture, "*.golden")))
+		if len(goldens) == 0 {
+			errs[fixture] = []string{"no golden in " + fixture}
+			continue
+		}
+		for _, golden := range goldens {
+			overlay[strings.TrimSuffix(golden, ".golden")] = gotest.Must(os.ReadFile(golden))
+		}
+		patterns = append(patterns, fixture)
+	}
+	if len(patterns) == 0 {
+		return errs
 	}
 	cfg := &packages.Config{
 		Mode: packages.NeedName | packages.NeedFiles | packages.NeedCompiledGoFiles | packages.NeedImports |
 			packages.NeedDeps | packages.NeedTypes | packages.NeedSyntax | packages.NeedTypesInfo,
-		Dir:     dir,
+		Dir:     filepath.Join(testdata, "src"),
 		Env:     append(os.Environ(), "GOPATH="+testdata, "GO111MODULE=off", "GOPROXY=off"),
 		Tests:   true,
 		Overlay: overlay,
 	}
-	pkgs := gotest.Must(packages.Load(cfg, "."))
-	var errs []string
-	for _, pkg := range pkgs {
+	for _, pkg := range gotest.Must(packages.Load(cfg, patterns...)) {
+		// A test variant is "<fixture>_test" or "<fixture>.test".
+		fixture := pkg.PkgPath
+		if !slices.Contains(patterns, fixture) {
+			fixture = strings.TrimSuffix(strings.TrimSuffix(fixture, "_test"), ".test")
+		}
+		if !slices.Contains(patterns, fixture) {
+			errs[fixture] = append(errs[fixture], "loaded "+pkg.ID+", which no fixture names")
+			continue
+		}
 		for _, err := range pkg.Errors {
-			errs = append(errs, err.Error())
+			errs[fixture] = append(errs[fixture], err.Error())
 		}
 	}
 	return errs
