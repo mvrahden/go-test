@@ -35,13 +35,15 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest]
-        shard: [cli, core]
+        shard: [1, 2, 3]
         include:
           - os: windows-latest
             timeout-scale: 3
+            timings: windows
           - os: macos-latest
             parallel: 6
             timeout-scale: 2
+            timings: macos
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/setup-go
@@ -51,11 +53,10 @@ jobs:
         id: shard
         shell: bash
         env:
-          SHARD: ${{ matrix.shard }}
+          SHARD: ${{ matrix.shard }}/3
+          TIMINGS: .github/shards/timings-${{ matrix.timings }}.json
         run: |
-          cli='^github\.com/mvrahden/go-test/(cmd|tests)(/|$)'
-          if [ "$SHARD" = cli ]; then sel=(grep -E); else sel=(grep -vE); fi
-          pkgs=$(go list ./... ./examples/... | "${sel[@]}" "$cli" | tr '\n' ' ')
+          pkgs=$(go list ./... ./examples/... | go run ./internal/shardplan/cmd/shardplan -shard "$SHARD" -timings "$TIMINGS")
           echo "packages=$pkgs" >> "$GITHUB_OUTPUT"
       - name: Test (suites)
         id: test
