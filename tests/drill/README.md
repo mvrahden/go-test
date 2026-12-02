@@ -1256,6 +1256,12 @@ shards of one run do not add up to every mutant exactly once.
 | `scenarios-broken-package-passes` | a package that does not compile leaves the exit at 0 | scenarios conformance: the It of its clause fails |
 | `scenarios-verify-exit-ignored` | the exit of the run --verify made is not judged | scenarios conformance: the It of its clause fails |
 | `scenarios-verify-passing-run-failed` | a run of --verify that passed is marked failed | scenarios conformance: the It of its clause fails |
+| `scenarios-stale-unmarked` | --check-fresh never reads a package's freshness | scenarios conformance: the It of its clause fails |
+| `scenarios-stale-without-flag` | a package's freshness is read without --check-fresh | scenarios conformance: the It of its clause fails |
+| `scenarios-stale-without-hash` | a package the run stamped no input hash for reads as stale | scenarios conformance: the It of its clause fails |
+| `scenarios-check-fresh-unrefused` | --check-fresh without --input is taken | scenarios conformance: the It of its clause fails |
+| `scenarios-stale-policy-ignored` | --fail-on cannot name stale | scenarios conformance: the It of its clause fails |
+| `scenarios-schema-one` | the document keeps schema 1 | scenarios conformance: the It of its clause fails |
 | `input-hash-on-test-events` | the input hash is stamped on test verdicts too, not only on a package's | cli conformance: a -json run's test events carry an InputHash |
 | `spec-json-drops-the-input-hash` | spec's JSON gives no package its `inputHash` | cli conformance: the document's hashes are not the stream's |
 | `input-hash-skips-dependencies` | a package's hash leaves out the packages it imports | cli conformance: a dependency's edit leaves its importer current |

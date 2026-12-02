@@ -58,7 +58,7 @@ func (s *ScenariosDocumentTestSuite) TestTheScenariosDocument(t *gotest.T) {
 	t.When("scenarios writes --format=json", func(w *gotest.T) {
 		w.It("prints one document opening with version and schema that holds evidence, run, specs, summary and scenarios, each with its clauses and their behaviors, with no absolute path", func(it *gotest.T) {
 			gotest.Equal(it, 0, s.json.Exit, "stderr: %s", s.json.Stderr)
-			gotest.Regexp(it, `^\{\n  "version": "[^"]+",\n  "schema": 1,\n  "evidence": "none",`, s.json.Stdout)
+			gotest.Regexp(it, `^\{\n  "version": "[^"]+",\n  "schema": [0-9]+,\n  "evidence": "none",`, s.json.Stdout)
 			for _, key := range []string{`"specs":`, `"summary":`, `"scenarios":`, `"clauses":`, `"its":`} {
 				gotest.Contains(it, s.json.Stdout, key)
 			}
@@ -68,6 +68,9 @@ func (s *ScenariosDocumentTestSuite) TestTheScenariosDocument(t *gotest.T) {
 			gotest.Equal(it, map[string]int{"bound": 11, "unbound": 4, "ambiguous": 3}, doc.Summary.Statuses)
 			first := doc.Scenarios[0]
 			gotest.Equal(it, "openspec/specs/stock/spec.md:11", first.File+":"+strconv.Itoa(first.Line))
+		})
+		w.It("the document's schema is 2", func(it *gotest.T) {
+			gotest.Equal(it, 2, readDoc(it, &s.json).Schema)
 		})
 	})
 
@@ -121,7 +124,7 @@ func (s *ScenariosDocumentTestSuite) TestThePolicyExit(t *gotest.T) {
 		w.It("refuses it with exit 2, naming the statuses", func(it *gotest.T) {
 			gotest.Equal(it, 2, s.unknown.Exit)
 			gotest.Empty(it, s.unknown.Stdout)
-			gotest.Contains(it, s.unknown.Stderr, `unknown status "flaky"; the statuses are ambiguous, failing, unbound, not-run, vacuous, unstated and all`)
+			gotest.Contains(it, s.unknown.Stderr, `unknown status "flaky"; the statuses are ambiguous, failing, stale, unbound, not-run, vacuous, unstated and all`)
 		})
 	})
 

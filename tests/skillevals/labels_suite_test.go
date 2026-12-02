@@ -128,6 +128,7 @@ var witnesses = []witness{
 	{file: "reference/api.md", quote: "and refused for any other value (v1.42+", label: "v1.42+", path: "internal/protocol/protocol.go", literal: "func CheckSwitches"},
 	{file: "reference/ci.md", quote: "v1.42+ refuses a `GOTEST_CI` that is neither", label: "v1.42+", path: "internal/protocol/protocol.go", literal: "func CheckSwitches"},
 	{file: "reference/cli.md", quote: "v1.42+ refuses any other `GOTEST_CI` or `GOTEST_UPDATE_SNAPSHOTS` value", label: "v1.42+", path: "cmd/gotest/cli.go", literal: "protocol.CheckSwitches(os.Getenv)"},
+	{file: "reference/cli.md", quote: "`--input=<file> --check-fresh` marks `stale`", label: "v1.43+", path: "cmd/gotest/scenarios.go", literal: "\"--check-fresh\""},
 }
 
 var (

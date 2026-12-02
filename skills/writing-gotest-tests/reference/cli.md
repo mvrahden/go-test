@@ -170,6 +170,9 @@ invocation runs tests — there is NO `test` subcommand:
   verified, failing, not-run or vacuous; `--unstated` lists the behaviors no
   clause states, `--fail-on=<statuses>` exits 1 on a listed status,
   `--format=json|md` for tools and pull requests.
+  **v1.43+:** `--input=<file> --check-fresh` marks `stale` a scenario
+  whose behaviors' package changed since that run, and `--fail-on=stale` gates on it
+  ([Evidence older than the tree](https://github.com/mvrahden/go-test/blob/main/specs/scenarios/spec.md#requirement-evidence-older-than-the-tree)).
 - `go tool gotest summary ./...` — run and print a failure-first summary
   for CI; `--input <file|->` renders a saved stream, `--coverage=<path>`
   names the coverage profile, `--badge=<path>` writes a coverage badge SVG.
