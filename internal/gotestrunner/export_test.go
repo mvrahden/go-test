@@ -1058,3 +1058,20 @@ func ExportSuiteCoverage(env []string, targets [][3]string) [][]string {
 	writeSuiteCoverage(ts)
 	return envs
 }
+
+// ExportScaled is d as the runner scales its own waits.
+var ExportScaled = scaled
+
+// ExportResetTimeoutScale makes the next scaled read GOTEST_TIMEOUT_SCALE
+// again, and returns what restores the reader it replaced.
+func ExportResetTimeoutScale() (restore func()) {
+	was := timeoutScale
+	timeoutScale = sync.OnceValue(readTimeoutScale)
+	return func() { timeoutScale = was }
+}
+
+// ExportGraceOf is the grace a process under cfg that reported no budget is
+// given once asked to stop.
+func ExportGraceOf(cfg ProcessConfig) time.Duration { //nolint:gocritic // hugeParam: as NewManagedProcess
+	return (&ManagedProcess{config: cfg}).graceTimeout()
+}

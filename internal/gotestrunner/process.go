@@ -9,7 +9,7 @@ import (
 // GracefulShutdownDelay is the grace a process gets to exit after it is asked
 // to shut down when it reported no teardown budget: the fallback for a suite
 // process that sent none on its channel. A reported budget can be any length;
-// nothing else bounds a managed process.
+// nothing else bounds a managed process. GOTEST_TIMEOUT_SCALE multiplies it.
 const GracefulShutdownDelay = 5*time.Minute + 30*time.Second
 
 // ExitStatusVerdict reads a child's exit status as a verdict. A status the
