@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/mvrahden/go-test/internal/gotestscenarios"
 )
@@ -319,9 +320,42 @@ func setsExclusive(body *ast.BlockStmt) bool {
 // another mutant's run. Each problem names a selected test r's packages do
 // not declare.
 func (r JudgeRun) Alone(root string) (bool, []string, error) {
+	return r.AloneIn(&SuiteIndex{Root: root})
+}
+
+// SuiteIndex reads the suites of each pattern under Root once: every mutant's
+// runs are checked, and most are judged by the same few packages.
+type SuiteIndex struct {
+	Root string
+
+	mu   sync.Mutex
+	read map[string]indexed
+}
+
+type indexed struct {
+	suites Suites
+	err    error
+}
+
+func (x *SuiteIndex) suites(pattern string) (Suites, error) {
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	got, ok := x.read[pattern]
+	if !ok {
+		got.suites, got.err = ReadSuites(x.Root, pattern)
+		if x.read == nil {
+			x.read = map[string]indexed{}
+		}
+		x.read[pattern] = got
+	}
+	return got.suites, got.err
+}
+
+// AloneIn is Alone over an index shared between runs.
+func (r JudgeRun) AloneIn(index *SuiteIndex) (bool, []string, error) {
 	all := Suites{Methods: map[string]bool{}, Exclusive: map[string]bool{}}
 	for _, p := range r.Packages {
-		s, err := ReadSuites(root, p)
+		s, err := index.suites(p)
 		if err != nil {
 			return false, nil, err
 		}

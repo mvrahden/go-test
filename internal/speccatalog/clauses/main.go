@@ -65,6 +65,7 @@ func judgeRuns(root string, specs []speccatalog.Spec, args []string) {
 		fail(err)
 	}
 	bad := false
+	index := &speccatalog.SuiteIndex{Root: root}
 	for _, path := range args {
 		name := strings.TrimSuffix(filepath.Base(path), ".patch")
 		patch, err := os.ReadFile(path) //nolint:gosec // G304: a drill mutant named on the command line
@@ -74,7 +75,7 @@ func judgeRuns(root string, specs []speccatalog.Spec, args []string) {
 		runs, problems := speccatalog.JudgeRuns(specs, &reading, patch)
 		alone := speccatalog.AskedAlone(patch)
 		for _, r := range runs {
-			a, p, err := r.Alone(root)
+			a, p, err := r.AloneIn(index)
 			if err != nil {
 				fail(err)
 			}
