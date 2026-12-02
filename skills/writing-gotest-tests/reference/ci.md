@@ -96,6 +96,12 @@ jobs:
   the in-toto test-result predicate through `actions/attest`; the job must
   grant `id-token: write` and `attestations: write`, or the attestation is
   skipped with a summary line. Do not add a separate audit or attest step.
+- **v1.43+ scenarios input:** `scenarios: true` runs `gotest scenarios`
+  over the same packages after the tests, judged by the run's stream, and
+  appends its table per capability to the step summary. It only reports
+  unless `scenarios-fail-on` names statuses (e.g. `unbound,failing`); a
+  module without a spec file is skipped with a summary line. Do not add a
+  separate scenarios step.
 - CI environments auto-arm `--ci` (`CI` set to anything but a false spelling, or `GOTEST_CI` set to a true one; v1.42+ refuses a `GOTEST_CI` that is neither with exit 2):
   committed `F_` focus prefixes FAIL the run, a test that passed without
   an assertion fails it (v1.42+, in every output mode), and a missing

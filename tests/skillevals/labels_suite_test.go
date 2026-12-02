@@ -103,6 +103,7 @@ var witnesses = []witness{
 	{file: "SKILL.md", quote: "add `--mutate` (v1.42+)", label: "v1.42+", path: "internal/mutate/ignore.go", literal: "//gotest:mutate-ignore"},
 	{file: "SKILL.md", quote: "bind each one you implement by its text", label: "v1.42+", path: "cmd/gotest/scenarios.go", literal: "func runScenarios"},
 	{file: "reference/ci.md", quote: "audit and attestation inputs", label: "v1.42+", path: "action.yml", literal: "audit-fail-on"},
+	{file: "reference/ci.md", quote: "scenarios input", label: "v1.43+", path: "action.yml", literal: "scenarios-fail-on"},
 	{file: "reference/cli.md", quote: "prints the saved run's result", label: "v1.42+", path: "cmd/gotest/attest.go", literal: "func runTestResult"},
 	{file: "reference/cli.md", quote: "writes each suite's events as they happen", label: "v1.42+", path: "cmd/gotest/eventsfile.go", literal: "func liveStream"},
 	{file: "reference/cli.md", quote: "go tool gotest scenarios", label: "v1.42+", path: "cmd/gotest/scenarios.go", literal: "--unstated"},
