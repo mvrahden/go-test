@@ -33,8 +33,9 @@ zero behave as if the marker were absent:
   ends when the methods are done, before `AfterAll` (v1.38+), so a
   server started on it serves every method.
 - `GOTEST_TIMEOUT_SCALE=2` doubles every suite and fixture budget, declared
-  or default, deadline and verdict alike (v1.36+): set it on a slow CI
-  runner instead of raising budgets in code.
+  or default, deadline and verdict alike (v1.36+), and the headroom and waits
+  gotest adds to them (after v1.42): set it on a slow CI runner instead of
+  raising budgets in code.
 
 Marker bodies are parsed statically (the generator needs `Parallel` at
 generation time), so only three forms are legal:
