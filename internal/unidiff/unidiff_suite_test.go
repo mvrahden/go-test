@@ -273,15 +273,18 @@ func (s *UnidiffLargeTestSuite) TestLargeInputs(t *gotest.T) {
 		})
 	})
 
-	t.When("20000 lines share content in no useful order", func(w *gotest.T) {
+	// A quarter of the lines under a quarter of the limit: the search is the
+	// suite's whole cost, 26s at 20000 lines under -race with coverage and 3.5s
+	// here. It allocates 1.3 MiB; a table over both sides would take 200 MiB.
+	t.When("5000 lines share content in no useful order", func(w *gotest.T) {
 		rng := rand.New(rand.NewPCG(9, 10)) //nolint:gosec // G404: a fixed seed keeps the cases reproducible
-		before, after := randomLines(rng, 20000, 10), randomLines(rng, 20000, 10)
+		before, after := randomLines(rng, 5000, 10), randomLines(rng, 5000, 10)
 		var diff string
 		n := allocated(func() { diff = unidiff.Diff("a/f", "b/f", []byte(before), []byte(after)) })
 		got, err := apply(before, diff)
 
 		w.It("allocates a bounded amount", func(it *gotest.T) {
-			gotest.Less(it, n, uint64(limit))
+			gotest.Less(it, n, uint64(limit/4))
 		})
 		w.It("patching the old text with the diff yields the new", func(it *gotest.T) {
 			gotest.NoError(it, err)

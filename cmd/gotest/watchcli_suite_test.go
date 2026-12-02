@@ -69,9 +69,13 @@ func (s *WatchCLITestSuite) TestWatchOverAnAbsolutePath(t *gotest.T) {
 	}
 
 	gotest.NoError(t, testkit.Interrupt(cmd, tree))
+	// Wait closes the pipe, so the reader has it to its end first: a read
+	// still under way would end in "file already closed".
+	for range seen {
+	}
+	wait()
 	err = cmd.Wait()
 	tree.Release()
-	wait()
 
 	t.When("the first cycle over an absolute path completes", func(w *gotest.T) {
 		w.It("announced the cycle's start and end with a green exit", func(it *gotest.T) {

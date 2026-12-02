@@ -1,7 +1,9 @@
 package migrate_test
 
 import (
+	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"time"
@@ -18,8 +20,9 @@ type MigrateVerdictsTestSuite struct {
 }
 
 func (s *MigrateVerdictsTestSuite) SuiteConfig() gotest.SuiteConfig {
-	// MarkersAndTranslations compiles a module per row: about 30s on a
-	// developer machine, over 4m on a Windows runner.
+	// MarkersAndTranslations migrates and compiles one module of a package
+	// per row: 6s on a developer machine. The budget is the one a module per
+	// row needed on a Windows runner, until that runner has measured this.
 	cfg := gotest.IntegrationSuiteConfig()
 	cfg.Parallel = true
 	cfg.Timeout = 4 * time.Minute
@@ -495,9 +498,24 @@ func (s *VSuite) TestB() { s.Equal(1, s.n) }
 			Compiles: true,
 		},
 	}
+	// Every row is a package of one module, migrated and compiled in one go:
+	// a module per row loaded testify and built a test binary 23 times over.
+	files := map[string]string{}
+	dirs := map[string]string{}
+	var patterns []string
+	for i := range cases {
+		dir := fmt.Sprintf("r%02d", i)
+		dirs[cases[i].Desc] = dir
+		patterns = append(patterns, dir)
+		files[dir+"/a_test.go"] = verdictHead + cases[i].Src + verdictRunner
+	}
+	gotest.Len(t, dirs, len(cases), "two rows share a Desc")
+	run := migrateModule(t, s.Mod, migrate.Options{}, files, patterns...)
+	said := moduleErrors(t, run.dir)
+	gotest.Empty(t, said[""], "the go command failed on no package's account")
 	for t, c := range gotest.Each(t, cases) { //nolint:gocritic // rangeValCopy: a literal table
-		run := migrateModule(t, s.Mod, migrate.Options{}, map[string]string{"p/a_test.go": verdictHead + c.Src + verdictRunner}, "p")
-		out := run.files["p/a_test.go"]
+		dir := dirs[c.Desc]
+		out := run.files[dir+"/a_test.go"]
 		for _, want := range c.Want {
 			gotest.Contains(t, out, want)
 		}
@@ -505,11 +523,42 @@ func (s *VSuite) TestB() { s.Equal(1, s.n) }
 			gotest.NotContains(t, out, absent)
 		}
 		if c.Compiles {
-			gotest.Empty(t, compiles(t, run.dir))
+			gotest.Empty(t, said[dir])
 			continue
 		}
-		gotest.Empty(t, unmarkedErrors(t, run.dir), "out:\n%s", out)
+		gotest.Empty(t, unmarkedIn(t, run.dir, strings.Join(said[dir], "\n")), "out:\n%s", out)
 	}
+}
+
+// moduleErrors compiles the test packages of the module at root once and
+// returns what the go command said of each package directory: its compile
+// and vet errors and its FAIL line. What it said of none is under "".
+func moduleErrors(t *gotest.T, root string) map[string][]string {
+	said := map[string][]string{}
+	stdout, stderr, err := goCmd(t, root, "test", "-count=1", "-run=^$", "./...")
+	if err == nil {
+		return said
+	}
+	for line := range strings.Lines(stdout + stderr) {
+		line = strings.TrimRight(line, "\r\n")
+		if m := compileErr.FindStringSubmatch(line); m != nil {
+			rel := m[1]
+			if filepath.IsAbs(rel) {
+				rel, _ = filepath.Rel(root, rel)
+			}
+			dir, _, _ := strings.Cut(filepath.ToSlash(rel), "/")
+			said[dir] = append(said[dir], line)
+			continue
+		}
+		if rest, ok := strings.CutPrefix(line, "FAIL\t"); ok {
+			pkg := strings.FieldsFunc(rest, func(r rune) bool { return r == ' ' || r == '\t' })[0]
+			said[path.Base(pkg)] = append(said[path.Base(pkg)], line)
+		}
+	}
+	if len(said) == 0 {
+		said[""] = []string{stdout + stderr}
+	}
+	return said
 }
 
 // importsSrc spreads the testify imports between imports that stay.

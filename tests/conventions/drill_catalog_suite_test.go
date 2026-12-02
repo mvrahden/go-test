@@ -77,12 +77,13 @@ func (s *DrillCatalogTestSuite) TestEveryMutantIsCatalogued(t *gotest.T) {
 		w.It("is judged by runs naming only clauses the specs state and tests their packages declare", func(it *gotest.T) {
 			specs, err := speccatalog.LoadSpecs(root)
 			gotest.NoError(it, err)
+			index := &speccatalog.SuiteIndex{Root: root}
 			for _, f := range patchFiles {
 				data, err := os.ReadFile(f)
 				gotest.NoError(it, err)
 				runs, problems := speccatalog.JudgeRuns(specs, &s.reading, data)
 				for _, r := range runs {
-					_, declared, err := r.Alone(root)
+					_, declared, err := r.AloneIn(index)
 					gotest.NoError(it, err)
 					problems = append(problems, declared...)
 				}

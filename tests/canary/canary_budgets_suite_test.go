@@ -9,11 +9,12 @@ import (
 
 // CanaryBudgetsTestSuite runs the fixtures whose verdicts are budgets and
 // deadlines: teardown budgets, the setup wait, the default deadline.
-// Sequential: each method spawns a full pipeline run whose verdict reads the clock.
+// Parallel: its long methods wait out a 30s or 32s budget in a child run, and
+// each bound leaves the wait tens of seconds.
 type CanaryBudgetsTestSuite struct{ canary }
 
 func (s *CanaryBudgetsTestSuite) SuiteConfig() gotest.SuiteConfig {
-	return gotest.SuiteConfig{Timeout: 90 * time.Second, SetupTimeout: 30 * time.Second}
+	return gotest.SuiteConfig{Parallel: true, Timeout: 90 * time.Second, SetupTimeout: 30 * time.Second}
 }
 
 func (s *CanaryBudgetsTestSuite) BeforeAll(t *gotest.T) { s.open(t) }

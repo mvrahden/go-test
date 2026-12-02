@@ -1,7 +1,7 @@
 // Package fixatail has an exclusive suite whose shared fixture starts at the
-// barrier after the bulk suites and hangs there, ignoring its context. It
-// declares a two-second Timeout and hangs for 20s, or declares none with
-// FIXA_UNBOUNDED=1 and hangs for 10 minutes.
+// barrier after the bulk suites and hangs there. It declares a two-second
+// Timeout and hangs for 20s, ignoring its context, or declares none with
+// FIXA_UNBOUNDED=1 and hangs until its context ends.
 package fixatail
 
 import (
@@ -45,7 +45,9 @@ func (f *HangSharedFixture) BeforeAll(ctx context.Context) error {
 	mark("hang.BeforeAll")
 	mark(fmt.Sprintf("pid=%d", os.Getpid()))
 	if os.Getenv("FIXA_UNBOUNDED") == "1" {
-		time.Sleep(10 * time.Minute)
+		<-ctx.Done()
+		mark("hang.BeforeAll context ended")
+		return ctx.Err()
 	} else {
 		hangPastTheBudget()
 	}

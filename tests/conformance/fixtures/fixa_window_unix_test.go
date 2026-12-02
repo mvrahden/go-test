@@ -30,9 +30,9 @@ func fixtureProcessGone(t *gotest.T, markers []string) bool {
 
 func (s *FixtureWindowTestSuite) TestAStoppedRunEndsTheWait(t *gotest.T) {
 	// A run that does not end its wait is stopped at the bound and fails here,
-	// rather than at the suite's Timeout. The hung start is force-killed after
-	// the 2m30s teardown budget a fixture not yet up is counted at.
-	const bound = 3*time.Minute + 30*time.Second
+	// rather than at the suite's Timeout. The start returns once the run gives
+	// it up and ends its context: about 22s with the build.
+	const bound = 90 * time.Second
 	ctx, cancel := context.WithTimeout(testkit.WithStopGrace(t.Context(), 5*time.Second), bound)
 	began := time.Now()
 	run, err := testkit.RunPackageWithEnv(ctx, t.TempDir(), []string{"FIXA_UNBOUNDED=1"}, "../testdata/fixatail/", "--timeout=20s")

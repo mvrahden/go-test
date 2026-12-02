@@ -110,11 +110,11 @@ func (s *SharedStopClockTestSuite) TestASecondInterruptWhileAMethodIgnoresTheFir
 	})
 }
 
-// timeoutRow is one pipeline a --timeout cuts short, with the unit its FAIL
-// line names and a line only its stream shows.
+// timeoutRow is one pipeline a --timeout cuts short, by the name it is
+// started under, with the unit its FAIL line names and a line only its stream
+// shows.
 type timeoutRow struct {
 	Desc    string
-	args    []string
 	running string
 	shows   string
 }
@@ -126,18 +126,35 @@ func (s *SharedStopClockTestSuite) TestATimeoutOnEveryPipeline(t *gotest.T) {
 
 	t.When("--timeout expires while a method bound to a shared fixture sleeps, on the text, -json or spec pipeline", func(w *gotest.T) {
 		w.It("exits 1 naming in one FAIL line what was running, the method on -json and spec and the suite in the text run, and runs the shared fixture's AfterAll", func(it *gotest.T) {
-			for sub, row := range gotest.Each(it, []timeoutRow{
-				{Desc: "text", args: nil, running: " TestIgnoreTestSuite\n", shows: "FAIL\t" + pkg},
-				{Desc: "-json", args: []string{"-json"}, running: " TestIgnoreTestSuite/TestSleeps\n", shows: `"Action":"fail","Package":"` + pkg + `","Test":"TestIgnoreTestSuite/TestSleeps"`},
-				{Desc: "spec", args: []string{"spec", "--no-color"}, running: " TestIgnoreTestSuite/TestSleeps\n", shows: "✗ Sleeps"},
-			}) {
-				markerDir := sub.TempDir()
-				cmd := lcsCommand(s.cli, markerDir, "IgnoreTestSuite", nil, append(row.args, "--timeout="+budget.String()))
+			// The runs are started at once: each sleeps out its --timeout and
+			// the 5s its method is given to stop, and none reads the clock.
+			type live struct {
+				cmd       *exec.Cmd
+				tree      *proctree.Tree
+				markerDir string
+			}
+			pipelines := map[string][]string{"text": nil, "-json": {"-json"}, "spec": {"spec", "--no-color"}}
+			started := map[string]live{}
+			for desc, args := range pipelines {
+				markerDir := it.TempDir()
+				cmd := lcsCommand(s.cli, markerDir, "IgnoreTestSuite", nil, append(args, "--timeout="+budget.String()))
 				cmd.Stdout, cmd.Stderr = new(strings.Builder), new(strings.Builder)
 				cmd.WaitDelay = 15 * time.Second
 				tree, err := testkit.StartCLI(cmd)
-				gotest.NoError(sub, err)
-				run, _ := lcsEnded(cmd, tree, markerDir, time.Now(), budget+time.Minute)
+				gotest.NoError(it, err)
+				started[desc] = live{cmd, tree, markerDir}
+			}
+			runs := map[string]testkit.Run{}
+			for desc, l := range started {
+				runs[desc], _ = lcsEnded(l.cmd, l.tree, l.markerDir, time.Now(), budget+time.Minute)
+			}
+			for sub, row := range gotest.Each(it, []timeoutRow{
+				{Desc: "text", running: " TestIgnoreTestSuite\n", shows: "FAIL\t" + pkg},
+				{Desc: "-json", running: " TestIgnoreTestSuite/TestSleeps\n", shows: `"Action":"fail","Package":"` + pkg + `","Test":"TestIgnoreTestSuite/TestSleeps"`},
+				{Desc: "spec", running: " TestIgnoreTestSuite/TestSleeps\n", shows: "✗ Sleeps"},
+			}) {
+				run, ran := runs[row.Desc]
+				gotest.True(sub, ran, "no pipeline is started for this row")
 				out := run.Stdout + run.Stderr
 				gotest.Contains(sub, run.Markers, "running", "the --timeout expired before the method ran:\n%s", out)
 				gotest.Equal(sub, 1, run.Exit, out)

@@ -27,7 +27,7 @@ func (s *DeclarationRulesTestSuite) TestSuiteDeclaration(t *gotest.T) {
 			analysistest.RunWithSuggestedFixes(it.T(), analysistest.TestData(), lint.Analyzer, "withdeclaration")
 		})
 		w.It("leaves source that type-checks", func(it *gotest.T) {
-			gotest.Empty(it, goldenTypeErrors(analysistest.TestData(), "withdeclaration"))
+			gotest.Empty(it, goldenTypeErrors(analysistest.TestData(), "withdeclaration")["withdeclaration"])
 		})
 	})
 }
