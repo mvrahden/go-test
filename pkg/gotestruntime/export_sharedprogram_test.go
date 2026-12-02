@@ -16,7 +16,7 @@ func ExportRunSharedProgram(p SharedProgram, stdin io.Reader, proto io.Writer, s
 	for i := range p.Fixtures {
 		names[i] = p.Fixtures[i].Name
 	}
-	life := newSharedLifetime(io.Discard, func(int) {}, func(time.Duration) { <-returned }, sharedTeardownHeadroom, names)
+	life := newSharedLifetime(io.Discard, func(int) {}, func(time.Duration) { <-returned }, sharedHeadroom(), names)
 	return runSharedProgram(p, sharedEnv{
 		stdin:    stdin,
 		proto:    proto,

@@ -12,11 +12,14 @@ import (
 )
 
 // sharedTeardownHeadroom is what the shared fixture process adds to its
-// fixtures' teardown budgets in the budget it reports.
+// fixtures' teardown budgets in the budget it reports, before the scale.
 const sharedTeardownHeadroom = 30 * time.Second
 
+// sharedHeadroom is sharedTeardownHeadroom scaled by GOTEST_TIMEOUT_SCALE.
+func sharedHeadroom() time.Duration { return scaleTimeout(sharedTeardownHeadroom) }
+
 // orphanSetupBound stands in for the budget of a setup that declared no
-// deadline, once nobody is left to wait for it.
+// deadline, once nobody is left to wait for it, before the scale.
 const orphanSetupBound = 2 * time.Minute
 
 // SharedLifetime bounds how long a shared fixture process lives on once its
@@ -42,7 +45,7 @@ type SharedLifetime struct {
 // a teardown that logs still runs to its end.
 func NewSharedLifetime(names ...string) *SharedLifetime {
 	notePipe()
-	return newSharedLifetime(os.Stderr, os.Exit, time.Sleep, sharedTeardownHeadroom, names)
+	return newSharedLifetime(os.Stderr, os.Exit, time.Sleep, sharedHeadroom(), names)
 }
 
 func newSharedLifetime(stderr io.Writer, exit func(int), sleep func(time.Duration), headroom time.Duration, names []string) *SharedLifetime {
@@ -133,7 +136,7 @@ func (l *SharedLifetime) bound() (bound time.Duration, phase, detail string) {
 		setup = max(setup, b)
 	}
 	if unbounded {
-		setup = max(setup, orphanSetupBound)
+		setup = max(setup, scaleTimeout(orphanSetupBound))
 		return setup + teardown, "setup and teardown", fmt.Sprintf(" (a setup that declared no deadline was given a fixed %s, plus teardown budget %s)", setup, teardown)
 	}
 	return setup + teardown, "setup and teardown", fmt.Sprintf(" (setup budget %s plus teardown budget %s)", setup, teardown)
