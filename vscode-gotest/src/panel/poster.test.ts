@@ -28,7 +28,12 @@ describe("a channel whose message throws", () => {
   }
 
   const boom = new Error("boom");
-  const badges: HostMessage = { type: "badges", now: 0, change: 0 };
+  const badges: HostMessage = {
+    type: "badges",
+    now: 0,
+    change: 0,
+    scenarios: 0,
+  };
 
   it("posts what the failure handler returns when a channel's message throws", async () => {
     const failed = vi.fn((ch: Channel): HostMessage | undefined =>

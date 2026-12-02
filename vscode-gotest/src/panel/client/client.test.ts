@@ -483,11 +483,11 @@ describe("the webview's app", () => {
 
   it("puts the counts on the tabs as text with a label", () => {
     const { dom, a } = app();
-    a.receive({ type: "badges", now: 3, change: 22 });
+    a.receive({ type: "badges", now: 3, change: 22, scenarios: 0 });
     expect(dom.el("badge-now").textContent).toBe("3");
     expect(dom.el("badge-now").getAttribute("aria-label")).toBe("3 failed");
     expect(dom.el("badge-change").textContent).toBe("22");
-    a.receive({ type: "badges", now: 0, change: 0 });
+    a.receive({ type: "badges", now: 0, change: 0, scenarios: 0 });
     expect(dom.el("badge-now").textContent).toBe("");
   });
 

@@ -335,6 +335,7 @@ describe("the panel's host", () => {
       type: "badges",
       now: 1,
       change: 0,
+      scenarios: 0,
     });
     fake.send!({ type: "tab", tab: "now" });
     await vi.advanceTimersByTimeAsync(COALESCE_MS);
