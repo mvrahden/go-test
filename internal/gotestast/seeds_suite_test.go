@@ -90,14 +90,24 @@ func collectHarvestSuites(t *testing.T, pkg *packages.Package) gotestast.TestSui
 // literal Parse(...) call from PRODUCTION code, and an external_pxtest_test.go
 // file carries a table literal in a separate *packages.Package — both must
 // never be harvested.
-type SeedsTestSuite struct{}
+type SeedsTestSuite struct {
+	// ptest is loaded once: the load type-checks everything the fixture
+	// imports, and the methods only read it.
+	ptest *packages.Package
+}
 
 func (s *SeedsTestSuite) SuiteConfig() gotest.SuiteConfig {
 	return gotest.SuiteConfig{Parallel: true}
 }
 
+func (s *SeedsTestSuite) BeforeAll(t *gotest.T) {
+	s.ptest, _ = loadHarvestTestPkgs(t.T())
+}
+
+func (s *SeedsTestSuite) AfterAll(t *gotest.T) {}
+
 func (s *SeedsTestSuite) TestHarvestSeeds(t *gotest.T) {
-	ptestPkg, _ := loadHarvestTestPkgs(t.T())
+	ptestPkg := s.ptest
 	suites := collectHarvestSuites(t.T(), ptestPkg)
 	gotest.Len(t, suites, 3)
 
@@ -174,7 +184,7 @@ func (s *SeedsTestSuite) TestHarvestSeeds(t *gotest.T) {
 // slices — the generated f.Add(...) lines must not flap between runs, which
 // would make generated output diff noisily and defeat Go's build cache.
 func (s *SeedsTestSuite) TestHarvestSeedsOrderingIsStable(t *gotest.T) {
-	ptestPkg, _ := loadHarvestTestPkgs(t.T())
+	ptestPkg := s.ptest
 	suites := collectHarvestSuites(t.T(), ptestPkg)
 
 	first, err := gotestast.HarvestSeeds(ptestPkg, suites)
@@ -200,7 +210,7 @@ func (s *SeedsTestSuite) TestHarvestSeedsOrderingIsStable(t *gotest.T) {
 // (external "harvest_test") package. Calling HarvestSeeds with the ptest
 // package must not see the pxtest-only literal.
 func (s *SeedsTestSuite) TestHarvestSeedsPtestPxtestBoundary(t *gotest.T) {
-	ptestPkg, _ := loadHarvestTestPkgs(t.T())
+	ptestPkg := s.ptest
 	suites := collectHarvestSuites(t.T(), ptestPkg)
 
 	seeds, err := gotestast.HarvestSeeds(ptestPkg, suites)
