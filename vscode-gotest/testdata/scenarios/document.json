@@ -1,0 +1,917 @@
+{
+  "version": "dev (source checkout)",
+  "schema": 2,
+  "evidence": "input",
+  "run": {
+    "version": "dev (source checkout)",
+    "goVersion": "<go>",
+    "args": [
+      "-json",
+      "./..."
+    ],
+    "exitCode": 1,
+    "packages": [
+      "scenmod/checkout",
+      "scenmod/other",
+      "scenmod/shop"
+    ]
+  },
+  "specs": [
+    "openspec/specs/stock/spec.md",
+    "specs/cart/spec.md",
+    "specs/checkout/spec.md"
+  ],
+  "patterns": [
+    "./..."
+  ],
+  "summary": {
+    "scenarios": 18,
+    "statuses": {
+      "ambiguous": 3,
+      "failing": 2,
+      "not-run": 2,
+      "unbound": 4,
+      "vacuous": 1,
+      "verified": 6
+    },
+    "unstated": 0
+  },
+  "scenarios": [
+    {
+      "capability": "stock",
+      "file": "openspec/specs/stock/spec.md",
+      "requirement": "Prices",
+      "title": "A price on the shelf",
+      "line": 11,
+      "status": "ambiguous",
+      "conditions": [
+        {
+          "keyword": "WHEN",
+          "text": "a price is shown",
+          "line": 12
+        }
+      ],
+      "whens": [
+        {
+          "package": "scenmod/shop",
+          "file": "shop/cart_suite_test.go",
+          "line": 74,
+          "path": [
+            "TestCartTestSuite",
+            "TestPrices",
+            "a price is shown"
+          ]
+        }
+      ],
+      "clauses": [
+        {
+          "keyword": "THEN",
+          "text": "shows the currency",
+          "line": 13,
+          "status": "ambiguous",
+          "its": [
+            {
+              "package": "scenmod/shop",
+              "file": "shop/cart_suite_test.go",
+              "line": 75,
+              "path": [
+                "TestCartTestSuite",
+                "TestPrices",
+                "a price is shown",
+                "shows the currency"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "capability": "cart",
+      "file": "specs/cart/spec.md",
+      "requirement": "Totals",
+      "title": "An empty cart",
+      "line": 11,
+      "status": "verified",
+      "conditions": [
+        {
+          "keyword": "WHEN",
+          "text": "The cart is `empty`.",
+          "line": 12
+        }
+      ],
+      "whens": [
+        {
+          "package": "scenmod/shop",
+          "file": "shop/cart_suite_test.go",
+          "line": 16,
+          "path": [
+            "TestCartTestSuite",
+            "TestTotals",
+            "the cart is empty"
+          ]
+        }
+      ],
+      "clauses": [
+        {
+          "keyword": "THEN",
+          "text": "totals zero",
+          "line": 13,
+          "status": "verified",
+          "its": [
+            {
+              "package": "scenmod/shop",
+              "file": "shop/cart_suite_test.go",
+              "line": 17,
+              "path": [
+                "TestCartTestSuite",
+                "TestTotals",
+                "the cart is empty",
+                "totals zero"
+              ],
+              "status": "verified",
+              "assertions": 1
+            }
+          ]
+        },
+        {
+          "keyword": "AND",
+          "text": "lists no line",
+          "line": 14,
+          "status": "verified",
+          "its": [
+            {
+              "package": "scenmod/shop",
+              "file": "shop/cart_suite_test.go",
+              "line": 20,
+              "path": [
+                "TestCartTestSuite",
+                "TestTotals",
+                "the cart is empty",
+                "lists no line"
+              ],
+              "status": "verified",
+              "assertions": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "capability": "cart",
+      "file": "specs/cart/spec.md",
+      "requirement": "Totals",
+      "title": "A member's discount",
+      "line": 16,
+      "status": "verified",
+      "conditions": [
+        {
+          "keyword": "GIVEN",
+          "text": "a member",
+          "line": 17
+        },
+        {
+          "keyword": "WHEN",
+          "text": "a discount applies",
+          "line": 18
+        }
+      ],
+      "whens": [
+        {
+          "package": "scenmod/shop",
+          "file": "shop/cart_suite_test.go",
+          "line": 28,
+          "path": [
+            "TestCartTestSuite",
+            "TestTotals",
+            "a member",
+            "a discount applies"
+          ]
+        }
+      ],
+      "clauses": [
+        {
+          "keyword": "THEN",
+          "text": "the total drops",
+          "line": 19,
+          "status": "verified",
+          "its": [
+            {
+              "package": "scenmod/shop",
+              "file": "shop/cart_suite_test.go",
+              "line": 29,
+              "path": [
+                "TestCartTestSuite",
+                "TestTotals",
+                "a member",
+                "a discount applies",
+                "the total drops"
+              ],
+              "status": "verified",
+              "assertions": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "capability": "cart",
+      "file": "specs/cart/spec.md",
+      "requirement": "Totals",
+      "title": "A refund",
+      "line": 21,
+      "status": "unbound",
+      "conditions": [
+        {
+          "keyword": "WHEN",
+          "text": "a refund is asked for",
+          "line": 22
+        }
+      ],
+      "whens": [],
+      "clauses": [
+        {
+          "keyword": "THEN",
+          "text": "returns the money",
+          "line": 23,
+          "status": "unbound"
+        }
+      ]
+    },
+    {
+      "capability": "cart",
+      "file": "specs/cart/spec.md",
+      "requirement": "Totals",
+      "title": "A coupon",
+      "line": 25,
+      "status": "unbound",
+      "conditions": [
+        {
+          "keyword": "WHEN",
+          "text": "a coupon is applied",
+          "line": 26
+        }
+      ],
+      "whens": [
+        {
+          "package": "scenmod/shop",
+          "file": "shop/cart_suite_test.go",
+          "line": 39,
+          "path": [
+            "TestCartTestSuite",
+            "TestTotals",
+            "a coupon is applied"
+          ]
+        }
+      ],
+      "clauses": [
+        {
+          "keyword": "THEN",
+          "text": "the total drops by its value",
+          "line": 27,
+          "status": "verified",
+          "its": [
+            {
+              "package": "scenmod/shop",
+              "file": "shop/cart_suite_test.go",
+              "line": 40,
+              "path": [
+                "TestCartTestSuite",
+                "TestTotals",
+                "a coupon is applied",
+                "the total drops by its value"
+              ],
+              "status": "verified",
+              "assertions": 1
+            }
+          ]
+        },
+        {
+          "keyword": "AND",
+          "text": "the coupon is used up",
+          "line": 28,
+          "status": "unbound"
+        }
+      ]
+    },
+    {
+      "capability": "cart",
+      "file": "specs/cart/spec.md",
+      "requirement": "Totals",
+      "title": "空のカート",
+      "line": 30,
+      "status": "verified",
+      "conditions": [
+        {
+          "keyword": "WHEN",
+          "text": "カートを空にする",
+          "line": 31
+        }
+      ],
+      "whens": [
+        {
+          "package": "scenmod/shop",
+          "file": "shop/cart_suite_test.go",
+          "line": 44,
+          "path": [
+            "TestCartTestSuite",
+            "TestTotals",
+            "カートを空にする"
+          ]
+        }
+      ],
+      "clauses": [
+        {
+          "keyword": "THEN",
+          "text": "合計を表示する",
+          "line": 32,
+          "status": "verified",
+          "its": [
+            {
+              "package": "scenmod/shop",
+              "file": "shop/cart_suite_test.go",
+              "line": 45,
+              "path": [
+                "TestCartTestSuite",
+                "TestTotals",
+                "カートを空にする",
+                "合計を表示する"
+              ],
+              "status": "verified",
+              "assertions": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "capability": "cart",
+      "file": "specs/cart/spec.md",
+      "requirement": "Totals",
+      "title": "満杯のカート",
+      "line": 34,
+      "status": "verified",
+      "conditions": [
+        {
+          "keyword": "WHEN",
+          "text": "カートを満たす",
+          "line": 35
+        }
+      ],
+      "whens": [
+        {
+          "package": "scenmod/shop",
+          "file": "shop/cart_suite_test.go",
+          "line": 49,
+          "path": [
+            "TestCartTestSuite",
+            "TestTotals",
+            "カートを満たす"
+          ]
+        }
+      ],
+      "clauses": [
+        {
+          "keyword": "THEN",
+          "text": "合計を表示する",
+          "line": 36,
+          "status": "verified",
+          "its": [
+            {
+              "package": "scenmod/shop",
+              "file": "shop/cart_suite_test.go",
+              "line": 50,
+              "path": [
+                "TestCartTestSuite",
+                "TestTotals",
+                "カートを満たす",
+                "合計を表示する"
+              ],
+              "status": "verified",
+              "assertions": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "capability": "cart",
+      "file": "specs/cart/spec.md",
+      "requirement": "Totals",
+      "title": "Rows of a table",
+      "line": 38,
+      "status": "unbound",
+      "conditions": [
+        {
+          "keyword": "WHEN",
+          "text": "rows are read",
+          "line": 39
+        }
+      ],
+      "whens": [],
+      "clauses": [
+        {
+          "keyword": "THEN",
+          "text": "reads each row",
+          "line": 40,
+          "status": "unbound"
+        }
+      ]
+    },
+    {
+      "capability": "cart",
+      "file": "specs/cart/spec.md",
+      "requirement": "Totals",
+      "title": "A parked check",
+      "line": 42,
+      "status": "unbound",
+      "conditions": [
+        {
+          "keyword": "WHEN",
+          "text": "the check is parked",
+          "line": 43
+        }
+      ],
+      "whens": [],
+      "clauses": [
+        {
+          "keyword": "THEN",
+          "text": "still holds",
+          "line": 44,
+          "status": "unbound"
+        }
+      ]
+    },
+    {
+      "capability": "cart",
+      "file": "specs/cart/spec.md",
+      "requirement": "Ambiguity",
+      "title": "Stock counted twice",
+      "line": 49,
+      "status": "ambiguous",
+      "conditions": [
+        {
+          "keyword": "WHEN",
+          "text": "stock is counted",
+          "line": 50
+        }
+      ],
+      "whens": [
+        {
+          "package": "scenmod/shop",
+          "file": "shop/stock_suite_test.go",
+          "line": 16,
+          "path": [
+            "TestStockTestSuite",
+            "TestShelf",
+            "stock is counted"
+          ]
+        },
+        {
+          "package": "scenmod/shop",
+          "file": "shop/stock_suite_test.go",
+          "line": 24,
+          "path": [
+            "TestStockTestSuite",
+            "TestStore",
+            "stock is counted"
+          ]
+        }
+      ],
+      "clauses": [
+        {
+          "keyword": "THEN",
+          "text": "counts each item",
+          "line": 51,
+          "status": "ambiguous",
+          "its": [
+            {
+              "package": "scenmod/shop",
+              "file": "shop/stock_suite_test.go",
+              "line": 17,
+              "path": [
+                "TestStockTestSuite",
+                "TestShelf",
+                "stock is counted",
+                "counts each item"
+              ]
+            },
+            {
+              "package": "scenmod/shop",
+              "file": "shop/stock_suite_test.go",
+              "line": 25,
+              "path": [
+                "TestStockTestSuite",
+                "TestStore",
+                "stock is counted",
+                "counts each item"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "capability": "cart",
+      "file": "specs/cart/spec.md",
+      "requirement": "Ambiguity",
+      "title": "A price",
+      "line": 53,
+      "status": "ambiguous",
+      "conditions": [
+        {
+          "keyword": "WHEN",
+          "text": "a price is shown",
+          "line": 54
+        }
+      ],
+      "whens": [
+        {
+          "package": "scenmod/shop",
+          "file": "shop/cart_suite_test.go",
+          "line": 74,
+          "path": [
+            "TestCartTestSuite",
+            "TestPrices",
+            "a price is shown"
+          ]
+        }
+      ],
+      "clauses": [
+        {
+          "keyword": "THEN",
+          "text": "shows the currency",
+          "line": 55,
+          "status": "ambiguous",
+          "its": [
+            {
+              "package": "scenmod/shop",
+              "file": "shop/cart_suite_test.go",
+              "line": 75,
+              "path": [
+                "TestCartTestSuite",
+                "TestPrices",
+                "a price is shown",
+                "shows the currency"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "capability": "cart",
+      "file": "specs/cart/spec.md",
+      "requirement": "Ambiguity",
+      "title": "Sizes",
+      "line": 57,
+      "status": "verified",
+      "conditions": [
+        {
+          "keyword": "WHEN",
+          "text": "a size is chosen",
+          "line": 58
+        }
+      ],
+      "whens": [
+        {
+          "package": "scenmod/shop",
+          "file": "shop/cart_suite_test.go",
+          "line": 65,
+          "path": [
+            "TestCartTestSuite",
+            "TestSizes",
+            "#0",
+            "a size is chosen"
+          ]
+        }
+      ],
+      "clauses": [
+        {
+          "keyword": "THEN",
+          "text": "fits the box",
+          "line": 59,
+          "status": "verified",
+          "its": [
+            {
+              "package": "scenmod/shop",
+              "file": "shop/cart_suite_test.go",
+              "line": 66,
+              "path": [
+                "TestCartTestSuite",
+                "TestSizes",
+                "#0",
+                "a size is chosen",
+                "fits the box"
+              ],
+              "status": "verified",
+              "assertions": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "capability": "checkout",
+      "file": "specs/checkout/spec.md",
+      "requirement": "Payment",
+      "title": "A paid order",
+      "line": 11,
+      "status": "verified",
+      "conditions": [
+        {
+          "keyword": "WHEN",
+          "text": "an order is paid",
+          "line": 12
+        }
+      ],
+      "whens": [
+        {
+          "package": "scenmod/checkout",
+          "file": "checkout/checkout_suite_test.go",
+          "line": 16,
+          "path": [
+            "TestPaymentTestSuite",
+            "TestPayment",
+            "an order is paid"
+          ]
+        }
+      ],
+      "clauses": [
+        {
+          "keyword": "THEN",
+          "text": "marks it paid",
+          "line": 13,
+          "status": "verified",
+          "its": [
+            {
+              "package": "scenmod/checkout",
+              "file": "checkout/checkout_suite_test.go",
+              "line": 17,
+              "path": [
+                "TestPaymentTestSuite",
+                "TestPayment",
+                "an order is paid",
+                "marks it paid"
+              ],
+              "status": "verified",
+              "assertions": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "capability": "checkout",
+      "file": "specs/checkout/spec.md",
+      "requirement": "Payment",
+      "title": "A failed payment",
+      "line": 15,
+      "status": "failing",
+      "conditions": [
+        {
+          "keyword": "WHEN",
+          "text": "a payment fails",
+          "line": 16
+        }
+      ],
+      "whens": [
+        {
+          "package": "scenmod/checkout",
+          "file": "checkout/checkout_suite_test.go",
+          "line": 21,
+          "path": [
+            "TestPaymentTestSuite",
+            "TestPayment",
+            "a payment fails"
+          ]
+        }
+      ],
+      "clauses": [
+        {
+          "keyword": "THEN",
+          "text": "keeps the order open",
+          "line": 17,
+          "status": "failing",
+          "its": [
+            {
+              "package": "scenmod/checkout",
+              "file": "checkout/checkout_suite_test.go",
+              "line": 22,
+              "path": [
+                "TestPaymentTestSuite",
+                "TestPayment",
+                "a payment fails",
+                "keeps the order open"
+              ],
+              "status": "failing",
+              "assertions": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "capability": "checkout",
+      "file": "specs/checkout/spec.md",
+      "requirement": "Payment",
+      "title": "A gateway that is down",
+      "line": 19,
+      "status": "not-run",
+      "conditions": [
+        {
+          "keyword": "WHEN",
+          "text": "the gateway is down",
+          "line": 20
+        }
+      ],
+      "whens": [
+        {
+          "package": "scenmod/checkout",
+          "file": "checkout/checkout_suite_test.go",
+          "line": 26,
+          "path": [
+            "TestPaymentTestSuite",
+            "TestPayment",
+            "the gateway is down"
+          ]
+        }
+      ],
+      "clauses": [
+        {
+          "keyword": "THEN",
+          "text": "retries later",
+          "line": 21,
+          "status": "not-run",
+          "its": [
+            {
+              "package": "scenmod/checkout",
+              "file": "checkout/checkout_suite_test.go",
+              "line": 27,
+              "path": [
+                "TestPaymentTestSuite",
+                "TestPayment",
+                "the gateway is down",
+                "retries later"
+              ],
+              "status": "not-run"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "capability": "checkout",
+      "file": "specs/checkout/spec.md",
+      "requirement": "Payment",
+      "title": "A bank that is offline",
+      "line": 23,
+      "status": "not-run",
+      "conditions": [
+        {
+          "keyword": "WHEN",
+          "text": "the bank is offline",
+          "line": 24
+        }
+      ],
+      "whens": [
+        {
+          "package": "scenmod/checkout",
+          "file": "checkout/checkout_suite_test.go",
+          "line": 53,
+          "path": [
+            "TestBankTestSuite",
+            "TestQueue",
+            "the bank is offline"
+          ]
+        }
+      ],
+      "clauses": [
+        {
+          "keyword": "THEN",
+          "text": "queues the order",
+          "line": 25,
+          "status": "not-run",
+          "its": [
+            {
+              "package": "scenmod/checkout",
+              "file": "checkout/checkout_suite_test.go",
+              "line": 54,
+              "path": [
+                "TestBankTestSuite",
+                "TestQueue",
+                "the bank is offline",
+                "queues the order"
+              ],
+              "status": "not-run"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "capability": "checkout",
+      "file": "specs/checkout/spec.md",
+      "requirement": "Payment",
+      "title": "A receipt",
+      "line": 27,
+      "status": "vacuous",
+      "conditions": [
+        {
+          "keyword": "WHEN",
+          "text": "a receipt is printed",
+          "line": 28
+        }
+      ],
+      "whens": [
+        {
+          "package": "scenmod/checkout",
+          "file": "checkout/checkout_suite_test.go",
+          "line": 31,
+          "path": [
+            "TestPaymentTestSuite",
+            "TestPayment",
+            "a receipt is printed"
+          ]
+        }
+      ],
+      "clauses": [
+        {
+          "keyword": "THEN",
+          "text": "prints the total",
+          "line": 29,
+          "status": "vacuous",
+          "its": [
+            {
+              "package": "scenmod/checkout",
+              "file": "checkout/checkout_suite_test.go",
+              "line": 32,
+              "path": [
+                "TestPaymentTestSuite",
+                "TestPayment",
+                "a receipt is printed",
+                "prints the total"
+              ],
+              "status": "vacuous",
+              "assertions": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "capability": "checkout",
+      "file": "specs/checkout/spec.md",
+      "requirement": "Payment",
+      "title": "Parcels",
+      "line": 31,
+      "status": "failing",
+      "conditions": [
+        {
+          "keyword": "WHEN",
+          "text": "a parcel is weighed",
+          "line": 32
+        }
+      ],
+      "whens": [
+        {
+          "package": "scenmod/checkout",
+          "file": "checkout/checkout_suite_test.go",
+          "line": 40,
+          "path": [
+            "TestPaymentTestSuite",
+            "TestParcels",
+            "#0",
+            "a parcel is weighed"
+          ]
+        }
+      ],
+      "clauses": [
+        {
+          "keyword": "THEN",
+          "text": "prices it by weight",
+          "line": 33,
+          "status": "failing",
+          "its": [
+            {
+              "package": "scenmod/checkout",
+              "file": "checkout/checkout_suite_test.go",
+              "line": 41,
+              "path": [
+                "TestPaymentTestSuite",
+                "TestParcels",
+                "#0",
+                "a parcel is weighed",
+                "prices it by weight"
+              ],
+              "status": "failing",
+              "assertions": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "unstated": [],
+  "incomplete": [],
+  "unreadable": []
+}
