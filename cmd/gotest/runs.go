@@ -48,7 +48,12 @@ func runRuns(inv Invocation) int { //nolint:gocritic // hugeParam: stable API
 		fmt.Fprintf(os.Stderr, "FAIL: reading the run records: %s\n", err)
 		return 2
 	}
-	doc := runsDocument{Version: about.ResolvedVersion(), Dir: dir, Runs: []runsEntry{}}
+	history, err := gotestrunner.HistoryDir(dir)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "FAIL: reading the run records: %s\n", err)
+		return 2
+	}
+	doc := runsDocument{Version: about.ResolvedVersion(), HistoryDir: history, Dir: dir, Runs: []runsEntry{}}
 	fresh := freshnessOf(context.Background(), kept)
 	for i := range kept {
 		doc.Runs = append(doc.Runs, entryOf(&kept[i], fresh))
@@ -88,9 +93,11 @@ func importRun(file, dir string) int {
 
 // runsDocument is what runs --format=json prints.
 type runsDocument struct {
-	Version string      `json:"version"`
-	Dir     string      `json:"dir"`
-	Runs    []runsEntry `json:"runs"`
+	Version string `json:"version"`
+	// HistoryDir is where the records are kept; it may not exist yet.
+	HistoryDir string      `json:"historyDir"`
+	Dir        string      `json:"dir"`
+	Runs       []runsEntry `json:"runs"`
 }
 
 type runsEntry struct {

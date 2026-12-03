@@ -174,6 +174,37 @@ func (s *CLIRunManifestTestSuite) TestARunUnderAnAgent(t *gotest.T) {
 			gotest.Empty(it, agentOf(it))
 		})
 	})
+
+	t.When("a -json run is made with no AI_AGENT under CODEX_CI=1, or with CODEX_THREAD_ID set", func(w *gotest.T) {
+		w.It("names the agent codex", func(it *gotest.T) {
+			for sub, r := range gotest.Each(it, []struct {
+				Desc string
+				env  []string
+			}{
+				{Desc: "CODEX_CI=1", env: []string{"CODEX_CI=1"}},
+				{Desc: "CODEX_THREAD_ID set", env: []string{"CODEX_THREAD_ID=thread-1"}},
+			}) {
+				gotest.Equal(sub, "codex", agentOf(sub, r.env...))
+			}
+		})
+		w.It("a text run made so prints agent output and says on stderr which variable turned it on", func(it *gotest.T) {
+			for sub, r := range gotest.Each(it, []struct {
+				Desc string
+				env  []string
+				why  string
+			}{
+				{Desc: "CODEX_CI=1", env: []string{"CODEX_CI=1"}, why: `CODEX_CI=1`},
+				{Desc: "CODEX_THREAD_ID set", env: []string{"CODEX_THREAD_ID=thread-1"}, why: `CODEX_THREAD_ID=thread-1`},
+			}) {
+				run, err := testkit.RunCLIWithEnv(sub.Context(), ".", inCache(sub.TempDir(), r.env...), "../testdata/passing/")
+				gotest.NoError(sub, err)
+				gotest.Equal(sub, 0, run.Exit, "stderr: %s", run.Stderr)
+				gotest.Equal(sub, "gotest: PASS exit 0 | tests: 2 passed, 0 failed, 0 skipped, 0 not run | packages: 1 passed, 0 failed, 0 skipped\n", run.Stdout)
+				first, _, _ := strings.Cut(run.Stderr, "\n")
+				gotest.Regexp(sub, `^gotest: agent output on \(`+r.why+`\): `, first)
+			}
+		})
+	})
 }
 
 func (s *CLIRunManifestTestSuite) TestTheEndOfARun(t *gotest.T) {

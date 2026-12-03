@@ -28,7 +28,8 @@ Each directory under `testdata/` is one package with one suite:
 | `failing` | one failing call per assertion function, all 36, each reported as `fail`, and the failures whose message the canary reads back: a wrong-typed needle, a NaN delta, a non-string message argument, a named pattern, big JSON integers, a multi-line diff, a poll still running at its deadline, a tick that is not positive and a snapshot name that spans lines; a failing `Each` row fails itself and its method, the rows before it pass |
 | `failnow` | a failed assertion halts the method; the statement after it never runs |
 | `aftereach` | `AfterEach` runs even when the test failed |
-| `lifecycle` | `BeforeAll`, the methods and `AfterAll` run in that order |
+| `lifecycle` | `BeforeAll`, the methods and `AfterAll` run in that order; under plain `go test` with an older CLI's teardown budget file or stop file named, the suite fails as it starts, before `BeforeAll`, naming the runtime and `go tool gotest` |
+| `oldharness` | the harness gotest v1.18 to v1.31 generated, which opens a suite with `RunSetup`: with an older CLI's teardown budget file named, the suite fails before `BeforeAll`, and `AfterAll` does not run |
 | `benching` | a capturing bench run reports a result for every declared benchmark, read from `bench --json` |
 | `benchfailing` | a benchmark that fails, halts at `FailNow` or skips reports no result and turns the run red |
 | `fuzzing` | seeds replay as subtests of their wrapper; a failing seed fails the wrapper |

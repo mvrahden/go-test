@@ -5791,6 +5791,7 @@
       "stderr": "",
       "document": {
         "version": "<version>",
+        "historyDir": "<stage>/cache/runs/<key>/history",
         "dir": "<stage>/mod",
         "runs": []
       }
@@ -5836,6 +5837,7 @@
       "stderr": "",
       "document": {
         "version": "<version>",
+        "historyDir": "<stage>/cache/runs/<key>/history",
         "dir": "<stage>/mod",
         "runs": [
           {
@@ -6080,6 +6082,7 @@
       "stderr": "",
       "document": {
         "version": "<version>",
+        "historyDir": "<stage>/cache/runs/<key>/history",
         "dir": "<stage>/mod",
         "runs": [
           {

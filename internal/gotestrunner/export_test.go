@@ -1017,6 +1017,7 @@ var (
 	ExportWriteRecordIn = writeRecordIn
 	ExportReadRecordIn  = readRecordIn
 	ExportKeptRunsIn    = keptRunsIn
+	ExportHistoryDirIn  = historyDirAbs
 	ExportClearRunsIn   = clearRunsIn
 )
 

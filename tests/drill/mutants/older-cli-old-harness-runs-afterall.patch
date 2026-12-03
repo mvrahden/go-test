@@ -1,0 +1,15 @@
+Expect: oldharness under an older CLI's GOTEST_TEARDOWN_BUDGET_FILE: the suite ran, recording "AfterAll
+Judge: ./tests/canary CanaryLifecycleTestSuite/TestAnOlderCLIIsRefused
+Clause: when a suite is started with a teardown budget file named and no channel, as gotest v1.18 to v1.31 starts it → fails as it starts, before its BeforeAll runs
+--- a/pkg/gotestruntime/harness.go
++++ b/pkg/gotestruntime/harness.go
+@@ -276,9 +276,6 @@
+ func RunTeardown(t testing.TB, timeout, budget time.Duration, afterAll func(*gotest.T)) {
+ 	// Under an older CLI that harness registered AfterAll before RunSetup
+ 	// refused the suite: BeforeAll never ran, so neither does AfterAll.
+-	if legacyRunner {
+-		return
+-	}
+ 	tt := TeardownT(t, timeout)
+ 	if defaultApplies(timeout, budget) {
+ 		defer noteDefaultDeadline(t, tt.Context(), t.Name()+" AfterAll", "SetupTimeout", timeout)()

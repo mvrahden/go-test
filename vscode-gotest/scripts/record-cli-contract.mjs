@@ -1081,6 +1081,11 @@ const runs = {};
       ...document(result.stdout, (d) => ({
         ...d,
         version: "<version>",
+        // The key hashes the stage's path.
+        historyDir: unstage(d.historyDir).replace(
+          /\/runs\/[0-9a-f]{16}\/history$/,
+          "/runs/<key>/history",
+        ),
         dir: unstage(d.dir),
         runs: d.runs.map(maskRecord),
       })),

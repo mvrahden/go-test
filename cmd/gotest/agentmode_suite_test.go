@@ -25,6 +25,7 @@ func (s *AgentModeTestSuite) TestWhatTurnsItOn(t *gotest.T) {
 	}{
 		{Desc: "nothing", env: map[string]string{}},
 		{Desc: "a detected agent", env: map[string]string{"CLAUDECODE": "1"}, on: true, why: "CLAUDECODE=1"},
+		{Desc: "Codex", env: map[string]string{"CODEX_THREAD_ID": "t-1"}, on: true, why: "CODEX_THREAD_ID=t-1"},
 		{Desc: "GOTEST_AGENT=0 over a detected agent", env: map[string]string{"AI_AGENT": "x", "GOTEST_AGENT": "0"}, why: "GOTEST_AGENT=0"},
 		{Desc: "GOTEST_AGENT=1 without one", env: map[string]string{"GOTEST_AGENT": "1"}, on: true, why: "GOTEST_AGENT=1"},
 		{Desc: "--agent over GOTEST_AGENT=0", args: []string{"--agent"}, env: map[string]string{"GOTEST_AGENT": "0"}, on: true, why: "--agent"},

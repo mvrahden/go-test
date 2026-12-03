@@ -286,6 +286,8 @@ func childEnv(markerDir string) []string {
 			strings.HasPrefix(kv, gitCeiling+"="),
 			strings.HasPrefix(kv, agentenv.EnvAgent+"="),
 			strings.HasPrefix(kv, "CLAUDECODE="),
+			strings.HasPrefix(kv, "CODEX_CI="),
+			strings.HasPrefix(kv, "CODEX_THREAD_ID="),
 			strings.HasPrefix(kv, protocol.EnvAgentOutput+"="),
 			strings.HasPrefix(kv, protocol.EnvLive+"="),
 			strings.HasPrefix(kv, protocol.EnvCacheDir+"="):

@@ -608,20 +608,22 @@ func (s *ControlLinkTestSuite) TestAnOlderCLIIsRefused(t *gotest.T, r *linkRun) 
 		runLinkChild(t.T())
 		return
 	}
-	dir := t.TempDir()
-	cmd := exec.Command(os.Args[0], "-test.run=^"+linkSuite+"$/^TestAnOlderCLIIsRefused$", "-test.v", "-test.count=1") //nolint:gosec // G204: this test binary
-	cmd.Env = append(os.Environ(), envLinkMode+"="+holdQuick, envLinkDir+"="+dir, "GOTEST_STOP_FILE="+filepath.Join(dir, "stop"))
-	out, err := cmd.CombinedOutput()
-	markers, _ := os.ReadFile(filepath.Join(dir, "markers")) //nolint:gosec // G304: this method's own dir
+	for _, name := range []string{"GOTEST_TEARDOWN_BUDGET_FILE", "GOTEST_STOP_FILE"} {
+		dir := t.TempDir()
+		cmd := exec.Command(os.Args[0], "-test.run=^"+linkSuite+"$/^TestAnOlderCLIIsRefused$", "-test.v", "-test.count=1") //nolint:gosec // G204: this test binary
+		cmd.Env = append(os.Environ(), envLinkMode+"="+holdQuick, envLinkDir+"="+dir, name+"="+filepath.Join(dir, "file"))
+		out, err := cmd.CombinedOutput()
+		markers, _ := os.ReadFile(filepath.Join(dir, "markers")) //nolint:gosec // G304: this method's own dir
 
-	t.When("a suite process finds an older CLI's stop file and no channel", func(w *gotest.T) {
-		w.It("fails the suite with one line naming the fix, before anything is set up", func(it *gotest.T) {
-			gotest.Error(it, err)
-			gotest.Equal(it, 1, strings.Count(string(out), "is newer than the gotest CLI running it"), string(out))
-			gotest.Contains(it, string(out), "run go tool gotest, or go get -tool github.com/mvrahden/go-test/cmd/gotest@")
-			gotest.Empty(it, string(markers))
+		t.When("a suite process finds an older CLI's "+name+" and no channel", func(w *gotest.T) {
+			w.It("fails the suite with one line naming the fix, before anything is set up", func(it *gotest.T) {
+				gotest.Error(it, err)
+				gotest.Equal(it, 1, strings.Count(string(out), "is newer than the gotest CLI running it"), string(out))
+				gotest.Contains(it, string(out), "run go tool gotest, or go get -tool github.com/mvrahden/go-test/cmd/gotest@")
+				gotest.Empty(it, string(markers))
+			})
 		})
-	})
+	}
 }
 
 // watcherFrame is what every goroutine of the stop watcher's runs in.

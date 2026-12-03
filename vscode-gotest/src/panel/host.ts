@@ -287,6 +287,11 @@ export class PanelHost implements vscode.Disposable {
     this.busy("runs", !!f && this.runsScope!.view().busy);
   }
 
+  // runsShowing is whether the Runs tab is on show.
+  runsShowing(): boolean {
+    return this.isVisible() && this.tab === "runs";
+  }
+
   // ensureScope has the tab on show fetch what it lacks.
   private ensureScope(): void {
     if (this.tab === "change") this.change?.ensure();
@@ -912,7 +917,7 @@ export class PanelHost implements vscode.Disposable {
     );
     this.runsScope?.invalidate(
       list.map((p) => p.folder),
-      this.isVisible() && this.tab === "runs",
+      this.runsShowing(),
     );
     this.persist();
     // The newest change is what the tab shows.

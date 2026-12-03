@@ -1,0 +1,17 @@
+Expect: oldharness under an older CLI's GOTEST_TEARDOWN_BUDGET_FILE: exit code 0, want 1
+Expect: oldharness under an older CLI's GOTEST_TEARDOWN_BUDGET_FILE: the suite ran, recording "BeforeAll
+Judge: ./tests/canary CanaryLifecycleTestSuite/TestAnOlderCLIIsRefused
+Clause: when a suite is started with a teardown budget file named and no channel, as gotest v1.18 to v1.31 starts it → fails as it starts, before its BeforeAll runs
+--- a/pkg/gotestruntime/harness.go
++++ b/pkg/gotestruntime/harness.go
+@@ -251,10 +251,6 @@
+ func RunSetup(t testing.TB, timeout, budget time.Duration, beforeAll func(*gotest.T)) {
+ 	// The harness of a CLI before v1.32 opens a suite here, not in OpenSuite;
+ 	// the refusal names that harness's line.
+-	if legacyRunner {
+-		t.Helper()
+-		refuseLegacyRunner(t)
+-	}
+ 	// Watching before the context's timer starts, as a method's watch does.
+ 	// Deferred: the watch also ends when BeforeAll exits via Goexit.
+ 	end, judged := watchPhaseJudged(t, budget, "BeforeAll ", "SetupTimeout")

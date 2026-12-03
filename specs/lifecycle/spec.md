@@ -444,6 +444,18 @@ The runner's first stop SHALL reach a suite process as a line on the control cha
 - **WHEN** the last suite of a process under the runner ends
 - **THEN** leaves no goroutine reading the channel for a leak check in TestMain to find
 
+### Requirement: A suite under a CLI older than its runtime
+A suite process that a gotest CLI older than v1.38 started, one that names a teardown budget file or a stop file and passes no channel, SHALL fail each suite's tests as they start, before BeforeAll, saying that the runtime, at the version the build names, is newer than the CLI running it and that go tool gotest runs the CLI the module pins.
+
+#### Scenario: A CLI that names a teardown budget file
+- **WHEN** a suite is started with a teardown budget file named and no channel, as gotest v1.18 to v1.31 starts it
+- **THEN** fails as it starts, before its BeforeAll runs
+- **AND** names the runtime's version and go tool gotest
+
+#### Scenario: A CLI that names a stop file
+- **WHEN** a suite is started with a stop file named and no channel, as gotest v1.32 to v1.37 starts it
+- **THEN** fails as it starts, before its BeforeAll runs
+
 ### Requirement: A suite process at rest
 A suite process under the runner SHALL allocate nothing on the heap of its own accord while its tests wait: waiting for a stop on its channel SHALL not poll. A test that counts the process's heap allocations, by `runtime.MemStats` or `testing.AllocsPerRun`, SHALL count those of its own code alone, as it would under plain `go test`.
 

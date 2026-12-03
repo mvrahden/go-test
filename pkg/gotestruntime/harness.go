@@ -249,6 +249,12 @@ func TestT(t *testing.T, timeout time.Duration) *gotest.T {
 // deadline it is held to by verdict, or zero for a suite that declared no
 // config of its own.
 func RunSetup(t testing.TB, timeout, budget time.Duration, beforeAll func(*gotest.T)) {
+	// The harness of a CLI before v1.32 opens a suite here, not in OpenSuite;
+	// the refusal names that harness's line.
+	if legacyRunner {
+		t.Helper()
+		refuseLegacyRunner(t)
+	}
 	// Watching before the context's timer starts, as a method's watch does.
 	// Deferred: the watch also ends when BeforeAll exits via Goexit.
 	end, judged := watchPhaseJudged(t, budget, "BeforeAll ", "SetupTimeout")
@@ -268,6 +274,11 @@ func RunSetup(t testing.TB, timeout, budget time.Duration, beforeAll func(*gotes
 // RunTeardown runs a suite's AfterAll from inside t.Cleanup, on the same terms
 // as [RunSetup].
 func RunTeardown(t testing.TB, timeout, budget time.Duration, afterAll func(*gotest.T)) {
+	// Under an older CLI that harness registered AfterAll before RunSetup
+	// refused the suite: BeforeAll never ran, so neither does AfterAll.
+	if legacyRunner {
+		return
+	}
 	tt := TeardownT(t, timeout)
 	if defaultApplies(timeout, budget) {
 		defer noteDefaultDeadline(t, tt.Context(), t.Name()+" AfterAll", "SetupTimeout", timeout)()

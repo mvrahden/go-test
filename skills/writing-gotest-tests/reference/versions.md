@@ -966,3 +966,28 @@ read them first.
     `It`, `When`, `Each` and a nested `Bubble` are refused on the bubble's T
     ([refused](https://github.com/mvrahden/go-test/blob/main/specs/assertions/spec.md#requirement-what-a-bubble-refuses));
     see `api.md`, Fake time. Below v1.42 there is neither.
+
+## v1.42.1
+
+What v1.42.1 changes:
+
+1. **Codex is a detected agent** — Codex gives each command it runs
+   `CODEX_THREAD_ID` (and `CODEX_CI=1`). From v1.42.1 a run there records
+   the agent `codex` and a text run prints agent output, as under Claude
+   Code
+   ([the agent](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-the-agent-a-run-is-made-under)).
+   On v1.42.0 a Codex run records no agent and no test counts and prints
+   go test's text, unless `AI_AGENT` is set. `GOTEST_AGENT=0` keeps go
+   test's text.
+2. **An older CLI fails every suite** — a v1.42.1 runtime refuses a CLI
+   from v1.18 to v1.31 as v1.38 began refusing one from v1.32 to v1.37:
+   each suite's tests fail as they start, naming `go tool gotest` (its
+   benchmarks and fuzz targets still run)
+   ([older CLI](https://github.com/mvrahden/go-test/blob/main/specs/lifecycle/spec.md#requirement-a-suite-under-a-cli-older-than-its-runtime)).
+   On v1.42.0 such a binary on `PATH` runs the suites and keeps no run
+   record.
+3. **`gotest runs --format=json` names `historyDir`**, the directory of
+   the run records
+   ([listing](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-listing-the-runs));
+   the VS Code extension watches it, so a run made in a terminal or by an
+   agent shows in its Runs tab without Refresh.

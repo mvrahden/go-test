@@ -1,0 +1,15 @@
+Expect: lifecycle under an older CLI's GOTEST_TEARDOWN_BUDGET_FILE: the failure does not name the runtime and go tool gotest
+Expect: oldharness under an older CLI's GOTEST_TEARDOWN_BUDGET_FILE: the failure does not name the runtime and go tool gotest
+Judge: ./tests/canary CanaryLifecycleTestSuite/TestAnOlderCLIIsRefused
+Clause: when a suite is started with a teardown budget file named and no channel, as gotest v1.18 to v1.31 starts it → names the runtime's version and go tool gotest
+--- a/pkg/gotestruntime/stop.go
++++ b/pkg/gotestruntime/stop.go
+@@ -80,7 +80,7 @@
+ 			break
+ 		}
+ 	}
+-	return "gotest: this runtime (" + version + ") is newer than the gotest CLI running it; run go tool gotest, or go get -tool " + runtimeModule + "/cmd/gotest@" + pin
++	return "gotest: this runtime (" + version + ") is newer than the gotest CLI running it; run go get -tool " + runtimeModule + "/cmd/gotest@" + pin
+ }
+ 
+ // The watcher runs while a suite does: the first suite or hold starts it, the

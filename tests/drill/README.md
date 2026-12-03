@@ -650,6 +650,7 @@ shards of one run do not add up to every mutant exactly once.
 | `run-manifest-dirty-outside-a-checkout` | the run's manifest gives a run outside a checkout a dirty flag | CLI conformance: the opening event outside a checkout carries Dirty |
 | `agent-variable-ignored` | the agent is never read from `AI_AGENT` | CLI conformance: a run under `AI_AGENT=my-agent` names claude-code |
 | `agent-named-without-a-variable` | the agent is named whenever `CLAUDECODE` is not `0`, set or not | CLI conformance: a run with no agent variable names claude-code |
+| `codex-thread-id-ignored` | the agent is never read from `CODEX_THREAD_ID` | CLI conformance: a run with `CODEX_THREAD_ID` set names no agent and prints no agent output |
 | `run-tally-counts-every-test-passed` | the run's close counts every test verdict as a pass | CLI conformance: the closing event of a failing run counts no failed test |
 | `run-close-forgets-the-census` | the census's judgement never reaches the run's close | CLI conformance: a passing run's closing event carries no count of units not run |
 | `run-close-claims-a-census` | the run's close counts units not run when the census did not judge | CLI conformance: the closing event of a -run narrowed run carries NotRun |
@@ -1293,6 +1294,12 @@ shards of one run do not add up to every mutant exactly once.
 | `runs-without-a-record-fails` | `gotest runs` prints nothing without a record | cli conformance: stdout does not say no run is recorded |
 | `runs-list-no-packages` | `gotest runs` lists no package a run judged | cli conformance: the entries have no `ran` |
 | `runs-count-text-runs-zero-tests` | `gotest runs` gives a text run test counts of zero | cli conformance: the text runs' result has `tests` |
+| `runs-history-dir-names-the-checkout` | `gotest runs` names the checkout's record directory, not its history | cli conformance: the files of `historyDir` are not the listed runs |
+| `older-cli-budget-file-unrefused` | a suite process an older CLI started with a teardown budget file named and no channel is not refused | canary: the lifecycle and oldharness runs under `GOTEST_TEARDOWN_BUDGET_FILE` exit 0 instead of 1 |
+| `older-cli-stop-file-unrefused` | a suite process an older CLI started with a stop file named and no channel is not refused | canary: the lifecycle run under `GOTEST_STOP_FILE` exits 0 and records its hooks |
+| `older-cli-refusal-names-no-fix` | the refusal of an older CLI no longer names `go tool gotest` | canary: the refusal under `GOTEST_TEARDOWN_BUDGET_FILE` does not name the runtime and `go tool gotest` |
+| `older-cli-old-harness-unrefused` | `RunSetup`, which the harness of v1.18 to v1.31 opens a suite with, does not refuse an older CLI | canary: the oldharness run exits 0 and records BeforeAll |
+| `older-cli-old-harness-runs-afterall` | under an older CLI the v1.18 to v1.31 harness still runs AfterAll after its suite was refused | canary: the oldharness run records AfterAll |
 | `import-forgets-the-file` | an imported run's record names no file | cli conformance: the imported entry has no events file |
 | `import-takes-an-empty-stream` | `--import` keeps a stream without a package verdict | cli conformance: the empty file is imported with exit 0 |
 | `audit-judges-hashed-streams-by-commit` | the audit judges a stream with input hashes by the tree's commit | audit conformance: the unchanged package's evidence is stale on the dirty tree |

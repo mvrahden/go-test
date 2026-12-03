@@ -1,0 +1,15 @@
+Expect: lifecycle under an older CLI's GOTEST_STOP_FILE: exit code 0, want 1
+Expect: lifecycle under an older CLI's GOTEST_STOP_FILE: the suite ran, recording
+Judge: ./tests/canary CanaryLifecycleTestSuite/TestAnOlderCLIIsRefused
+Clause: when a suite is started with a stop file named and no channel, as gotest v1.32 to v1.37 starts it → fails as it starts, before its BeforeAll runs
+--- a/pkg/gotestruntime/stop.go
++++ b/pkg/gotestruntime/stop.go
+@@ -43,7 +43,7 @@
+ // or its stop file, and takes both variables out of the environment.
+ func takeLegacyEnv() bool {
+ 	found := false
+-	for _, name := range []string{"GOTEST_TEARDOWN_BUDGET_FILE", "GOTEST_STOP_FILE"} {
++	for _, name := range []string{"GOTEST_TEARDOWN_BUDGET_FILE"} {
+ 		if _, ok := os.LookupEnv(name); ok {
+ 			found = true
+ 		}

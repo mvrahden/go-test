@@ -39,6 +39,20 @@ func historyDir(root, dir string) string {
 	return filepath.Join(filepath.Dir(recordPathIn(root, dir)), "history")
 }
 
+// HistoryDir is the absolute path of the directory the runs made in dir
+// keep their records in, whether or not one exists yet.
+func HistoryDir(dir string) (string, error) {
+	root, err := cacheRoot()
+	if err != nil {
+		return "", err
+	}
+	return historyDirAbs(root, dir)
+}
+
+func historyDirAbs(root, dir string) (string, error) {
+	return filepath.Abs(historyDir(root, dir))
+}
+
 // SaveRun records rec as the last run made in rec.Dir and keeps it in the
 // checkout's history. With merge, last.json keeps the packages rec did not
 // run, and their failed units, from the record before it. A merging run

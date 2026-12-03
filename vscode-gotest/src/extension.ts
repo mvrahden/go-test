@@ -224,6 +224,7 @@ export function activate(context: vscode.ExtensionContext): void {
       await vscode.commands.executeCommand("gotest.runChanged", folder);
     },
     changed: () => panelHost.runsChanged(),
+    showing: () => panelHost.runsShowing(),
   });
   panelHost.setRunsScope(runsScope);
   // gotest_audit: the same audit for an agent in the editor.

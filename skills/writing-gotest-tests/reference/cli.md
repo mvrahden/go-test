@@ -9,7 +9,8 @@ invocation runs tests — there is NO `test` subcommand:
   the first and last event belong to the package `gotest run`, marked
   `RunLevel`: its start's `Manifest` names the CLI and Go versions, the
   arguments, the commit and dirty flag and the agent (`AI_AGENT`, else
-  `claude-code` under `CLAUDECODE=1`); its verdict's `Result` carries the
+  `claude-code` under `CLAUDECODE=1`, else, from v1.42.1, `codex` under
+  `CODEX_CI=1` or `CODEX_THREAD_ID`); its verdict's `Result` carries the
   exit code and the counts. `spec`/`summary --format=json` repeat them as
   `run`). A converter that counts packages drops `gotest run` by its name,
   never by `RunLevel`, which a failed shared fixture and a failed build
@@ -34,7 +35,7 @@ invocation runs tests — there is NO `test` subcommand:
   `FAIL` or `EMPTY` (exit 0, nothing passed), `exit <code>`, the counts,
   and how many passed without an assertion, if any, on stderr after go
   test's text. `--agent` (on by itself under
-  `AI_AGENT` or `CLAUDECODE=1`; `--agent=false` or `GOTEST_AGENT=0` turns
+  `AI_AGENT`, `CLAUDECODE=1` or, from v1.42.1, Codex; `--agent=false` or `GOTEST_AGENT=0` turns
   it off) prints only what failed and puts the line last on stdout, with
   the tests counted and the `rerun:` command. A suite binary that ran
   none of its tests, under a `TestMain` that never calls `m.Run` or an
