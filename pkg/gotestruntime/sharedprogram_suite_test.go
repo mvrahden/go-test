@@ -195,7 +195,7 @@ func (s *SharedProgramTestSuite) TestUpFront(t *gotest.T) {
 			gotest.Equal(it, []string{
 				`{"key":"_setup","fixture":"p.A","budget":"` + two.String() + `"}`,
 				`{"key":"p.A","state":{"Addr":"a` + lt + `b"}}`,
-				`{"key":"_done","teardownBudget":"` + (30*time.Second + two).String() + `"}`,
+				`{"key":"_done","teardownBudget":"` + (gotestruntime.ScaleDuration(30*time.Second) + two).String() + `"}`,
 			}, lines)
 		})
 		wh.It("ends clean on a stop line", func(it *gotest.T) {
@@ -307,11 +307,11 @@ func (s *SharedProgramTestSuite) TestDeclaredBudgets(t *gotest.T) {
 
 	t.When("fixtures declaring 2s, 3s on the 2s one, and 10s are up", func(wh *gotest.T) {
 		wh.It("reports 30s plus the longest chain as the teardown budget", func(it *gotest.T) {
-			gotest.Equal(it, `{"key":"_done","teardownBudget":"`+(30*time.Second+sc(10*time.Second)).String()+`"}`, done[len(done)-1])
+			gotest.Equal(it, `{"key":"_done","teardownBudget":"`+(sc(30*time.Second)+sc(10*time.Second)).String()+`"}`, done[len(done)-1])
 		})
 		wh.It("reports 30s plus the longest chain still resident once the 10s one is released", func(it *gotest.T) {
 			gotest.Empty(it, ack.Error)
-			gotest.Equal(it, (30*time.Second + sc(2*time.Second) + sc(3*time.Second)).String(), ack.TeardownBudget)
+			gotest.Equal(it, (sc(30*time.Second) + sc(2*time.Second) + sc(3*time.Second)).String(), ack.TeardownBudget)
 		})
 	})
 }
@@ -331,14 +331,14 @@ func (s *SharedProgramTestSuite) TestDeferred(t *gotest.T) {
 
 	t.When("a fixture is deferred", func(wh *gotest.T) {
 		wh.It("ends the setup at once with its default share counted", func(it *gotest.T) {
-			gotest.Equal(it, `{"key":"_done","teardownBudget":"`+(30*time.Second+two).String()+`"}`, first)
+			gotest.Equal(it, `{"key":"_done","teardownBudget":"`+(gotestruntime.ScaleDuration(30*time.Second)+two).String()+`"}`, first)
 			gotest.Empty(it, before)
 		})
 		wh.It("starts it on a start command and acknowledges it with the teardown budget", func(it *gotest.T) {
 			gotest.Equal(it, []string{
 				`{"key":"_setup","fixture":"p.A","budget":"` + two.String() + `"}`,
 				`{"key":"p.A","state":{}}`,
-				`{"key":"_cmd","id":1,"error":"","teardownBudget":"` + (30*time.Second + two).String() + `"}`,
+				`{"key":"_cmd","id":1,"error":"","teardownBudget":"` + (gotestruntime.ScaleDuration(30*time.Second) + two).String() + `"}`,
 			}, lines)
 		})
 	})
