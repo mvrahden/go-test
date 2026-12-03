@@ -25,7 +25,8 @@ function fakeWatch() {
   };
 }
 
-const root = "/cache";
+// Joined, so the paths the watch walks up to match on Windows too.
+const root = path.join("/", "cache");
 const key = path.join(root, "runs", "abc");
 const history = path.join(key, "history");
 
@@ -83,7 +84,7 @@ describe("HistoryWatch", () => {
     const f = fakeWatch();
     const w = new HistoryWatch(history, () => {}, {
       watch: f.watch,
-      exists: (p) => p === "/",
+      exists: (p) => p === path.dirname(root),
     });
     expect(f.watched).toEqual([]);
     expect(w.watching).toBeUndefined();

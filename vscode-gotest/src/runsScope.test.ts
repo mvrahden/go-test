@@ -120,6 +120,8 @@ describe("RunsScope watching the run records", () => {
     expect([...fake.open.keys()]).toEqual([history(shown)]);
     fake.open.get(history(shown))!("20261203T000000.000000000Z-1-aa.json");
     await vi.waitFor(() => expect(listed(shown)).toBe(2));
+    // Its child has exited: Windows removes no directory a process runs in.
+    await scope!.listed(shown);
     // The listing keeps the one watch.
     expect(fake.open.size).toBe(1);
   });
@@ -146,6 +148,7 @@ describe("RunsScope watching the run records", () => {
     expect(listed(shown)).toBe(1);
     scope!.ensure();
     await vi.waitFor(() => expect(listed(shown)).toBe(2));
+    await scope!.listed(shown);
   });
 
   it("watches nothing when the CLI names no history directory", async () => {
