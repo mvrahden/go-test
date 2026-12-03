@@ -13,11 +13,11 @@ import (
 type DefaultDeadlineTestSuite struct{}
 
 func (s *DefaultDeadlineTestSuite) SuiteConfig() gotest.SuiteConfig {
-	return gotest.SuiteConfig{Timeout: 90 * time.Second}
+	return gotest.SuiteConfig{Timeout: time.Minute}
 }
 
 func (s *DefaultDeadlineTestSuite) TestAContextTheDefaultDeadlineEnded(t *gotest.T) {
-	run, err := testkit.RunPackage(t.Context(), t.TempDir(), "../testdata/defaultdeadline/")
+	run, err := testkit.RunPackageWithEnv(t.Context(), t.TempDir(), []string{"GOTEST_TIMEOUT_SCALE=0.1"}, "../testdata/defaultdeadline/")
 	gotest.NoError(t, err)
 	named, lines := map[string]int{}, []string{}
 	for _, ev := range run.Events {
@@ -27,10 +27,10 @@ func (s *DefaultDeadlineTestSuite) TestAContextTheDefaultDeadlineEnded(t *gotest
 		}
 	}
 
-	t.When("a method of a suite that declares no Timeout waits on t.Context() past the default 30s deadline", func(w *gotest.T) {
+	t.When("GOTEST_TIMEOUT_SCALE is 0.1 and a method of a suite that declares no Timeout waits on t.Context() past the default 30s deadline, scaled to 3s", func(w *gotest.T) {
 		w.It("prints one line naming the method and the default deadline", func(it *gotest.T) {
 			gotest.Equal(it, map[string]int{"TestWaitingTestSuite/TestWaitsOnItsContext": 1}, named, "stdout: %s\nstderr: %s", run.Stdout, run.Stderr)
-			gotest.Equal(it, []string{"TestWaitingTestSuite/TestWaitsOnItsContext: t.Context() ended at the default 30s deadline; the suite declares no Timeout"}, lines)
+			gotest.Equal(it, []string{"TestWaitingTestSuite/TestWaitsOnItsContext: t.Context() ended at the default 3s deadline; the suite declares no Timeout"}, lines)
 		})
 		w.It("leaves the method's verdict as it is", func(it *gotest.T) {
 			gotest.Equal(it, "pass", run.Verdict("TestWaitingTestSuite/TestWaitsOnItsContext"), "stdout: %s", run.Stdout)

@@ -29,13 +29,15 @@ func (e *SetupTimeoutError) Error() string {
 	return fmt.Sprintf("shared fixture setup timed out after %v", e.After)
 }
 
-// setupReportFloor is how long the wait for shared fixtures lasts before the
-// process has reported a single fixture's budget: the process starting and
-// deriving its first SharedFixtureConfig. Variable for the runner's own tests.
+// setupReportFloor is how long the wait for shared fixtures lasts, before the
+// scale, until the process has reported a single fixture's budget: the
+// process starting and deriving its first SharedFixtureConfig. Variable for
+// the runner's own tests.
 var setupReportFloor = 30 * time.Second
 
 // unreportedTeardownBudget is how long a process whose setup follows the
-// fixtures' budgets gets to exit before it reports a teardown budget.
+// fixtures' budgets gets to exit before it reports a teardown budget, before
+// the scale.
 const unreportedTeardownBudget = 2 * time.Minute
 
 // SharedFixtureProcess manages a running shared fixture setup subprocess.
@@ -238,7 +240,8 @@ func (c *setupClock) follow() {
 		c.timer.Stop()
 		c.C = nil
 	case at.IsZero():
-		c.arm(c.began.Add(setupReportFloor), setupReportFloor)
+		floor := scaled(setupReportFloor)
+		c.arm(c.began.Add(floor), floor)
 	default:
 		c.arm(at, budget)
 	}
@@ -405,15 +408,15 @@ func (p *SharedFixtureProcess) extendTo(deadline time.Time, timer *time.Timer) t
 // teardownBudget returns the budget the subprocess last reported, on its
 // _done line or a command's acknowledgement. Until one arrived, a setup
 // following the fixtures' budgets gets [unreportedTeardownBudget] and any
-// other 30 seconds.
+// other 30 seconds, both scaled.
 func (p *SharedFixtureProcess) teardownBudget() time.Duration {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	switch {
 	case p.teardownTimeout == 0:
-		return unreportedTeardownBudget
+		return scaled(unreportedTeardownBudget)
 	case p.teardownTimeout < 0:
-		return 30 * time.Second
+		return scaled(30 * time.Second)
 	}
 	return p.teardownTimeout
 }

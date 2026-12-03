@@ -2,6 +2,7 @@
 // once the bulk is done, then the tail's three at the end of the run, Child depending
 // on A and B independent of both. With FIXADAG_HANG set, Child's AfterAll
 // never returns.
+// Each Timeout is ten times what it runs under at GOTEST_TIMEOUT_SCALE=0.1.
 package fixadag
 
 import (
@@ -55,7 +56,7 @@ func release(name string) error {
 type BulkSharedFixture struct{}
 
 func (f *BulkSharedFixture) SharedFixtureConfig() gotest.FixtureConfig {
-	return gotest.FixtureConfig{Timeout: 10 * time.Second}
+	return gotest.FixtureConfig{Timeout: 100 * time.Second}
 }
 func (f *BulkSharedFixture) BeforeAll(ctx context.Context) error { return nil }
 func (f *BulkSharedFixture) AfterAll(ctx context.Context) error  { return release("bulk") }
@@ -63,7 +64,7 @@ func (f *BulkSharedFixture) AfterAll(ctx context.Context) error  { return releas
 type ASharedFixture struct{}
 
 func (f *ASharedFixture) SharedFixtureConfig() gotest.FixtureConfig {
-	return gotest.FixtureConfig{Timeout: 2 * time.Second}
+	return gotest.FixtureConfig{Timeout: 20 * time.Second}
 }
 func (f *ASharedFixture) BeforeAll(ctx context.Context) error { return nil }
 func (f *ASharedFixture) AfterAll(ctx context.Context) error  { return release("a") }
@@ -71,7 +72,7 @@ func (f *ASharedFixture) AfterAll(ctx context.Context) error  { return release("
 type BSharedFixture struct{}
 
 func (f *BSharedFixture) SharedFixtureConfig() gotest.FixtureConfig {
-	return gotest.FixtureConfig{Timeout: 2 * time.Second}
+	return gotest.FixtureConfig{Timeout: 20 * time.Second}
 }
 func (f *BSharedFixture) BeforeAll(ctx context.Context) error { return nil }
 func (f *BSharedFixture) AfterAll(ctx context.Context) error  { return release("b") }
@@ -82,7 +83,7 @@ type ChildSharedFixture struct {
 }
 
 func (f *ChildSharedFixture) SharedFixtureConfig() gotest.FixtureConfig {
-	return gotest.FixtureConfig{Timeout: 3 * time.Second}
+	return gotest.FixtureConfig{Timeout: 30 * time.Second}
 }
 func (f *ChildSharedFixture) BeforeAll(ctx context.Context) error { return nil }
 func (f *ChildSharedFixture) AfterAll(ctx context.Context) error {

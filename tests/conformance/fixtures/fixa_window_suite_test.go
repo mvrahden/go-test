@@ -17,8 +17,8 @@ func (s *FixtureWindowTestSuite) SuiteConfig() gotest.SuiteConfig {
 	cfg.Parallel = true
 	// A fixture with a Timeout hangs until its process is told to shut down,
 	// and so does a late fixture's AfterAll: their processes are force-killed
-	// after the teardown budget they report, 30s or 32s. The slowest method
-	// takes 35s, twice that cold under -race.
+	// after the teardown budget they report, 30s, or 8s under a scale of 0.2.
+	// The slowest method takes about 25s, twice that cold under -race.
 	cfg.Timeout = 2 * time.Minute
 	return cfg
 }
@@ -70,17 +70,19 @@ func (s *FixtureWindowTestSuite) TestATailFixturesTeardownBudget(t *gotest.T) {
 	markers := t.TempDir()
 	warmPackage(t, markers, "../testdata/fixatailbudget/")
 	began := time.Now()
-	run, err := testkit.RunPackage(t.Context(), markers, "../testdata/fixatailbudget/")
+	run, err := testkit.RunPackageWithEnv(t.Context(), markers, []string{"GOTEST_TIMEOUT_SCALE=0.2"}, "../testdata/fixatailbudget/")
 	elapsed := time.Since(began)
 	gotest.NoError(t, err)
-	t.When("a shared fixture started for the exclusive tail declares a 2s Timeout and its AfterAll never returns", func(w *gotest.T) {
-		w.It("its process is force-killed once its 32s teardown budget has passed, and the run fails", func(it *gotest.T) {
+	t.When("GOTEST_TIMEOUT_SCALE is 0.2 and a shared fixture started for the exclusive tail declares a 10s Timeout and its AfterAll never returns", func(w *gotest.T) {
+		w.It("its process is force-killed once its 8s teardown budget has passed, and the run fails", func(it *gotest.T) {
 			gotest.Contains(it, run.Markers, "late.AfterAll")
-			gotest.Regexp(it, `shared fixture teardown was force-killed after 32s\b`, run.Stderr)
+			gotest.Regexp(it, `shared fixture teardown was force-killed after 8s\b`, run.Stderr)
 			gotest.Equal(it, 1, run.Exit, "stdout: %s\nstderr: %s", run.Stdout, run.Stderr)
 		})
-		w.It("ends the run within 60s, without a second wait for the release given up", func(it *gotest.T) {
-			gotest.Less(it, elapsed, 60*time.Second, "stderr: %s", run.Stderr)
+		w.It("ends the run within 16s, without a second wait for the release given up", func(it *gotest.T) {
+			// Twice the 8s budget: a run that waits it out again cannot end
+			// within it. The scale 0.2, not 0.1, keeps the two waits apart.
+			gotest.Less(it, elapsed, testkit.Scaled(16*time.Second), "stderr: %s", run.Stderr)
 		})
 	})
 }
@@ -88,16 +90,18 @@ func (s *FixtureWindowTestSuite) TestATailFixturesTeardownBudget(t *gotest.T) {
 func (s *FixtureWindowTestSuite) TestABenchSlotFixturesTeardownBudget(t *gotest.T) {
 	cache := warmBench(t, "../testdata/fixabenchbudget/")
 	began := time.Now()
-	run, err := testkit.RunCLIWithEnv(t.Context(), ".", cache, "bench", "../testdata/fixabenchbudget/")
+	run, err := testkit.RunCLIWithEnv(t.Context(), ".", append(cache, "GOTEST_TIMEOUT_SCALE=0.2"), "bench", "../testdata/fixabenchbudget/")
 	elapsed := time.Since(began)
 	gotest.NoError(t, err)
-	t.When("a shared fixture started for a bench slot declares a 2s Timeout and its AfterAll never returns", func(w *gotest.T) {
-		w.It("the slot's release is given up once its 32s teardown budget has passed, and the run fails", func(it *gotest.T) {
-			gotest.Regexp(it, `shared fixture teardown timed out after 32s\b`, run.Stderr)
+	t.When("GOTEST_TIMEOUT_SCALE is 0.2 and a shared fixture started for a bench slot declares a 10s Timeout and its AfterAll never returns", func(w *gotest.T) {
+		w.It("the slot's release is given up once its 8s teardown budget has passed, and the run fails", func(it *gotest.T) {
+			gotest.Regexp(it, `shared fixture teardown timed out after 8s\b`, run.Stderr)
 			gotest.Equal(it, 1, run.Exit, "stdout: %s\nstderr: %s", run.Stdout, run.Stderr)
 		})
-		w.It("ends the run within 60s, without a second wait for the release given up", func(it *gotest.T) {
-			gotest.Less(it, elapsed, 60*time.Second, "stderr: %s", run.Stderr)
+		w.It("ends the run within 16s, without a second wait for the release given up", func(it *gotest.T) {
+			// Twice the 8s budget: a run that waits it out again cannot end
+			// within it. The scale 0.2, not 0.1, keeps the two waits apart.
+			gotest.Less(it, elapsed, testkit.Scaled(16*time.Second), "stderr: %s", run.Stderr)
 		})
 	})
 }

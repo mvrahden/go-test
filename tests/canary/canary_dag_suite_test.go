@@ -45,15 +45,15 @@ func (s *CanaryDagTestSuite) TestSharedFixturesStartAndReleaseInDependencyOrder(
 	}
 }
 
-// With a 10s fixture released at the barrier and A (2s), Child (3s, on A) and
-// B (2s) resident, a release that never returns is force-killed after 30s
-// plus the longest chain still resident: 35s.
+// Under GOTEST_TIMEOUT_SCALE=0.1, with a 100s fixture released at the barrier
+// and A (20s), Child (30s, on A) and B (20s) resident, a release that never
+// returns is force-killed after 3s plus the longest chain still resident: 8s.
 func (s *CanaryDagTestSuite) TestTheTeardownBudgetIsTheLongestResidentChain(t *gotest.T) {
-	r := s.runWith(t, "dagrelease", t.TempDir(), []string{"DAGRELEASE_HANG=1"})
+	r := s.runWith(t, "dagrelease", t.TempDir(), []string{"GOTEST_TIMEOUT_SCALE=0.1", "DAGRELEASE_HANG=1"})
 	if r.code != 1 {
 		t.Errorf("dagbudget: exit code %d, want 1", r.code)
 	}
-	if !strings.Contains(r.stderr, "force-killed after 35s;") {
-		t.Errorf("dagbudget: the hung release was not force-killed after 35s:\n%s", r.stderr)
+	if !strings.Contains(r.stderr, "force-killed after 8s;") {
+		t.Errorf("dagbudget: the hung release was not force-killed after 8s:\n%s", r.stderr)
 	}
 }

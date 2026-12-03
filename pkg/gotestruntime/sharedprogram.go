@@ -389,8 +389,8 @@ func (r *sharedRun) unshare(i int) {
 	r.shares[i] = 0
 }
 
-// teardownBudget is 30s plus the longest chain still resident, told to the
-// lifetime too.
+// teardownBudget is the scaled 30s plus the longest chain still resident,
+// told to the lifetime too.
 func (r *sharedRun) teardownBudget() time.Duration {
 	r.shareMu.Lock()
 	defer r.shareMu.Unlock()
@@ -413,7 +413,7 @@ func (r *sharedRun) teardownBudget() time.Duration {
 	for i := range r.shares {
 		longest = max(longest, chain(i))
 	}
-	budget := sharedTeardownHeadroom + longest
+	budget := sharedHeadroom() + longest
 	r.env.life.Reported(budget)
 	return budget
 }

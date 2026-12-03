@@ -3,7 +3,7 @@ Expect: ^FAIL .*conformance/fixtures .* / fails the run within 60s, saying the s
 Expect: ^FAIL .*conformance/fixtures .* / the run passes: the wait is the fixture's declared budget \(
 Judge: ./tests/canary CanaryTestSuite/TestTheSetupWaitIsTheFixturesBudget
 Clause: when a shared fixture declaring a 2s Timeout hangs in BeforeAll and no --setup-timeout is given → fails the run within 60s, saying the setup timed out
-Clause: when a shared fixture declaring ContainerFixtureConfig takes 35s to come up and no --setup-timeout is given → the run passes: the wait is the fixture's declared budget
+Clause: when GOTEST_TIMEOUT_SCALE is 0.1 and a shared fixture declaring ContainerFixtureConfig takes 5s to come up and no --setup-timeout is given → the run passes: the wait is the fixture's declared budget
 --- a/internal/gotestrunner/sharedfixture.go
 +++ b/internal/gotestrunner/sharedfixture.go
 @@ -715,7 +715,7 @@

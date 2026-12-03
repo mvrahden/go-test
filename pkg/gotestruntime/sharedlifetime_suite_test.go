@@ -72,10 +72,11 @@ func (s *SharedLifetimeTestSuite) TestASetupWithoutADeadlineGetsAFixedBound(t *g
 
 	t.When("the runner is gone while a setup that declared no deadline runs", func(w *gotest.T) {
 		w.It("gives the setup a fixed bound and says so", func(it *gotest.T) {
-			gotest.Equal(it, 2*time.Minute+2*time.Minute+time.Second, out.slept)
+			bound := gotestruntime.ScaleDuration(2 * time.Minute)
+			gotest.Equal(it, bound+2*time.Minute+time.Second, out.slept)
 			gotest.Equal(it, 1, out.status)
-			gotest.Equal(it, "gotest: the runner is gone and shared fixture setup and teardown did not finish within 4m1s"+
-				" (a setup that declared no deadline was given a fixed 2m0s, plus teardown budget 2m1s); what DBFixture holds may be left behind\n", out.stderr)
+			gotest.Equal(it, "gotest: the runner is gone and shared fixture setup and teardown did not finish within "+(bound+2*time.Minute+time.Second).String()+
+				" (a setup that declared no deadline was given a fixed "+bound.String()+", plus teardown budget 2m1s); what DBFixture holds may be left behind\n", out.stderr)
 		})
 	})
 }

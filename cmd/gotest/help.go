@@ -173,9 +173,9 @@ func printUsageEnvironment() {
                           Regenerate snapshot baselines (what --update-snapshots
                           sets; the only way under plain go test)
   GOTEST_TIMEOUT_SCALE=<n>
-                          Multiply every suite and fixture budget, declared or
-                          default (2 doubles them); processes the tests start
-                          do not inherit it
+                          Multiply every budget a suite or fixture runs under,
+                          declared, default or added by gotest (2 doubles
+                          them); processes the tests start do not inherit it
 
 Configuration:
   Place a .gotest.yml in your project root. Run "gotest help config" for details.

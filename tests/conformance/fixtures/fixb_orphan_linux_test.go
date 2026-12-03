@@ -7,6 +7,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/mvrahden/go-test/internal/testkit"
 	"github.com/mvrahden/go-test/pkg/gotest"
 )
 
@@ -20,10 +21,10 @@ type OrphanedFixtureTestSuite struct {
 	cli string
 }
 
-// SuiteConfig: locally a method took 33s, 32s of it the budgets waited out;
-// the rest seven times slower is 39s, twice that 78s, and the Timeout stays
-// above the 90s a method waits for the exit so the wait's verdict is shown.
-// BeforeAll builds the CLI, 8.5s cold, so twice that seven times slower is 2m.
+// SuiteConfig: under a scale of 0.1 a method waits out 5s of budgets; the
+// Timeout stays at the 90s a method waits for the exit, so the wait's verdict
+// is shown. BeforeAll builds the CLI, 8.5s cold, so twice that seven times
+// slower is 2m.
 func (s *OrphanedFixtureTestSuite) SuiteConfig() gotest.SuiteConfig {
 	return gotest.SuiteConfig{Parallel: true, Timeout: 90 * time.Second, SetupTimeout: 2 * time.Minute}
 }
@@ -68,30 +69,30 @@ func reaped(pid int, limit time.Duration) (syscall.WaitStatus, time.Time, error)
 }
 
 func (s *OrphanedFixtureTestSuite) TestATeardownThatNeverReturns(t *gotest.T) {
-	pid, killed := killedAt(t, s.cli, t.TempDir(), "suite holds", "FIXB_TIMEOUT=1s", "FIXB_TEARDOWN=hang")
+	pid, killed := killedAt(t, s.cli, t.TempDir(), "suite holds", "GOTEST_TIMEOUT_SCALE=0.1", "FIXB_TIMEOUT=10s", "FIXB_TEARDOWN=hang")
 	ws, exited, err := reaped(pid, 90*time.Second)
-	t.When("the CLI is killed and the shared fixture's AfterAll never returns", func(w *gotest.T) {
-		w.It("the fixture process exits with status 1 once the 31s teardown budget it reported has passed", func(it *gotest.T) {
+	t.When("GOTEST_TIMEOUT_SCALE is 0.1, the CLI is killed and the shared fixture's AfterAll never returns", func(w *gotest.T) {
+		w.It("the fixture process exits with status 1 once the 4s teardown budget it reported has passed", func(it *gotest.T) {
 			gotest.NoError(it, err)
 			gotest.True(it, ws.Exited(), "status: %v", ws)
 			gotest.Equal(it, 1, ws.ExitStatus())
-			gotest.GreaterOrEqual(it, exited.Sub(killed), 31*time.Second)
-			gotest.Less(it, exited.Sub(killed), 50*time.Second)
+			gotest.GreaterOrEqual(it, exited.Sub(killed), 4*time.Second)
+			gotest.Less(it, exited.Sub(killed), testkit.Scaled(20*time.Second))
 		})
 	})
 	_ = syscall.Kill(pid, syscall.SIGKILL)
 }
 
 func (s *OrphanedFixtureTestSuite) TestASetupThatIgnoresItsContext(t *gotest.T) {
-	pid, killed := killedAt(t, s.cli, t.TempDir(), "setup ignoring", "FIXB_TIMEOUT=1s", "FIXB_SETUP=ignore")
+	pid, killed := killedAt(t, s.cli, t.TempDir(), "setup ignoring", "GOTEST_TIMEOUT_SCALE=0.1", "FIXB_TIMEOUT=10s", "FIXB_SETUP=ignore")
 	ws, exited, err := reaped(pid, 90*time.Second)
-	t.When("the CLI is killed while a shared fixture's BeforeAll ignores its context", func(w *gotest.T) {
-		w.It("the fixture process exits with status 1 once its 1s setup budget and 31s teardown budget have passed", func(it *gotest.T) {
+	t.When("GOTEST_TIMEOUT_SCALE is 0.1 and the CLI is killed while a shared fixture's BeforeAll ignores its context", func(w *gotest.T) {
+		w.It("the fixture process exits with status 1 once its 1s setup budget and 4s teardown budget have passed", func(it *gotest.T) {
 			gotest.NoError(it, err)
 			gotest.True(it, ws.Exited(), "status: %v", ws)
 			gotest.Equal(it, 1, ws.ExitStatus())
-			gotest.GreaterOrEqual(it, exited.Sub(killed), 32*time.Second)
-			gotest.Less(it, exited.Sub(killed), 50*time.Second)
+			gotest.GreaterOrEqual(it, exited.Sub(killed), 5*time.Second)
+			gotest.Less(it, exited.Sub(killed), testkit.Scaled(20*time.Second))
 		})
 	})
 	_ = syscall.Kill(pid, syscall.SIGKILL)

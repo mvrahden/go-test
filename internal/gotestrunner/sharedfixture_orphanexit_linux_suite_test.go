@@ -45,7 +45,7 @@ func hungStandInRunner(dir string) int {
 // Sequential: the fixture is configured through the environment.
 type SharedFixtureOrphanExitTestSuite struct{}
 
-// SuiteConfig: locally 30.7s, 30s of it the budget waited out; the rest
+// SuiteConfig: the budget waited out is 3.25s under a scale of 0.1; the rest
 // seven times slower is 35s, twice that 70s. Not Exclusive: the verdict is a
 // lower bound, which a busy machine only makes later.
 func (s *SharedFixtureOrphanExitTestSuite) SuiteConfig() gotest.SuiteConfig {
@@ -55,8 +55,10 @@ func (s *SharedFixtureOrphanExitTestSuite) SuiteConfig() gotest.SuiteConfig {
 }
 
 func (s *SharedFixtureOrphanExitTestSuite) TestAHungTeardownEndsWithTheBudgetOnceTheRunnerIsGone(t *gotest.T) {
-	// The process reports a budget of the declared Timeout plus 30s.
-	t.Setenv(fixtures.EnvBudgetedTeardownTimeout, (250 * time.Millisecond).String())
+	// Under a scale of 0.1 the process reports a budget of the declared
+	// Timeout plus 30s, scaled: 3.25s.
+	t.Setenv("GOTEST_TIMEOUT_SCALE", "0.1")
+	t.Setenv(fixtures.EnvBudgetedTeardownTimeout, (2500 * time.Millisecond).String())
 	t.Setenv(fixtures.EnvBudgetedTeardownDelay, (5 * time.Minute).String())
 	runner := exec.Command(os.Args[0]) //nolint:gosec // G204: this test binary
 	runner.Env = append(os.Environ(), envHungStandInRunner+"="+t.TempDir())
@@ -84,7 +86,7 @@ func (s *SharedFixtureOrphanExitTestSuite) TestAHungTeardownEndsWithTheBudgetOnc
 			gotest.Eventually(it, 50*time.Second, 100*time.Millisecond, func(poll *gotest.R) {
 				gotest.ErrorIs(poll, syscall.Kill(pid, 0), syscall.ESRCH, "the shared fixture process outlived the runner")
 			})
-			gotest.GreaterOrEqual(it, time.Since(killed), 30*time.Second, "the process gave its AfterAll less than the budget")
+			gotest.GreaterOrEqual(it, time.Since(killed), 3*time.Second, "the process gave its AfterAll less than the budget")
 		})
 	})
 }

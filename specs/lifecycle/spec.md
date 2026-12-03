@@ -197,7 +197,7 @@ A suite's AfterAll that leaves through runtime.Goexit without failing or skippin
 When the default deadline of a suite that declares no Timeout or SetupTimeout ends the context of a test method, BeforeAll or AfterAll still running, the harness SHALL write one line naming it and the default, unbuffered on stderr or, under -json, with its test, and SHALL leave its verdict as it is. A declared budget reports its own verdict, so it gets no such line, and neither does a context a stop or the end of its phase ended.
 
 #### Scenario: A method waits past the default deadline
-- **WHEN** a method of a suite that declares no Timeout waits on t.Context() past the default 30s deadline
+- **WHEN** GOTEST_TIMEOUT_SCALE is 0.1 and a method of a suite that declares no Timeout waits on t.Context() past the default 30s deadline, scaled to 3s
 - **THEN** prints one line naming the method and the default deadline
 - **AND** leaves the method's verdict as it is
 
@@ -222,6 +222,21 @@ GOTEST_TIMEOUT_SCALE set to a number above zero SHALL multiply every Timeout and
 #### Scenario: A scale that is no number
 - **WHEN** GOTEST_TIMEOUT_SCALE is not a number above zero
 - **THEN** fails every suite before its fixtures, naming the value
+
+### Requirement: The scale reaches the budgets gotest adds
+GOTEST_TIMEOUT_SCALE SHALL also multiply the budgets gotest adds to what fixtures and suites declare: the 30s a shared fixture process adds to its teardown budget, the 2m it gives a setup without a deadline once its runner is gone, the runner's waits for a fixture process that reported no budget, 30s for its setup and 2m or 30s for its exit, and the 5m30s a stopped suite that reported no budget gets. Messages name the scaled figure.
+
+#### Scenario: A teardown budget under a scale below one
+- **WHEN** GOTEST_TIMEOUT_SCALE is 0.1 and a shared fixture declaring a 20s Timeout is resident and its AfterAll never returns
+- **THEN** its process is force-killed after 3s plus the fixture's 2s, 5s, and the run fails
+
+#### Scenario: A teardown budget under a scale above one
+- **WHEN** GOTEST_TIMEOUT_SCALE is 2 and a shared fixture declaring a 1s Timeout is resident and its AfterAll never returns
+- **THEN** its process is force-killed after 1m plus the fixture's 2s, 1m2s, and the run fails
+
+#### Scenario: The wait for a fixture process that reported nothing
+- **WHEN** GOTEST_TIMEOUT_SCALE is 0.1 and a shared fixture process reports no budget for 5s
+- **THEN** the run fails, saying the setup timed out after 3s
 
 ### Requirement: What an expired --timeout names
 An expired --timeout SHALL fail the run with exit 1 on the text, -json and spec pipelines alike, naming in one FAIL line what it cut short, the method where a stream exists and the suite in the text run, and SHALL still run the shared fixtures' AfterAll. It SHALL name as running only the tests whose process it cut short, not a test whose suite process ended on its own before it. A method that returned because the stop ended its context SHALL be booked failed, on -json and spec alike.

@@ -509,11 +509,11 @@ func (p *ManagedProcess) graceTimeout() time.Duration {
 		if b := time.Duration(p.budget.Load()); b > 0 {
 			return b
 		}
-		return GracefulShutdownDelay
+		return scaled(GracefulShutdownDelay)
 	case GraceFixed:
 		return p.config.GraceDuration
 	case GraceKill:
 		return 0
 	}
-	return GracefulShutdownDelay
+	return scaled(GracefulShutdownDelay)
 }
