@@ -131,9 +131,13 @@ func lockRuns(ctx context.Context, stderr io.Writer, quiet time.Duration, root, 
 	}
 }
 
-// waitRecordLock takes the lock at path: for quiet whatever ctx says, so a
-// free lock is always taken, then, having said that it waits, until ctx ends.
+// waitRecordLock takes the lock at path: at once when it is free, so a slow
+// open is never said to be a wait; else for quiet whatever ctx says, then,
+// having said that it waits, until ctx ends.
 func waitRecordLock(ctx context.Context, path string, quiet time.Duration, say func()) (func(), error) {
+	if unlock, err := tryLockFile(path); err == nil {
+		return unlock, nil
+	}
 	first, cancel := context.WithTimeout(context.Background(), quiet)
 	unlock, err := waitLockFile(first, path)
 	cancel()

@@ -273,3 +273,32 @@ func (s *RunHistoryTestSuite) TestTheHistoryDirectory(t *gotest.T) {
 		gotest.Equal(it, ids, names)
 	})
 }
+
+// RecordLockOpenTestSuite: the record lock under a slow open. Sequential,
+// since the hook that slows the open is the process's.
+type RecordLockOpenTestSuite struct {
+	restore func()
+}
+
+func (s *RecordLockOpenTestSuite) AfterEach(t *gotest.T) {
+	if s.restore != nil {
+		s.restore()
+		s.restore = nil
+	}
+}
+
+func (s *RecordLockOpenTestSuite) TestAFreeLockOpenedSlowly(t *gotest.T) {
+	t.It("is taken without a word, though the open outlasts the quiet time", func(it *gotest.T) {
+		cache, path, _ := recordLockOf(it)
+		s.restore = gotestrunner.ExportLockOpened(func(p string) {
+			if p == path {
+				time.Sleep(100 * time.Millisecond)
+			}
+		})
+		w := new(waitNote)
+		unlock, err := gotestrunner.ExportLockRuns(context.Background(), w, 10*time.Millisecond, cache, "/work")
+		gotest.NoError(it, err)
+		unlock()
+		gotest.Empty(it, w.String())
+	})
+}
