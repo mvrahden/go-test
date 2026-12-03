@@ -52,6 +52,8 @@ export interface RunsEntry {
 
 export interface RunsDocument {
   version: string;
+  // Where the records are kept; absent from an older CLI.
+  historyDir?: string;
   dir: string;
   runs: RunsEntry[];
 }
@@ -104,6 +106,9 @@ export function parseRunsDocument(stdout: string): RunsDocument | undefined {
   }
   return {
     version: typeof raw.version === "string" ? raw.version : "",
+    ...(typeof raw.historyDir === "string" && raw.historyDir
+      ? { historyDir: raw.historyDir }
+      : {}),
     dir: typeof raw.dir === "string" ? raw.dir : "",
     runs,
   };

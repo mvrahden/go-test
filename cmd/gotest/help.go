@@ -124,8 +124,9 @@ Flags (gotest — use --double-dash):
   --group=<name>          Run only the suites of this ExclusiveGroup (repeatable)
   --skip-group=<name>     Leave the suites of this ExclusiveGroup out (repeatable)
   --agent                 Print for a coding agent: what failed, then the verdict
-                          as stdout's last line; on under AI_AGENT or CLAUDECODE=1,
-                          off with --agent=false or GOTEST_AGENT=0
+                          as stdout's last line; on under a detected agent
+                          (AI_AGENT, CLAUDECODE=1, or Codex), off with
+                          --agent=false or GOTEST_AGENT=0
   --failed                Rerun only what failed in the last run in this directory
   --changed               Run only the packages changed or failed since the last run
   --no-harvest            Disable fuzz seed harvesting for this run
@@ -224,8 +225,9 @@ Flags:
   --group=<name>          Run only the suites of this ExclusiveGroup (repeatable)
   --skip-group=<name>     Leave the suites of this ExclusiveGroup out (repeatable)
   --agent                 Print for a coding agent: what failed, then the verdict
-                          as stdout's last line; on under AI_AGENT or CLAUDECODE=1,
-                          off with --agent=false or GOTEST_AGENT=0
+                          as stdout's last line; on under a detected agent
+                          (AI_AGENT, CLAUDECODE=1, or Codex), off with
+                          --agent=false or GOTEST_AGENT=0
   --failed                Rerun only what failed in the last run in this directory
   --changed               Run only the packages changed or failed since the last run
   --control=stdin         Read stop and force lines on stdin: stop is a first
@@ -1107,6 +1109,7 @@ The newest 50 records are kept, none longer than 30 days.
 
 Flags:
   --format=text|json      One line per run (default), or one JSON document
+                          that names historyDir, where the records are kept
   --import=<file>         Keep the run a saved -json stream holds, a CI run's
                           --events-file say, among this directory's records
 

@@ -50,6 +50,23 @@ describe("parseRunsDocument", () => {
     expect(doc?.runs.map((r) => r.id)).toEqual([entry().id]);
   });
 
+  it("reads the directory the records are kept in, absent from an older CLI", () => {
+    const named = parseRunsDocument(
+      JSON.stringify({
+        version: "v1",
+        historyDir: "/c/runs/k/history",
+        dir: "/w",
+        runs: [],
+      }),
+    );
+    expect(named?.historyDir).toBe("/c/runs/k/history");
+    const older = parseRunsDocument(
+      JSON.stringify({ version: "v1", dir: "/w", runs: [] }),
+    );
+    expect(older?.historyDir).toBeUndefined();
+    expect(older && "historyDir" in older).toBe(false);
+  });
+
   it("reads the packages a run read and the tests it failed, absent from an older CLI", () => {
     const raw = {
       version: "v1",

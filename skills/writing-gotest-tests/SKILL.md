@@ -1,6 +1,6 @@
 ---
 name: writing-gotest-tests
-description: Use when writing, fixing, reviewing, or restructuring tests in a Go repository that uses the gotest framework (github.com/mvrahden/go-test) — `*TestSuite` structs, `gotest.T`, `BeforeEach`/`AfterAll` hooks, `*Fixture` types, or the `gotest` CLI — when migrating testify or stdlib tests to gotest, and when setting up or fixing CI for a gotest repository.
+description: Use when running, writing, fixing, reviewing, or restructuring tests in a Go repository that uses the gotest framework (github.com/mvrahden/go-test) — any `gotest` or `go test` command there, reading a run's verdict or its recorded runs, `*TestSuite` structs, `gotest.T`, `BeforeEach`/`AfterAll` hooks, `*Fixture` types — when migrating testify or stdlib tests to gotest, and when setting up or fixing CI for a gotest repository.
 ---
 
 # Writing gotest tests
@@ -13,6 +13,9 @@ consult `reference/` only when the task touches that area — except
 
 The repo has the *library*; the CLI runs via Go's tool directive, so every
 command is `go tool gotest <args>` — never a global `go install` binary.
+A request to run `gotest …` means `go tool gotest …`: a `gotest` on `PATH`
+is whatever release was installed there, and an old one runs the suites
+without the checks, records and agent output of the pin.
 Before writing anything, check the pin and what the module can take:
 
 ```sh
@@ -57,7 +60,7 @@ go test ./...
 
 Add `-race` to both before calling anything done.
 
-Under an agent (`AI_AGENT`, or `CLAUDECODE=1`) a text run prints for you
+Under an agent (`AI_AGENT`, Claude Code, or Codex from v1.42.1) a text run prints for you
 (v1.42+): only what failed, then one closing line, last on stdout, that
 survives `tail -1`: `gotest: PASS|FAIL|EMPTY exit <code> | tests: … |
 packages: … | rerun: <command>`. Read the verdict and exit code from that

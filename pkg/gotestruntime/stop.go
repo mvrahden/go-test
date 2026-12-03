@@ -35,16 +35,21 @@ func claimLink() *control.Endpoint {
 }
 
 // legacyRunner: a gotest CLI older than this runtime started the process. It
-// names a stop file and passes no channel, and its stop would kill the suite
-// without teardown, so no suite runs under it.
-var legacyRunner = takeLegacyStopFile() && link == nil
+// names a teardown budget file (v1.18 to v1.37) or a stop file (v1.32 to
+// v1.37) and passes no channel, so no suite runs under it.
+var legacyRunner = takeLegacyEnv() && link == nil
 
-// takeLegacyStopFile reports whether an older CLI named its stop file, and
-// takes the variable out of the environment.
-func takeLegacyStopFile() bool {
-	_, ok := os.LookupEnv("GOTEST_STOP_FILE")
-	_ = os.Unsetenv("GOTEST_STOP_FILE")
-	return ok
+// takeLegacyEnv reports whether an older CLI named its teardown budget file
+// or its stop file, and takes both variables out of the environment.
+func takeLegacyEnv() bool {
+	found := false
+	for _, name := range []string{"GOTEST_TEARDOWN_BUDGET_FILE", "GOTEST_STOP_FILE"} {
+		if _, ok := os.LookupEnv(name); ok {
+			found = true
+		}
+		_ = os.Unsetenv(name)
+	}
+	return found
 }
 
 // refuseLegacyRunner fails tb under an older CLI, naming the fix.
@@ -75,7 +80,7 @@ func legacyRefusal(bi *debug.BuildInfo, ok bool) string {
 			break
 		}
 	}
-	return "gotest: this runtime (" + version + ") is newer than the gotest CLI running it, which cannot stop it; run go tool gotest, or go get -tool " + runtimeModule + "/cmd/gotest@" + pin
+	return "gotest: this runtime (" + version + ") is newer than the gotest CLI running it; run go tool gotest, or go get -tool " + runtimeModule + "/cmd/gotest@" + pin
 }
 
 // The watcher runs while a suite does: the first suite or hold starts it, the

@@ -2,6 +2,7 @@ package canary_test //nolint:fail-guard // ring 0: raw checks only, never a gote
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -319,4 +320,68 @@ func markerNumber(markers []string, prefix string) int {
 		}
 	}
 	return -1
+}
+
+// An older CLI names a teardown budget file or a stop file and passes no
+// channel: each suite then fails as it starts, before BeforeAll, naming the
+// runtime and go tool gotest, under the harness this CLI generates and under
+// the one v1.18 to v1.31 wrote (oldharness), which calls RunSetup. Without
+// either variable the suite runs.
+func (s *CanaryLifecycleTestSuite) TestAnOlderCLIIsRefused(t *gotest.T) {
+	t.AssertsBy(rawCheck)
+	root, err := filepath.Abs("../..")
+	if err != nil {
+		fatalf(t, "abs: %v", err)
+	}
+	dir := t.TempDir()
+	for _, pkg := range []string{"lifecycle", "oldharness"} {
+		if _, err := testkit.StagePackage(root, filepath.Join("testdata", pkg), dir, "example.com/plain"); err != nil {
+			fatalf(t, "stage %s: %v", pkg, err)
+		}
+	}
+	generate := exec.Command(s.binary, "generate", "./lifecycle/") //nolint:gosec // G204: controlled binary with fixed args
+	generate.Dir = dir
+	generate.Env = childEnv(t.TempDir())
+	if out, err := generate.CombinedOutput(); err != nil {
+		fatalf(t, "generate lifecycle: %v\n%s", err, out)
+	}
+	for _, c := range []struct{ pkg, name string }{
+		{"lifecycle", ""}, {"lifecycle", "GOTEST_TEARDOWN_BUDGET_FILE"}, {"lifecycle", "GOTEST_STOP_FILE"},
+		{"oldharness", ""}, {"oldharness", "GOTEST_TEARDOWN_BUDGET_FILE"},
+	} {
+		canaryDir := t.TempDir()
+		var env []string
+		if c.name != "" {
+			env = []string{c.name + "=" + filepath.Join(canaryDir, "file")}
+		}
+		run := exec.Command("go", "test", "-count=1", "-v", "./"+c.pkg+"/") //nolint:gosec // G204: fixed fixture packages
+		run.Dir = dir
+		run.Env = childEnv(canaryDir, env...)
+		raw, err := run.CombinedOutput()
+		out := string(raw)
+		code := 0
+		if err != nil {
+			var exitErr *exec.ExitError
+			if !errors.As(err, &exitErr) {
+				fatalf(t, "go test %s: %v", c.pkg, err)
+			}
+			code = exitErr.ExitCode()
+		}
+		recorded, _ := os.ReadFile(filepath.Join(canaryDir, c.pkg)) //nolint:gosec // G304: this method's own dir
+		if c.name == "" {
+			if code != 0 || !strings.HasPrefix(strings.ToLower(string(recorded)), "beforeall\n") {
+				t.Errorf("%s without an older CLI: exit code %d, recorded %q, want 0 and BeforeAll first\n%s", c.pkg, code, recorded, out)
+			}
+			continue
+		}
+		if code != 1 {
+			t.Errorf("%s under an older CLI's %s: exit code %d, want 1\n%s", c.pkg, c.name, code, out)
+		}
+		if len(recorded) > 0 {
+			t.Errorf("%s under an older CLI's %s: the suite ran, recording %q\n%s", c.pkg, c.name, recorded, out)
+		}
+		if !strings.Contains(out, "gotest: this runtime (this tree) is newer than the gotest CLI running it; run go tool gotest") {
+			t.Errorf("%s under an older CLI's %s: the failure does not name the runtime and go tool gotest\n%s", c.pkg, c.name, out)
+		}
+	}
 }

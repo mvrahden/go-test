@@ -77,7 +77,10 @@ From v1.29 the CLI refuses to run (`FAIL:`, exit 2; 1 from `lint`) when it
 was built with an older Go than the module's go line, and a run refuses
 (`FAIL:`, exit 2) when the pin resolves below the oldest runtime it
 generates for; `lint` does not check that floor. A binary drifted the
-other way still runs. That refusal is never a fault in the tests: switch to
+other way still runs, keeping no run record below v1.42 and without the
+checks of the pin; one older than v1.38 fails each suite as it starts
+(a v1.38 runtime refuses v1.32 to v1.37, a v1.42.1 one v1.18 on).
+These refusals is never a fault in the tests: switch to
 `go tool gotest`, which builds the CLI at the pinned version with a Go at
 least as new as the module's go line. From v1.33 a refusal about the
 binary's Go suggests the version the module already selects (running it

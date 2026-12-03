@@ -243,3 +243,33 @@ func (s *RunHistoryTestSuite) TestWaitingForTheRecordLock(t *gotest.T) {
 		gotest.Empty(it, w.String())
 	})
 }
+
+func (s *RunHistoryTestSuite) TestTheHistoryDirectory(t *gotest.T) {
+	t.It("is absolute and named before a run is kept", func(it *gotest.T) {
+		got, err := gotestrunner.ExportHistoryDirIn(filepath.Join("rel", "cache"), "/work")
+		gotest.NoError(it, err)
+		gotest.True(it, filepath.IsAbs(got))
+		gotest.Regexp(it, `[/\\]rel[/\\]cache[/\\]runs[/\\][0-9a-f]{16}[/\\]history$`, got)
+	})
+	t.It("holds a file for each run kept", func(it *gotest.T) {
+		cache := it.TempDir()
+		dir, err := gotestrunner.ExportHistoryDirIn(cache, "/work")
+		gotest.NoError(it, err)
+		now := time.Now()
+		gotest.NoError(it, gotestrunner.ExportSaveRunIn(cache, runOf("/work", "a", "pass"), false, now))
+		gotest.NoError(it, gotestrunner.ExportSaveRunIn(cache, runOf("/work", "b", "pass"), false, now.Add(time.Second)))
+		entries, err := os.ReadDir(dir)
+		gotest.NoError(it, err)
+		var names []string
+		for _, e := range entries {
+			names = append(names, strings.TrimSuffix(e.Name(), ".json"))
+		}
+		var ids []string
+		kept := gotestrunner.ExportKeptRunsIn(cache, "/work")
+		for i := range kept {
+			ids = append(ids, kept[i].ID)
+		}
+		slices.Reverse(ids)
+		gotest.Equal(it, ids, names)
+	})
+}

@@ -293,7 +293,7 @@ func (s *StopTestSuite) TestTheRefusalNamesTheRuntimesVersion(t *gotest.T) {
 	unknown := gotestruntime.ExportLegacyRefusal(nil, false)
 	t.When("a suite process refuses an older CLI", func(w *gotest.T) {
 		w.It("names the runtime's version, that the CLI is older, and the CLI to run instead", func(it *gotest.T) {
-			gotest.Equal(it, "gotest: this runtime (github.com/mvrahden/go-test v1.38.0) is newer than the gotest CLI running it, which cannot stop it; run go tool gotest, or go get -tool github.com/mvrahden/go-test/cmd/gotest@v1.38.0", named)
+			gotest.Equal(it, "gotest: this runtime (github.com/mvrahden/go-test v1.38.0) is newer than the gotest CLI running it; run go tool gotest, or go get -tool github.com/mvrahden/go-test/cmd/gotest@v1.38.0", named)
 		})
 		w.It("says this tree when the build names no version", func(it *gotest.T) {
 			gotest.Contains(it, unknown, "this runtime (this tree)")

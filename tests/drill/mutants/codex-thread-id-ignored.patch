@@ -1,0 +1,14 @@
+Expect: ^FAIL .*conformance/cli CLIRunManifest .* / names the agent codex / CODEX_THREAD_ID set \(
+Expect: ^FAIL .*conformance/cli CLIRunManifest .* / a text run made so prints agent output and says on stderr which variable turned it on / CODEX_THREAD_ID set \(
+Clause: when a -json run is made with no AI_AGENT under CODEX_CI=1, or with CODEX_THREAD_ID set → names the agent codex
+Clause: when a -json run is made with no AI_AGENT under CODEX_CI=1, or with CODEX_THREAD_ID set → a text run made so prints agent output and says on stderr which variable turned it on
+--- a/internal/agentenv/agentenv.go
++++ b/internal/agentenv/agentenv.go
+@@ -17,7 +17,6 @@
+ var known = []struct{ env, value, name string }{
+ 	{"CLAUDECODE", "1", "claude-code"},
+ 	{"CODEX_CI", "1", "codex"},
+-	{"CODEX_THREAD_ID", "", "codex"},
+ }
+ 
+ // match is the value of the first known row getenv meets, with its row.

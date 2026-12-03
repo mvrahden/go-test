@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLIRunRecords .* / names the directory the records are kept in, which holds a file for each \(
+Clause: when gotest runs --format=json follows two runs, a package of the first changed since → names the directory the records are kept in, which holds a file for each
+--- a/cmd/gotest/runs.go
++++ b/cmd/gotest/runs.go
+@@ -53,7 +53,7 @@
+ 		fmt.Fprintf(os.Stderr, "FAIL: reading the run records: %s\n", err)
+ 		return 2
+ 	}
+-	doc := runsDocument{Version: about.ResolvedVersion(), HistoryDir: history, Dir: dir, Runs: []runsEntry{}}
++	doc := runsDocument{Version: about.ResolvedVersion(), HistoryDir: filepath.Dir(history), Dir: dir, Runs: []runsEntry{}}
+ 	fresh := freshnessOf(context.Background(), kept)
+ 	for i := range kept {
+ 		doc.Runs = append(doc.Runs, entryOf(&kept[i], fresh))

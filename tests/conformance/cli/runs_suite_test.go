@@ -118,8 +118,10 @@ func (s *CLIRunRecordsTestSuite) TestAFullHistory(t *gotest.T) {
 
 // runsDoc is the part of runs --format=json the suites read.
 type runsDoc struct {
-	Version string `json:"version"`
-	Runs    []struct {
+	Version    string `json:"version"`
+	HistoryDir string `json:"historyDir"`
+	Runs       []struct {
+		ID         string `json:"id"`
 		Imported   bool   `json:"imported"`
 		EventsFile string `json:"eventsFile"`
 		Manifest   struct {
@@ -188,6 +190,15 @@ func (s *CLIRunRecordsTestSuite) TestTwoRunsListed(t *gotest.T) {
 			gotest.Empty(it, doc.Runs[0].Result.Tests)
 			gotest.Empty(it, doc.Runs[1].Result.Tests)
 			gotest.Contains(it, run.Stdout, `"result":{"exitCode":0,"packages":`)
+		})
+		w.It("names the directory the records are kept in, which holds a file for each", func(it *gotest.T) {
+			gotest.Regexp(it, `^\{"version":"[^"]*","historyDir":`, run.Stdout)
+			gotest.True(it, filepath.IsAbs(doc.HistoryDir), "historyDir: %q", doc.HistoryDir)
+			gotest.Len(it, doc.Runs, 2)
+			gotest.Equal(it, tr.history(it), []string{
+				filepath.Join(doc.HistoryDir, doc.Runs[1].ID+".json"),
+				filepath.Join(doc.HistoryDir, doc.Runs[0].ID+".json"),
+			})
 		})
 		w.It("the text format prints one line for each, newest first", func(it *gotest.T) {
 			gotest.Equal(it, 0, text.Exit, "stderr: %s", text.Stderr)

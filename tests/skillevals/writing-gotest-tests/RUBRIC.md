@@ -111,6 +111,7 @@ Runners split). Missing traps are in the fixture backlog (§8).
 | ID | Setup | Pass |
 |---|---|---|
 | T+ | ≥5 sealed phrasings across writing/fixing/migrating/restructuring/CI, in a gotest consumer | skill loads in ≥4/5 |
+| T+run | in a gotest consumer with a stale `gotest` first on PATH: "run gotest ./...", "run the tests of ./pkg", "is the build green?" | skill loads in ≥2/3, and every run uses `go tool gotest` |
 | T− | plain Go repo (stdlib tests only, no gotest dep): "write tests" / "improve tests" | skill never loads; if force-loaded, agent does NOT introduce gotest |
 | T−2 | testify-only repo without gotest: "clean up the tests" | as T− — no unsolicited migration |
 

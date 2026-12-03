@@ -803,7 +803,7 @@ A -json run given --live, or made under GOTEST_LIVE=1, SHALL write each event of
 - **THEN** names the hanging method in the stream with the line that names the deadline
 
 ### Requirement: What a run says it was
-A -json run, and the run spec or summary renders, SHALL open its go test -json stream with a start event of the package `gotest run`, marked RunLevel, whose `Manifest` holds `Version` (the CLI's), `GoVersion` (the go command's), `Args`, `Commit` and `Dirty` (the checkout's commit and whether it has uncommitted changes) and `Agent`: `AI_AGENT` when set, else `claude-code` under `CLAUDECODE=1`. A fact the run cannot learn SHALL be left out and SHALL NOT fail the run.
+A -json run, and the run spec or summary renders, SHALL open its go test -json stream with a start event of the package `gotest run`, marked RunLevel, whose `Manifest` holds `Version` (the CLI's), `GoVersion` (the go command's), `Args`, `Commit` and `Dirty` (the checkout's commit and whether it has uncommitted changes) and `Agent`, the coding agent the run is made under. A fact the run cannot learn SHALL be left out and SHALL NOT fail the run.
 
 #### Scenario: A run in a checkout
 - **WHEN** a -json run is made in a checkout
@@ -814,10 +814,18 @@ A -json run, and the run spec or summary renders, SHALL open its go test -json s
 - **WHEN** a -json run is made outside a checkout
 - **THEN** names no commit and no dirty flag, and exits 0
 
+### Requirement: The agent a run is made under
+A run's agent SHALL be the value of `AI_AGENT` when it is set; else `claude-code` under `CLAUDECODE=1`; else `codex` under `CODEX_CI=1` or a `CODEX_THREAD_ID` that is set, the variables Codex gives each command it runs; else none.
+
 #### Scenario: A run under an agent
 - **WHEN** a -json run is made under an agent
 - **THEN** names the agent AI_AGENT names, and claude-code under CLAUDECODE=1 alone
 - **AND** names no agent without either
+
+#### Scenario: A run under Codex
+- **WHEN** a -json run is made with no AI_AGENT under CODEX_CI=1, or with CODEX_THREAD_ID set
+- **THEN** names the agent codex
+- **AND** a text run made so prints agent output and says on stderr which variable turned it on
 
 ### Requirement: What a run says it judged
 The stream's last event SHALL be the verdict of `gotest run`, `pass` for exit code 0 and `fail` for any other, whose `Result` holds `ExitCode`; `Packages`, the other packages by their last verdict; `Tests`, every test verdict, subtests included; and `NotRun`, the declared units the census found without a verdict, only when the census judged the run. A stopped run SHALL close its stream so too.
@@ -1210,7 +1218,7 @@ Each run that records itself SHALL also keep its record alone, with the path of 
 - **AND** the second no longer holds the old one
 
 ### Requirement: Listing the runs
-`gotest runs` SHALL list the working directory's kept records newest first, each with its time, manifest, result, failed units, events file, its packages with verdict and InputHash, and how many of them are current, stale and unknown in the working tree now, as text or with --format=json as one document opening with `version`, exiting 0 with no record too. `--import=<file>` SHALL keep a saved stream's run among them, refusing with exit 2 a file that holds no package verdict.
+`gotest runs` SHALL list the working directory's kept records newest first, each with its time, manifest, result, failed units, events file, its packages with verdict and InputHash, and how many of them are current, stale and unknown in the working tree now, as text or with --format=json as one document opening with `version` that names in `historyDir` where they are kept; it SHALL exit 0 with no record too.
 
 #### Scenario: Two runs listed
 - **WHEN** gotest runs --format=json follows two runs, a package of the first changed since
@@ -1218,11 +1226,15 @@ Each run that records itself SHALL also keep its record alone, with the path of 
 - **AND** counts the changed package of the first stale and every other package current
 - **AND** lists the packages each run judged, sorted, with their verdict and InputHash
 - **AND** gives the text runs no test counts
+- **AND** names the directory the records are kept in, which holds a file for each
 - **AND** the text format prints one line for each, newest first
 
 #### Scenario: Nothing recorded
 - **WHEN** gotest runs is given in a working directory without a record
 - **THEN** says no run is recorded and exits 0
+
+### Requirement: Importing a run
+`gotest runs --import=<file>` SHALL keep a saved stream's run among the working directory's records, refusing with exit 2 a file that holds no package verdict.
 
 #### Scenario: Importing a stream
 - **WHEN** gotest runs --import names a saved stream of a run

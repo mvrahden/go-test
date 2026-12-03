@@ -1554,6 +1554,13 @@ describe("recorded run records", () => {
     expect(rows("list-empty")).toEqual([]);
   });
 
+  it("names the history directory the Runs scope watches, before any record too", () => {
+    for (const name of ["list-empty", "list-imported", "list-after-changed"]) {
+      const doc = parseRunsDocument(JSON.stringify(r[name].document));
+      expect(doc?.historyDir).toBe("<stage>/cache/runs/<key>/history");
+    }
+  });
+
   it("lists imported runs newest first, marked imported, with their events files", () => {
     expect(r["import-current"].exitCode).toBe(0);
     const list = rows("list-imported");
