@@ -90,7 +90,8 @@ func (s *FixtureWindowTestSuite) TestATailFixturesTeardownBudget(t *gotest.T) {
 func (s *FixtureWindowTestSuite) TestABenchSlotFixturesTeardownBudget(t *gotest.T) {
 	cache := warmBench(t, "../testdata/fixabenchbudget/")
 	began := time.Now()
-	run, err := testkit.RunCLIWithEnv(t.Context(), ".", append(cache, "GOTEST_TIMEOUT_SCALE=0.2"), "bench", "../testdata/fixabenchbudget/")
+	// One iteration each: the benchmarks' own time is no part of the bound.
+	run, err := testkit.RunCLIWithEnv(t.Context(), ".", append(cache, "GOTEST_TIMEOUT_SCALE=0.2"), "bench", "../testdata/fixabenchbudget/", "-benchtime=1x")
 	elapsed := time.Since(began)
 	gotest.NoError(t, err)
 	t.When("GOTEST_TIMEOUT_SCALE is 0.2 and a shared fixture started for a bench slot declares a 10s Timeout and its AfterAll never returns", func(w *gotest.T) {
