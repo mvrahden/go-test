@@ -19,6 +19,7 @@ type fixtureLedger struct {
 	needs  map[string]map[string][]string // package → suite → closed keys
 	counts map[string]int
 	done   map[[2]string]bool
+	total  int
 }
 
 // newFixtureLedger counts the needs of the planned suites. Done and
@@ -29,6 +30,9 @@ func newFixtureLedger(planned []*PlannedSuite, fixtures []gotestgen.SharedFixtur
 		keys := sortedKeys(aliveFixtureKeys([]*PlannedSuite{s}, fixtures))
 		if l.needs[s.Package] == nil {
 			l.needs[s.Package] = map[string][]string{}
+		}
+		if _, dup := l.needs[s.Package][s.TestFunc()]; !dup {
+			l.total++
 		}
 		l.needs[s.Package][s.TestFunc()] = keys
 		for _, key := range keys {
@@ -58,6 +62,13 @@ func (l *fixtureLedger) Done(pkg, suite string) []string {
 		}
 	}
 	return free
+}
+
+// Settled says that every planned suite is done.
+func (l *fixtureLedger) Settled() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return len(l.done) == l.total
 }
 
 // DoneExcept is Done for every planned suite of pkg not in kept: the suites

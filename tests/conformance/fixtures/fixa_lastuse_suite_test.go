@@ -112,7 +112,11 @@ func (s *FixtureLastUseTestSuite) TestReleasesAtTheEndRunTogether(t *gotest.T) {
 	t.When("a shared fixture's release still runs as the run ends and another fixture is still held", func(w *gotest.T) {
 		w.It("releases the other beside it, not after it", func(it *gotest.T) {
 			gotest.Equal(it, 0, run.Exit, "stdout: %s\nstderr: %s", run.Stdout, run.Stderr)
-			gotest.True(it, run.MarkerOrder("a.AfterAll begins", "b.AfterAll begins", "a.AfterAll ends"), "markers: %v", run.Markers)
+			// Either may be freed first: a slow start of the quick suite's
+			// process frees b first. One-by-one releases fit neither order.
+			together := run.MarkerOrder("a.AfterAll begins", "b.AfterAll begins", "a.AfterAll ends") ||
+				run.MarkerOrder("b.AfterAll begins", "a.AfterAll begins", "b.AfterAll ends")
+			gotest.True(it, together, "markers: %v", run.Markers)
 		})
 	})
 }

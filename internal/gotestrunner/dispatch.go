@@ -84,6 +84,11 @@ type streamRun struct {
 	wg                                    sync.WaitGroup
 	dispatchErr                           error
 	verdictsIn                            bool
+	// lastIn is what the pipeline's context said as the last planned suite
+	// was done, before its release began; lastInOnce guards it.
+	lastIn     error
+	lastInOnce sync.Once
+	settled    bool
 }
 
 // suiteMode is how a suite gets to run.
@@ -167,7 +172,13 @@ func (r *streamRun) runSuite(t SuiteTarget, idx int, mode suiteMode, held chan s
 
 // done tells the ledger the suite's process is gone and queues what that frees.
 func (r *streamRun) done(t *SuiteTarget) {
-	r.free(r.ledger.Done(t.Package, t.SuiteName))
+	free := r.ledger.Done(t.Package, t.SuiteName)
+	if r.ledger.Settled() {
+		// Before the release it starts: a stop during that teardown comes
+		// after the last verdict.
+		r.lastInOnce.Do(func() { r.lastIn, r.settled = r.cfgCtx.Err(), true })
+	}
+	r.free(free)
 }
 
 // free queues keys no planned suite left needs for release.
@@ -393,10 +404,14 @@ func (r *streamRun) take(outcome CompileOutcome, held map[string]*scopeQueue) { 
 
 // allIn records, once, what the pipeline's context says when the last
 // verdict is in: a stop during the releases that follow keeps the verdicts
-// (see exitCodeAfterDispatch).
+// (see exitCodeAfterDispatch). The last suite's release may begin before
+// this runs, so what done saw then counts.
 func (r *streamRun) allIn() {
 	if !r.verdictsIn {
 		r.dispatchErr, r.verdictsIn = r.cfgCtx.Err(), true
+		if r.settled {
+			r.dispatchErr = r.lastIn
+		}
 	}
 }
 

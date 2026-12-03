@@ -2,6 +2,7 @@ package gotestrunner_test
 
 import (
 	"cmp"
+	"context"
 	"fmt"
 	"slices"
 	"strings"
@@ -23,7 +24,11 @@ const tracePkgs = "github.com/mvrahden/go-test/tests/conformance/testdata"
 type DispatchTraceTestSuite struct{}
 
 type traceCtx struct {
-	slots   int // the run's suite processes; 0 is 8
+	slots int // the run's suite processes; 0 is 8
+	// onEvent, when set, sees each step as it happens; ctx, when set, is
+	// the run's.
+	onEvent func(gotestrunner.DispatchEvent)
+	ctx     context.Context
 	mu      sync.Mutex
 	events  []gotestrunner.DispatchEvent
 	restore func()
@@ -39,6 +44,9 @@ func (s *DispatchTraceTestSuite) BeforeEach(t *gotest.T) *traceCtx {
 		c.mu.Lock()
 		c.events = append(c.events, e)
 		c.mu.Unlock()
+		if c.onEvent != nil {
+			c.onEvent(e)
+		}
 	})
 	return c
 }
@@ -60,7 +68,7 @@ func (c *traceCtx) run(t *gotest.T, pkg string, goTestArgs ...string) (string, i
 	overlay, cleanup, err := gotestrunner.GenerateOverlay(pkgs.Loaded, pkgs.Broken, false, false, false)
 	gotest.NoError(t, err)
 	c.cleanup = cleanup
-	result, err := gotestrunner.RunPipeline(t.Context(), gotestrunner.PipelineConfig{
+	result, err := gotestrunner.RunPipeline(cmp.Or(c.ctx, t.Context()), gotestrunner.PipelineConfig{
 		GoTestArgs: goTestArgs, OutputMode: gotestrunner.RunCaptureJSON, Parallel: cmp.Or(c.slots, 8),
 		PackageOrder: pkgs.Order,
 	}, overlay)
@@ -158,6 +166,23 @@ func (s *DispatchTraceTestSuite) TestALateFixtureStartedOnce(t *gotest.T, c *tra
 		"teardown",
 		"",
 	}, "\n"), trace)
+}
+
+// TestAStopAsTheLastSuitesFixtureIsFreed stops the run in the step between
+// the last suite's end and the release it starts: every verdict is in.
+func (s *DispatchTraceTestSuite) TestAStopAsTheLastSuitesFixtureIsFreed(t *gotest.T, c *traceCtx) {
+	ctx, stop := context.WithCancel(t.Context())
+	c.ctx = ctx
+	var stopped bool
+	c.onEvent = func(e gotestrunner.DispatchEvent) {
+		if e.Kind == "free" && !stopped {
+			stopped = true
+			stop()
+		}
+	}
+	trace, exit := c.run(t, "../../tests/conformance/testdata/lcsshared/", "-run=^TestQuickTestSuite$")
+	gotest.True(t, stopped, "trace:\n%s", trace)
+	gotest.Equal(t, 0, exit, "trace:\n%s", trace)
 }
 
 func (s *DispatchTraceTestSuite) TestARunWithNothingToRunEndsClean(t *gotest.T, c *traceCtx) {
