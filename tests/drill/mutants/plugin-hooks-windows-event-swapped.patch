@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLIPluginHooksFile .* / each hook runs the PowerShell wrapper with its own event on Windows \(
+Clause: when the plugin's hooks file is read → each hook runs the PowerShell wrapper with its own event on Windows
+--- a/skills/hooks/hooks.json
++++ b/skills/hooks/hooks.json
+@@ -19,7 +19,7 @@
+     "Stop": [
+       {
+         "hooks": [
+-          { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/gotest-hook.sh\" stop", "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${CLAUDE_PLUGIN_ROOT}/hooks/gotest-hook.ps1\" stop", "timeout": 30 }
++          { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/gotest-hook.sh\" stop", "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${CLAUDE_PLUGIN_ROOT}/hooks/gotest-hook.ps1\" pre-shell", "timeout": 30 }
+         ]
+       }
+     ]

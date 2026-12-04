@@ -1133,6 +1133,11 @@ shards of one run do not add up to every mutant exactly once.
 | `run-books-a-cached-result` | a suite that ran before is booked passed without running again | cli conformance: a package run twice runs its tests again and marks nothing cached |
 | `hook-unknown-event-exits-0` | `gotest hook` answers an event it does not know with exit 0 | cli conformance: an unknown hook event exits 1 and names the events |
 | `post-edit-ignores-the-patch-path` | post-edit reads no file from a Codex `apply_patch` in `tool_input.command` | CLI conformance: a Codex patch that edits test files with lint findings gets no note |
+| `plugin-hook-bare-gotest-unnoted` | the sh wrapper never notes a bare `gotest` | CLI conformance: a bare gotest in a module that pins the tool gets no note |
+| `plugin-hook-notes-any-module` | the sh wrapper notes a bare `gotest` whatever go.mod declares | CLI conformance: a bare gotest in a module without the tool line gets a note |
+| `plugin-hook-note-replaces-the-answer` | the sh wrapper's note replaces the answer of `gotest hook pre-shell` | CLI conformance: the CLI's own note is gone from the answer |
+| `plugin-hooks-windows-event-swapped` | the stop hook's `commandWindows` hands the PowerShell wrapper the pre-shell event | CLI conformance: the hooks file's Stop hook runs another event on Windows |
+| `plugin-hook-powershell-bare-gotest-unnoted` | the PowerShell wrapper never notes a bare `gotest` | CLI conformance: the PowerShell wrapper answers a bare gotest unlike the sh wrapper (needs pwsh) |
 | `hook-stop-audits-against-head` | `gotest hook stop` audits against HEAD where origin names a default branch | cli conformance: the stop reason does not name the merge base with origin/main |
 | `hook-stop-lists-information` | `gotest hook stop` lists a changed body among the weakenings | cli conformance: the stop reason names the changed `TestMultiplies` |
 | `hook-stop-reports-again` | `gotest hook stop` forgets what it reported | cli conformance: the second end of the turn blocks again |

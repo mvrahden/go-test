@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLIPluginHookPowerShell .* / both write the same answer and start the same gotest / a bare gotest \(
+Clause: when the PowerShell wrapper and the sh wrapper are handed the same event → both write the same answer and start the same gotest
+--- a/skills/hooks/gotest-hook.ps1
++++ b/skills/hooks/gotest-hook.ps1
+@@ -140,7 +140,7 @@
+     # A bare gotest word starting a simple command runs the gotest on PATH;
+     # in a module that pins the tool, say so. The input is the event's JSON.
+     $bareGotest = '("command"\s*:\s*"|&&|\|\||[;|(]|\\n)\s*(([A-Za-z_][A-Za-z0-9_]*=[^\s"]*|env|exec|time)\s+)*gotest(\s|"|;|&|\||\)|$)'
+-    if ($HookEvent -eq 'pre-shell' -and $inputText -cmatch $bareGotest) {
++    if ($HookEvent -eq 'pre-shellx' -and $inputText -cmatch $bareGotest) {
+         foreach ($start in $starts) {
+             $root = ModuleRoot $start
+             if ($root -eq '') { continue }

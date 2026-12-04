@@ -1343,3 +1343,26 @@ Before an agent's shell command runs `go test`, after environment assignments, `
 #### Scenario: A command that runs no suite
 - **WHEN** an agent is about to run go test over packages with only stdlib tests, or a command other than go test
 - **THEN** exits 0 and writes nothing
+
+### Requirement: A note before a bare gotest
+Before an agent's shell command runs a bare `gotest`, first in a simple command after environment assignments, in a module whose go.mod declares the gotest tool, the plugin's hook wrapper SHALL add a note that this runs the `gotest` on PATH, not the version go.mod pins, and to run `go tool gotest` instead: in the shape `gotest hook pre-shell` answers in, joined before that answer's note when it gives one. It SHALL add none for `go tool gotest`, a gotest named by its path, or another module.
+
+#### Scenario: A bare gotest in a module that pins the tool
+- **WHEN** an agent is about to run a bare gotest in a module whose go.mod declares the gotest tool
+- **THEN** the wrapper exits 0 with a note that the gotest on PATH runs, not the version go.mod pins, and to run go tool gotest instead, and no permission decision
+- **AND** joins the note before the note of gotest hook pre-shell when that gives one
+
+#### Scenario: A gotest the note is not about
+- **WHEN** an agent is about to run go tool gotest, a gotest by its path, or a bare gotest in a module whose go.mod does not declare the tool
+- **THEN** the wrapper exits 0 and writes nothing
+
+### Requirement: The plugin's hooks on Windows
+Each hook of the plugin SHALL also name a `commandWindows`, the command Codex runs on Windows in place of `command`, that runs the PowerShell wrapper `hooks/gotest-hook.ps1` with the same event through `powershell -NoProfile -ExecutionPolicy Bypass -File`, which needs no `sh`. The PowerShell wrapper SHALL answer each event as the sh wrapper does, under Windows PowerShell 5.1 and PowerShell 7.
+
+#### Scenario: The hooks file
+- **WHEN** the plugin's hooks file is read
+- **THEN** each hook runs the PowerShell wrapper with its own event on Windows
+
+#### Scenario: The PowerShell wrapper
+- **WHEN** the PowerShell wrapper and the sh wrapper are handed the same event
+- **THEN** both write the same answer and start the same gotest

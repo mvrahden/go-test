@@ -102,8 +102,6 @@ func runWrapperIn(t *gotest.T, dir string, withGit bool, event, input string, ex
 	return wrapperRun{stdout: stdout.String(), stderr: stderr.String(), err: err}
 }
 
-const preShellEvent = `{"tool_input":{"command":"go test ./..."}}`
-
 func (s *PluginHooksTestSuite) TestTheWrapperFindsGotest(t *gotest.T) {
 	t.When("neither go nor gotest is on PATH", func(w *gotest.T) {
 		run := runWrapper(w, "pre-shell", preShellEvent, nil)
@@ -151,28 +149,52 @@ func (s *PluginHooksTestSuite) TestTheWrapperFindsGotest(t *gotest.T) {
 	})
 }
 
+func (s *PluginHooksTestSuite) TestABareGotest(t *gotest.T) {
+	t.When("a shell command runs a bare gotest in a module that declares the tool", func(w *gotest.T) {
+		w.It("answers with the note in the shape gotest hook answers in", func(it *gotest.T) {
+			for sub, row := range gotest.Each(it, []struct {
+				Desc, command string
+			}{
+				{Desc: "alone", command: "gotest ./..."},
+				{Desc: "after a cd and an assignment", command: `cd a && FOO=1 gotest -v`},
+				{Desc: "on a line of its own", command: `ls\ngotest`},
+			}) {
+				run := runWrapperIn(sub, toolModule(sub, true), false, "pre-shell", `{"tool_input":{"command":"`+row.command+`"}}`, nil)
+				gotest.NoError(sub, run.err, "stderr: %s", run.stderr)
+				gotest.Equal(sub, bareGotestNote, hookContext(sub, run.stdout))
+			}
+		})
+		w.It("joins the note to gotest hook's own note", func(it *gotest.T) {
+			run := runWrapperIn(it, toolModule(it, true), false, "pre-shell", `{"tool_input":{"command":"gotest ./... && go test ./..."}}`, map[string]string{
+				"gotest": "#!/bin/sh\nif [ \"$1\" = help ]; then echo 'gotest hook — answer'; exit 0; fi\necho '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"the CLI'\\''s note\"}}'\n",
+			})
+			gotest.NoError(it, run.err, "stderr: %s", run.stderr)
+			gotest.Equal(it, bareGotestNote+"\n\nthe CLI's note", hookContext(it, run.stdout))
+		})
+	})
+	t.When("a shell command runs gotest otherwise, or outside a module that declares the tool", func(w *gotest.T) {
+		w.It("adds no note", func(it *gotest.T) {
+			for sub, row := range gotest.Each(it, []struct {
+				Desc, command string
+				tool          bool
+			}{
+				{Desc: "go tool gotest", command: "go tool gotest ./...", tool: true},
+				{Desc: "a gotest by its path", command: "./gotest ./...", tool: true},
+				{Desc: "a word that only holds gotest", command: "echo gotest", tool: true},
+				{Desc: "a module without the tool line", command: "gotest ./..."},
+			}) {
+				run := runWrapperIn(sub, toolModule(sub, row.tool), false, "pre-shell", `{"tool_input":{"command":"`+row.command+`"}}`, nil)
+				gotest.NoError(sub, run.err, "stderr: %s", run.stderr)
+				gotest.Empty(sub, run.stdout)
+			}
+		})
+	})
+}
+
 // knowingGotest is a gotest that knows the hook command and logs each
 // event it is handed.
 func knowingGotest(calls string) string {
 	return "#!/bin/sh\nif [ \"$1\" = help ]; then echo 'gotest hook — answer'; exit 0; fi\necho \"$*\" >> " + calls + "\n"
-}
-
-// checkout is a git checkout with one committed Go file and README.
-func checkout(t *gotest.T) string {
-	dir := t.TempDir()
-	gotest.NoError(t, os.WriteFile(filepath.Join(dir, "a.go"), []byte("package a\n"), 0o600))
-	gotest.NoError(t, os.WriteFile(filepath.Join(dir, "README"), []byte("a\n"), 0o600))
-	for _, args := range [][]string{
-		{"init", "-q"}, {"add", "-A"},
-		{"-c", "user.name=gotest", "-c", "user.email=gotest@example.com", "commit", "-q", "-m", "base"},
-	} {
-		cmd := exec.CommandContext(t.Context(), "git", args...)
-		cmd.Dir = dir
-		cmd.Env = append(os.Environ(), "GIT_CEILING_DIRECTORIES="+filepath.Dir(dir), "GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_NOSYSTEM=1")
-		out, err := cmd.CombinedOutput()
-		gotest.NoError(t, err, "git %v: %s", args, out)
-	}
-	return dir
 }
 
 // PluginHookStopTestSuite: the wrapper starts gotest at the end of a turn

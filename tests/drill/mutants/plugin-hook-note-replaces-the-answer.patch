@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLIPluginHookNote .* / joins the note before the note of gotest hook pre-shell when that gives one \(
+Clause: when an agent is about to run a bare gotest in a module whose go.mod declares the gotest tool → joins the note before the note of gotest hook pre-shell when that gives one
+--- a/skills/hooks/gotest-hook.sh
++++ b/skills/hooks/gotest-hook.sh
+@@ -42,7 +42,7 @@
+ 		[ -n "$1" ] && printf '%s\n' "$1"
+ 	elif [ -n "$1" ]; then
+ 		case $1 in
+-		*"$context"*) printf '%s%s%s\\n\\n%s\n' "${1%%"$context"*}" "$context" "$note" "${1#*"$context"}" ;;
++		*"$context"*) printf '%s%s%s"}}\n' "${1%%"$context"*}" "$context" "$note" ;;
+ 		*) printf '%s\n' "$1" ;;
+ 		esac
+ 	else

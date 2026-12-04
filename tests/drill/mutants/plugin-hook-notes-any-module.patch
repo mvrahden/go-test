@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLIPluginHookNote .* / the wrapper exits 0 and writes nothing / a module without the tool line \(
+Clause: when an agent is about to run go tool gotest, a gotest by its path, or a bare gotest in a module whose go.mod does not declare the tool → the wrapper exits 0 and writes nothing
+--- a/skills/hooks/gotest-hook.sh
++++ b/skills/hooks/gotest-hook.sh
+@@ -74,7 +74,7 @@
+ 	for start in "$PWD" "${CLAUDE_PROJECT_DIR:-}"; do
+ 		[ -n "$start" ] || continue
+ 		root=$(module_root "$start") || continue
+-		if grep -Eq "$tool_line" "$root/go.mod"; then
++		if true; then
+ 			note='This runs the gotest first on PATH, whatever version it is, not the one this module pins in go.mod with its tool line: run `go tool gotest` with the same arguments instead.'
+ 		fi
+ 		break

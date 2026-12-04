@@ -1,0 +1,15 @@
+Expect: ^FAIL .*conformance/cli CLIPluginHookNote .* / the wrapper exits 0 with a note that the gotest on PATH runs, not the version go.mod pins, and to run go tool gotest instead, and no permission decision \(
+Expect: ^FAIL .*conformance/cli CLIPluginHookNote .* / joins the note before the note of gotest hook pre-shell when that gives one \(
+Clause: when an agent is about to run a bare gotest in a module whose go.mod declares the gotest tool → the wrapper exits 0 with a note that the gotest on PATH runs, not the version go.mod pins, and to run go tool gotest instead, and no permission decision
+Clause: when an agent is about to run a bare gotest in a module whose go.mod declares the gotest tool → joins the note before the note of gotest hook pre-shell when that gives one
+--- a/skills/hooks/gotest-hook.sh
++++ b/skills/hooks/gotest-hook.sh
+@@ -70,7 +70,7 @@
+ # A bare gotest word starting a simple command runs the gotest on PATH;
+ # in a module that pins the tool, say so. The input is the event's JSON.
+ bare_gotest='("command"[[:space:]]*:[[:space:]]*"|&&|\|\||[;|(]|\\n)[[:space:]]*(([A-Za-z_][A-Za-z0-9_]*=[^[:space:]"]*|env|exec|time)[[:space:]]+)*gotest([[:space:]]|"|;|&|\||\)|$)'
+-if [ "$event" = pre-shell ] && printf '%s' "$input" | grep -Eq "$bare_gotest"; then
++if [ "$event" = pre-shellx ] && printf '%s' "$input" | grep -Eq "$bare_gotest"; then
+ 	for start in "$PWD" "${CLAUDE_PROJECT_DIR:-}"; do
+ 		[ -n "$start" ] || continue
+ 		root=$(module_root "$start") || continue
