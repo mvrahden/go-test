@@ -5,21 +5,58 @@
 import type { TestEvent } from "./outputParser.js";
 import type { RunPiece } from "./specStore.js";
 
-// Test events applied so far: run, pass and fail of every test, subtests
-// included, as the stream carried them.
+// The behaviors judged so far: the verdicts of tests that had no tests of
+// their own, and of a test that failed while none of its own did.
 export interface Tally {
-  started: number;
   passed: number;
   failed: number;
+  skipped: number;
+}
+
+// LeafCounter tells which test verdicts are behaviors, per package.
+export class LeafCounter {
+  private readonly packages = new Map<
+    string,
+    { parents: Set<string>; failedParents: Set<string> }
+  >();
+
+  // counts says whether ev is a behavior's verdict. A package's own verdict
+  // forgets its tests.
+  counts(ev: TestEvent): boolean {
+    const verdict =
+      ev.Action === "pass" || ev.Action === "fail" || ev.Action === "skip";
+    if (!verdict) return false;
+    if (!ev.Test) {
+      this.packages.delete(ev.Package);
+      return false;
+    }
+    let p = this.packages.get(ev.Package);
+    if (!p) {
+      p = { parents: new Set(), failedParents: new Set() };
+      this.packages.set(ev.Package, p);
+    }
+    const counted =
+      !p.parents.has(ev.Test) ||
+      (ev.Action === "fail" && !p.failedParents.has(ev.Test));
+    // Every prefix: a subtest's own name may hold a slash.
+    for (const a of ancestorsOf(ev.Test)) {
+      p.parents.add(a);
+      if (ev.Action === "fail") p.failedParents.add(a);
+    }
+    // A name run again under -count starts clean.
+    p.parents.delete(ev.Test);
+    p.failedParents.delete(ev.Test);
+    return counted;
+  }
 }
 
 // countEvent adds one applied event to t. The package's own verdicts and the
 // CLI's run-level events are not a test's.
-export function countEvent(t: Tally, ev: TestEvent): void {
-  if (!ev.Test || ev.RunLevel === true) return;
-  if (ev.Action === "run") t.started++;
-  else if (ev.Action === "pass") t.passed++;
+export function countEvent(t: Tally, leaves: LeafCounter, ev: TestEvent): void {
+  if (ev.RunLevel === true || !leaves.counts(ev)) return;
+  if (ev.Action === "pass") t.passed++;
   else if (ev.Action === "fail") t.failed++;
+  else t.skipped++;
 }
 
 // What a run said so far of one package's tests, by go test name.
@@ -95,7 +132,8 @@ export function noteLive(
 
 // tallyText is a tally as the panel words it.
 export function tallyText(t: Tally): string {
-  return `${t.started} started · ${t.passed} passed · ${t.failed} failed`;
+  const text = `${t.passed} passed · ${t.failed} failed`;
+  return t.skipped > 0 ? `${text} · ${t.skipped} skipped` : text;
 }
 
 // elapsedText is a duration in ms as m:ss, or h:mm:ss from an hour on.
@@ -110,7 +148,8 @@ export function elapsedText(ms: number): string {
 // RunProgress is one test run in progress: one or more CLI invocations, one
 // after the other.
 export class RunProgress {
-  readonly tally: Tally = { started: 0, passed: 0, failed: 0 };
+  readonly tally: Tally = { passed: 0, failed: 0, skipped: 0 };
+  private readonly leaves = new LeafCounter();
   // Each package's tests as the run reported them so far.
   readonly packages = new Map<string, LivePackage>();
   readonly startedAt: number;
@@ -134,7 +173,7 @@ export class RunProgress {
   // note counts an event the run applied.
   note(ev: TestEvent): void {
     if (this.ended) return;
-    countEvent(this.tally, ev);
+    countEvent(this.tally, this.leaves, ev);
     noteLive(this.packages, ev);
     this.changed(this);
   }

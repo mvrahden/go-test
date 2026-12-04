@@ -154,7 +154,7 @@ describe("a run with live results", () => {
     for (const id of [...firstPasses, ...suites]) {
       expect(run.verdicts.get(id), id).toBe("passed");
     }
-    expect(progress.tally).toEqual({ started: 6, passed: 6, failed: 0 });
+    expect(progress.tally).toEqual({ passed: 4, failed: 0, skipped: 0 });
   }, 120_000);
 
   it("shows them only when the suites end where the folder turned it off", async () => {

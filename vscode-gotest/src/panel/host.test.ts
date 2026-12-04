@@ -411,7 +411,7 @@ describe("the panel's host", () => {
     >;
     expect(mid.model.cards.map((c) => [c.name, c.live])).toEqual([["a", true]]);
     expect(mid.model.context.live?.[0]).toMatch(
-      /^Running run: m\/a · 0:\d\d · 2 started · 0 passed · 1 failed$/,
+      /^Running run: m\/a · 0:\d\d · 0 passed · 1 failed$/,
     );
     run.end();
     script.always = { stdout: [specDoc("m/a", 1)], code: 1 };
@@ -688,7 +688,7 @@ describe("the panel's host", () => {
     });
     fake.send!({ type: "stopSession", id: running.at(-1)!.items[0].id });
     expect(stop).toHaveBeenCalledOnce();
-    const tally = { started: 12, passed: 10, failed: 1 };
+    const tally = { passed: 10, failed: 1, skipped: 2 };
     sessions.add({
       kind: "run",
       folder: "/ws",
@@ -703,7 +703,7 @@ describe("the panel's host", () => {
     >;
     expect(last.items.map((i) => [i.label, i.counts, i.stopping])).toEqual([
       ["Fuzzing: m/a FuzzX", undefined, true],
-      ["Tests: 3 items", "12 started · 10 passed · 1 failed", false],
+      ["Tests: 3 items", "10 passed · 1 failed · 2 skipped", false],
     ]);
   });
 

@@ -249,7 +249,7 @@ describe("a batch's live stream", () => {
     }
   });
 
-  it("counts each event of its packages as it applies, and keeps the stream", async () => {
+  it("counts the behaviors of its packages as they end, and keeps the stream", async () => {
     const lines = [
       '{"Action":"run","Package":"example.com/cart","Test":"TestX"}',
       '{"Action":"run","Package":"example.com/cart","Test":"TestX/TestA"}',
@@ -267,7 +267,7 @@ describe("a batch's live stream", () => {
     );
     const progress = new RunProgress("run: cart", () => {});
     await executeBatch(config({ progress }));
-    expect(progress.tally).toEqual({ started: 2, passed: 1, failed: 0 });
+    expect(progress.tally).toEqual({ passed: 1, failed: 0, skipped: 0 });
     expect(midRun).toBe(lines.join("\n") + "\n");
     expect(progress.pieces()).toHaveLength(1);
     expect(progress.pieces()[0].folder).toBe("/w");

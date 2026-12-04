@@ -122,7 +122,7 @@ describe("a test run's session", () => {
       folder: "/w",
       target: "m/a",
       stop: () => {},
-      progress: { tally: { started: 0, passed: 0, failed: 0 } },
+      progress: { tally: { passed: 0, failed: 0, skipped: 0 } },
     });
     told = 0;
     vi.advanceTimersByTime(3 * PROGRESS_TICK_MS);

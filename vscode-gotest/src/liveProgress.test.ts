@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   LiveRuns,
   RunProgress,
+  LeafCounter,
   countEvent,
   elapsedText,
   tallyText,
@@ -12,48 +13,155 @@ import type { TestEvent } from "./outputParser.js";
 const ev = (e: Partial<TestEvent>) =>
   ({ Time: "", Package: "m/a", ...e }) as TestEvent;
 
+const S = "TestSTestSuite";
+const M = `${S}/TestM`;
+const W = `${M}/when_x`;
+
+// tally counts events through one counter, as one run does.
+function tally(events: TestEvent[]): Tally {
+  const t: Tally = { passed: 0, failed: 0, skipped: 0 };
+  const leaves = new LeafCounter();
+  for (const e of events) countEvent(t, leaves, e);
+  return t;
+}
+
+// verdicts are the verdicts of tests in the order go test ends them.
+const verdicts = (...v: [TestEvent["Action"], string][]) =>
+  v.map(([Action, Test]) => ev({ Action, Test }));
+
 describe("countEvent", () => {
-  it("counts each test's run, pass and fail event, subtests too", () => {
-    const t: Tally = { started: 0, passed: 0, failed: 0 };
-    for (const e of [
-      ev({ Action: "run", Test: "TestS" }),
-      ev({ Action: "run", Test: "TestS/TestA" }),
-      ev({ Action: "pass", Test: "TestS/TestA" }),
-      ev({ Action: "run", Test: "TestS/TestB" }),
-      ev({ Action: "output", Test: "TestS/TestB", Output: "x\n" }),
-      ev({ Action: "fail", Test: "TestS/TestB" }),
-      ev({ Action: "skip", Test: "TestS/TestC" }),
-      ev({ Action: "fail", Test: "TestS" }),
-    ])
-      countEvent(t, e);
-    expect(t).toEqual({ started: 3, passed: 1, failed: 2 });
+  it("counts the tests that had no tests of their own", () => {
+    const events = [
+      ev({ Action: "run", Test: S }),
+      ev({ Action: "run", Test: M }),
+      ev({ Action: "output", Test: `${W}/it_a`, Output: "x\n" }),
+      ...verdicts(
+        ["pass", `${W}/it_a`],
+        ["pass", `${W}/it_b`],
+        ["pass", W],
+        ["pass", M],
+        ["pass", S],
+      ),
+      ev({ Action: "pass" }),
+    ];
+    expect(tally(events)).toEqual({ passed: 2, failed: 0, skipped: 0 });
+  });
+
+  it("counts a failed It once, not the tests that hold it", () => {
+    const events = verdicts(
+      ["pass", `${W}/it_a`],
+      ["fail", `${W}/it_b`],
+      ["fail", W],
+      ["fail", M],
+      ["fail", S],
+    );
+    expect(tally(events)).toEqual({ passed: 1, failed: 1, skipped: 0 });
+  });
+
+  it("counts a test that failed while none of its own did", () => {
+    const events = verdicts(
+      ["pass", `${W}/it_a`],
+      ["pass", `${W}/it_b`],
+      ["pass", W],
+      ["fail", M],
+      ["fail", S],
+    );
+    expect(tally(events)).toEqual({ passed: 2, failed: 1, skipped: 0 });
+  });
+
+  it("counts a suite run twice in one package twice", () => {
+    const once = verdicts(
+      ["pass", `${W}/it_a`],
+      ["pass", `${W}/it_b`],
+      ["pass", W],
+      ["pass", M],
+      ["pass", S],
+    );
+    expect(tally([...once, ...once])).toEqual({
+      passed: 4,
+      failed: 0,
+      skipped: 0,
+    });
+  });
+
+  it("counts a method run again by what its second run did", () => {
+    const events = verdicts(["pass", `${M}/it_a`], ["pass", M], ["skip", M]);
+    expect(tally(events)).toEqual({ passed: 1, failed: 0, skipped: 1 });
+    const failing = verdicts(
+      ["fail", `${M}/it_a`],
+      ["fail", M],
+      ["pass", `${M}/it_a`],
+      ["fail", M],
+    );
+    expect(tally(failing)).toEqual({ passed: 1, failed: 2, skipped: 0 });
+  });
+
+  it("counts a subtest whose name holds a slash once", () => {
+    const events = verdicts(["pass", `${M}/a/b`], ["pass", M], ["pass", S]);
+    expect(tally(events)).toEqual({ passed: 1, failed: 0, skipped: 0 });
+  });
+
+  it("counts a suite skipped with no tests of its own", () => {
+    expect(tally(verdicts(["skip", S]))).toEqual({
+      passed: 0,
+      failed: 0,
+      skipped: 1,
+    });
+  });
+
+  it("keeps each package's tests apart", () => {
+    const other = (Action: TestEvent["Action"], Test: string) =>
+      ev({ Action, Test, Package: "m/b" });
+    const events = [
+      ev({ Action: "pass", Test: `${M}/it_a` }),
+      other("pass", `${M}/it_a`),
+      other("pass", M),
+      ev({ Action: "pass", Test: M }),
+    ];
+    expect(tally(events)).toEqual({ passed: 2, failed: 0, skipped: 0 });
+  });
+
+  it("starts a package over after its own verdict", () => {
+    // The package ended before its method did, as a panic ends it.
+    const events = [
+      ...verdicts(["pass", `${M}/it_a`]),
+      ev({ Action: "fail" }),
+      ...verdicts(["pass", M]),
+    ];
+    expect(tally(events)).toEqual({ passed: 2, failed: 0, skipped: 0 });
   });
 
   it("counts no package verdict and no run-level event", () => {
-    const t: Tally = { started: 0, passed: 0, failed: 0 };
-    countEvent(t, ev({ Action: "start" }));
-    countEvent(t, ev({ Action: "fail" }));
+    const t: Tally = { passed: 0, failed: 0, skipped: 0 };
+    const leaves = new LeafCounter();
+    countEvent(t, leaves, ev({ Action: "start" }));
+    countEvent(t, leaves, ev({ Action: "fail" }));
     countEvent(
       t,
+      leaves,
       ev({ Action: "fail", Package: "gotest run", RunLevel: true }),
     );
     countEvent(
       t,
+      leaves,
       ev({
-        Action: "run",
-        Test: "TestS",
+        Action: "fail",
+        Test: S,
         Package: "gotest run",
         RunLevel: true,
       }),
     );
-    expect(t).toEqual({ started: 0, passed: 0, failed: 0 });
+    expect(t).toEqual({ passed: 0, failed: 0, skipped: 0 });
   });
 });
 
 describe("how progress reads", () => {
   it("words a tally and an elapsed time", () => {
-    expect(tallyText({ started: 12, passed: 10, failed: 1 })).toBe(
-      "12 started · 10 passed · 1 failed",
+    expect(tallyText({ passed: 2, failed: 0, skipped: 0 })).toBe(
+      "2 passed · 0 failed",
+    );
+    expect(tallyText({ passed: 10, failed: 1, skipped: 3 })).toBe(
+      "10 passed · 1 failed · 3 skipped",
     );
     expect(elapsedText(0)).toBe("0:00");
     expect(elapsedText(42_900)).toBe("0:42");
@@ -85,12 +193,18 @@ describe("LiveRuns", () => {
     const run = live.start("run: x", 5);
     expect(live.active()).toEqual([run]);
     expect(run.startedAt).toBe(5);
-    run.note(ev({ Action: "run", Test: "TestS" }));
+    run.note(ev({ Action: "pass", Test: "TestS/TestA" }));
+    run.note(ev({ Action: "pass", Test: "TestS" }));
     run.end();
     run.end();
-    run.note(ev({ Action: "run", Test: "TestS/TestA" }));
+    run.note(ev({ Action: "fail", Test: "TestS/TestB" }));
     expect(live.active()).toEqual([]);
-    expect(run.tally.started).toBe(1);
-    expect(told).toEqual(["run: x true", "run: x true", "run: x false"]);
+    expect(run.tally).toEqual({ passed: 1, failed: 0, skipped: 0 });
+    expect(told).toEqual([
+      "run: x true",
+      "run: x true",
+      "run: x true",
+      "run: x false",
+    ]);
   });
 });
