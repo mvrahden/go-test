@@ -1,5 +1,5 @@
-Expect: ^FAIL .*conformance/scenarios ScenariosEvidence / Rows / when a bound When sits under the rows of an Each table / binds each clause to one It, every row's run counting toward its verdict \(
-Clause: when a bound When sits under the rows of an Each table → binds each clause to one It, every row's run counting toward its verdict
+Expect: ^FAIL .*conformance/scenarios ScenariosEvidence / Rows / when a bound group sits under the rows of an Each table / binds each clause to one behavior, every row's run counting toward its verdict \(
+Clause: when a bound group sits under the rows of an Each table → binds each clause to one behavior, every row's run counting toward its verdict
 --- a/internal/gotestscenarios/bind.go
 +++ b/internal/gotestscenarios/bind.go
 @@ -86,7 +86,7 @@

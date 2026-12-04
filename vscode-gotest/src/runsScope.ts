@@ -80,8 +80,23 @@ function headCommit(dir: string): Promise<string | undefined> {
   );
 }
 
+// A failure the CLI exited with keeps its code and what it wrote.
 export type CliOutcome =
-  { ok: true; stdout: string; stderr: string } | { ok: false; message: string };
+  | { ok: true; stdout: string; stderr: string; code: number | null }
+  | {
+      ok: false;
+      message: string;
+      code?: number | null;
+      stdout?: string;
+      stderr?: string;
+    };
+
+export interface CliReadOptions {
+  // Written to the CLI's stdin.
+  input?: string;
+  // Exit codes that still answer, as 1 does for a policy; 0 always does.
+  accept?: readonly number[];
+}
 
 // runCli runs one budgeted read of the folder's CLI.
 export async function runCli(
@@ -90,6 +105,7 @@ export async function runCli(
   log: vscode.LogOutputChannel,
   kind: string,
   onChild?: (mc: ManagedChild) => void,
+  opts: CliReadOptions = {},
 ): Promise<CliOutcome> {
   let cmd;
   try {
@@ -101,7 +117,7 @@ export async function runCli(
       message: err instanceof Error ? err.message : String(err),
     };
   }
-  log.info(`[runs] ${cmd.bin} ${cmd.args.join(" ")} (cwd ${folder})`);
+  log.info(`[${kind}] ${cmd.bin} ${cmd.args.join(" ")} (cwd ${folder})`);
   const mc = new ManagedChild(cmd.bin, cmd.args, {
     cwd: folder,
     kind,
@@ -115,6 +131,7 @@ export async function runCli(
   mc.child.stderr?.on("data", (c: string) => (stderr += c));
   mc.child.on("error", (err: Error) => (spawnError = err));
   mc.child.stdin?.on("error", () => {});
+  if (opts.input) mc.child.stdin?.write(opts.input);
   mc.child.stdin?.end();
   const seconds = specRenderTimeoutSeconds(folder);
   let timedOut = false;
@@ -127,13 +144,16 @@ export async function runCli(
     if (spawnError) return { ok: false, message: spawnError.message };
     if (timedOut)
       return { ok: false, message: `gotest timed out after ${seconds}s` };
-    if (code !== 0)
+    if (code !== 0 && !(code !== null && opts.accept?.includes(code)))
       return {
         ok: false,
         message:
           stripGoRunExitEcho(stderr) || `gotest exited with code ${code}`,
+        code,
+        stdout,
+        stderr,
       };
-    return { ok: true, stdout, stderr };
+    return { ok: true, stdout, stderr, code };
   } finally {
     clearTimeout(budget);
     mc.dispose();

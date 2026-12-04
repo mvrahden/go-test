@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/scenarios ScenariosFresh / EvidenceOlderThanTheTree / when scenarios judges with --check-fresh a stream whose packages carry no input hash / lists each scenario as the run judged it and none as stale \(
+Clause: when scenarios judges with --check-fresh a stream whose packages carry no input hash → lists each scenario as the run judged it and none as stale
+--- a/internal/gotestscenarios/bind.go
++++ b/internal/gotestscenarios/bind.go
+@@ -100,7 +100,7 @@
+ 							label:   Normalize(n.SourceLabel),
+ 							chain:   whenChain(ancestors),
+ 							place:   Place{Package: pkg.Path, File: file, Line: n.Line, Path: path},
+-							stale:   pkg.Freshness == gotestspec.FreshStale,
++							stale:   pkg.Freshness == gotestspec.FreshStale || pkg.Freshness == gotestspec.FreshUnknown,
+ 						}
+ 						its[key] = x
+ 						inner := x.chain[len(x.chain)-1]

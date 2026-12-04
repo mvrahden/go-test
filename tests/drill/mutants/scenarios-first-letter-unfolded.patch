@@ -1,5 +1,5 @@
-Expect: ^FAIL .*conformance/scenarios ScenariosBinding / BindingByText / when a scenario's texts equal a When and its Its, but for the first letter's case, backticks and a trailing period / binds the scenario, naming the file and line of each clause's It, and exits 0 without running a test \(
-Clause: when a scenario's texts equal a When and its Its, but for the first letter's case, backticks and a trailing period → binds the scenario, naming the file and line of each clause's It, and exits 0 without running a test
+Expect: ^FAIL .*conformance/scenarios ScenariosBinding / BindingByText / when a scenario's texts equal the labels of a group and its behaviors, but for the first letter's case, backticks and a trailing period / binds the scenario, naming the file and line of each clause's behavior, and exits 0 without running a test \(
+Clause: when a scenario's texts equal the labels of a group and its behaviors, but for the first letter's case, backticks and a trailing period → binds the scenario, naming the file and line of each clause's behavior, and exits 0 without running a test
 --- a/internal/gotestscenarios/normalize.go
 +++ b/internal/gotestscenarios/normalize.go
 @@ -40,7 +40,7 @@

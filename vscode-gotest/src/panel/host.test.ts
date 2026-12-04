@@ -6,10 +6,18 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { SpawnScript, FakeChild } from "../scriptedSpawn.test-support.js";
 
-const { script, children, panels } = vi.hoisted(() => ({
+const { script, children, panels, editor, cli } = vi.hoisted(() => ({
   script: { once: [], always: undefined, calls: [] } as SpawnScript,
   children: [] as FakeChild[],
   panels: [] as unknown[],
+  editor: {
+    showTextDocument: vi.fn(async (..._a: unknown[]) => undefined),
+    openExternal: vi.fn(async (..._a: unknown[]) => true),
+  },
+  cli: {
+    pinnedBelow: vi.fn(async (..._a: unknown[]): Promise<unknown> => undefined),
+    offerCliUpgrade: vi.fn((..._a: unknown[]) => false),
+  },
 }));
 
 vi.mock("vscode", () => ({
@@ -17,20 +25,33 @@ vi.mock("vscode", () => ({
     workspaceFolders: [{ uri: { fsPath: "/ws" } }],
     getConfiguration: () => ({ get: () => undefined }),
   },
-  Uri: { file: (p: string) => ({ fsPath: p }), joinPath: () => ({}) },
+  Uri: {
+    file: (p: string) => ({ fsPath: p }),
+    parse: (u: string) => ({ url: u }),
+    joinPath: () => ({}),
+  },
+  Range: class {
+    constructor(...a: number[]) {
+      Object.assign(this, { a });
+    }
+  },
   ViewColumn: { One: 1, Beside: 2 },
   window: {
     createWebviewPanel: () => panels.shift(),
     visibleTextEditors: [],
+    showTextDocument: editor.showTextDocument,
   },
   commands: { executeCommand: vi.fn() },
-  env: { clipboard: { writeText: vi.fn() } },
+  env: { clipboard: { writeText: vi.fn() }, openExternal: editor.openExternal },
 }));
 
 vi.mock("../cli.js", () => ({
   buildCliCommand: vi.fn(async () => ({ bin: "gotest", args: ["spec"] })),
   hasRuns: async () => false,
-  offerCliUpgrade: () => false,
+  offerCliUpgrade: cli.offerCliUpgrade,
+  pinnedBelow: cli.pinnedBelow,
+  cliPackagePath: () => "github.com/mvrahden/go-test/cmd/gotest",
+  SCENARIOS_CLI_VERSION: "v1.43.0",
   stripGoRunExitEcho: (s: string) => s,
 }));
 
@@ -52,8 +73,13 @@ vi.mock("node:child_process", async () => {
   };
 });
 
+import { readFileSync } from "node:fs";
+import * as path from "node:path";
 import { PanelHost } from "./host.js";
 import { COALESCE_MS } from "./poster.js";
+import { parseScenariosDocument } from "../scenariosModel.js";
+import type { ScenariosState } from "../scenariosScope.js";
+import { NO_SPECS_TITLE } from "../scenariosView.js";
 import { LiveRuns } from "../liveProgress.js";
 import { Sessions } from "../sessions.js";
 import {
@@ -335,6 +361,7 @@ describe("the panel's host", () => {
       type: "badges",
       now: 1,
       change: 0,
+      scenarios: 0,
     });
     fake.send!({ type: "tab", tab: "now" });
     await vi.advanceTimersByTimeAsync(COALESCE_MS);
@@ -664,5 +691,214 @@ describe("the panel's host", () => {
       ["fuzz: m/a FuzzX", undefined, true],
       ["run: 3 items", "12 started · 10 passed · 1 failed", false],
     ]);
+  });
+});
+
+describe("the panel's Scenarios tab", () => {
+  const doc = parseScenariosDocument(
+    readFileSync(
+      path.join(
+        __dirname,
+        "..",
+        "..",
+        "testdata",
+        "scenarios",
+        "document.json",
+      ),
+      "utf-8",
+    ),
+  )!;
+  const docState = (): ScenariosState => ({ kind: "doc", doc, at: 1 });
+
+  // A scope that holds what the test gives it.
+  function fakeScope(state: ScenariosState, pkgs = ["scenmod/checkout"]) {
+    const s = {
+      state,
+      busy: false,
+      folder: "/ws",
+      view: vi.fn(() => ({ folder: s.folder, state: s.state, busy: s.busy })),
+      ensure: vi.fn(),
+      invalidate: vi.fn(),
+      select: vi.fn(),
+      dispose: vi.fn(),
+      packagesToVerify: vi.fn(() => pkgs),
+    };
+    return s;
+  }
+
+  async function open(state: ScenariosState, pkgs?: string[]) {
+    const fake = fakePanel();
+    panels.push(fake);
+    const panel = new PanelHost(
+      channel,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      new LiveRuns(),
+      new Sessions(),
+    );
+    const scope = fakeScope(state, pkgs);
+    panel.setScenariosScope(scope as never);
+    const run = vi.fn(async (_ids: string[]) => {});
+    const itemAt = vi.fn(
+      (_f: string, _l: number): string | undefined => undefined,
+    );
+    panel.setActions({ run, debug: vi.fn(async () => {}), itemAt });
+    await panel.showScenarios();
+    fake.send!({
+      type: "ready",
+      tab: "scenarios",
+      search: "",
+      filters: [],
+      scenarioFilters: [],
+    });
+    await vi.advanceTimersByTimeAsync(COALESCE_MS);
+    const model = () =>
+      (ofType(fake, "scenarios").at(-1) as Extract<
+        HostMessage,
+        { type: "scenarios" }
+      >)!.model;
+    return { panel, fake, scope, run, itemAt, model };
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+    panels.length = 0;
+    script.once = [];
+    script.always = { stdout: [specDoc("m/a", 0)], code: 0 };
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("draws the tab from the scope's document and puts its failing and ambiguous on the label", async () => {
+    const { fake, scope, model } = await open(docState());
+    expect(fake.webview.html).toContain('id="tab-btn-scenarios"');
+    expect(fake.webview.html).not.toMatch(/id="tab-btn-scenarios"[^>]* hidden/);
+    expect(scope.ensure).toHaveBeenCalled();
+    expect(model().headline).toBe("5 of 18 scenarios failing or ambiguous");
+    expect(model().canVerify).toBe(true);
+    expect(ofType(fake, "badges").at(-1)).toMatchObject({ scenarios: 5 });
+  });
+
+  it("runs the packages that hold a bound behavior on Verify, and offers no Verify with none bound", async () => {
+    const { fake, run } = await open(docState(), [
+      "scenmod/checkout",
+      "scenmod/shop",
+    ]);
+    fake.send!({ type: "scenariosAct", act: "verify" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(run).toHaveBeenCalledWith(["scenmod/checkout", "scenmod/shop"]);
+    const none = await open(docState(), []);
+    expect(none.model().canVerify).toBe(false);
+    none.fake.send!({ type: "scenariosAct", act: "verify" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(none.run).not.toHaveBeenCalled();
+  });
+
+  it("sends an opened capability's rows, narrowed by the chips the webview pressed", async () => {
+    const { fake, model } = await open(docState());
+    const rowsOf = () =>
+      (ofType(fake, "scenariosCapability").at(-1) as Extract<
+        HostMessage,
+        { type: "scenariosCapability" }
+      >)!;
+    fake.send!({ type: "scenariosOpen", key: "checkout" });
+    expect(rowsOf().key).toBe("checkout");
+    expect(rowsOf().rows).toHaveLength(6);
+    fake.send!({ type: "scenariosFilter", filters: ["failing", "bogus"] });
+    await vi.advanceTimersByTimeAsync(COALESCE_MS);
+    expect(model().cards.map((c) => c.kind)).toEqual(["failing", "failing"]);
+    fake.send!({ type: "scenariosOpen", key: "checkout" });
+    expect(rowsOf().rows.map((r) => r.status)).toEqual(["failing", "failing"]);
+  });
+
+  it("shows a clause in Now through the item discovery holds at its place, else opens the file there", async () => {
+    const { panel, fake, itemAt } = await open(docState());
+    const reveal = vi.spyOn(panel, "reveal").mockResolvedValue(true);
+    const key = "specs/checkout/spec.md:15";
+    itemAt.mockReturnValueOnce(
+      "scenmod/checkout/TestPaymentTestSuite/TestPayment/a payment fails/keeps the order open",
+    );
+    fake.send!({ type: "scenariosAct", act: "showInNow", key, clause: 1 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(itemAt).toHaveBeenLastCalledWith(
+      "/ws/checkout/checkout_suite_test.go",
+      22,
+    );
+    expect(reveal).toHaveBeenCalledWith(
+      "scenmod/checkout/TestPaymentTestSuite/TestPayment/a payment fails/keeps the order open",
+    );
+    fake.send!({ type: "scenariosAct", act: "showInNow", key, clause: 1 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(reveal).toHaveBeenCalledTimes(1);
+    expect(editor.showTextDocument).toHaveBeenLastCalledWith(
+      { fsPath: "/ws/checkout/checkout_suite_test.go" },
+      expect.objectContaining({ selection: { a: [21, 0, 21, 0] } }),
+    );
+    fake.send!({ type: "scenariosAct", act: "openSpec", key });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(editor.showTextDocument).toHaveBeenLastCalledWith(
+      { fsPath: "/ws/specs/checkout/spec.md" },
+      expect.objectContaining({ selection: { a: [14, 0, 14, 0] } }),
+    );
+  });
+
+  it("says plainly that a module holds no spec file, with the way to write one", async () => {
+    const { fake, model } = await open({
+      kind: "none",
+      text: "no spec.md under specs/ or openspec/specs/",
+    });
+    expect(model().empty).toEqual({
+      title: NO_SPECS_TITLE,
+      text: "no spec.md under specs/ or openspec/specs/",
+      action: { act: "readme", label: "Scenarios from OpenSpec" },
+    });
+    expect(model().error).toBeUndefined();
+    fake.send!({ type: "scenariosAct", act: "readme" });
+    expect(editor.openExternal).toHaveBeenCalledWith({
+      url: "https://github.com/mvrahden/go-test#scenarios-from-openspec",
+    });
+  });
+
+  it("gives an older CLI the go get that brings the tab, with Upgrade when go.mod pins it", async () => {
+    const offer = { pin: "v1.42.0" };
+    cli.pinnedBelow.mockResolvedValue(offer);
+    const { fake, model } = await open({ kind: "older", version: "v1.42.0" });
+    await vi.advanceTimersByTimeAsync(COALESCE_MS);
+    expect(cli.pinnedBelow).toHaveBeenCalledWith("/ws", "v1.43.0", channel);
+    expect(model().empty!.text).toContain("This folder's CLI is v1.42.0.");
+    expect(model().empty!.text).toContain(
+      "Run: go get -tool github.com/mvrahden/go-test/cmd/gotest@v1.43.0",
+    );
+    expect(model().empty!.action).toEqual({
+      act: "upgrade",
+      label: "Upgrade…",
+    });
+    fake.send!({ type: "scenariosAct", act: "upgrade" });
+    expect(cli.offerCliUpgrade).toHaveBeenCalledWith(offer);
+    cli.pinnedBelow.mockResolvedValue(undefined);
+    const unpinned = await open({ kind: "older" });
+    await vi.advanceTimersByTimeAsync(COALESCE_MS);
+    expect(unpinned.model().empty!.action).toBeUndefined();
+  });
+
+  it("asks the scope again when a run ends, and for the folder picked", async () => {
+    const { panel, fake, scope } = await open(docState());
+    await panel.refresh({
+      stream: line({ Action: "pass" }) + "\n",
+      folder: "/ws",
+      at: Date.now(),
+    });
+    expect(scope.invalidate).toHaveBeenCalledWith("run");
+    fake.send!({ type: "scenariosAct", act: "folder", folder: "/other" });
+    expect(scope.select).toHaveBeenCalledWith("/other");
+    panel.scenarioFileChanged("/ws/specs/cart/spec.md");
+    expect(scope.invalidate).toHaveBeenCalledWith(
+      "file",
+      "/ws/specs/cart/spec.md",
+    );
   });
 });

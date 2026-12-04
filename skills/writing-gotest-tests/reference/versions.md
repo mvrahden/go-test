@@ -745,6 +745,19 @@ What v1.41 changes:
    line under it. The exit code is the same; only a script that matches
    the text sees it.
 
+## v1.43
+
+What v1.43 changes:
+
+1. **A scenario can be stale** — `gotest scenarios --input=<file>
+   --check-fresh` marks `stale` a bound scenario whose behaviors sit in a
+   package changed since the stream's run, and `--fail-on=stale` gates on
+   it
+   ([evidence older than the tree](https://github.com/mvrahden/go-test/blob/main/specs/scenarios/spec.md#requirement-evidence-older-than-the-tree)).
+   The scenarios document is schema 2 (`version --json` names it): a
+   reader of schema 1 meets a status it does not know. Below v1.43
+   `scenarios` refuses `--check-fresh`.
+
 ## v1.42
 
 **A v1.42 CLI needs gotest v1.42.0 or newer in `go.mod`.** It refuses,

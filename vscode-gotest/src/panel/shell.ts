@@ -5,6 +5,7 @@ import { clientHelpers } from "./client/helpers.js";
 import { renderChange } from "./client/renderChange.js";
 import { renderNow } from "./client/renderNow.js";
 import { renderRuns } from "./client/renderRuns.js";
+import { renderScenarios } from "./client/renderScenarios.js";
 import { renderTree } from "./client/renderTree.js";
 import { treeLogic } from "./client/tree.js";
 import type { Tab } from "./protocol.js";
@@ -14,14 +15,14 @@ export interface ShellOptions {
   nonce: string;
   cspSource: string;
   tab?: Tab;
-  has: { change: boolean; runs: boolean };
+  has: { change: boolean; scenarios: boolean; runs: boolean };
 }
 
 // panelScript is the webview's script: the client factories by source, and
 // the call that starts them.
 export function panelScript(initial: {
   tab?: Tab;
-  has: { change: boolean; runs: boolean };
+  has: ShellOptions["has"];
 }): string {
   return `"use strict";
 const INITIAL = ${encodeStateForScript(initial)};
@@ -29,9 +30,10 @@ const H = (${clientHelpers.toString()})();
 const NOW = (${renderNow.toString()})(H);
 const CHANGE = (${renderChange.toString()})(H);
 const RUNS = (${renderRuns.toString()})(H);
+const SCEN = (${renderScenarios.toString()})(H);
 const TREE = (${treeLogic.toString()})();
 const TREEVIEW = (${renderTree.toString()})(H);
-(${panelApp.toString()})({ vscode: acquireVsCodeApi(), document, window, initial: INITIAL, NOW, CHANGE, RUNS, TREE, TREEVIEW });
+(${panelApp.toString()})({ vscode: acquireVsCodeApi(), document, window, initial: INITIAL, NOW, CHANGE, RUNS, SCEN, TREE, TREEVIEW });
 `;
 }
 
@@ -39,7 +41,7 @@ const DOTS = `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"
 
 export function buildShell(o: ShellOptions): string {
   const tab = (id: Tab, label: string, badge: string) =>
-    `<button type="button" role="tab" class="tab-btn" id="tab-btn-${id}" data-act="tab" data-tab="${id}" aria-controls="tab-${id}"${id !== "now" && !o.has[id as "change" | "runs"] ? " hidden" : ""}>${label} ${badge}</button>`;
+    `<button type="button" role="tab" class="tab-btn" id="tab-btn-${id}" data-act="tab" data-tab="${id}" aria-controls="tab-${id}"${id !== "now" && !o.has[id as keyof ShellOptions["has"]] ? " hidden" : ""}>${label} ${badge}</button>`;
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -55,6 +57,7 @@ ${CSS}
   <div class="tabs" role="tablist" aria-label="Panel">
     ${tab("now", "Now", `<span class="badge-n t-fail" id="badge-now"></span>`)}
     ${tab("change", "Change", `<span class="badge-n t-warn" id="badge-change"></span>`)}
+    ${tab("scenarios", "Scenarios", `<span class="badge-n t-fail" id="badge-scenarios"></span>`)}
     ${tab("runs", "Runs", "")}
   </div>
   <span class="grow"></span>
@@ -92,6 +95,10 @@ ${CSS}
   <section id="tab-change" class="tab" role="tabpanel" aria-labelledby="tab-btn-change" hidden>
     <div id="change-ctx" class="ctx"></div>
     <div id="change-body" class="block"></div>
+  </section>
+  <section id="tab-scenarios" class="tab" role="tabpanel" aria-labelledby="tab-btn-scenarios" hidden>
+    <div id="scenarios-ctx" class="ctx"></div>
+    <div id="scenarios-body" class="block"></div>
   </section>
   <section id="tab-runs" class="tab" role="tabpanel" aria-labelledby="tab-btn-runs" hidden>
     <div id="runs-running"></div>
@@ -374,6 +381,28 @@ details.branch > :not(summary) { margin-left: 18px; }
 .sign.c-removed { color: var(--vscode-testing-iconFailed); }
 .sign.c-reworded, .sign.c-moved, .sign.c-changed { color: var(--vscode-editorWarning-foreground); }
 details.extra > summary { cursor: pointer; color: var(--vscode-descriptionForeground); }
+
+/* Scenarios */
+#tab-scenarios .chips { padding: 0; }
+.card.k-failing { border-color: color-mix(in srgb, var(--vscode-testing-iconFailed) 45%, transparent); background: color-mix(in srgb, var(--vscode-testing-iconFailed) 5%, transparent); }
+.badge.k-failing { color: var(--vscode-testing-iconFailed); }
+.badge.k-ambiguous, .badge.k-unbound { color: var(--vscode-editorWarning-foreground); }
+.clauses { display: flex; flex-direction: column; gap: 2px; }
+.clause { position: relative; }
+.clause .kw { display: inline-block; min-width: 3.6em; margin-left: 6px; font-size: 0.85em; font-weight: 600; letter-spacing: 0.04em; color: var(--vscode-descriptionForeground); }
+.cm { display: inline-block; width: 1em; text-align: center; }
+.cm.s-pass { color: var(--vscode-testing-iconPassed); }
+.cm.s-fail { color: var(--vscode-testing-iconFailed); }
+.cm.s-none { color: var(--vscode-descriptionForeground); }
+.reason { overflow-wrap: anywhere; }
+#tab-scenarios .pkg-head { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 9px 14px; background: none; border: 0; text-align: left; }
+#tab-scenarios .pkg-head .counts { text-align: right; overflow-wrap: anywhere; }
+#tab-scenarios .pkg-tree { padding-left: 40px; }
+#tab-scenarios .req { margin: 8px 0 2px; }
+#tab-scenarios .req:first-child { margin-top: 0; }
+#tab-scenarios .sw { min-width: 6.4em; }
+.sw.s-warn { color: var(--vscode-editorWarning-foreground); }
+details.scn > .clauses { margin: 2px 0 6px 7.4em; }
 
 /* Runs */
 .running { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--vscode-panel-border); background: var(--vscode-sideBar-background, transparent); }

@@ -56,9 +56,9 @@ func (s *ScenariosDocumentTestSuite) AfterAll(t *gotest.T) {
 
 func (s *ScenariosDocumentTestSuite) TestTheScenariosDocument(t *gotest.T) {
 	t.When("scenarios writes --format=json", func(w *gotest.T) {
-		w.It("prints one document opening with version and schema that holds evidence, run, specs, summary and scenarios, each with its clauses and their Its, with no absolute path", func(it *gotest.T) {
+		w.It("prints one document opening with version and schema that holds evidence, run, specs, summary and scenarios, each with its clauses and their behaviors, with no absolute path", func(it *gotest.T) {
 			gotest.Equal(it, 0, s.json.Exit, "stderr: %s", s.json.Stderr)
-			gotest.Regexp(it, `^\{\n  "version": "[^"]+",\n  "schema": 1,\n  "evidence": "none",`, s.json.Stdout)
+			gotest.Regexp(it, `^\{\n  "version": "[^"]+",\n  "schema": [0-9]+,\n  "evidence": "none",`, s.json.Stdout)
 			for _, key := range []string{`"specs":`, `"summary":`, `"scenarios":`, `"clauses":`, `"its":`} {
 				gotest.Contains(it, s.json.Stdout, key)
 			}
@@ -69,14 +69,17 @@ func (s *ScenariosDocumentTestSuite) TestTheScenariosDocument(t *gotest.T) {
 			first := doc.Scenarios[0]
 			gotest.Equal(it, "openspec/specs/stock/spec.md:11", first.File+":"+strconv.Itoa(first.Line))
 		})
+		w.It("the document's schema is 2", func(it *gotest.T) {
+			gotest.Equal(it, 2, readDoc(it, &s.json).Schema)
+		})
 	})
 
 	t.When("scenarios writes the text format", func(w *gotest.T) {
 		w.It("lists the scenarios that are not bound or verified, each with the clause at fault, and ends stdout with a closing line naming the verdict, the exit code and the counts, with nothing on stderr", func(it *gotest.T) {
 			gotest.Equal(it, 0, s.text.Exit)
 			gotest.Empty(it, s.text.Stderr)
-			gotest.Contains(it, s.text.Stdout, "unbound    specs/cart/spec.md:25  Totals / A coupon\n             AND the coupon is used up: no It under the When says it\n")
-			gotest.Contains(it, s.text.Stdout, "ambiguous  specs/cart/spec.md:49  Ambiguity / Stock counted twice\n             THEN counts each item: 2 Its say it: shop/stock_suite_test.go:17, shop/stock_suite_test.go:25\n")
+			gotest.Contains(it, s.text.Stdout, "unbound    specs/cart/spec.md:25  Totals / A coupon\n             AND the coupon is used up: no behavior under the group states it\n")
+			gotest.Contains(it, s.text.Stdout, "ambiguous  specs/cart/spec.md:49  Ambiguity / Stock counted twice\n             THEN counts each item: 2 behaviors state it: shop/stock_suite_test.go:17, shop/stock_suite_test.go:25\n")
 			gotest.NotContains(it, s.text.Stdout, "An empty cart")
 			lines := strings.Split(strings.TrimSuffix(s.text.Stdout, "\n"), "\n")
 			gotest.Equal(it, "gotest scenarios: PASS exit 0 | scenarios: 18 (11 bound, 4 unbound, 3 ambiguous) | evidence: none", lines[len(lines)-1])
@@ -89,7 +92,7 @@ func (s *ScenariosDocumentTestSuite) TestTheScenariosDocument(t *gotest.T) {
 			for _, capability := range []string{"cart", "checkout", "stock"} {
 				gotest.Contains(it, s.md.Stdout, "\n### "+capability+"\n")
 			}
-			gotest.Equal(it, 3, strings.Count(s.md.Stdout, "| Requirement | Scenario | Status | Its |\n|---|---|---|---|\n"))
+			gotest.Equal(it, 3, strings.Count(s.md.Stdout, "| Requirement | Scenario | Status | Behaviors |\n|---|---|---|---|\n"))
 			gotest.Contains(it, s.md.Stdout, "| Totals | An empty cart | bound | `shop/cart_suite_test.go:17`, `shop/cart_suite_test.go:20` |\n")
 		})
 	})
@@ -121,7 +124,7 @@ func (s *ScenariosDocumentTestSuite) TestThePolicyExit(t *gotest.T) {
 		w.It("refuses it with exit 2, naming the statuses", func(it *gotest.T) {
 			gotest.Equal(it, 2, s.unknown.Exit)
 			gotest.Empty(it, s.unknown.Stdout)
-			gotest.Contains(it, s.unknown.Stderr, `unknown status "flaky"; the statuses are ambiguous, failing, unbound, not-run, vacuous, unstated and all`)
+			gotest.Contains(it, s.unknown.Stderr, `unknown status "flaky"; the statuses are ambiguous, failing, stale, unbound, not-run, vacuous, unstated and all`)
 		})
 	})
 

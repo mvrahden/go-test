@@ -6,6 +6,7 @@ import { clientHelpers } from "../../src/panel/client/helpers.js";
 import { renderChange } from "../../src/panel/client/renderChange.js";
 import { renderNow } from "../../src/panel/client/renderNow.js";
 import { renderRuns } from "../../src/panel/client/renderRuns.js";
+import { renderScenarios } from "../../src/panel/client/renderScenarios.js";
 import { renderTree } from "../../src/panel/client/renderTree.js";
 import { treeLogic } from "../../src/panel/client/tree.js";
 import { packagesIn } from "../../src/panel/nowModel.js";
@@ -34,6 +35,8 @@ const REGIONS = [
   "runs-running",
   "runs-ctx",
   "runs-body",
+  "scenarios-ctx",
+  "scenarios-body",
 ];
 
 // settle lets the host's coalesced posts go.
@@ -59,15 +62,16 @@ export async function shownHtml(
     vscode: dom.vscode,
     document: dom.document,
     window: dom.window,
-    initial: { has: { change: true, runs: true } },
+    initial: { has: { change: true, scenarios: true, runs: true } },
     NOW: renderNow(H),
     CHANGE: renderChange(H),
     RUNS: renderRuns(H),
+    SCEN: renderScenarios(H),
     TREE: treeLogic(),
     TREEVIEW: renderTree(H),
   });
   for (const m of webview.posted) app.receive(m as HostMessage);
-  for (const t of ["now", "change", "runs"] as Tab[])
+  for (const t of ["now", "change", "scenarios", "runs"] as Tab[])
     app.receive({ type: "tab", tab: t });
   return REGIONS.map((id) => dom.el(id).allHtml()).join("\n");
 }

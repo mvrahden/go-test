@@ -33,6 +33,7 @@ import { PanelHost } from "./panel/host.js";
 import { nearestItemId } from "./panel/specData.js";
 import { ChangeScope } from "./changeScope.js";
 import { RunsScope } from "./runsScope.js";
+import { ScenariosScope } from "./scenariosScope.js";
 import { registerAuditTool } from "./auditTool.js";
 import { EvidenceSelection } from "./evidence.js";
 import { readFile } from "node:fs/promises";
@@ -227,6 +228,18 @@ export function activate(context: vscode.ExtensionContext): void {
     showing: () => panelHost.runsShowing(),
   });
   panelHost.setRunsScope(runsScope);
+  // The panel's Scenarios tab: each folder's written scenarios, judged by
+  // the runs the Now tab keeps.
+  panelHost.setScenariosScope(
+    new ScenariosScope({
+      log: outputChannel,
+      folders: () => active.list(),
+      stream: (folder) => panelHost.keptStream(folder),
+      runRunning: (folder) => panelHost.runRunning(folder),
+      visible: () => panelHost.scenariosVisible(),
+      onChanged: () => panelHost.scenariosChanged(),
+    }),
+  );
   // gotest_audit: the same audit for an agent in the editor.
   const auditTool = registerAuditTool({
     folder: () => {
@@ -341,6 +354,8 @@ export function activate(context: vscode.ExtensionContext): void {
       if (item)
         await vscode.commands.executeCommand("gotest.debugTest", item.id);
     },
+    itemAt: (file, line) =>
+      itemAtPlace(controller.testController.items, file, line),
   });
 
   // Run changed: --changed in each folder, through the runner. A CLI
@@ -457,6 +472,7 @@ export function activate(context: vscode.ExtensionContext): void {
     active,
     controller,
     (folder) => panelHost.sourceChanged(folder),
+    (file) => panelHost.scenarioFileChanged(file),
   );
 
   context.subscriptions.push(
@@ -858,8 +874,17 @@ export function registerCommands(deps: {
       await diagnostics.showFocusedTests();
     }),
 
+    vscode.commands.registerCommand("gotest.showNowView", async () => {
+      await panelHost.show("now");
+    }),
+
+    // The old name of Show Panel (Now), kept out of the palette.
     vscode.commands.registerCommand("gotest.showSpecView", async () => {
-      await panelHost.show();
+      await panelHost.show("now");
+    }),
+
+    vscode.commands.registerCommand("gotest.showScenariosView", async () => {
+      await panelHost.showScenarios();
     }),
 
     vscode.commands.registerCommand("gotest.showChangeView", async () => {
@@ -1078,6 +1103,31 @@ function registerLintCommands(
   ];
 }
 
+// itemAtPlace is the Test Explorer item discovery holds at a file's line
+// (1-based): the deepest whose range holds it.
+export function itemAtPlace(
+  items: vscode.TestItemCollection,
+  file: string,
+  line: number,
+): string | undefined {
+  const at = line - 1;
+  let found: string | undefined;
+  const walk = (list: vscode.TestItemCollection) =>
+    list.forEach((item) => {
+      const r = item.range;
+      if (
+        item.uri?.fsPath === file &&
+        r &&
+        r.start.line <= at &&
+        at <= r.end.line
+      )
+        found = item.id;
+      walk(item.children);
+    });
+  walk(items);
+  return found;
+}
+
 // staleOnChange marks the verdicts of a changed file's package outdated.
 // Packages that import it are not marked: the import graph is not known here.
 export function staleOnChange(
@@ -1099,11 +1149,15 @@ export function setupFileWatchers(
   controller: GoTestController,
   // A file a package's input hash covers changed in the folder.
   inputsChanged?: (folder: string) => void,
+  // A file whose change can change what the scenarios say.
+  scenarioFileChanged?: (file: string) => void,
 ): vscode.Disposable[] {
   const noteInputs = (uri: vscode.Uri) => {
     const folder = vscode.workspace.getWorkspaceFolder(uri);
     if (folder) inputsChanged?.(folder.uri.fsPath);
+    scenarioFileChanged?.(uri.fsPath);
   };
+  const noteSpec = (uri: vscode.Uri) => scenarioFileChanged?.(uri.fsPath);
   const coverOnSaveTimers = new Map<string, ReturnType<typeof setTimeout>>();
   const triggerCoverOnSave = (importPath: string, uri: vscode.Uri) => {
     const folder = vscode.workspace.getWorkspaceFolder(uri);
@@ -1216,7 +1270,16 @@ export function setupFileWatchers(
   const testdataWatcher =
     vscode.workspace.createFileSystemWatcher("**/testdata/**");
 
+  // The written scenarios, and the config that says where they are.
+  const specWatcher = vscode.workspace.createFileSystemWatcher(
+    "**/{spec.md,.gotest.yml}",
+  );
+
   return [
+    specWatcher,
+    specWatcher.onDidChange(noteSpec),
+    specWatcher.onDidCreate(noteSpec),
+    specWatcher.onDidDelete(noteSpec),
     testdataWatcher,
     testdataWatcher.onDidChange(noteInputs),
     testdataWatcher.onDidCreate(noteInputs),

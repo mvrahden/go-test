@@ -3,8 +3,10 @@
 // scoped to a tab and kept small: a package's rows and a test's output
 // only on request.
 
-export type Tab = "now" | "change" | "runs";
-export const TABS: readonly Tab[] = ["now", "change", "runs"];
+import type { ScenarioStatus } from "../scenariosModel.js";
+
+export type Tab = "now" | "change" | "scenarios" | "runs";
+export const TABS: readonly Tab[] = ["now", "change", "scenarios", "runs"];
 
 export const isTab = (v: unknown): v is Tab => TABS.includes(v as Tab);
 
@@ -274,6 +276,74 @@ export interface RunsTab {
   footer?: string;
 }
 
+// A chip of the Scenarios tab: a status, and how many scenarios have it.
+export type ScenarioChip = {
+  status: ScenarioStatus;
+  label: string;
+  count: number;
+};
+
+// A scenario that needs a look: failing, ambiguous or unbound.
+export interface ScenarioCard {
+  key: string;
+  kind: "failing" | "ambiguous" | "unbound";
+  // The capability and requirement the scenario is written under.
+  where: string;
+  title: string;
+  // Its clauses as written, each toned by its own status, and where the
+  // behavior that states it is declared.
+  clauses: {
+    keyword: string;
+    text: string;
+    tone: Tone;
+    at?: [file: string, line: number];
+  }[];
+  // Why it cannot bind, in the CLI's words.
+  reason?: string;
+  spec: [file: string, line: number];
+  test?: { pkg: string; file: string; line: number };
+}
+
+// A capability: one spec's scenarios, counted by status.
+export interface CapabilityRow {
+  key: string;
+  name: string;
+  requirements: number;
+  counts: string;
+  tone: Tone;
+  // Holds a failing, ambiguous, unbound or stale scenario.
+  hot: boolean;
+}
+
+export interface ScenariosTab {
+  folders?: Picker[];
+  busy: boolean;
+  empty?: EmptyView;
+  error?: string;
+  notice?: string;
+  headline?: string;
+  sub?: string;
+  chips: ScenarioChip[];
+  cards: ScenarioCard[];
+  moreCards?: string;
+  capabilities: CapabilityRow[];
+  total: string;
+  // Failing and ambiguous scenarios: the tab's badge.
+  attention: number;
+  // Some clause is bound, so Verify has packages to run.
+  canVerify?: boolean;
+}
+
+// One scenario of an opened capability.
+export interface ScenarioRow {
+  key: string;
+  requirement: string;
+  title: string;
+  status: ScenarioStatus;
+  spec: [file: string, line: number];
+  clauses: ScenarioCard["clauses"];
+}
+
 export interface RunningItem {
   id: number;
   label: string;
@@ -285,7 +355,7 @@ export interface RunningItem {
 export type HostMessage =
   | { type: "tab"; tab: Tab }
   | { type: "busy"; tab: Tab; busy: boolean }
-  | { type: "badges"; now: number; change: number }
+  | { type: "badges"; now: number; change: number; scenarios: number }
   | { type: "now"; model: NowModel }
   | {
       type: "package";
@@ -311,6 +381,14 @@ export type HostMessage =
   | { type: "change"; model: ChangeTab }
   | { type: "changePackage"; pkg: string; rows: ChangeBehaviorView[] }
   | { type: "runs"; model: RunsTab }
+  | { type: "scenarios"; model: ScenariosTab }
+  // An opened capability's rows; more counts the rows the message leaves out.
+  | {
+      type: "scenariosCapability";
+      key: string;
+      rows: ScenarioRow[];
+      more?: number;
+    }
   | { type: "running"; items: RunningItem[] };
 
 // What the webview keeps across a reload of its document.
@@ -318,6 +396,9 @@ export interface ClientState {
   tab: Tab;
   open: string[];
   changeOpen: string[];
+  // The Scenarios tab's opened capabilities and its chips.
+  scenariosOpen: string[];
+  scenarioFilters: ScenarioStatus[];
   search: string;
   filters: FilterStatus[];
   scroll: Partial<Record<Tab, number>>;

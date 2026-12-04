@@ -342,12 +342,13 @@ gotest spec --input=events.json --hide=pass
 
 ### Scenarios from OpenSpec
 
-A repository that states its behavior as [OpenSpec](https://github.com/Fission-AI/OpenSpec) scenarios binds them to its suites by text: a scenario's WHEN is a `When`'s label and each of its THEN and AND clauses an `It`'s label directly under it, with no marker in the test and no file to commit. `gotest scenarios` reads `specs/` and `openspec/specs/`, reports every scenario no suite states and every clause two tests could claim, and with `--verify` or a saved stream judges each bound scenario verified, failing, not run or vacuous ([Binding by text](specs/scenarios/spec.md#requirement-binding-by-text), [Ambiguity](specs/scenarios/spec.md#requirement-ambiguity), [Evidence](specs/scenarios/spec.md#requirement-evidence)):
+A repository that states its behavior as [OpenSpec](https://github.com/Fission-AI/OpenSpec) scenarios binds them to its suites by text: a scenario's WHEN is a `When`'s label and each of its THEN and AND clauses an `It`'s label directly under it, with no marker in the test and no file to commit. `gotest scenarios` reads `specs/` and `openspec/specs/`, reports every scenario no suite states and every clause two tests could claim, and with `--verify` or a saved stream judges each bound scenario verified, failing, not run or vacuous ([Binding by text](specs/scenarios/spec.md#requirement-binding-by-text), [Ambiguity](specs/scenarios/spec.md#requirement-ambiguity), [Evidence](specs/scenarios/spec.md#requirement-evidence)); `--check-fresh` beside a saved stream tells which of those verdicts the tree has moved past since the run ([Evidence older than the tree](specs/scenarios/spec.md#requirement-evidence-older-than-the-tree)):
 
 ```bash
 gotest scenarios                          # which scenarios the suites state, read from source
 gotest scenarios --verify --format=md     # run what is bound; a table per capability for a pull request
 gotest scenarios --input=events.json --fail-on=unbound,failing,ambiguous
+gotest scenarios --input=events.json --check-fresh --fail-on=failing,stale
 ```
 
 ## Isolation

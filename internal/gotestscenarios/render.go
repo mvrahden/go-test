@@ -7,7 +7,7 @@ import (
 )
 
 // countOrder is the order the closing line counts statuses in.
-var countOrder = []string{StatusBound, StatusVerified, StatusFailing, StatusNotRun, StatusVacuous, StatusUnbound, StatusAmbiguous}
+var countOrder = []string{StatusBound, StatusVerified, StatusFailing, StatusStale, StatusNotRun, StatusVacuous, StatusUnbound, StatusAmbiguous}
 
 // RenderText writes a failed run of its own, the scenarios that are not
 // bound or verified, each with the clauses at fault, then the unstated Its,
@@ -50,19 +50,22 @@ func faults(sc *Scenario) []string {
 		for _, c := range sc.Conditions {
 			conds = append(conds, c.Keyword+" "+c.Text)
 		}
-		return []string{strings.Join(conds, ", ") + ": no When with an It directly under it says it"}
+		return []string{strings.Join(conds, ", ") + ": no group with a behavior directly under it states it"}
 	}
 	var out []string
+	if sc.Status == StatusStale {
+		out = append(out, "stale: inputs changed since the run")
+	}
 	for _, c := range sc.Clauses {
 		head := c.Keyword + " " + c.Text + ": "
 		switch c.Status {
 		case StatusUnbound:
-			out = append(out, head+"no It under the When says it")
+			out = append(out, head+"no behavior under the group states it")
 		case StatusAmbiguous:
 			if len(c.Its) > 1 {
-				out = append(out, head+fmt.Sprintf("%d Its say it: %s", len(c.Its), places(c.Its)))
+				out = append(out, head+fmt.Sprintf("%d behaviors state it: %s", len(c.Its), places(c.Its)))
 			} else {
-				out = append(out, head+"another scenario's clause binds the same It: "+places(c.Its))
+				out = append(out, head+"another scenario's clause is bound to the same behavior: "+places(c.Its))
 			}
 		case StatusFailing:
 			out = append(out, head+"failed at "+places(c.Its))
@@ -128,7 +131,7 @@ func RenderMarkdown(w io.Writer, d *Document, v Verdict) {
 		sc := &d.Scenarios[i]
 		if sc.File != file {
 			file = sc.File
-			fmt.Fprintf(w, "\n### %s\n\n`%s`\n\n| Requirement | Scenario | Status | Its |\n|---|---|---|---|\n", mdText(sc.Capability), sc.File)
+			fmt.Fprintf(w, "\n### %s\n\n`%s`\n\n| Requirement | Scenario | Status | Behaviors |\n|---|---|---|---|\n", mdText(sc.Capability), sc.File)
 		}
 		var its []string
 		for _, c := range sc.Clauses {
@@ -139,7 +142,7 @@ func RenderMarkdown(w io.Writer, d *Document, v Verdict) {
 		fmt.Fprintf(w, "| %s | %s | %s | %s |\n", mdText(sc.Requirement), mdText(sc.Title), sc.Status, strings.Join(its, ", "))
 	}
 	if len(d.Unstated) > 0 {
-		fmt.Fprintf(w, "\n### Unstated\n\n| It | Declared |\n|---|---|\n")
+		fmt.Fprintf(w, "\n### Unstated\n\n| Behavior | Declared at |\n|---|---|\n")
 		for _, p := range d.Unstated {
 			fmt.Fprintf(w, "| %s | `%s:%d` |\n", mdText(strings.Join(p.Path, " / ")), p.File, p.Line)
 		}

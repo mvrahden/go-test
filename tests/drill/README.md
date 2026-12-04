@@ -1233,17 +1233,17 @@ shards of one run do not add up to every mutant exactly once.
 | `scenarios-no-spec-taken` | finding no spec file is no error | scenarios conformance: the It of its clause fails |
 | `scenarios-first-letter-unfolded` | the first letter keeps its case | scenarios conformance: the It of its clause fails |
 | `scenarios-given-ignored` | only the last condition is compared | scenarios conformance: the It of its clause fails |
-| `scenarios-missing-it-bound` | a clause no It states counts as bound | scenarios conformance: the It of its clause fails |
+| `scenarios-missing-it-bound` | a clause no behavior states counts as bound | scenarios conformance: the It of its clause fails |
 | `scenarios-non-ascii-dropped` | letters outside ASCII are dropped before comparing | scenarios conformance: the It of its clause fails |
-| `scenarios-excluded-its-bind` | an It of an excluded suite binds | scenarios conformance: the It of its clause fails |
-| `scenarios-two-its-one-clause` | a clause two Its state binds the first | scenarios conformance: the It of its clause fails |
-| `scenarios-shared-it-unflagged` | an It two scenarios bind is no ambiguity | scenarios conformance: the It of its clause fails |
-| `scenarios-rows-apart` | each row of a table is an It of its own | scenarios conformance: the It of its clause fails |
+| `scenarios-excluded-its-bind` | a behavior of an excluded suite binds | scenarios conformance: the It of its clause fails |
+| `scenarios-two-its-one-clause` | a clause two behaviors state binds the first | scenarios conformance: the It of its clause fails |
+| `scenarios-shared-it-unflagged` | a behavior two scenarios bind is no ambiguity | scenarios conformance: the It of its clause fails |
+| `scenarios-rows-apart` | each row of a table is a behavior of its own | scenarios conformance: the It of its clause fails |
 | `scenarios-unstated-unlisted` | --unstated lists nothing | scenarios conformance: the It of its clause fails |
-| `scenarios-unstated-unasked` | the unstated Its are listed without --unstated | scenarios conformance: the It of its clause fails |
+| `scenarios-unstated-unasked` | the unstated behaviors are listed without --unstated | scenarios conformance: the It of its clause fails |
 | `scenarios-vacuous-verified` | a pass with no assertion is verified | scenarios conformance: the It of its clause fails |
 | `scenarios-run-packages-unnamed` | the run names no package | scenarios conformance: the It of its clause fails |
-| `scenarios-skip-verified` | a skipped It reads as verified | scenarios conformance: the It of its clause fails |
+| `scenarios-skip-verified` | a skipped behavior reads as verified | scenarios conformance: the It of its clause fails |
 | `scenarios-verify-runs-everything` | --verify runs every package given | scenarios conformance: the It of its clause fails |
 | `scenarios-paths-absolute` | the document names files by their absolute path | scenarios conformance: the It of its clause fails |
 | `scenarios-text-faults-unsaid` | the text format names no clause at fault | scenarios conformance: the It of its clause fails |
@@ -1256,6 +1256,12 @@ shards of one run do not add up to every mutant exactly once.
 | `scenarios-broken-package-passes` | a package that does not compile leaves the exit at 0 | scenarios conformance: the It of its clause fails |
 | `scenarios-verify-exit-ignored` | the exit of the run --verify made is not judged | scenarios conformance: the It of its clause fails |
 | `scenarios-verify-passing-run-failed` | a run of --verify that passed is marked failed | scenarios conformance: the It of its clause fails |
+| `scenarios-stale-unmarked` | --check-fresh never reads a package's freshness | scenarios conformance: the It of its clause fails |
+| `scenarios-stale-without-flag` | a package's freshness is read without --check-fresh | scenarios conformance: the It of its clause fails |
+| `scenarios-stale-without-hash` | a package the run stamped no input hash for reads as stale | scenarios conformance: the It of its clause fails |
+| `scenarios-check-fresh-unrefused` | --check-fresh without --input is taken | scenarios conformance: the It of its clause fails |
+| `scenarios-stale-policy-ignored` | --fail-on cannot name stale | scenarios conformance: the It of its clause fails |
+| `scenarios-schema-one` | the document keeps schema 1 | scenarios conformance: the It of its clause fails |
 | `input-hash-on-test-events` | the input hash is stamped on test verdicts too, not only on a package's | cli conformance: a -json run's test events carry an InputHash |
 | `spec-json-drops-the-input-hash` | spec's JSON gives no package its `inputHash` | cli conformance: the document's hashes are not the stream's |
 | `input-hash-skips-dependencies` | a package's hash leaves out the packages it imports | cli conformance: a dependency's edit leaves its importer current |

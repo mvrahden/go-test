@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import * as vm from "node:vm";
+import { readFileSync } from "node:fs";
+import * as path from "node:path";
 
 vi.mock("vscode", () => ({}));
 
@@ -8,6 +10,7 @@ import { clientHelpers } from "./helpers.js";
 import { renderChange } from "./renderChange.js";
 import { renderNow } from "./renderNow.js";
 import { renderRuns } from "./renderRuns.js";
+import { renderScenarios, type ScenariosUi } from "./renderScenarios.js";
 import { renderTree } from "./renderTree.js";
 import { treeLogic } from "./tree.js";
 import { fakeDom, FakeEl } from "./fakeDom.test-support.js";
@@ -19,12 +22,42 @@ import type {
   NowModel,
   RunCard,
   RunsTab,
+  ScenariosTab,
 } from "../protocol.js";
+import { parseScenariosDocument } from "../../scenariosModel.js";
+import {
+  buildScenariosTab,
+  capabilityRows,
+  NO_SPECS_TITLE,
+} from "../../scenariosView.js";
 
 const H = clientHelpers();
 const NOW = renderNow(H);
 const CHANGE = renderChange(H);
 const RUNS = renderRuns(H);
+const SCEN = renderScenarios(H);
+
+// The document the CLI wrote for the conformance fixture module, laid out
+// as the host lays it out.
+const scenariosDoc = parseScenariosDocument(
+  readFileSync(
+    path.join(
+      __dirname,
+      "..",
+      "..",
+      "..",
+      "testdata",
+      "scenarios",
+      "document.json",
+    ),
+    "utf-8",
+  ),
+)!;
+const scenariosTab = (over: Partial<ScenariosTab> = {}): ScenariosTab => ({
+  ...buildScenariosTab(scenariosDoc, { filters: [], query: "" }),
+  canVerify: true,
+  ...over,
+});
 
 const pkgRow = (i: number) => ({
   pkg: `m/p${i}`,
@@ -384,6 +417,140 @@ describe("the Runs markup", () => {
   });
 });
 
+describe("the Scenarios markup", () => {
+  const ui = (over: Partial<ScenariosUi> = {}): ScenariosUi => ({
+    open: {},
+    rows: {},
+    ...over,
+  });
+
+  it("opens on the headline, then the chips with their counts, pressed ones marked", () => {
+    const html = SCEN.body(scenariosTab(), ["failing"], ui());
+    expect(html).toContain("<h1>5 of 18 scenarios failing or ambiguous</h1>");
+    expect(html.indexOf("<h1>")).toBeLessThan(html.indexOf('class="chip'));
+    expect(html).toContain(
+      'data-act="scenarioChip" data-status="failing" aria-pressed="true">Failing <strong>2</strong>',
+    );
+    expect(html).toContain(
+      'data-status="verified" aria-pressed="false">Verified <strong>6</strong>',
+    );
+  });
+
+  it("draws a card per scenario that needs a look: where, title, each clause with its mark, and its actions", () => {
+    const m = scenariosTab();
+    const first = m.cards[0];
+    expect(first.title).toBe("A failed payment");
+    const html = SCEN.card(first);
+    expect(html).toContain('<span class="badge k-failing">FAILING</span>');
+    expect(html).toContain("checkout / Payment");
+    expect(html).toContain('<div class="card-name">A failed payment</div>');
+    expect(html).toMatch(
+      /<span class="cm s-fail"[^>]*>✗<\/span><span class="sr">failing<\/span><span class="kw">THEN<\/span>/,
+    );
+    for (const op of ["openSpec", "openTest", "showInNow", "run"])
+      expect(html).toContain(
+        `data-act="scenariosAct" data-op="${op}" data-key="${first.key}"`,
+      );
+    // A clause whose behavior is declared somewhere shows that place in Now.
+    expect(html).toContain(
+      `data-op="showInNow" data-key="${first.key}" data-clause="1"`,
+    );
+    expect(SCEN.body(m, [], ui())).toContain(
+      "And 3 more unbound; the chips narrow the list to them.",
+    );
+  });
+
+  it("shows an unbound card's reason in the CLI's words, and none it did not write", () => {
+    const unbound = scenariosTab().cards.find((c) => c.kind === "unbound")!;
+    expect(SCEN.card(unbound)).not.toContain('class="reason');
+    const html = SCEN.card({ ...unbound, reason: "two groups state <it>" });
+    expect(html).toContain(
+      '<div class="reason t-warn">two groups state &lt;it&gt;</div>',
+    );
+  });
+
+  it("lists the capabilities, an opened one with its scenarios under their requirements, each status a word", () => {
+    const m = scenariosTab();
+    expect(m.capabilities.map((c) => c.name)).toEqual([
+      "cart",
+      "checkout",
+      "stock",
+    ]);
+    const closed = SCEN.body(m, [], ui());
+    expect(closed).toContain(
+      'data-act="scenariosCap" data-key="checkout" aria-expanded="false"',
+    );
+    expect(closed).toContain("18 scenarios in 3 capabilities");
+    const loading = SCEN.body(m, [], ui({ open: { checkout: true } }));
+    expect(loading).toContain('aria-expanded="true"');
+    expect(loading).toContain("Loading…");
+    const rows = capabilityRows(scenariosDoc, "checkout", {
+      filters: [],
+      query: "",
+    });
+    const html = SCEN.body(
+      m,
+      [],
+      ui({ open: { checkout: true }, rows: { checkout: rows } }),
+    );
+    expect(html).toContain('<div class="req eyebrow">Payment</div>');
+    expect(html).toContain(
+      '<span class="sw s-fail">FAILING</span> <span class="lbl">A failed payment</span>',
+    );
+    expect(html).toContain(
+      '<span class="sw s-none">not run</span> <span class="lbl">A gateway that is down</span>',
+    );
+    expect(html).toContain(
+      '<span class="sw s-pass">verified</span> <span class="lbl">A paid order</span>',
+    );
+    expect(
+      SCEN.body(
+        m,
+        [],
+        ui({
+          open: { checkout: true },
+          rows: { checkout: { ...rows, more: 4 } },
+        }),
+      ),
+    ).toContain("4 more scenarios");
+  });
+
+  it("shows a module without spec files as its own page, linking to how scenarios are written", () => {
+    const html = SCEN.body(
+      scenariosTab({
+        empty: {
+          title: NO_SPECS_TITLE,
+          text: "no spec.md under specs/",
+          action: { act: "readme", label: "Scenarios from OpenSpec" },
+        },
+      }),
+      [],
+      ui(),
+    );
+    expect(html).toContain(`<h1>${NO_SPECS_TITLE}</h1>`);
+    expect(html).toContain("no spec.md under specs/");
+    expect(html).toContain('data-act="readme" data-scope="scenarios"');
+    expect(html).not.toContain('class="chip');
+  });
+
+  it("says a read that failed with the CLI's text, and offers the folder picker", () => {
+    expect(
+      SCEN.body(scenariosTab({ error: "exit 2: <boom>" }), [], ui()),
+    ).toContain("exit 2: &lt;boom&gt;");
+    const ctx = SCEN.context(
+      scenariosTab({
+        folders: [
+          { path: "/a", label: "a", selected: false },
+          { path: "/b", label: "b", selected: true },
+        ],
+      }),
+    );
+    expect(ctx).toContain(
+      '<select data-change="folder" data-scope="scenarios">',
+    );
+  });
+});
+
 // A stand-in observer: the test says which rows came into view.
 class FakeIO {
   static last: FakeIO | undefined;
@@ -404,7 +571,7 @@ class FakeIO {
 
 function app(
   saved: unknown = null,
-  initial: { tab?: "now" | "change" | "runs" } = {},
+  initial: { tab?: "now" | "change" | "scenarios" | "runs" } = {},
 ) {
   const dom = fakeDom();
   dom.setState(saved);
@@ -414,10 +581,14 @@ function app(
     vscode: dom.vscode,
     document: dom.document,
     window: dom.window,
-    initial: { ...initial, has: { change: true, runs: true } },
+    initial: {
+      ...initial,
+      has: { change: true, scenarios: true, runs: true },
+    },
     NOW,
     CHANGE,
     RUNS,
+    SCEN,
     TREE: treeLogic(),
     TREEVIEW: renderTree(H),
   });
@@ -442,6 +613,7 @@ describe("the webview's app", () => {
       search: "cart",
       filters: ["fail"],
       changeOpen: ["./shop"],
+      scenarioFilters: ["failing"],
     });
     expect(dom.posted).toEqual([
       {
@@ -450,6 +622,7 @@ describe("the webview's app", () => {
         changeOpen: ["./shop"],
         search: "cart",
         filters: ["fail"],
+        scenarioFilters: ["failing"],
       },
       { type: "search", text: "cart" },
     ]);
@@ -483,12 +656,111 @@ describe("the webview's app", () => {
 
   it("puts the counts on the tabs as text with a label", () => {
     const { dom, a } = app();
-    a.receive({ type: "badges", now: 3, change: 22 });
+    a.receive({ type: "badges", now: 3, change: 22, scenarios: 0 });
     expect(dom.el("badge-now").textContent).toBe("3");
     expect(dom.el("badge-now").getAttribute("aria-label")).toBe("3 failed");
     expect(dom.el("badge-change").textContent).toBe("22");
-    a.receive({ type: "badges", now: 0, change: 0 });
+    a.receive({ type: "badges", now: 0, change: 0, scenarios: 0 });
     expect(dom.el("badge-now").textContent).toBe("");
+  });
+
+  it("puts the scenarios failing or ambiguous on the Scenarios label, and nothing at zero", () => {
+    const { dom, a } = app();
+    a.receive({ type: "badges", now: 0, change: 0, scenarios: 5 });
+    expect(dom.el("badge-scenarios").textContent).toBe("5");
+    expect(dom.el("badge-scenarios").getAttribute("aria-label")).toBe(
+      "5 failing or ambiguous",
+    );
+    a.receive({ type: "badges", now: 0, change: 0, scenarios: 0 });
+    expect(dom.el("badge-scenarios").textContent).toBe("");
+  });
+
+  it("offers Verify on the Scenarios tab, disabled with nothing bound", () => {
+    const { dom, a } = app(null, { tab: "scenarios" });
+    a.receive({ type: "scenarios", model: scenariosTab() });
+    expect(dom.el("tab-scenarios").hidden).toBe(false);
+    expect(dom.el("primary").textContent).toBe("Verify");
+    expect(dom.el("primary").disabled).toBe(false);
+    dom.posted.length = 0;
+    click(a, button({ act: "primary" }));
+    expect(dom.posted).toEqual([{ type: "scenariosAct", act: "verify" }]);
+    a.receive({
+      type: "scenarios",
+      model: scenariosTab({ canVerify: false }),
+    });
+    expect(dom.el("primary").disabled).toBe(true);
+  });
+
+  it("asks for a capability's rows when it opens, and again after a refresh for the ones still open", () => {
+    const { dom, a } = app(null, { tab: "scenarios" });
+    a.receive({ type: "scenarios", model: scenariosTab() });
+    dom.posted.length = 0;
+    click(a, button({ act: "scenariosCap", key: "checkout" }));
+    expect(dom.posted).toEqual([{ type: "scenariosOpen", key: "checkout" }]);
+    a.receive({
+      type: "scenariosCapability",
+      key: "checkout",
+      ...capabilityRows(scenariosDoc, "checkout", { filters: [], query: "" }),
+    });
+    expect(dom.el("scenarios-body").innerHTML).toContain(
+      "A gateway that is down",
+    );
+    dom.posted.length = 0;
+    a.receive({ type: "scenarios", model: scenariosTab() });
+    expect(dom.posted).toEqual([{ type: "scenariosOpen", key: "checkout" }]);
+    // Closed, it is not asked for again.
+    click(a, button({ act: "scenariosCap", key: "checkout" }));
+    dom.posted.length = 0;
+    a.receive({ type: "scenarios", model: scenariosTab() });
+    expect(dom.posted).toEqual([]);
+  });
+
+  it("tells the host the chips pressed, and routes a card's action by its scenario and clause", () => {
+    const { dom, a } = app(null, { tab: "scenarios" });
+    a.receive({ type: "scenarios", model: scenariosTab() });
+    dom.posted.length = 0;
+    click(a, button({ act: "scenarioChip", status: "failing" }));
+    click(a, button({ act: "scenarioChip", status: "unbound" }));
+    click(a, button({ act: "scenarioChip", status: "failing" }));
+    click(
+      a,
+      button({ act: "scenariosAct", op: "showInNow", key: "s:3", clause: "1" }),
+    );
+    click(a, button({ act: "scenariosAct", op: "openSpec", key: "s:3" }));
+    click(a, button({ act: "readme", scope: "scenarios" }));
+    expect(dom.posted).toEqual([
+      { type: "scenariosFilter", filters: ["failing"] },
+      { type: "scenariosFilter", filters: ["failing", "unbound"] },
+      { type: "scenariosFilter", filters: ["unbound"] },
+      { type: "scenariosAct", act: "showInNow", key: "s:3", clause: 1 },
+      { type: "scenariosAct", act: "openSpec", key: "s:3" },
+      { type: "scenariosAct", act: "readme" },
+    ]);
+  });
+
+  it("keeps the opened capabilities, the chips and the scroll of the Scenarios tab across a reload", () => {
+    const first = app(null, { tab: "scenarios" });
+    first.a.receive({ type: "scenarios", model: scenariosTab() });
+    click(first.a, button({ act: "scenariosCap", key: "cart" }));
+    click(first.a, button({ act: "scenarioChip", status: "unbound" }));
+    first.dom.el("tab-scenarios").scrollTop = 240;
+    click(first.a, button({ act: "tab", tab: "now" }));
+    const kept = first.dom.state()!;
+    expect(kept.scenariosOpen).toEqual(["cart"]);
+    expect(kept.scenarioFilters).toEqual(["unbound"]);
+    const { dom, a } = app(kept);
+    expect(dom.posted[0]).toMatchObject({
+      type: "ready",
+      scenarioFilters: ["unbound"],
+    });
+    // Drawn from what it kept, the open capability asks for its rows.
+    click(a, button({ act: "tab", tab: "scenarios" }));
+    expect(dom.el("scenarios-body").innerHTML).toContain(
+      'data-key="cart" aria-expanded="true"',
+    );
+    expect(dom.el("tab-scenarios").scrollTop).toBe(240);
+    a.receive({ type: "scenarios", model: scenariosTab() });
+    expect(dom.posted).toContainEqual({ type: "scenariosOpen", key: "cart" });
   });
 
   const list = (dom: ReturnType<typeof fakeDom>) =>
@@ -993,13 +1265,35 @@ describe("the panel's document", () => {
     const html = buildShell({
       nonce: "abc",
       cspSource: "vscode-resource:",
-      has: { change: true, runs: false },
+      has: { change: true, scenarios: true, runs: false },
     });
     expect(html).toContain("script-src 'nonce-abc'");
     expect(html.match(/<\/script>/g)).toHaveLength(1);
     expect(
-      panelScript({ tab: "now", has: { change: true, runs: true } }),
+      panelScript({
+        tab: "now",
+        has: { change: true, scenarios: true, runs: true },
+      }),
     ).not.toMatch(/<\/script/i);
+  });
+
+  it("reads Now, Change, Scenarios, Runs on its tab bar, a tab without its scope hidden", () => {
+    const html = buildShell({
+      nonce: "abc",
+      cspSource: "vscode-resource:",
+      has: { change: true, scenarios: true, runs: true },
+    });
+    const labels = [...html.matchAll(/role="tab"[^>]*>(\w+)/g)].map(
+      (m) => m[1],
+    );
+    expect(labels).toEqual(["Now", "Change", "Scenarios", "Runs"]);
+    expect(html).toContain('id="badge-scenarios"');
+    const without = buildShell({
+      nonce: "abc",
+      cspSource: "vscode-resource:",
+      has: { change: true, scenarios: false, runs: true },
+    });
+    expect(without).toMatch(/id="tab-btn-scenarios"[^>]* hidden>/);
   });
 
   it("runs on the webview's globals alone, drawing every tab from the host's messages", () => {
@@ -1010,7 +1304,10 @@ describe("the panel's document", () => {
       window: dom.window,
     });
     vm.runInContext(
-      panelScript({ tab: "now", has: { change: true, runs: true } }),
+      panelScript({
+        tab: "now",
+        has: { change: true, scenarios: true, runs: true },
+      }),
       context,
     );
     expect(dom.posted[0]).toMatchObject({ type: "ready", tab: "now" });
@@ -1051,7 +1348,12 @@ describe("the panel's document", () => {
       type: "running",
       items: [{ id: 1, label: "x", elapsed: "0:01", stopping: false }],
     });
+    dom.send({ type: "scenarios", model: scenariosTab() });
     dom.send({ type: "tab", tab: "change" });
+    dom.send({ type: "tab", tab: "scenarios" });
+    expect(dom.el("scenarios-body").innerHTML).toContain(
+      "5 of 18 scenarios failing or ambiguous",
+    );
     dom.send({ type: "tab", tab: "runs" });
     expect(dom.el("now-ctx").innerHTML).toContain("verdicts match this tree");
     expect(dom.el("change-body").innerHTML).toContain(

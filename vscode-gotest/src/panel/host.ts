@@ -5,7 +5,14 @@
 import * as vscode from "vscode";
 import * as path from "node:path";
 import { execFile } from "node:child_process";
-import { buildCliCommand, hasRuns, offerCliUpgrade } from "../cli.js";
+import {
+  buildCliCommand,
+  cliPackagePath,
+  hasRuns,
+  offerCliUpgrade,
+  pinnedBelow,
+  SCENARIOS_CLI_VERSION,
+} from "../cli.js";
 import { specRenderTimeoutSeconds } from "../config.js";
 import { ManagedChild } from "../managedChild.js";
 import { readModulePath } from "../gomod.js";
@@ -28,6 +35,15 @@ import {
   failedChangeTab,
 } from "../changeView.js";
 import { buildRunsTab, failedRunsTab } from "../runsView.js";
+import type { ScenariosScope } from "../scenariosScope.js";
+import type { ScenarioStatus } from "../scenariosModel.js";
+import {
+  attentionOf,
+  capabilityRows,
+  failedScenariosTab,
+  scenariosTabOf,
+  scenarioTargets,
+} from "../scenariosView.js";
 import { flakyHint } from "../runsModel.js";
 import {
   CHECK_FRESH_ARGS,
@@ -86,7 +102,36 @@ const GITHUB_COMMENT_LIMIT = 65536;
 export interface PanelActions {
   run(ids: string[]): Promise<void>;
   debug(id: string): Promise<void>;
+  // The Test Explorer item discovery holds at a file's line, if any.
+  itemAt?(file: string, line: number): string | undefined;
 }
+
+// What the panel uses of the Scenarios tab's scope.
+export type ScenariosSource = Pick<
+  ScenariosScope,
+  | "folder"
+  | "select"
+  | "view"
+  | "ensure"
+  | "invalidate"
+  | "packagesToVerify"
+  | "dispose"
+>;
+
+// Where the README says how scenarios are written.
+const SCENARIOS_README =
+  "https://github.com/mvrahden/go-test#scenarios-from-openspec";
+
+const SCENARIO_STATUSES: readonly ScenarioStatus[] = [
+  "bound",
+  "unbound",
+  "ambiguous",
+  "verified",
+  "failing",
+  "stale",
+  "not-run",
+  "vacuous",
+];
 
 // What show() takes: a tab, or the old name for Now.
 export type Scope = Tab | "spec";
@@ -105,6 +150,7 @@ export function parseStoredState(state: unknown): {
   filters: FilterStatus[];
   folder?: string;
   runsFolder?: string;
+  scenariosFolder?: string;
 } {
   const out = {
     open: [] as string[],
@@ -125,6 +171,8 @@ export function parseStoredState(state: unknown): {
     ),
     folder: typeof s.folder === "string" ? s.folder : undefined,
     runsFolder: typeof s.runsFolder === "string" ? s.runsFolder : undefined,
+    scenariosFolder:
+      typeof s.scenariosFolder === "string" ? s.scenariosFolder : undefined,
   };
 }
 
@@ -160,6 +208,8 @@ export function failedPicture(
       return { type: "change", model: failedChangeTab(text) };
     case "runs":
       return { type: "runs", model: failedRunsTab(text) };
+    case "scenarios":
+      return { type: "scenarios", model: failedScenariosTab(text) };
     default:
       return undefined;
   }
@@ -192,6 +242,15 @@ export class PanelHost implements vscode.Disposable {
   private actions: PanelActions | undefined;
   private change: ChangeScope | undefined;
   private runsScope: RunsScope | undefined;
+  private scenarios: ScenariosSource | undefined;
+  // The Scenarios chips pressed.
+  private scenarioFilters: ScenarioStatus[] = [];
+  // Per folder whose CLI lacks the tab, the upgrade go.mod allows, once
+  // asked.
+  private readonly scenariosUpgrade = new Map<
+    string,
+    Awaited<ReturnType<typeof pinnedBelow>>
+  >();
   // What the webview shows and asked for.
   private tab: Tab = "now";
   private query = "";
@@ -292,10 +351,45 @@ export class PanelHost implements vscode.Disposable {
     return this.isVisible() && this.tab === "runs";
   }
 
+  setScenariosScope(s: ScenariosSource): void {
+    this.scenarios = s;
+  }
+
+  // scenariosChanged tells the Scenarios tab, and its badge, what the
+  // scope holds.
+  scenariosChanged(): void {
+    this.poster.mark("scenarios", "badges");
+    this.busy("scenarios", !!this.scenarios?.view().busy);
+  }
+
+  // scenariosVisible says whether the Scenarios tab is on show.
+  scenariosVisible(): boolean {
+    return this.isVisible() && this.tab === "scenarios";
+  }
+
+  // keptStream is a folder's runs as the Now tab keeps them.
+  keptStream(folder: string): string {
+    return this.runs.compose(folder);
+  }
+
+  // runRunning says whether a run in progress may stream into the folder.
+  runRunning(folder: string): boolean {
+    return this.live.active().some((r) => {
+      const f = r.folders();
+      return f.length === 0 || f.includes(folder);
+    });
+  }
+
+  // scenarioFileChanged tells the Scenarios tab a file changed.
+  scenarioFileChanged(file: string): void {
+    this.scenarios?.invalidate("file", file);
+  }
+
   // ensureScope has the tab on show fetch what it lacks.
   private ensureScope(): void {
     if (this.tab === "change") this.change?.ensure();
     else if (this.tab === "runs") this.runsScope?.ensure();
+    else if (this.tab === "scenarios") this.scenarios?.ensure();
   }
 
   private isVisible(): boolean {
@@ -388,6 +482,10 @@ export class PanelHost implements vscode.Disposable {
     return this.show("runs");
   }
 
+  showScenarios(): Promise<void> {
+    return this.show("scenarios");
+  }
+
   async restorePanel(
     panel: vscode.WebviewPanel,
     state: unknown,
@@ -401,6 +499,7 @@ export class PanelHost implements vscode.Disposable {
     for (const f of stored.filters) this.filters.add(f);
     if (stored.folder) this.change?.select(stored.folder);
     if (stored.runsFolder) this.runsScope?.select(stored.runsFolder);
+    if (stored.scenariosFolder) this.scenarios?.select(stored.scenariosFolder);
     this.setHtml();
     await this.resolveModulePaths();
     if (!this.lastSpecData && this.unranFolders().length > 0) this.stale = true;
@@ -413,7 +512,7 @@ export class PanelHost implements vscode.Disposable {
     this.panel.iconPath = vscode.Uri.joinPath(
       this.extensionUri,
       "static",
-      "spec-icon.svg",
+      "panel-icon.svg",
     );
   }
 
@@ -444,7 +543,11 @@ export class PanelHost implements vscode.Disposable {
       nonce: getNonce(),
       cspSource: this.panel.webview.cspSource,
       tab: this.tab,
-      has: { change: !!this.change, runs: !!this.runsScope },
+      has: {
+        change: !!this.change,
+        scenarios: !!this.scenarios,
+        runs: !!this.runsScope,
+      },
     });
   }
 
@@ -479,7 +582,12 @@ export class PanelHost implements vscode.Disposable {
 
   private post(msg: HostMessage): void {
     if (!this.panel || !this.isVisible()) return;
-    if (msg.type === "now" || msg.type === "change" || msg.type === "runs")
+    if (
+      msg.type === "now" ||
+      msg.type === "change" ||
+      msg.type === "scenarios" ||
+      msg.type === "runs"
+    )
       this.sent.add(msg.type);
     void this.panel.webview.postMessage?.(msg);
   }
@@ -501,14 +609,126 @@ export class PanelHost implements vscode.Disposable {
         return this.runsScope
           ? { type: "runs", model: buildRunsTab(this.runsScope.view()) }
           : undefined;
-      case "badges":
+      case "scenarios":
+        return this.scenarios
+          ? { type: "scenarios", model: this.scenariosModel() }
+          : undefined;
+      case "badges": {
+        const sv = this.scenarios?.view();
         return {
           type: "badges",
           now: this.failedCount(),
           change: this.change ? this.openDecisions() : 0,
+          scenarios: sv?.state.kind === "doc" ? attentionOf(sv.state.doc) : 0,
         };
+      }
       case "running":
         return { type: "running", items: this.runningItems() };
+    }
+  }
+
+  // scenariosModel is the Scenarios tab as the scope and the chips leave it.
+  private scenariosModel() {
+    const scope = this.scenarios!;
+    const view = scope.view();
+    const all = this.declaredFolders?.() ?? [];
+    const folder = view.folder;
+    if (view.state.kind === "older" && folder) this.askUpgrade(folder);
+    return scenariosTabOf(view, {
+      folders:
+        all.length > 1
+          ? all.map((f) => ({
+              path: f,
+              label: path.basename(f),
+              selected: f === folder,
+            }))
+          : undefined,
+      filters: this.scenarioFilters,
+      query: "",
+      floor: SCENARIOS_CLI_VERSION,
+      advice: `Run: go get -tool ${cliPackagePath(folder)}@${SCENARIOS_CLI_VERSION}`,
+      canUpgrade: !!(folder && this.scenariosUpgrade.get(folder)),
+      canVerify: scope.packagesToVerify().length > 0,
+    });
+  }
+
+  // askUpgrade asks once whether go.mod pins the folder's CLI below the
+  // release the tab needs, and redraws the tab when it does.
+  private askUpgrade(folder: string): void {
+    if (this.scenariosUpgrade.has(folder)) return;
+    this.scenariosUpgrade.set(folder, undefined);
+    void pinnedBelow(folder, SCENARIOS_CLI_VERSION, this.outputChannel).then(
+      (u) => {
+        this.scenariosUpgrade.set(folder, u);
+        if (u) this.poster.mark("scenarios");
+      },
+      () => {},
+    );
+  }
+
+  // scenariosAct answers a Scenarios button: the folder, Verify, the help
+  // and the upgrade, or a scenario's spec, test, place in Now or run.
+  private async scenariosAct(msg: {
+    act?: unknown;
+    key?: unknown;
+    clause?: unknown;
+    folder?: unknown;
+  }): Promise<void> {
+    const scope = this.scenarios;
+    if (!scope) return;
+    switch (msg.act) {
+      case "folder":
+        if (typeof msg.folder !== "string") return;
+        scope.select(msg.folder);
+        this.scenariosChanged();
+        scope.ensure();
+        return;
+      case "verify": {
+        const pkgs = scope.packagesToVerify();
+        if (pkgs.length > 0) await this.actions?.run(pkgs);
+        return;
+      }
+      case "readme":
+        void vscode.env.openExternal(vscode.Uri.parse(SCENARIOS_README));
+        return;
+      case "upgrade": {
+        const u = scope.folder && this.scenariosUpgrade.get(scope.folder);
+        if (u) offerCliUpgrade(u);
+        return;
+      }
+    }
+    const view = scope.view();
+    const folder = view.folder;
+    if (view.state.kind !== "doc" || !folder || typeof msg.key !== "string")
+      return;
+    const t = scenarioTargets(view.state.doc, msg.key);
+    if (!t) return;
+    const abs = (f: string) => path.resolve(folder, f);
+    switch (msg.act) {
+      case "openSpec":
+        this.goTo(abs(t.spec[0]), t.spec[1]);
+        return;
+      case "openTest":
+        if (t.test) this.goTo(abs(t.test.file), t.test.line);
+        return;
+      case "showInNow": {
+        const at =
+          typeof msg.clause === "number"
+            ? t.clauses[msg.clause]?.at
+            : t.test && ([t.test.file, t.test.line] as [string, number]);
+        if (!at) return;
+        const file = abs(at[0]);
+        const id = this.actions?.itemAt?.(file, at[1]);
+        if (id) await this.reveal(id);
+        else this.goTo(file, at[1]);
+        return;
+      }
+      case "run": {
+        if (!t.test) return;
+        const id = this.actions?.itemAt?.(abs(t.test.file), t.test.line);
+        await this.actions?.run([id ?? t.test.pkg]);
+        return;
+      }
     }
   }
 
@@ -726,6 +946,7 @@ export class PanelHost implements vscode.Disposable {
         if (isTab(msg.tab)) this.tab = msg.tab;
         this.query = typeof msg.search === "string" ? msg.search : "";
         this.setFilters(msg.filters);
+        this.setScenarioFilters(msg.scenarioFilters);
         this.sent.clear();
         this.poster.mark(this.tab, "badges");
         this.tabShown();
@@ -838,6 +1059,26 @@ export class PanelHost implements vscode.Disposable {
         if (msg.act === "open") this.tab = "now";
         void this.runsScope?.act(msg);
         return;
+      case "scenariosOpen": {
+        const v = this.scenarios?.view();
+        if (typeof msg.key !== "string" || v?.state.kind !== "doc") return;
+        this.post({
+          type: "scenariosCapability",
+          key: msg.key,
+          ...capabilityRows(v.state.doc, msg.key, {
+            filters: this.scenarioFilters,
+            query: "",
+          }),
+        });
+        return;
+      }
+      case "scenariosFilter":
+        this.setScenarioFilters(msg.filters);
+        this.poster.mark("scenarios");
+        return;
+      case "scenariosAct":
+        void this.scenariosAct(msg);
+        return;
       case "stopSession":
         if (typeof msg.id === "number") this.sessionList.stop(msg.id);
         return;
@@ -860,6 +1101,12 @@ export class PanelHost implements vscode.Disposable {
     for (const f of Array.isArray(raw) ? raw : [])
       if (FILTER_STATUSES.includes(f as FilterStatus))
         this.filters.add(f as FilterStatus);
+  }
+
+  private setScenarioFilters(raw: unknown): void {
+    this.scenarioFilters = (Array.isArray(raw) ? raw : []).filter(
+      (f): f is ScenarioStatus => SCENARIO_STATUSES.includes(f),
+    );
   }
 
   private goTo(file: string, lineNo: number): void {
@@ -898,6 +1145,8 @@ export class PanelHost implements vscode.Disposable {
     this.renderError = undefined;
     this.ended = [];
     this.persist();
+    // Without the runs, the scenarios are judged from source alone.
+    this.scenarios?.invalidate("run");
     if (this.unranFolders().length > 0) this.stale = true;
     this.markNow();
     if (this.stale && this.isVisible()) void this.render();
@@ -919,6 +1168,7 @@ export class PanelHost implements vscode.Disposable {
       list.map((p) => p.folder),
       this.runsShowing(),
     );
+    this.scenarios?.invalidate("run");
     this.persist();
     // The newest change is what the tab shows.
     this.selected = undefined;
@@ -1348,6 +1598,7 @@ export class PanelHost implements vscode.Disposable {
 
   dispose(): void {
     this.runsScope?.dispose();
+    this.scenarios?.dispose();
     this.poster.dispose();
     this.stopRunningTick();
     clearTimeout(this.freshTimer);
@@ -1435,6 +1686,8 @@ export class PanelHost implements vscode.Disposable {
   private liveChanged(run: RunProgress): void {
     if (!run.active && !this.selected && !this.ended.includes(run))
       this.ended.push(run);
+    // The tab waits for a run's end before it asks again.
+    if (!run.active) this.scenarios?.invalidate("run");
     this.markNow();
   }
 

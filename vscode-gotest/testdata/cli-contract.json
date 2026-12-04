@@ -3233,7 +3233,7 @@
           "bench": 1,
           "benchBaseline": 1,
           "events": 1,
-          "scenarios": 1
+          "scenarios": 2
         }
       }
     }

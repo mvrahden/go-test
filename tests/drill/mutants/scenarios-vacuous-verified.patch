@@ -1,5 +1,5 @@
-Expect: ^FAIL .*conformance/scenarios ScenariosEvidence / Evidence / when scenarios is given a saved stream with --input / lists each bound scenario as verified, failing, not-run or vacuous as its Its ran \(
-Clause: when scenarios is given a saved stream with --input → lists each bound scenario as verified, failing, not-run or vacuous as its Its ran
+Expect: ^FAIL .*conformance/scenarios ScenariosEvidence / Evidence / when scenarios is given a saved stream with --input / lists each bound scenario as verified, failing, not-run or vacuous as its behaviors ran \(
+Clause: when scenarios is given a saved stream with --input → lists each bound scenario as verified, failing, not-run or vacuous as its behaviors ran
 --- a/internal/gotestscenarios/bind.go
 +++ b/internal/gotestscenarios/bind.go
 @@ -285,7 +285,7 @@

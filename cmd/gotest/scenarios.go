@@ -19,7 +19,7 @@ import (
 )
 
 var scenariosAllowed = flagSet(
-	"--specs", "--verify", "--unstated", "--input", "--format", "--output", "--fail-on",
+	"--specs", "--verify", "--unstated", "--input", "--check-fresh", "--format", "--output", "--fail-on",
 	"--timeout", "--setup-timeout", "--parallel", "--compile-parallel", "--no-cache", "--control",
 )
 
@@ -29,6 +29,7 @@ type scenariosArgs struct {
 	specsBase      string
 	verify         bool
 	input          string
+	checkFresh     bool
 	unstated       bool
 	format, output string
 	failOn         []string
@@ -46,7 +47,7 @@ func runScenarios(inv Invocation) int { //nolint:gocritic // hugeParam: stable A
 		fmt.Fprintf(os.Stderr, "FAIL: %s\n", err)
 		return 2
 	}
-	if refuseControl(own, own.Value("--input")) {
+	if refuseControl(own, own.Value("--input")) || refuseWithoutInput(own, own.Value("--input")) {
 		return 2
 	}
 	root, err := scenariosModuleRoot(".")
@@ -97,7 +98,12 @@ func runScenarios(inv Invocation) int { //nolint:gocritic // hugeParam: stable A
 			opt.Run = &gotestspec.RunInfo{}
 		}
 		opt.RunPackages = streamPackages(events)
-		doc = gotestscenarios.Bind(specs, overlayEvents(pkgs.Loaded, tree, events), &opt)
+		judged, err := judgedTree(&args, pkgs.Loaded, tree, events)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "FAIL: %s\n", err)
+			return 2
+		}
+		doc = gotestscenarios.Bind(specs, judged, &opt)
 	case args.verify:
 		events, run, err := runBound(&args, pkgs, boundPackages(&doc))
 		if err != nil {
@@ -136,10 +142,11 @@ func runScenarios(inv Invocation) int { //nolint:gocritic // hugeParam: stable A
 
 func parseScenariosArgs(own OwnFlags, rest []string, cfg *config.ProjectConfig, root string) (scenariosArgs, error) {
 	a := scenariosArgs{
-		verify:   own.Bool("--verify"),
-		input:    own.Value("--input"),
-		unstated: own.Bool("--unstated"),
-		output:   own.Value("--output"),
+		verify:     own.Bool("--verify"),
+		input:      own.Value("--input"),
+		checkFresh: own.Bool("--check-fresh"),
+		unstated:   own.Bool("--unstated"),
+		output:     own.Value("--output"),
 	}
 	switch f := own.ValueOr("--format", "text"); f {
 	case "text", "json":
@@ -169,7 +176,7 @@ func parseScenariosArgs(own OwnFlags, rest []string, cfg *config.ProjectConfig, 
 		a.specs, a.specsBase = cfg.Scenarios.Specs, root
 	}
 	if own.Given("--fail-on") {
-		classes, err := gotestscenarios.ParseClasses(own.Value("--fail-on"), a.verify || a.input != "")
+		classes, err := gotestscenarios.ParseClasses(own.Value("--fail-on"), a.verify || a.input != "", a.checkFresh)
 		if err != nil {
 			return a, fmt.Errorf("--fail-on: %w", err)
 		}
@@ -264,6 +271,19 @@ func overlayEvents(loaded []*gotestgen.LoadResult, declared []*gotestspec.Packag
 		gotestspec.WithDeclarations(buildDeclarationIndex(loaded)), gotestspec.WithSkipCalls(skipCallsOf(loaded))))
 }
 
+// judgedTree lays a saved stream over the declared tree and, with
+// --check-fresh, marks each package whose inputs changed since the run.
+func judgedTree(a *scenariosArgs, loaded []*gotestgen.LoadResult, declared []*gotestspec.Package, events []gotestspec.TestEvent) ([]*gotestspec.Package, error) {
+	tree := overlayEvents(loaded, declared, events)
+	if !a.checkFresh {
+		return tree, nil
+	}
+	if err := markFreshness(context.Background(), tree, events); err != nil {
+		return nil, err
+	}
+	return tree, nil
+}
+
 // streamPackages are the packages a stream reports, sorted, the run's own
 // left out.
 func streamPackages(events []gotestspec.TestEvent) []string {
@@ -351,34 +371,39 @@ func printScenariosHelp() {
 
 Usage:
   gotest scenarios [--specs=<paths>] [flags] [packages]
-  gotest scenarios --input=<events file> [flags] [packages]
+  gotest scenarios --input=<events file> [--check-fresh] [flags] [packages]
   gotest scenarios --verify [run flags] [packages] [go test flags]
 
 Reads every spec.md under specs/ and openspec/specs/, or the files and
 directories --specs names (comma-separated, from the current directory) or
 the scenarios.specs key of .gotest.yml (from the module root), and binds each
 scenario to the suites of the packages by text, read from source: its GIVEN
-and WHEN texts equal a When's label and the Whens directly around it, the
-last innermost, and each THEN and AND text equals an It's label directly
-under that When. Texts compare with whitespace collapsed, backticks, ** and
-__ dropped, a trailing . , ; or : dropped and the first letter's case folded.
+and WHEN texts equal the label of a group (a When) and of the groups
+directly around it, the last innermost, and each THEN and AND text equals
+the label of a behavior (an It) directly under that group. Texts compare
+with whitespace collapsed, backticks, ** and __ dropped, a trailing . , ;
+or : dropped and the first letter's case folded.
 
 Without evidence a scenario is bound, unbound or ambiguous. With --input
 (a saved go test -json stream) or --verify (which runs the packages that
-hold a bound It), a bound scenario is verified, failing, not-run or vacuous.
+hold a bound behavior), a bound scenario is verified, failing, not-run or vacuous.
+With --input and --check-fresh, one whose behaviors sit in a package changed
+since the stream's run is stale; its clauses keep what the run said.
 
 Packages default to ./... .
 
 Flags:
   --specs=<paths>      Spec files or directories to read instead of the defaults
   --input=<file>       Judge the scenarios by a saved go test -json stream (- reads stdin)
-  --verify             Run the packages that hold a bound It and judge by that run
-  --unstated           Also list the Its under bound Whens that no clause states
+  --check-fresh        With --input, mark stale a scenario whose package changed since the run
+  --verify             Run the packages that hold a bound behavior and judge by that run
+  --unstated           Also list the behaviors under bound groups that no clause states
   --fail-on=<statuses> Exit 1 when a scenario has one of the comma-separated
-                       statuses: ambiguous, failing, unbound, not-run, vacuous,
-                       or unstated for an It no clause states; all is every
-                       status the document can hold. Default with evidence:
-                       ambiguous,failing; without it, none
+                       statuses: ambiguous, failing, stale, unbound, not-run,
+                       vacuous, or unstated for a behavior no clause states; all
+                       is every status the document can hold. stale needs
+                       --check-fresh. Default with evidence: ambiguous,failing;
+                       without it, none
   --format=<fmt>       text (default), json or md
   --output=<file>      Write to a file instead of stdout
   --timeout, --setup-timeout, --parallel, --compile-parallel, --no-cache,
@@ -392,5 +417,6 @@ Examples:
   gotest scenarios
   gotest scenarios --verify --format=md --output=scenarios.md
   gotest scenarios --input=events.json --fail-on=all ./...
+  gotest scenarios --input=events.json --check-fresh --fail-on=failing,stale
 `)
 }

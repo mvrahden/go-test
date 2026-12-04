@@ -66,14 +66,14 @@ func (s *CLIVersionTestSuite) TestTheStreamSchemaInTheVersion(t *gotest.T) {
 
 func (s *CLIVersionTestSuite) TestEverySchemaInTheVersion(t *gotest.T) {
 	t.When("the version subcommand is asked with --json which documents carry a schema", func(w *gotest.T) {
-		w.It("names audit, bench, benchBaseline, events and scenarios in schemas, each with 1, and no other", func(it *gotest.T) {
+		w.It("names audit, bench, benchBaseline and events in schemas with 1 and scenarios with 2, and no other", func(it *gotest.T) {
 			run, err := testkit.RunCLI(it.Context(), ".", "version", "--json")
 			gotest.NoError(it, err)
 			var doc struct {
 				Schemas map[string]int `json:"schemas"`
 			}
 			gotest.NoError(it, json.Unmarshal([]byte(run.Stdout), &doc), run.Stdout)
-			gotest.Equal(it, map[string]int{"audit": 1, "bench": 1, "benchBaseline": 1, "events": 1, "scenarios": 1}, doc.Schemas)
+			gotest.Equal(it, map[string]int{"audit": 1, "bench": 1, "benchBaseline": 1, "events": 1, "scenarios": 2}, doc.Schemas)
 		})
 	})
 }
