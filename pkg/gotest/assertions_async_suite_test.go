@@ -122,7 +122,7 @@ func (s *AsyncAssertionsTestSuite) TestEventually(t *gotest.T) {
 		})
 	})
 
-	t.When("tick is longer than waitFor and the first poll fails", func(w *gotest.T) {
+	t.When("Eventually's tick is longer than waitFor and its first poll fails", func(w *gotest.T) {
 		w.It("a final poll runs at the deadline and can still pass", func(it *gotest.T) {
 			var polls atomic.Int32
 			m := gotest.Record(func(r *gotest.R) {

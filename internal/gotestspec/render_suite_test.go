@@ -360,7 +360,7 @@ const countsStream = `{"Action":"run","Package":"p","Test":"TestSTestSuite"}
 func (s *RenderTestSuite) TestCountsAddUp(t *gotest.T, _ *renderCtx) {
 	tree := treeOf(t, countsStream)
 	stats := gotestspec.CollectStats(tree)
-	t.When("a behavior started and reported no verdict", func(w *gotest.T) {
+	t.When("the stats meet a behavior that started and reported no verdict", func(w *gotest.T) {
 		w.It("counts as not run", func(it *gotest.T) {
 			gotest.Equal(it, 1, stats.NotRun)
 		})
