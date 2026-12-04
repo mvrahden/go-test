@@ -176,7 +176,7 @@ func (s *NightlyTestSuite) TestTheNightlyRunsTheGateAsPushesDo(t *gotest.T) {
 	testJob, gateJob := test.Jobs["test"], nightly.Jobs["gate"]
 	platformTest, platform := test.Jobs["platform-test"], nightly.Jobs["platform"]
 	qualityDrill, nightlyDrill := quality.Jobs["drill"], nightly.Jobs["drill"]
-	gotest.Equal(t, without(actionStepOf(t, &testJob).With, "badge", "events-file", "audit", "scenarios"), without(actionStepOf(t, &gateJob).With, "events-file"))
+	gotest.Equal(t, without(actionStepOf(t, &testJob).With, "badge", "events-file", "audit"), without(actionStepOf(t, &gateJob).With, "events-file"))
 	gotest.Equal(t, actionStepOf(t, &platformTest).With, actionStepOf(t, &platform).With)
 	gotest.Equal(t, actionStepOf(t, &platformTest).Env, actionStepOf(t, &platform).Env)
 	gotest.Equal(t, runOf(t, &qualityDrill, "Drill"), runOf(t, &nightlyDrill, "Drill"))
