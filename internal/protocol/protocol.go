@@ -53,12 +53,15 @@ const (
 )
 
 // LeafCount is one line of the file EnvAssertionsFile names: what a leaf's
-// attributes say, and whether it had failed when it reported them.
+// attributes say, and whether it had failed when it reported them. A
+// skipped leaf's line names it in Skipped and leaves Test empty: a CLI
+// before v1.43 reads a line without Test as no count.
 type LeafCount struct {
 	Test       string `json:"Test"`
 	Assertions int64  `json:"Assertions"`
 	AssertsBy  bool   `json:"AssertsBy,omitempty"`
 	Failed     bool   `json:"Failed,omitempty"`
+	Skipped    string `json:"Skipped,omitempty"`
 }
 
 // The test attributes the runtime reports on a leaf test as it ends, which go

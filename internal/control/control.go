@@ -3,7 +3,7 @@
 // inherits one end and finds it named in GOTEST_CONTROL, and the two sides
 // exchange newline-terminated ASCII lines of at most 256 bytes:
 //
-//	hello 2 <pid>             up: the suite took the channel; 2 is the protocol version
+//	hello 3 <pid>             up: the suite took the channel; 3 is the protocol version
 //	budget <duration>         up: the teardown budget the suite asks for
 //	stopped <reason>          up: a stop the runner did not send began
 //	done <function> <ending>  up: a generated function ended; ok, failed or skipped
@@ -34,8 +34,8 @@ import (
 const Env = "GOTEST_CONTROL"
 
 // Version is the protocol version a hello line carries. From 2 on, done lines
-// follow.
-const Version = 2
+// follow; from 3 on, the counts file of a text run names each skipped leaf.
+const Version = 3
 
 // MaxLine is the longest line in bytes, its newline included.
 const MaxLine = 256

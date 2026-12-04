@@ -69,7 +69,10 @@ func RunMethods(t *testing.T, cfg, budget gotest.SuiteConfig, m Methods) {
 	}
 	for _, c := range m.Cases {
 		if first := tripped(); first != "" {
-			t.Run(c.Name, func(it *testing.T) { skipFailFast(it, first) })
+			t.Run(c.Name, func(it *testing.T) {
+				ctors.Count(it) // a text run counts the skip
+				skipFailFast(it, first)
+			})
 			continue
 		}
 		passed := t.Run(c.Name, func(it *testing.T) {
