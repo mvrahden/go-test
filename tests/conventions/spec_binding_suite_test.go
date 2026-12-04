@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/mvrahden/go-test/internal/speccatalog"
+	"github.com/mvrahden/go-test/internal/testkit"
 	"github.com/mvrahden/go-test/pkg/gotest"
 )
 
@@ -49,6 +50,21 @@ func (s *SpecBindingTestSuite) TestEveryScenarioIsBound(t *gotest.T) {
 		})
 		w.It("lists every behavior of the suites, none incomplete", func(it *gotest.T) {
 			gotest.Empty(it, doc.Incomplete, "write the behaviors so the static reading lists them: literal labels and tables")
+		})
+	})
+}
+
+// A user runs scenarios on the whole module, where a unit test's label can
+// equal a clause and leave the scenario unjudged.
+func (s *SpecBindingTestSuite) TestNoScenarioIsAmbiguousInTheModule(t *gotest.T) {
+	root, err := filepath.Abs(filepath.Join("..", ".."))
+	gotest.NoError(t, err)
+	r, err := testkit.RunCLIWithEnv(t.Context(), root, []string{"GOOS=linux"},
+		"scenarios", "--specs="+speccatalog.SpecsDir, "--fail-on=ambiguous", "./...", "./examples/...")
+	gotest.NoError(t, err)
+	t.When("gotest scenarios binds specs/ to every suite of the module", func(w *gotest.T) {
+		w.It("finds each clause's label at one declaration only", func(it *gotest.T) {
+			gotest.Equal(it, 0, r.Exit, "reword the label outside tests/conformance so it no longer equals the clause:\n%s%s", r.Stdout, r.Stderr)
 		})
 	})
 }
