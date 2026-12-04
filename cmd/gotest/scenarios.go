@@ -358,25 +358,26 @@ Reads every spec.md under specs/ and openspec/specs/, or the files and
 directories --specs names (comma-separated, from the current directory) or
 the scenarios.specs key of .gotest.yml (from the module root), and binds each
 scenario to the suites of the packages by text, read from source: its GIVEN
-and WHEN texts equal a When's label and the Whens directly around it, the
-last innermost, and each THEN and AND text equals an It's label directly
-under that When. Texts compare with whitespace collapsed, backticks, ** and
-__ dropped, a trailing . , ; or : dropped and the first letter's case folded.
+and WHEN texts equal the label of a group (a When) and of the groups
+directly around it, the last innermost, and each THEN and AND text equals
+the label of a behavior (an It) directly under that group. Texts compare
+with whitespace collapsed, backticks, ** and __ dropped, a trailing . , ;
+or : dropped and the first letter's case folded.
 
 Without evidence a scenario is bound, unbound or ambiguous. With --input
 (a saved go test -json stream) or --verify (which runs the packages that
-hold a bound It), a bound scenario is verified, failing, not-run or vacuous.
+hold a bound behavior), a bound scenario is verified, failing, not-run or vacuous.
 
 Packages default to ./... .
 
 Flags:
   --specs=<paths>      Spec files or directories to read instead of the defaults
   --input=<file>       Judge the scenarios by a saved go test -json stream (- reads stdin)
-  --verify             Run the packages that hold a bound It and judge by that run
-  --unstated           Also list the Its under bound Whens that no clause states
+  --verify             Run the packages that hold a bound behavior and judge by that run
+  --unstated           Also list the behaviors under bound groups that no clause states
   --fail-on=<statuses> Exit 1 when a scenario has one of the comma-separated
                        statuses: ambiguous, failing, unbound, not-run, vacuous,
-                       or unstated for an It no clause states; all is every
+                       or unstated for a behavior no clause states; all is every
                        status the document can hold. Default with evidence:
                        ambiguous,failing; without it, none
   --format=<fmt>       text (default), json or md

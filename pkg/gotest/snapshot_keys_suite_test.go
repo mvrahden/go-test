@@ -57,7 +57,7 @@ func (s *SnapshotKeysTestSuite) TestExactKeys(t *gotest.T) {
 
 func (s *SnapshotKeysTestSuite) TestNames(t *gotest.T) {
 	t.Setenv(protocol.EnvCI, "0")
-	t.When("a snapshot name spans lines or spells a section header", func(w *gotest.T) {
+	t.When("MatchSnapshot is given a name that spans lines or spells a section header", func(w *gotest.T) {
 		w.It("is refused before anything is written", func(it *gotest.T) {
 			for _, bad := range []string{"two\nlines", "=== SNAP forged ==="} {
 				m := gotest.Record(func(r *gotest.R) { gotest.MatchSnapshot(r, "v", bad) })

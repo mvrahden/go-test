@@ -1,7 +1,7 @@
 # Scenarios Specification
 
 ## Purpose
-How `gotest scenarios` reads the scenarios of OpenSpec spec files, binds each to the `When` and `It` labels a module's suites declare by their text alone, with no marker and no committed file, reports what is unbound or ambiguous, judges each bound scenario by a saved stream or a run of its own, writes the result as text, JSON and Markdown, and when it exits non-zero.
+How `gotest scenarios` reads the scenarios of OpenSpec spec files, binds each to the labels of the groups (`When`) and behaviors (`It`) a module's suites declare, by their text alone, with no marker and no committed file, reports what is unbound or ambiguous, judges each bound scenario by a saved stream or a run of its own, writes the result as text, JSON and Markdown, and when it exits non-zero.
 
 ## Requirements
 
@@ -30,69 +30,69 @@ How `gotest scenarios` reads the scenarios of OpenSpec spec files, binds each to
 - **THEN** exits 2 naming the places it looked
 
 ### Requirement: Binding by text
-A scenario SHALL bind when its GIVEN and WHEN texts, with their ANDs, equal in order the labels of a `When` and the `When`s directly around it, the last innermost, and each THEN and AND text after them equals an `It` directly under it, read from source without running a test. Texts SHALL compare after whitespace is collapsed, backticks, `**` and `__` are dropped, trailing `.`, `,`, `;` or `:` is dropped and the first letter's case is folded.
+A scenario SHALL bind when its GIVEN and WHEN texts, with their ANDs, equal in order the labels of a group and the groups directly around it, the last innermost, and each THEN and AND text after them equals the label of a behavior directly under it, read from source without running a test. Texts SHALL compare after whitespace is collapsed, backticks, `**` and `__` are dropped, trailing `.`, `,`, `;` or `:` is dropped and the first letter's case is folded.
 
 #### Scenario: A scenario its suite states
-- **WHEN** a scenario's texts equal a When and its Its, but for the first letter's case, backticks and a trailing period
-- **THEN** binds the scenario, naming the file and line of each clause's It, and exits 0 without running a test
+- **WHEN** a scenario's texts equal the labels of a group and its behaviors, but for the first letter's case, backticks and a trailing period
+- **THEN** binds the scenario, naming the file and line of each clause's behavior, and exits 0 without running a test
 
 #### Scenario: A scenario with a GIVEN
 - **WHEN** a scenario has a GIVEN
-- **THEN** binds it only where its When sits directly in a When labelled with the GIVEN text
+- **THEN** binds it only where its group sits directly in a group labelled with the GIVEN text
 
 #### Scenario: A scenario no suite states
-- **WHEN** a scenario's WHEN text is no When's label, or a THEN text is no It's under it
-- **THEN** lists the scenario as unbound, naming the clause that has no When or no It
+- **WHEN** a scenario's WHEN text labels no group, or a THEN text labels no behavior under it
+- **THEN** lists the scenario as unbound, naming the clause that no group or no behavior states
 
 #### Scenario: Texts outside ASCII
 - **WHEN** two scenarios differ only in letters outside ASCII
-- **THEN** binds each to the When that spells it and not to the other
+- **THEN** binds each to the group that spells it and not to the other
 
-#### Scenario: An It no clause can be
-- **WHEN** the only It with a clause's text is under an Each row and not a When, or in a suite X_ excludes
+#### Scenario: A behavior no clause can bind
+- **WHEN** the only behavior with a clause's text is under an Each row and not a group, or in a suite X_ excludes
 - **THEN** lists the scenario as unbound
 
 ### Requirement: Ambiguity
-A clause whose text equals an `It` at more than one declaration, or an `It` the clauses of two scenarios bind, SHALL make each scenario involved ambiguous, naming every declaration, and none of them SHALL be judged; the rows of one table and the runs of one declaration SHALL be one `It`.
+A clause whose text equals a behavior's label at more than one declaration, or a behavior the clauses of two scenarios bind, SHALL make each scenario involved ambiguous, naming every declaration, and none of them SHALL be judged; the rows of one table and the runs of one declaration SHALL be one behavior.
 
-#### Scenario: One clause, two Its
-- **WHEN** a clause's text equals Its declared at two places under Whens with the scenario's text
-- **THEN** lists the scenario as ambiguous, naming the file and line of both Its
+#### Scenario: One clause, two behaviors
+- **WHEN** a clause's text equals behaviors declared at two places under groups with the scenario's text
+- **THEN** lists the scenario as ambiguous, naming the file and line of both behaviors
 
-#### Scenario: One It, two scenarios
+#### Scenario: One behavior, two scenarios
 - **WHEN** two capabilities hold a scenario with the same WHEN and THEN texts
 - **THEN** lists both scenarios as ambiguous
 
 #### Scenario: A clause under a table's rows
-- **WHEN** a bound When sits under the rows of an Each table
-- **THEN** binds each clause to one It, every row's run counting toward its verdict
+- **WHEN** a bound group sits under the rows of an Each table
+- **THEN** binds each clause to one behavior, every row's run counting toward its verdict
 
 ### Requirement: Behaviors no clause states
-With `--unstated`, the command SHALL list each `It` directly under a bound `When` whose label no clause states, with its file and line; without it, it SHALL list none.
+With `--unstated`, the command SHALL list each behavior directly under a bound group whose label no clause states, with its file and line; without it, it SHALL list none.
 
 #### Scenario: Asking for the unstated behaviors
-- **WHEN** a bound When holds an It no clause states and --unstated is given
-- **THEN** lists that It as unstated with its file and line
+- **WHEN** a bound group holds a behavior no clause states and --unstated is given
+- **THEN** lists that behavior as unstated with its file and line
 
 #### Scenario: Not asking for them
-- **WHEN** a bound When holds an It no clause states and --unstated is not given
+- **WHEN** a bound group holds a behavior no clause states and --unstated is not given
 - **THEN** lists no unstated behavior
 
 ### Requirement: Evidence
-With `--input=<events file>`, or `--verify`, which runs the packages that hold a bound `It` and no other, a bound scenario SHALL be verified when each clause's `It` passed with an assertion or an `AssertsBy`, failing when one failed, not-run when one was skipped, guarded or not reported, and vacuous when one passed with no assertion, each row and run of an `It` counted; the stream's manifest and packages SHALL name the run judged.
+With `--input=<events file>`, or `--verify`, which runs the packages that hold a bound behavior and no other, a bound scenario SHALL be verified when each clause's behavior passed with an assertion or an `AssertsBy`, failing when one failed, not-run when one was skipped, guarded or not reported, and vacuous when one passed with no assertion, each row and run of a behavior counted; the stream's manifest and packages SHALL name the run judged.
 
 #### Scenario: Judging by a saved stream
 - **WHEN** scenarios is given a saved stream with --input
-- **THEN** lists each bound scenario as verified, failing, not-run or vacuous as its Its ran
+- **THEN** lists each bound scenario as verified, failing, not-run or vacuous as its behaviors ran
 - **AND** names the stream's run, its version and arguments and the packages it ran, as the run judged
 
-#### Scenario: A skipped It
-- **WHEN** a clause's It was skipped or its suite's guard kept it from running
+#### Scenario: A skipped behavior
+- **WHEN** a clause's behavior was skipped or its suite's guard kept it from running
 - **THEN** lists the scenario as not-run, not verified
 
 #### Scenario: Running the bound packages
 - **WHEN** scenarios is given --verify
-- **THEN** runs the packages that hold a bound It and no other, and judges the scenarios by that run
+- **THEN** runs the packages that hold a bound behavior and no other, and judges the scenarios by that run
 
 ### Requirement: A run of its own that fails
 When the run `--verify` made exits non-zero, the command SHALL count it as a failing finding of its own, whatever the scenarios read: `failing` in `--fail-on`, the default with evidence included, SHALL then exit 1. The text format SHALL name the run on a `failing` line of its own, before the scenarios, and in the closing line's evidence segment, and the JSON document SHALL mark its `run` as `failed`.
@@ -107,11 +107,11 @@ When the run `--verify` made exits non-zero, the command SHALL count it as a fai
 - **THEN** exits 0, the closing line naming evidence: run, and marks no run failed
 
 ### Requirement: The scenarios document
-With `--format=json` the command SHALL print one document opening with `version` and `schema` that holds the evidence, the run, the spec files, a summary and each scenario with its clauses and their `It`s, in file and line order, with module-relative paths. The text format SHALL list the scenarios not bound or verified first and end stdout with one `gotest scenarios:` closing line; `--format=md` SHALL write a table per capability.
+With `--format=json` the command SHALL print one document opening with `version` and `schema` that holds the evidence, the run, the spec files, a summary and each scenario with its clauses and the behaviors that state them, in file and line order, with module-relative paths. The text format SHALL list the scenarios not bound or verified first and end stdout with one `gotest scenarios:` closing line; `--format=md` SHALL write a table per capability.
 
 #### Scenario: The document as JSON
 - **WHEN** scenarios writes --format=json
-- **THEN** prints one document opening with version and schema that holds evidence, run, specs, summary and scenarios, each with its clauses and their Its, with no absolute path
+- **THEN** prints one document opening with version and schema that holds evidence, run, specs, summary and scenarios, each with its clauses and their behaviors, with no absolute path
 
 #### Scenario: The document as text
 - **WHEN** scenarios writes the text format

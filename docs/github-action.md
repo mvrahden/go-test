@@ -46,6 +46,8 @@ The tables below are the canonical action surface — a drift guard test keeps t
 | `audit` | `false` (default) never audits; `auto` appends `gotest audit`'s comparison with the pull request's base to the step summary on `pull_request` events; `true` also on other events, against `github.event.before` ([Audit and attestation](#audit-and-attestation)) |
 | `audit-fail-on` | Finding classes the audit fails the step on (`--fail-on`), comma-separated; default empty reports and never fails |
 | `audit-mutate` | Experimental. Also judge the mutants of the changed lines (`--mutate`): a duration such as `5m` is their budget (`--mutate-budget`), `true` the CLI's default; default empty mutates nothing |
+| `scenarios` | `false` (default) never reports; `true` appends `gotest scenarios`' report, judged by the run's stream, to the step summary ([Scenarios](#scenarios)) |
+| `scenarios-fail-on` | Scenario statuses the report fails the step on (`--fail-on`), comma-separated; default empty reports and never fails |
 | `attest` | Experimental. Attest the run's result with the in-toto test-result predicate through `actions/attest`; the job must grant `id-token: write` and `attestations: write` (default `false`) |
 | `version` | `gomod` (default) runs the CLI from go.mod; a tag (e.g. `v1.0.0`, `latest`) installs globally |
 
@@ -58,6 +60,7 @@ The tables below are the canonical action surface — a drift guard test keeps t
 | `badge` | Path of the rendered coverage badge SVG (empty unless badge is enabled and the tests ran) |
 | `events-file` | Absolute path of the saved event stream (empty unless `events-file` is set and the file was written) |
 | `audit-report` | Path of the audit's Markdown document (empty when the audit did not run) |
+| `scenarios-report` | Path of the scenarios' Markdown document (empty when the report did not run) |
 | `attestation-url` | URL of the run's attestation (empty unless `attest` is enabled and it was made) |
 | `bench-report` | Path to the `gotest bench --json` report file (empty if bench not enabled) |
 | `bench-breached-keys` | Comma-joined benchmark keys that breached the gate (empty if none or no gate) |
@@ -85,6 +88,17 @@ permissions:
 ```
 
 Without them, as on a pull request from a fork, the attestation fails softly: the job goes on and the summary says what was missing. Verify one with `gh attestation verify` against the archive, with `--predicate-type https://in-toto.io/attestation/test-result/v0.1`.
+
+## Scenarios
+
+With `scenarios: true` the action runs [`gotest scenarios`](../README.md#scenarios-from-openspec) over the same packages after the tests and appends its Markdown document to the step summary: each OpenSpec scenario under `specs/` or `openspec/specs/`, bound to the suites by text and judged by the run's own event stream ([Evidence](../specs/scenarios/spec.md#requirement-evidence)), which the action keeps in `runner.temp` when `events-file` is not set. The step only reports: a scenario the CLI's default policy flags is a warning, and the step fails only when `scenarios-fail-on` names statuses ([The policy exit](../specs/scenarios/spec.md#requirement-the-policy-exit)), and then also when the CLI cannot judge them. A module without a spec file, a run that saved no stream, or a gotest without the `scenarios` command gets a line in the summary saying the report was skipped and why.
+
+```yaml
+- uses: mvrahden/go-test@v1
+  with:
+    scenarios: true
+    scenarios-fail-on: unbound,failing,ambiguous
+```
 
 ## Event Stream
 

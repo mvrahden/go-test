@@ -63,6 +63,12 @@ inputs:
   audit-mutate:
     description: "Experimental: also judge the mutants of the changed lines (gotest audit --mutate), which reruns the suites that executed each line once per mutant: a duration such as 5m is the time they may take (--mutate-budget), true the CLI's default budget; empty (the default) mutates nothing"
     default: ""
+  scenarios:
+    description: "After the tests, append gotest scenarios' report to the step summary: each OpenSpec scenario under specs/ or openspec/specs/, bound to the suites by text and judged by the run's stream; false (default) never, true on every event"
+    default: "false"
+  scenarios-fail-on:
+    description: "Scenario statuses the report fails the step on (gotest scenarios --fail-on), comma-separated; empty (the default) reports and never fails"
+    default: ""
   attest:
     description: "Experimental: attest the run's result with the in-toto test-result predicate through actions/attest, its subject the tested commit's source; the caller's job must grant id-token: write and attestations: write"
     default: "false"
@@ -86,6 +92,9 @@ outputs:
   audit-report:
     description: "Path of the audit's Markdown document (empty when the audit did not run)"
     value: ${{ steps.audit.outputs.audit-report }}
+  scenarios-report:
+    description: "Path of the scenarios' Markdown document (empty when the report did not run)"
+    value: ${{ steps.scenarios.outputs.scenarios-report }}
   attestation-url:
     description: "URL of the run's attestation (empty unless attest is enabled and it was made)"
     value: ${{ steps.attest.outputs.attestation-url }}
@@ -165,6 +174,7 @@ runs:
         INPUT_EVENTS_FILE: ${{ inputs.events-file }}
         INPUT_VERSION: ${{ inputs.version }}
         INPUT_AUDIT: ${{ inputs.audit }}
+        INPUT_SCENARIOS: ${{ inputs.scenarios }}
         INPUT_ATTEST: ${{ inputs.attest }}
         EVENT_NAME: ${{ github.event_name }}
       run: |
@@ -182,13 +192,17 @@ runs:
         if [ "$audit" = "true" ] || { [ "$audit" = "auto" ] && [ "$EVENT_NAME" = "pull_request" ]; }; then
           want_audit=1
         fi
+        scenarios="${INPUT_SCENARIOS:-false}"
+        case "$scenarios" in true | false) ;; *)
+          echo "::error::scenarios must be true or false; got ${scenarios}"; exit 2;;
+        esac
 
         args=(summary --github)
 
         # The help is read whole: grep -q would close the pipe early, and
         # pipefail turns the CLI's broken pipe into a failed probe.
         summary_help=""
-        if [ -n "$INPUT_EVENTS_FILE" ] || [ -n "$want_audit" ] || [ "$INPUT_ATTEST" = "true" ]; then
+        if [ -n "$INPUT_EVENTS_FILE" ] || [ -n "$want_audit" ] || [ "$scenarios" = "true" ] || [ "$INPUT_ATTEST" = "true" ]; then
           summary_help="$("${cmd[@]}" summary --help 2>/dev/null || true)"
         fi
 
@@ -216,10 +230,11 @@ runs:
           args+=("--events-file=$events_file")
         fi
 
-        # The audit and the attestation read the run's stream: one is kept
-        # in RUNNER_TEMP when the caller keeps none and the CLI can write it.
+        # The audit, the scenarios and the attestation read the run's stream:
+        # one is kept in RUNNER_TEMP when the caller keeps none and the CLI
+        # can write it.
         stream="$events_file"
-        if [ -z "$stream" ] && { [ -n "$want_audit" ] || [ "$INPUT_ATTEST" = "true" ]; } &&
+        if [ -z "$stream" ] && { [ -n "$want_audit" ] || [ "$scenarios" = "true" ] || [ "$INPUT_ATTEST" = "true" ]; } &&
           [[ "$summary_help" == *--events-file* ]]; then
           stream="${RUNNER_TEMP}/gotest-run-events.json"
           if command -v cygpath > /dev/null; then
@@ -450,6 +465,78 @@ runs:
         fi
         if [ "$code" -ne 0 ]; then
           echo "::warning title=gotest audit::gotest audit exited ${code}; its report says why"
+        fi
+        exit 0
+
+    - name: Report the scenarios
+      id: scenarios
+      if: ${{ !cancelled() && inputs.scenarios == 'true' && steps.test.outputs.exit-code != '' }}
+      shell: bash
+      env:
+        INPUT_SCENARIOS_FAIL_ON: ${{ inputs.scenarios-fail-on }}
+        INPUT_PACKAGES: ${{ inputs.packages }}
+        INPUT_VERSION: ${{ inputs.version }}
+        STREAM: ${{ steps.test.outputs.stream }}
+      run: |
+        if [ "$INPUT_VERSION" != "gomod" ]; then
+          cmd=(gotest)
+        else
+          cmd=("$GOTEST_BIN")
+        fi
+
+        skip() {
+          echo "gotest scenarios skipped: $1"
+          printf '\n> gotest scenarios skipped: %s\n' "$1" >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+        }
+
+        # Read whole, as the test step reads summary's help. A gotest without
+        # the command prints its general help, which names no --input.
+        scenarios_help="$("${cmd[@]}" scenarios --help 2>/dev/null || true)"
+        if [[ "$scenarios_help" != *--input=* ]]; then
+          skip "the gotest in use has no scenarios command"
+        fi
+        if [ -z "$STREAM" ] || [ ! -f "$STREAM" ]; then
+          skip "the run saved no event stream"
+        fi
+
+        report="${RUNNER_TEMP}/gotest-scenarios.md"
+        log="${RUNNER_TEMP}/gotest-scenarios.log"
+        rm -f "$report"
+        args=(scenarios "--input=$STREAM" --format=md "--output=$report")
+        if [ -n "$INPUT_SCENARIOS_FAIL_ON" ]; then
+          args+=("--fail-on=$INPUT_SCENARIOS_FAIL_ON")
+        fi
+        case "$INPUT_PACKAGES" in *\"*|*\'*)
+          echo "::error::packages must not contain quotes: one entry per word or line"; exit 2;;
+        esac
+        read -r -d '' -a pkgs <<< "$INPUT_PACKAGES" || true
+        args+=("${pkgs[@]}")
+
+        set +e
+        "${cmd[@]}" "${args[@]}" 2> "$log"
+        code=$?
+        set -e
+        cat "$log" >&2
+        # A module without spec files has nothing to report: the CLI's own
+        # sentence says where it looked.
+        if [ "$code" -eq 2 ] && grep -q "no spec\.md" "$log"; then
+          skip "$(grep -m1 "no spec\.md" "$log" | sed 's/^FAIL: //')"
+        fi
+        if [ -s "$report" ]; then
+          { echo; cat "$report"; } >> "$GITHUB_STEP_SUMMARY"
+          echo "scenarios-report=$report" >> "$GITHUB_OUTPUT"
+        fi
+
+        # Only a policy the caller set fails the step.
+        if [ "$code" -ne 0 ] && [ -n "$INPUT_SCENARIOS_FAIL_ON" ]; then
+          exit "$code"
+        fi
+        if [ "$code" -eq 1 ]; then
+          echo "::warning title=gotest scenarios::a scenario is failing or ambiguous; the report says which"
+        elif [ "$code" -ne 0 ]; then
+          reason="$(grep -m1 '^FAIL: ' "$log" | sed 's/^FAIL: //' || true)"
+          echo "::warning title=gotest scenarios::gotest scenarios exited ${code}: ${reason:-its output above says why}"
         fi
         exit 0
 

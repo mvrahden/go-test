@@ -305,7 +305,7 @@ func (s *MarkdownSafetyTestSuite) TestRenderMarkdown_AGroupFailsOnItsOwn(t *gote
 		"--- FAIL: TestBootTestSuite/TestStart/the_disk_|_is_full (0.00s)\n",
 	))
 	bare := renderMarkdownOf(groupFailurePackages())
-	t.When("a group fails with every behavior under it passing", func(w *gotest.T) {
+	t.When("the Markdown renders a group that fails while every behavior under it passes", func(w *gotest.T) {
 		w.It("shows the failure and what it wrote on the group's row", func(it *gotest.T) {
 			gotest.Contains(it, out, "  - **FAIL** when the disk \\| is full\n    ```text\n    boot_test.go:9: no space <left>\n    boot_test.go:10: retry later\n    ```\n    - PASS starts\n")
 		})

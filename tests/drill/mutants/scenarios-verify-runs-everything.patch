@@ -1,5 +1,5 @@
-Expect: ^FAIL .*conformance/scenarios ScenariosEvidence / Evidence / when scenarios is given --verify / runs the packages that hold a bound It and no other, and judges the scenarios by that run \(
-Clause: when scenarios is given --verify → runs the packages that hold a bound It and no other, and judges the scenarios by that run
+Expect: ^FAIL .*conformance/scenarios ScenariosEvidence / Evidence / when scenarios is given --verify / runs the packages that hold a bound behavior and no other, and judges the scenarios by that run \(
+Clause: when scenarios is given --verify → runs the packages that hold a bound behavior and no other, and judges the scenarios by that run
 --- a/cmd/gotest/scenarios.go
 +++ b/cmd/gotest/scenarios.go
 @@ -297,7 +297,7 @@

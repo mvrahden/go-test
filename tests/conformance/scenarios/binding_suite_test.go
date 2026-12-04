@@ -39,8 +39,8 @@ func (s *ScenariosBindingTestSuite) AfterAll(t *gotest.T) {
 }
 
 func (s *ScenariosBindingTestSuite) TestBindingByText(t *gotest.T) {
-	t.When("a scenario's texts equal a When and its Its, but for the first letter's case, backticks and a trailing period", func(w *gotest.T) {
-		w.It("binds the scenario, naming the file and line of each clause's It, and exits 0 without running a test", func(it *gotest.T) {
+	t.When("a scenario's texts equal the labels of a group and its behaviors, but for the first letter's case, backticks and a trailing period", func(w *gotest.T) {
+		w.It("binds the scenario, naming the file and line of each clause's behavior, and exits 0 without running a test", func(it *gotest.T) {
 			gotest.Equal(it, 0, s.bound.Exit, "stderr: %s", s.bound.Stderr)
 			sc := byTitle(it, &s.doc, cartSpec, "An empty cart")
 			gotest.Equal(it, "bound", sc.Status)
@@ -54,7 +54,7 @@ func (s *ScenariosBindingTestSuite) TestBindingByText(t *gotest.T) {
 	})
 
 	t.When("a scenario has a GIVEN", func(w *gotest.T) {
-		w.It("binds it only where its When sits directly in a When labelled with the GIVEN text", func(it *gotest.T) {
+		w.It("binds it only where its group sits directly in a group labelled with the GIVEN text", func(it *gotest.T) {
 			sc := byTitle(it, &s.doc, cartSpec, "A member's discount")
 			gotest.Equal(it, "bound", sc.Status)
 			gotest.Equal(it, []string{"shop/cart_suite_test.go:28"}, at(sc.Whens))
@@ -62,8 +62,8 @@ func (s *ScenariosBindingTestSuite) TestBindingByText(t *gotest.T) {
 		})
 	})
 
-	t.When("a scenario's WHEN text is no When's label, or a THEN text is no It's under it", func(w *gotest.T) {
-		w.It("lists the scenario as unbound, naming the clause that has no When or no It", func(it *gotest.T) {
+	t.When("a scenario's WHEN text labels no group, or a THEN text labels no behavior under it", func(w *gotest.T) {
+		w.It("lists the scenario as unbound, naming the clause that no group or no behavior states", func(it *gotest.T) {
 			refund := byTitle(it, &s.doc, cartSpec, "A refund")
 			gotest.Equal(it, "unbound", refund.Status)
 			gotest.Empty(it, refund.Whens)
@@ -78,7 +78,7 @@ func (s *ScenariosBindingTestSuite) TestBindingByText(t *gotest.T) {
 	})
 
 	t.When("two scenarios differ only in letters outside ASCII", func(w *gotest.T) {
-		w.It("binds each to the When that spells it and not to the other", func(it *gotest.T) {
+		w.It("binds each to the group that spells it and not to the other", func(it *gotest.T) {
 			empty := byTitle(it, &s.doc, cartSpec, "空のカート")
 			full := byTitle(it, &s.doc, cartSpec, "満杯のカート")
 			gotest.Equal(it, "bound", empty.Status)
@@ -88,7 +88,7 @@ func (s *ScenariosBindingTestSuite) TestBindingByText(t *gotest.T) {
 		})
 	})
 
-	t.When("the only It with a clause's text is under an Each row and not a When, or in a suite X_ excludes", func(w *gotest.T) {
+	t.When("the only behavior with a clause's text is under an Each row and not a group, or in a suite X_ excludes", func(w *gotest.T) {
 		w.It("lists the scenario as unbound", func(it *gotest.T) {
 			for _, title := range []string{"Rows of a table", "A parked check"} {
 				sc := byTitle(it, &s.doc, cartSpec, title)
@@ -100,8 +100,8 @@ func (s *ScenariosBindingTestSuite) TestBindingByText(t *gotest.T) {
 }
 
 func (s *ScenariosBindingTestSuite) TestAmbiguity(t *gotest.T) {
-	t.When("a clause's text equals Its declared at two places under Whens with the scenario's text", func(w *gotest.T) {
-		w.It("lists the scenario as ambiguous, naming the file and line of both Its", func(it *gotest.T) {
+	t.When("a clause's text equals behaviors declared at two places under groups with the scenario's text", func(w *gotest.T) {
+		w.It("lists the scenario as ambiguous, naming the file and line of both behaviors", func(it *gotest.T) {
 			sc := byTitle(it, &s.doc, cartSpec, "Stock counted twice")
 			gotest.Equal(it, "ambiguous", sc.Status)
 			gotest.Equal(it, []string{"shop/stock_suite_test.go:17", "shop/stock_suite_test.go:25"}, at(sc.Clauses[0].Its))
@@ -117,14 +117,14 @@ func (s *ScenariosBindingTestSuite) TestAmbiguity(t *gotest.T) {
 }
 
 func (s *ScenariosBindingTestSuite) TestBehaviorsNoClauseStates(t *gotest.T) {
-	t.When("a bound When holds an It no clause states and --unstated is given", func(w *gotest.T) {
-		w.It("lists that It as unstated with its file and line", func(it *gotest.T) {
+	t.When("a bound group holds a behavior no clause states and --unstated is given", func(w *gotest.T) {
+		w.It("lists that behavior as unstated with its file and line", func(it *gotest.T) {
 			gotest.Equal(it, []string{"shop/cart_suite_test.go:23"}, at(s.unstatedDoc.Unstated))
 			gotest.Equal(it, []string{"TestCartTestSuite", "TestTotals", "the cart is empty", "logs nothing"}, s.unstatedDoc.Unstated[0].Path)
 		})
 	})
 
-	t.When("a bound When holds an It no clause states and --unstated is not given", func(w *gotest.T) {
+	t.When("a bound group holds a behavior no clause states and --unstated is not given", func(w *gotest.T) {
 		w.It("lists no unstated behavior", func(it *gotest.T) {
 			gotest.Empty(it, s.doc.Unstated)
 			gotest.Zero(it, s.doc.Summary.Unstated)

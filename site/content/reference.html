@@ -927,6 +927,8 @@ FAIL  pkg/bar TestProcessOrder / concurrent writes (1.2s)
           <tr><td><code>audit</code></td><td><code>false</code></td><td>Append <code>gotest audit</code>'s comparison with the base commit to the step summary: never for <code>false</code>, on <code>pull_request</code> events for <code>auto</code>, on every event that names a base for <code>true</code>.</td></tr>
           <tr><td><code>audit-fail-on</code></td><td><em>none</em></td><td>Finding classes the audit fails the step on (<code>--fail-on</code>); empty reports and never fails.</td></tr>
           <tr><td><code>audit-mutate</code></td><td><em>none</em></td><td>Experimental. Also judge the mutants of the changed lines (<code>--mutate</code>): a duration is their budget (<code>--mutate-budget</code>), <code>true</code> the CLI's default; empty mutates nothing.</td></tr>
+          <tr><td><code>scenarios</code></td><td><code>false</code></td><td>Append <code>gotest scenarios</code>' report, judged by the run's stream, to the step summary.</td></tr>
+          <tr><td><code>scenarios-fail-on</code></td><td><em>none</em></td><td>Scenario statuses the report fails the step on (<code>--fail-on</code>); empty reports and never fails.</td></tr>
           <tr><td><code>attest</code></td><td><code>false</code></td><td>Experimental. Attest the run's result with the in-toto test-result predicate through <code>actions/attest</code>; the job must grant <code>id-token: write</code> and <code>attestations: write</code>.</td></tr>
           <tr><td><code>version</code></td><td><code>gomod</code></td><td>Version to install, or <code>gomod</code> to resolve from <code>go.mod</code>.</td></tr>
         </tbody>
@@ -941,6 +943,7 @@ FAIL  pkg/bar TestProcessOrder / concurrent writes (1.2s)
           <tr><td><code>events-file</code></td><td>Absolute path of the saved event stream (empty unless <code>events-file</code> is set and the file was written).</td></tr>
           <tr><td><code>badge</code></td><td>Path of the rendered coverage badge SVG (empty unless <code>badge</code> is enabled and the tests ran).</td></tr>
           <tr><td><code>audit-report</code></td><td>Path of the audit's Markdown document (empty when the audit did not run).</td></tr>
+          <tr><td><code>scenarios-report</code></td><td>Path of the scenarios' Markdown document (empty when the report did not run).</td></tr>
           <tr><td><code>attestation-url</code></td><td>URL of the run's attestation (empty unless <code>attest</code> is enabled and it was made).</td></tr>
           <tr><td><code>bench-report</code></td><td>Path to the <code>gotest bench --json</code> report file (empty if <code>bench</code> is not enabled).</td></tr>
           <tr><td><code>bench-breached-keys</code></td><td>Comma-joined benchmark keys that breached the gate (empty if none or no gate).</td></tr>

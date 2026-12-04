@@ -6,7 +6,7 @@ Clause: when scenarios writes --format=md → writes a heading and a table of re
  		sc := &d.Scenarios[i]
  		if sc.File != file {
  			file = sc.File
--			fmt.Fprintf(w, "\n### %s\n\n`%s`\n\n| Requirement | Scenario | Status | Its |\n|---|---|---|---|\n", mdText(sc.Capability), sc.File)
+-			fmt.Fprintf(w, "\n### %s\n\n`%s`\n\n| Requirement | Scenario | Status | Behaviors |\n|---|---|---|---|\n", mdText(sc.Capability), sc.File)
 +			fmt.Fprintf(w, "\n### %s\n\n`%s`\n\n", mdText(sc.Capability), sc.File)
  		}
  		var its []string
