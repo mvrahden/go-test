@@ -117,7 +117,7 @@ func (s *CrossRunTestSuite) TestStoppedWhileItsRecordWaits(t *gotest.T) {
 			gotest.NoError(it, signalErr)
 			gotest.Equal(it, 0, secondExit, "stderr: %s", second.stderr)
 			gotest.Contains(it, second.stderr.String(), "gotest: the run is not recorded for --failed: stopped while waiting for "+lock+"\n")
-			gotest.Contains(it, second.stderr.String(), "gotest: PASS exit 0 | packages: 1 passed, 0 failed, 0 skipped\n")
+			gotest.Contains(it, second.stderr.String(), "gotest: PASS exit 0 | tests: 1 passed, 0 failed, 0 skipped, 0 not run | packages: 1 passed, 0 failed, 0 skipped\n")
 		})
 		w.It("leaves the checkout's last record and its history as they were", func(it *gotest.T) {
 			gotest.Equal(it, string(before), string(after))

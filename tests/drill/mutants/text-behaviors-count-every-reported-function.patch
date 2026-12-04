@@ -1,0 +1,15 @@
+Expect: ^FAIL .*conformance/cli CLIBehaviors .* / the -json run counts both subtests and the text run neither \(
+Expect: ^FAIL .*conformance/cli CLIBehaviors .* / both count 6 behaviors passed, 3 failed and 2 skipped \(
+Clause: when a text and a -json run of a suite whose method runs two passing subtests through t.T().Run end → the -json run counts both subtests and the text run neither
+Clause: when a text and a -json run of a package whose Its pass, fail and skip, and whose FailFast suite skips a method, end → both count 6 behaviors passed, 3 failed and 2 skipped
+--- a/internal/gotestrunner/behaviors.go
++++ b/internal/gotestrunner/behaviors.go
+@@ -128,7 +128,7 @@
+ 		}
+ 	}
+ 	for _, name := range append([]string{r.Target.SuiteName}, r.Target.FuzzFuncs...) {
+-		if t.reports(name) {
++		if false && t.reports(name) {
+ 			continue
+ 		}
+ 		id := control.FuncID(name)

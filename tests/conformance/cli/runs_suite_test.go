@@ -273,8 +273,9 @@ type runsDoc struct {
 			Args []string `json:"args"`
 		} `json:"manifest"`
 		Result struct {
-			ExitCode int             `json:"exitCode"`
-			Tests    json.RawMessage `json:"tests"`
+			ExitCode  int             `json:"exitCode"`
+			Tests     json.RawMessage `json:"tests"`
+			Behaviors json.RawMessage `json:"behaviors"`
 		} `json:"result"`
 		Failed   []struct{ Package, Test string } `json:"failed"`
 		Packages struct {
@@ -330,10 +331,12 @@ func (s *CLIRunRecordsTestSuite) TestTwoRunsListed(t *gotest.T) {
 			gotest.Equal(it, []ranPackage{{"fresh/c", "pass", first["fresh/c"].InputHash}, {"fresh/d", "fail", first["fresh/d"].InputHash}}, doc.Runs[1].Ran)
 			gotest.NotEmpty(it, first["fresh/c"].InputHash)
 		})
-		w.It("gives the text runs no test counts", func(it *gotest.T) {
+		w.It("gives the text runs their behaviors and no test counts", func(it *gotest.T) {
 			gotest.Len(it, doc.Runs, 2)
 			gotest.Empty(it, doc.Runs[0].Result.Tests)
 			gotest.Empty(it, doc.Runs[1].Result.Tests)
+			gotest.JSONEq(it, `{"passed":1,"failed":0,"skipped":0}`, string(doc.Runs[0].Result.Behaviors))
+			gotest.JSONEq(it, `{"passed":2,"failed":1,"skipped":0}`, string(doc.Runs[1].Result.Behaviors))
 			gotest.Contains(it, run.Stdout, `"result":{"exitCode":0,"packages":`)
 		})
 		w.It("names the directory the records are kept in, which holds a file for each", func(it *gotest.T) {
@@ -453,6 +456,29 @@ func (s *CLIRunRecordsTestSuite) TestARunThatRanNothing(t *gotest.T) {
 			gotest.Len(it, lines, 2)
 			gotest.Regexp(it, `\| EMPTY exit 0 \| packages: 0 current, 0 stale, 0 unknown \| .*gotest --changed \./good/$`, lines[0])
 			gotest.Regexp(it, `\| PASS exit 0 \| packages: 1 current, 0 stale, 0 unknown \| .*gotest \./good/$`, lines[1])
+		})
+	})
+}
+
+// A record of a -json run all of whose tests were skipped, as gotest wrote
+// one before it counted behaviors.
+const recordWithoutBehaviors = `{"Manifest":{"Version":"v1.42.0","Args":["-json","./b/"]},"Result":{"ExitCode":0,"Packages":{"Passed":1,"Failed":0,"Skipped":0},"Tests":{"Passed":0,"Failed":0,"Skipped":2}},"Failed":[]}`
+
+func (s *CLIRunRecordsTestSuite) TestARecordWithoutBehaviors(t *gotest.T) {
+	tr := stageFresh(t)
+	gotest.Equal(t, 0, tr.run(t, "./b/").Exit)
+	doc, _ := tr.runs(t)
+	name := time.Now().UTC().Add(time.Minute).Format("20060102T150405.000000000Z") + "-1-00000000.json"
+	gotest.NoError(t, os.WriteFile(filepath.Join(doc.HistoryDir, name), []byte(recordWithoutBehaviors+"\n"), 0o600))
+	text := tr.run(t, "runs")
+
+	t.When("gotest runs lists a record that counts tests and no behaviors, as gotest before v1.43 wrote one, all its tests skipped", func(w *gotest.T) {
+		w.It("the text format prints EMPTY exit 0 for it", func(it *gotest.T) {
+			gotest.Equal(it, 0, text.Exit, "stderr: %s", text.Stderr)
+			lines := strings.Split(strings.TrimRight(text.Stdout, "\n"), "\n")
+			gotest.Len(it, lines, 2)
+			gotest.Regexp(it, `\| EMPTY exit 0 \| .*gotest -json \./b/$`, lines[0])
+			gotest.Regexp(it, `\| PASS exit 0 \| .*gotest \./b/$`, lines[1])
 		})
 	})
 }

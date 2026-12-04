@@ -165,7 +165,7 @@ func (s *CLIChangedTestSuite) TestARunThatLeftPackagesOut(t *gotest.T) {
 	t.When("a --changed run leaves packages out as unchanged", func(w *gotest.T) {
 		w.It("ends stderr with a closing line counting the packages it ran and those unchanged", func(it *gotest.T) {
 			gotest.Equal(it, 0, text.Exit, "stderr: %s", text.Stderr)
-			gotest.Equal(it, "gotest: PASS exit 0 | packages: 2 passed, 0 failed, 0 skipped | changed only: 2 ran, 1 unchanged", lastLine(text.Stderr))
+			gotest.Equal(it, "gotest: PASS exit 0 | tests: 3 passed, 0 failed, 0 skipped, 0 not run | packages: 2 passed, 0 failed, 0 skipped | changed only: 2 ran, 1 unchanged", lastLine(text.Stderr))
 		})
 		w.It("opens its -json stream with a manifest whose Changed holds both counts", func(it *gotest.T) {
 			gotest.Equal(it, "gotest run", first.Package)

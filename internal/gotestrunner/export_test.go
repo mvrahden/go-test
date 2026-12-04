@@ -1101,3 +1101,21 @@ func ExportResetTimeoutScale() (restore func()) {
 func ExportGraceOf(cfg ProcessConfig) time.Duration { //nolint:gocritic // hugeParam: as NewManagedProcess
 	return (&ManagedProcess{config: cfg}).fallbackGrace()
 }
+
+// ExportNeverRan is r as the runner books a suite no process ran: with
+// verdict, fail or skip.
+func ExportNeverRan(r SuiteResult, verdict string) SuiteResult { //nolint:gocritic // hugeParam: test hook
+	r.booked = verdict
+	return r
+}
+
+// ExportStreamCensus writes stream through a -json collector opened by a
+// manifest, takes the census of a run that exited 0 over declared and
+// returns what the run judged.
+func ExportStreamCensus(stream string, declared DeclaredUnits) *protocol.RunResult { //nolint:gocritic // hugeParam: test hook
+	c := NewOutputCollector(RunStreamJSON, false, WithWriters(io.Discard, io.Discard), WithManifest(&protocol.Manifest{}))
+	_, _ = io.WriteString(c.jsonWriter(), stream)
+	c.takeCensus(PipelineConfig{}, declared, 0, nil)
+	res, _ := c.judged()
+	return res
+}

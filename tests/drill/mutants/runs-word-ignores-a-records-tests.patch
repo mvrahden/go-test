@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLIRunRecords .* / the text format prints EMPTY exit 0 for it \(
+Clause: when gotest runs lists a record that counts tests and no behaviors, as gotest before v1.43 wrote one, all its tests skipped → the text format prints EMPTY exit 0 for it
+--- a/cmd/gotest/runs.go
++++ b/cmd/gotest/runs.go
+@@ -278,8 +278,6 @@
+ 	switch {
+ 	case r.Behaviors != nil:
+ 		passed = r.Behaviors.Passed
+-	case r.Tests != nil:
+-		passed = r.Tests.Passed
+ 	}
+ 	switch {
+ 	case r.ExitCode != 0:

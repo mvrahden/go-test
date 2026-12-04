@@ -73,6 +73,9 @@ type SuiteResult struct {
 	// relayed is the census the process's events went through as they were
 	// written; nil for events that wait in Stdout.
 	relayed *suiteCensus
+	// booked is the verdict the runner gave a suite no process ran; "" for
+	// one a process ran.
+	booked string
 }
 
 // RunMode controls how a run executes its suites and collects their output.

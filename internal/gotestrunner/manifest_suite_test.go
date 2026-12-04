@@ -61,14 +61,14 @@ func (s *RunManifestTestSuite) TestEndRunClosesTheStream(t *gotest.T) {
 	gotestrunner.EndRun(0)
 
 	t.When("the run ends", func(w *gotest.T) {
-		w.It("writes the run's fail with the exit code and the verdicts by package and by test", func(it *gotest.T) {
+		w.It("writes the run's fail with the exit code and the verdicts by package, by test and by behavior", func(it *gotest.T) {
 			ev := lastRunEvent(it, closed)
 			gotest.Equal[any](it, "fail", ev["Action"])
 			gotest.Equal[any](it, "gotest run", ev["Package"])
 			gotest.Equal[any](it, true, ev["RunLevel"])
 			result, err := json.Marshal(ev["Result"])
 			gotest.NoError(it, err)
-			gotest.JSONEq(it, `{"ExitCode":1,"Packages":{"Passed":1,"Failed":1,"Skipped":0},"Tests":{"Passed":2,"Failed":0,"Skipped":1}}`, string(result))
+			gotest.JSONEq(it, `{"ExitCode":1,"Packages":{"Passed":1,"Failed":1,"Skipped":0},"Tests":{"Passed":2,"Failed":0,"Skipped":1},"Behaviors":{"Passed":1,"Failed":0,"Skipped":1}}`, string(result))
 		})
 		w.It("writes it once", func(it *gotest.T) {
 			gotest.Equal(it, closed, stdout.String())

@@ -139,10 +139,12 @@ type runsPackage struct {
 type runsResult struct {
 	ExitCode int       `json:"exitCode"`
 	Packages runsTally `json:"packages"`
-	// Tests is absent for a text run, which counts no tests.
-	Tests   *runsTally `json:"tests,omitempty"`
-	NotRun  *int       `json:"notRun,omitempty"`
-	Vacuous *int       `json:"vacuous,omitempty"`
+	// Tests is absent for a text run, which counts no tests; Behaviors for
+	// a run that could not count them, and in a record before v1.43.
+	Tests     *runsTally `json:"tests,omitempty"`
+	Behaviors *runsTally `json:"behaviors,omitempty"`
+	NotRun    *int       `json:"notRun,omitempty"`
+	Vacuous   *int       `json:"vacuous,omitempty"`
 }
 
 type runsTally struct {
@@ -214,6 +216,10 @@ func entryOf(k *gotestrunner.KeptRun, fresh map[string]map[string]string) runsEn
 		tests := runsTally(*t)
 		e.Result.Tests = &tests
 	}
+	if b := r.Result.Behaviors; b != nil {
+		behaviors := runsTally(*b)
+		e.Result.Behaviors = &behaviors
+	}
 	for _, p := range r.Packages {
 		e.Ran = append(e.Ran, runsPackage{Package: p.Package, Status: p.Verdict, InputHash: p.InputHash})
 	}
@@ -279,11 +285,14 @@ func freshnessOf(ctx context.Context, kept []gotestrunner.KeptRun) map[string]ma
 }
 
 // runWord is the closing line's word for a run: FAIL for a non-zero exit
-// code, EMPTY when nothing passed, counting tests where the record holds
-// them and packages otherwise, else PASS.
+// code, EMPTY when nothing passed, counting behaviors where the record holds
+// them, else tests, else packages, and PASS for any other.
 func runWord(r *runsResult) string {
 	passed := r.Packages.Passed
-	if r.Tests != nil {
+	switch {
+	case r.Behaviors != nil:
+		passed = r.Behaviors.Passed
+	case r.Tests != nil:
 		passed = r.Tests.Passed
 	}
 	switch {

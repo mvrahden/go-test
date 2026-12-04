@@ -657,6 +657,13 @@ shards of one run do not add up to every mutant exactly once.
 | `ai-agent-falsey-taken-as-a-name` | `AI_AGENT=0` names the agent `0` | CLI conformance: a run under `AI_AGENT=0` names an agent and prints agent output |
 | `ai-agent-falsey-ends-detection` | `AI_AGENT=0` stops the table from being read on | CLI conformance: a run under `AI_AGENT=0` and `CLAUDECODE=1` names no agent |
 | `run-tally-counts-every-test-passed` | the run's close counts every test verdict as a pass | CLI conformance: the closing event of a failing run counts no failed test |
+| `run-tally-counts-every-verdict-a-behavior` | the run's close counts every test verdict as a behavior's | CLI conformance: a failing It's run counts its When, method and suite among the behaviors |
+| `behaviors-remember-a-finished-package` | a package's tests still count as having tests of their own after the package's verdict | CLI conformance: the method the census books after its package's verdict counts no failed behavior |
+| `behaviors-never-count-a-failed-container` | a test that failed while none of its own did counts as no behavior | CLI conformance: the method that fails after its Its counts no failed behavior |
+| `text-behaviors-drop-skipped-leaves` | a text run counts no skipped leaf its counts file names | CLI conformance: the text run counts 0 behaviors skipped |
+| `text-behaviors-count-every-reported-function` | a text run counts a reported function as a behavior although tests were reported under it | CLI conformance: the text run counts the suite beside its leaves |
+| `text-behaviors-trust-hello-2` | a text run counts the behaviors of a process that says hello with version 2 | CLI conformance: the run records behaviors and its closing line counts tests |
+| `runs-word-ignores-a-records-tests` | `gotest runs` words a record without behaviors by its packages although it counts tests | cli conformance: the record whose tests were all skipped reads PASS exit 0 |
 | `run-close-forgets-the-census` | the census's judgement never reaches the run's close | CLI conformance: a passing run's closing event carries no count of units not run |
 | `run-close-claims-a-census` | the run's close counts units not run when the census did not judge | CLI conformance: the closing event of a -run narrowed run carries NotRun |
 | `saved-run-drops-the-exit-code` | a saved stream's run is read without the exit code its close carries | CLI conformance: summary --input names no exit code where the live summary named 1 |

@@ -19,21 +19,26 @@ func (s *CLISuiteReportTestSuite) TestOutputThatHidesTheResultLine(t *gotest.T) 
 	env := inCache(t.TempDir(), "GOTEST_CI=0")
 	t.When("a text run's passing suite hides its result line", func(w *gotest.T) {
 		w.It("passes each with exit 0 and no census failure", func(it *gotest.T) {
-			for sub, row := range gotest.Each(it, []flagRow{
-				{Desc: "stdout ends without a newline", args: []string{"../testdata/clireport/nonewline/"}},
-				{Desc: "os.Stdout is replaced", args: []string{"../testdata/clireport/stdoutgone/"}},
-				{Desc: "os.Stdout is replaced, under -v", args: []string{"-v", "../testdata/clireport/stdoutgone/"}},
-				{Desc: "AfterAll prints last", args: []string{"../testdata/clireport/afterall/"}},
-				{Desc: "the guard prints, then skips", args: []string{"../testdata/clireport/guard/"}},
-				{Desc: "a fuzz seed prints", args: []string{"../testdata/clireport/seeds/"}},
-				{Desc: "a TestMain wraps m.Run", args: []string{"../testdata/clireport/testmain/"}},
-				{Desc: "the run repeats under -count=2", args: []string{"-count=2", "../testdata/clireport/nonewline/"}},
+			const one = "PASS exit 0 | tests: 1 passed, 0 failed, 0 skipped"
+			for sub, row := range gotest.Each(it, []struct {
+				Desc    string
+				args    []string
+				closing string
+			}{
+				{Desc: "stdout ends without a newline", args: []string{"../testdata/clireport/nonewline/"}, closing: one},
+				{Desc: "os.Stdout is replaced", args: []string{"../testdata/clireport/stdoutgone/"}, closing: one},
+				{Desc: "os.Stdout is replaced, under -v", args: []string{"-v", "../testdata/clireport/stdoutgone/"}, closing: one},
+				{Desc: "AfterAll prints last", args: []string{"../testdata/clireport/afterall/"}, closing: one},
+				{Desc: "the guard prints, then skips", args: []string{"../testdata/clireport/guard/"}, closing: "EMPTY exit 0 | tests: 0 passed, 0 failed, 1 skipped"},
+				{Desc: "a fuzz seed prints", args: []string{"../testdata/clireport/seeds/"}, closing: one},
+				{Desc: "a TestMain wraps m.Run", args: []string{"../testdata/clireport/testmain/"}, closing: one},
+				{Desc: "the run repeats under -count=2", args: []string{"-count=2", "../testdata/clireport/nonewline/"}, closing: "PASS exit 0 | tests: 2 passed, 0 failed, 0 skipped"},
 			}) {
 				run, err := testkit.RunCLIWithEnv(sub.Context(), ".", env, row.args...)
 				gotest.NoError(sub, err)
 				gotest.Equal(sub, 0, run.Exit, "stdout: %s\nstderr: %s", run.Stdout, run.Stderr)
 				gotest.NotContains(sub, run.Stderr, "census")
-				gotest.Equal(sub, "gotest: PASS exit 0 | packages: 1 passed, 0 failed, 0 skipped", lastLine(run.Stderr))
+				gotest.Equal(sub, "gotest: "+row.closing+", 0 not run | packages: 1 passed, 0 failed, 0 skipped", lastLine(run.Stderr))
 			}
 		})
 	})
@@ -65,7 +70,7 @@ func (s *CLISuiteReportTestSuite) TestATestMainThatExitsZeroOverAFailedTest(t *g
 			gotest.Equal(it, 1, text.Exit, "stdout: %s\nstderr: %s", text.Stdout, text.Stderr)
 			gotest.Regexp(it, `(?m)^FAIL\t\S+/clireport/exitzero\t`, text.Stdout)
 			gotest.Contains(it, text.Stderr, "gotest: TestExitZeroTestSuite failed and its binary exited 0: a TestMain must exit with m.Run's result\n")
-			gotest.Equal(it, "gotest: FAIL exit 1 | packages: 0 passed, 1 failed, 0 skipped", lastLine(text.Stderr))
+			gotest.Equal(it, "gotest: FAIL exit 1 | tests: 1 passed, 1 failed, 0 skipped | packages: 0 passed, 1 failed, 0 skipped", lastLine(text.Stderr))
 		})
 		w.It("a -json run closes the stream with a fail carrying exit code 1 and one package failed", func(it *gotest.T) {
 			gotest.Equal(it, 1, js.Exit, "stderr: %s", js.Stderr)
@@ -79,7 +84,7 @@ func (s *CLISuiteReportTestSuite) TestATestMainThatExitsZeroOverAFailedTest(t *g
 		})
 		w.It("under agent output the closing line names FAIL and exit 1", func(it *gotest.T) {
 			gotest.Equal(it, 1, agent.Exit, "stdout: %s\nstderr: %s", agent.Stdout, agent.Stderr)
-			gotest.Regexp(it, `^gotest: FAIL exit 1 \| tests: 1 passed, 2 failed, 0 skipped \| packages: 0 passed, 1 failed, 0 skipped \| rerun: `, lastLine(agent.Stdout))
+			gotest.Regexp(it, `^gotest: FAIL exit 1 \| tests: 1 passed, 1 failed, 0 skipped \| packages: 0 passed, 1 failed, 0 skipped \| rerun: `, lastLine(agent.Stdout))
 		})
 	})
 }

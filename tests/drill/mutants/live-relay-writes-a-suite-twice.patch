@@ -2,8 +2,8 @@ Expect: ^FAIL .*conformance/cli .* / writes each suite's events once each, in th
 Clause: when a -json run is given --live while each of its two suites holds after its first method → writes each suite's events once each, in the order the suite wrote them, every line one whole event
 --- a/internal/gotestrunner/output_collector.go
 +++ b/internal/gotestrunner/output_collector.go
-@@ -262,7 +262,7 @@
- 		c.assertions.observeCounts(pkg, r.Counts, r.Stdout)
+@@ -274,7 +274,7 @@
+ 		c.countBehaviors(&r, &leaves)
  		c.flushReadyText()
  	case RunStreamJSON, RunCaptureJSON:
 -		if census == nil {

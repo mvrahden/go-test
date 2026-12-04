@@ -1,0 +1,14 @@
+Expect: ^FAIL .*conformance/cli CLIBehaviors .* / both count 6 behaviors passed, 3 failed and 2 skipped \(
+Expect: ^FAIL .*conformance/cli CLIAgentOutput .* / both end with the closing line counting 6 tests passed, 3 failed and 2 skipped \(
+Clause: when a text and a -json run of a package whose Its pass, fail and skip, and whose FailFast suite skips a method, end → both count 6 behaviors passed, 3 failed and 2 skipped
+Clause: when a text run of a package whose Its pass, fail and skip, and whose FailFast suite skips a method, ends, under agent output and without → both end with the closing line counting 6 tests passed, 3 failed and 2 skipped
+--- a/internal/gotestrunner/behaviors.go
++++ b/internal/gotestrunner/behaviors.go
+@@ -116,7 +116,6 @@
+ 			b.Passed++
+ 		}
+ 	}
+-	b.Skipped += len(t.skipped)
+ 	for name, n := range t.failed {
+ 		if n > 0 {
+ 			failed[name] = true

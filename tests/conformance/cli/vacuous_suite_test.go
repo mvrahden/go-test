@@ -86,13 +86,13 @@ func (s *CLIVacuousTestSuite) TestARunWithVacuousPasses(t *gotest.T) {
 			run, err := testkit.RunCLIWithEnv(it.Context(), ".", inCache(it.TempDir()), vacuousPkg)
 			gotest.NoError(it, err)
 			gotest.Equal(it, 0, run.Exit, "stderr: %s", run.Stderr)
-			gotest.Equal(it, "gotest: PASS exit 0 | tests: 5 vacuous | packages: 1 passed, 0 failed, 0 skipped", lastLine(run.Stderr))
+			gotest.Equal(it, "gotest: PASS exit 0 | tests: 12 passed, 0 failed, 1 skipped, 0 not run, 5 vacuous | packages: 1 passed, 0 failed, 0 skipped", lastLine(run.Stderr))
 		})
 		w.It("under agent output with --ci ends stdout with the closing line naming FAIL, exit 1 and 5 vacuous after the tests not run", func(it *gotest.T) {
 			run, err := testkit.RunCLIWithEnv(it.Context(), ".", inCache(it.TempDir(), "CLAUDECODE=1"), "--ci", vacuousPkg)
 			gotest.NoError(it, err)
 			gotest.Equal(it, 1, run.Exit, "stderr: %s", run.Stderr)
-			gotest.Equal(it, "gotest: FAIL exit 1 | tests: 18 passed, 0 failed, 1 skipped, 0 not run, 5 vacuous | packages: 1 passed, 0 failed, 0 skipped | rerun: go run github.com/mvrahden/go-test/cmd/gotest --failed --ci", lastLine(run.Stdout))
+			gotest.Equal(it, "gotest: FAIL exit 1 | tests: 12 passed, 0 failed, 1 skipped, 0 not run, 5 vacuous | packages: 1 passed, 0 failed, 0 skipped | rerun: go run github.com/mvrahden/go-test/cmd/gotest --failed --ci", lastLine(run.Stdout))
 		})
 	})
 }

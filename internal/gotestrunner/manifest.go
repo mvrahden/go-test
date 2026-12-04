@@ -10,7 +10,8 @@ import (
 )
 
 // runTally is what a stream its manifest opened has held: when it opened,
-// each package's last verdict and every test verdict. Nil counts nothing.
+// each package's last verdict, every test verdict and the behaviors among
+// them. Nil counts nothing.
 type runTally struct {
 	mu       sync.Mutex
 	opened   time.Time
@@ -21,9 +22,12 @@ type runTally struct {
 	hashes  map[string]string
 	order   []string
 	tests   protocol.Tally
-	notRun  *int
-	vacuous *int
-	closed  bool
+	// behaviors counts the verdicts leaves tells are behaviors'.
+	behaviors protocol.Tally
+	leaves    behaviorCount
+	notRun    *int
+	vacuous   *int
+	closed    bool
 	// failed are the units of every fail, once each, in stream order.
 	failed []protocol.FailedUnit
 }
@@ -47,8 +51,12 @@ func (r *runTally) count(pkg, test, action string, elapsed float64, hash string)
 	}
 	if test != "" {
 		r.tests.Add(action)
+		if r.leaves.counts(pkg, test, action) {
+			r.behaviors.Add(action)
+		}
 		return
 	}
+	r.leaves.packageDone(pkg)
 	if _, ok := r.packages[pkg]; !ok {
 		r.order = append(r.order, pkg)
 	}
@@ -141,7 +149,7 @@ func (s *startWriter) closing(code int, book bool) []byte {
 
 // resultLocked is what the stream has held so far, its exit code aside.
 func (r *runTally) resultLocked() protocol.RunResult {
-	result := protocol.RunResult{Tests: new(r.tests), NotRun: r.notRun, Vacuous: r.vacuous}
+	result := protocol.RunResult{Tests: new(r.tests), Behaviors: new(r.behaviors), NotRun: r.notRun, Vacuous: r.vacuous}
 	for _, pkg := range r.order {
 		result.Packages.Add(r.packages[pkg])
 	}
