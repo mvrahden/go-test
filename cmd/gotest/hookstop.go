@@ -42,7 +42,7 @@ type hookState struct {
 // its base and returns the weakenings not reported before, as the reason
 // to continue; "" when there are none, when a stop hook already continued
 // the turn, and on any failure.
-func stopReason(in hookInput) string {
+func stopReason(in *hookInput) string {
 	if in.StopHookActive || in.Cwd == "" {
 		return ""
 	}

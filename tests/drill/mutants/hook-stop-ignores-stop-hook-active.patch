@@ -5,7 +5,7 @@ Clause: when an agent ends its turn with stop_hook_active set, outside a git che
 @@ -43,7 +43,7 @@
  // to continue; "" when there are none, when a stop hook already continued
  // the turn, and on any failure.
- func stopReason(in hookInput) string {
+ func stopReason(in *hookInput) string {
 -	if in.StopHookActive || in.Cwd == "" {
 +	if in.Cwd == "" {
  		return ""

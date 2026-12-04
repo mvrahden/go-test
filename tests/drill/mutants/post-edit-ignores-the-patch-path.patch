@@ -1,0 +1,15 @@
+Expect: ^FAIL .*conformance/cli CLIAgentHook .* / exits 0 with the finding as additional context and no permission decision \(
+Expect: ^FAIL .*conformance/cli CLIAgentHook .* / exits 0 with one note that holds the findings of both packages \(
+Clause: when an agent's apply_patch edits a test file whose package has a lint finding, in a module that requires gotest → exits 0 with the finding as additional context and no permission decision
+Clause: when an agent's apply_patch edits test files of two packages that each have a lint finding → exits 0 with one note that holds the findings of both packages
+--- a/cmd/gotest/hook.go
++++ b/cmd/gotest/hook.go
+@@ -196,7 +196,7 @@
+ 		return []string{in.ToolInput.FilePath}
+ 	}
+ 	patch := strings.TrimSpace(in.ToolInput.Command)
+-	if !strings.HasPrefix(patch, "*** Begin Patch") {
++	if patch != "" {
+ 		return nil
+ 	}
+ 	var files []string

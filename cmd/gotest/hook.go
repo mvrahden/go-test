@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -41,6 +42,7 @@ type hookInput struct {
 	HookEventName  string `json:"hook_event_name"`
 	Cwd            string `json:"cwd"`
 	StopHookActive bool   `json:"stop_hook_active"`
+	ToolName       string `json:"tool_name"`
 	ToolInput      struct {
 		FilePath string `json:"file_path"`
 		Command  string `json:"command"`
@@ -87,15 +89,15 @@ func runHook(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	var note string
 	switch args[0] {
 	case "stop":
-		reason := stopReason(in)
+		reason := stopReason(&in)
 		if reason == "" {
 			return 0
 		}
 		return writeHookJSON(stdout, stderr, hookDecision{Decision: "block", Reason: reason})
 	case "post-edit":
-		note = postEditNote(in)
+		note = postEditNote(&in)
 	case "pre-shell":
-		note = preShellNote(in)
+		note = preShellNote(&in)
 	}
 	if note == "" {
 		return 0
@@ -117,46 +119,109 @@ func writeHookJSON(stdout, stderr io.Writer, answer any) int {
 	return 0
 }
 
-// postEditNote lints the package of an edited test file in a module that
-// uses gotest and returns what lint reports; "" when it is clean, when it
-// cannot finish in time or when the file is none of gotest's business.
-func postEditNote(in hookInput) string {
-	file := in.ToolInput.FilePath
-	if !strings.HasSuffix(file, "_test.go") || isGeneratedHarness(file) {
-		return ""
-	}
-	if !filepath.IsAbs(file) {
-		file = filepath.Join(in.Cwd, file)
-	}
-	if _, err := os.Stat(file); err != nil {
-		return ""
-	}
-	mod := findModule(filepath.Dir(file))
-	if mod == nil || !mod.usesGotest() {
-		return ""
-	}
-	rel, err := filepath.Rel(mod.root, filepath.Dir(file))
-	if err != nil {
-		return ""
-	}
-	pattern := "./" + filepath.ToSlash(rel)
-	if rel == "." {
-		pattern = "."
-	}
+// postEditNote lints the packages of the test files an edit wrote, in a
+// module that uses gotest, and returns what lint reports; "" when they are
+// clean, when lint cannot finish in time or when no file is gotest's
+// business.
+func postEditNote(in *hookInput) string {
 	self, err := os.Executable()
 	if err != nil {
 		return ""
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), hookLintBudget)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, self, "lint", pattern) //nolint:gosec // G204: this executable, on a package of the agent's module
-	cmd.Dir = mod.root
+	var notes []string
+	for _, pkgs := range editedPackages(in) {
+		if note := lintNote(ctx, self, pkgs.root, pkgs.patterns); note != "" {
+			notes = append(notes, note)
+		}
+	}
+	return strings.Join(notes, "\n\n")
+}
+
+// modulePackages are the packages of one module, as patterns from its root.
+type modulePackages struct {
+	root     string
+	patterns []string
+}
+
+// editedPackages groups the packages of the test files an edit wrote by
+// module, each once, leaving out generated files, files that are gone and
+// modules that do not use gotest.
+func editedPackages(in *hookInput) []modulePackages {
+	var mods []modulePackages
+	for _, file := range editedFiles(in) {
+		if !strings.HasSuffix(file, "_test.go") || isGeneratedHarness(file) {
+			continue
+		}
+		if !filepath.IsAbs(file) {
+			file = filepath.Join(in.Cwd, file)
+		}
+		if _, err := os.Stat(file); err != nil {
+			continue
+		}
+		mod := findModule(filepath.Dir(file))
+		if mod == nil || !mod.usesGotest() {
+			continue
+		}
+		rel, err := filepath.Rel(mod.root, filepath.Dir(file))
+		if err != nil {
+			continue
+		}
+		pattern := "./" + filepath.ToSlash(rel)
+		if rel == "." {
+			pattern = "."
+		}
+		i := slices.IndexFunc(mods, func(m modulePackages) bool { return m.root == mod.root })
+		if i < 0 {
+			mods = append(mods, modulePackages{root: mod.root})
+			i = len(mods) - 1
+		}
+		if !slices.Contains(mods[i].patterns, pattern) {
+			mods[i].patterns = append(mods[i].patterns, pattern)
+		}
+	}
+	return mods
+}
+
+// patchFileMarkers start the lines of an apply_patch that name a file the
+// patch writes.
+var patchFileMarkers = []string{"*** Add File: ", "*** Update File: ", "*** Move to: "}
+
+// editedFiles are the files an edit event wrote: tool_input.file_path, else
+// those a Codex apply_patch in tool_input.command adds, updates or moves to.
+// Codex reads the patch's lines trimmed.
+func editedFiles(in *hookInput) []string {
+	if in.ToolInput.FilePath != "" {
+		return []string{in.ToolInput.FilePath}
+	}
+	patch := strings.TrimSpace(in.ToolInput.Command)
+	if !strings.HasPrefix(patch, "*** Begin Patch") {
+		return nil
+	}
+	var files []string
+	for _, line := range strings.Split(patch, "\n") {
+		line = strings.TrimSpace(line)
+		for _, marker := range patchFileMarkers {
+			if name, ok := strings.CutPrefix(line, marker); ok && name != "" {
+				files = append(files, name)
+			}
+		}
+	}
+	return files
+}
+
+// lintNote runs this executable's lint over patterns in the module at root
+// and returns the note for what it reports; "" for nothing to say.
+func lintNote(ctx context.Context, self, root string, patterns []string) string {
+	cmd := exec.CommandContext(ctx, self, append([]string{"lint"}, patterns...)...) //nolint:gosec // G204: this executable, on packages of the agent's module
+	cmd.Dir = root
 	// A hook never downloads: a module not in the cache fails the load.
 	cmd.Env = append(os.Environ(), "GOPROXY=off")
 	cmd.WaitDelay = 2 * time.Second
 	var out bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &out
-	err = cmd.Run()
+	err := cmd.Run()
 	var exitErr *exec.ExitError
 	if err == nil || ctx.Err() != nil || !errors.As(err, &exitErr) {
 		return ""
@@ -165,7 +230,11 @@ func postEditNote(in hookInput) string {
 	if text == "" || strings.Contains(text, "GOPROXY=off") {
 		return ""
 	}
-	return fmt.Sprintf("gotest lint %s, the package of the test file just edited, reports:\n%s\n`gotest help lint` explains each rule.", pattern, capLines(text, hookNoteLines))
+	what := "the package of the test file just edited, reports"
+	if len(patterns) > 1 {
+		what = "the packages of the test files just edited, report"
+	}
+	return fmt.Sprintf("gotest lint %s, %s:\n%s\n`gotest help lint` explains each rule.", strings.Join(patterns, " "), what, capLines(text, hookNoteLines))
 }
 
 // capLines keeps the first n lines of text and counts the rest.
@@ -247,7 +316,7 @@ func (m *hookModule) command(dir string) string {
 
 // preShellNote returns a note for a shell command that runs go test over
 // packages declaring gotest suites; "" for any other command.
-func preShellNote(in hookInput) string {
+func preShellNote(in *hookInput) string {
 	line := in.ToolInput.Command
 	if !strings.Contains(line, "test") {
 		return ""
@@ -520,8 +589,10 @@ Otherwise writes nothing. Exits 0, or 1 on an unknown event or input that
 is not JSON; never 2, which agents read as a block.
 
 Events:
-  post-edit   After a file edit: for a _test.go file in a module that uses
-              gotest, the lint findings of its package
+  post-edit   After a file edit: for each _test.go file it wrote in a module
+              that uses gotest, tool_input.file_path or the files a Codex
+              apply_patch adds, updates or moves to, the lint findings of
+              its package, in one note
   pre-shell   Before a shell command: for go test over packages that declare
               gotest suites, a note naming the gotest command that runs them
   stop        When the agent ends its turn, in a git checkout of a module
@@ -531,6 +602,6 @@ Events:
               Nothing when stop_hook_active is set, or when the audit fails
               or takes longer than 20s
 
-The gotest plugin for Claude Code wires these events.
+The gotest plugin for Claude Code and Codex wires these events.
 `)
 }

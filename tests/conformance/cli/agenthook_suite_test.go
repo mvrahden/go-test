@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/mvrahden/go-test/internal/testkit"
@@ -97,6 +98,67 @@ func (s *CLIAgentHookTestSuite) TestAfterAnEdit(t *gotest.T) {
 				gotest.Empty(sub, run.Stdout)
 				gotest.Empty(sub, run.Stderr)
 			}
+		})
+	})
+}
+
+// codexPatchEvent is a PostToolUse event as Codex 0.173 writes it after an
+// apply_patch: the patch in tool_input.command, no file_path.
+func codexPatchEvent(t *gotest.T, cwd, patch string) string {
+	data, err := json.Marshal(map[string]any{
+		"session_id":      "0199a7e2-5b1c-7d40-9f3a-2c8e6b1d4f70",
+		"turn_id":         "turn-3",
+		"transcript_path": nil,
+		"cwd":             cwd,
+		"hook_event_name": "PostToolUse",
+		"model":           "gpt-5.5-codex",
+		"permission_mode": "default",
+		"tool_name":       "apply_patch",
+		"tool_input":      map[string]string{"command": patch},
+		"tool_response":   "Success. Updated the following files:\nM finding/finding_test.go\n",
+		"tool_use_id":     "call_7Qm2",
+	})
+	gotest.NoError(t, err)
+	return string(data)
+}
+
+func (s *CLIAgentHookTestSuite) TestAfterACodexPatch(t *gotest.T) {
+	t.When("an agent's apply_patch edits a test file whose package has a lint finding, in a module that requires gotest", func(w *gotest.T) {
+		patch := "*** Begin Patch\n*** Update File: finding/finding_test.go\n@@\n func (s *FindingTestSuite) TestAdds(t *gotest.T) {\n-\tgotest.True(t, 1+1 == 2)\n+\tgotest.True(t, 1+1 == 2) // adds\n }\n*** End Patch"
+		run, err := testkit.RunCLIWithInput(w.Context(), s.module, codexPatchEvent(w, s.module, patch), "hook", "post-edit")
+		gotest.NoError(w, err)
+		w.It("exits 0 with the finding as additional context and no permission decision", func(it *gotest.T) {
+			gotest.Equal(it, 0, run.Exit, "stderr: %s", run.Stderr)
+			gotest.Empty(it, run.Stderr)
+			var answer hookAnswer
+			gotest.NoError(it, json.Unmarshal([]byte(run.Stdout), &answer), "stdout: %s", run.Stdout)
+			gotest.Equal(it, "PostToolUse", answer.HookSpecificOutput["hookEventName"])
+			gotest.Contains(it, answer.HookSpecificOutput["additionalContext"], "finding_test.go:9:2: use Equal instead of True for == comparison (assertion-simplify)")
+			gotest.NotContains(it, answer.HookSpecificOutput, "permissionDecision")
+		})
+	})
+
+	t.When("an agent's apply_patch edits test files of two packages that each have a lint finding", func(w *gotest.T) {
+		patch := "*** Begin Patch\n" +
+			"*** Update File: finding/finding_test.go\n@@\n-\tgotest.True(t, 1+1 == 2)\n+\tgotest.True(t, 1+1 == 2)\n" +
+			"*** Update File: finding/finding.go\n@@\n package finding\n" +
+			"*** Update File: second/old_test.go\n*** Move to: second/second_test.go\n@@\n package second_test\n" +
+			"*** Add File: finding/gotest_psuite_test.go\n+package finding_test\n" +
+			"*** Delete File: clean/clean_test.go\n" +
+			"*** End Patch\n"
+		run, err := testkit.RunCLIWithInput(w.Context(), s.module, codexPatchEvent(w, s.module, patch), "hook", "post-edit")
+		gotest.NoError(w, err)
+		w.It("exits 0 with one note that holds the findings of both packages", func(it *gotest.T) {
+			gotest.Equal(it, 0, run.Exit, "stderr: %s", run.Stderr)
+			gotest.Empty(it, run.Stderr)
+			gotest.Equal(it, 1, strings.Count(run.Stdout, "\n"), "one JSON object: %s", run.Stdout)
+			var answer hookAnswer
+			gotest.NoError(it, json.Unmarshal([]byte(run.Stdout), &answer), "stdout: %s", run.Stdout)
+			note := answer.HookSpecificOutput["additionalContext"]
+			gotest.Contains(it, note, "gotest lint ./finding ./second, the packages of the test files just edited, report:")
+			gotest.Contains(it, note, "finding_test.go:9:2: use Equal instead of True for == comparison (assertion-simplify)")
+			gotest.Regexp(it, `second_test\.go:9:2: .*\(assertion-simplify\)`, note)
+			gotest.Equal(it, 1, strings.Count(note, "gotest help lint"))
 		})
 	})
 }

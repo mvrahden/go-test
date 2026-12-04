@@ -1132,6 +1132,7 @@ shards of one run do not add up to every mutant exactly once.
 | `test-variants-built-for-export-data` | the package loader asks for types in its listing with tests, so go list builds every test variant and test main | pkgload: the load with tests asks for types |
 | `run-books-a-cached-result` | a suite that ran before is booked passed without running again | cli conformance: a package run twice runs its tests again and marks nothing cached |
 | `hook-unknown-event-exits-0` | `gotest hook` answers an event it does not know with exit 0 | cli conformance: an unknown hook event exits 1 and names the events |
+| `post-edit-ignores-the-patch-path` | post-edit reads no file from a Codex `apply_patch` in `tool_input.command` | CLI conformance: a Codex patch that edits test files with lint findings gets no note |
 | `hook-stop-audits-against-head` | `gotest hook stop` audits against HEAD where origin names a default branch | cli conformance: the stop reason does not name the merge base with origin/main |
 | `hook-stop-lists-information` | `gotest hook stop` lists a changed body among the weakenings | cli conformance: the stop reason names the changed `TestMultiplies` |
 | `hook-stop-reports-again` | `gotest hook stop` forgets what it reported | cli conformance: the second end of the turn blocks again |

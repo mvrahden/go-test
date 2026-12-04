@@ -1225,41 +1225,16 @@ Agents with a plugin system can install it as a plugin instead. A plugin carries
 | VS Code with Copilot Chat | included in the [gotest extension](vscode-gotest) |
 | Any other agent | `npx skills add mvrahden/go-test` |
 
-The Claude Code plugin also carries hooks that call `gotest hook` ([An agent's hook events](specs/cli/spec.md#requirement-an-agents-hook-events)). Installing the plugin installs them: they run on file edits, shell commands and the end of a turn, and in a module that declares the tool they run that module's own `go tool gotest`, else a `gotest` on `PATH`.
-After the agent edits a `_test.go` file, it hands the agent what `gotest lint` reports for that package ([Lint findings after an agent's edit](specs/cli/spec.md#requirement-lint-findings-after-an-agents-edit)).
+The plugin also carries hooks that call `gotest hook`, which Claude Code and Codex both run ([An agent's hook events](specs/cli/spec.md#requirement-an-agents-hook-events)). Installing the plugin installs them: they run on file edits, shell commands and the end of a turn, and in a module that declares the tool they run that module's own `go tool gotest`, else a `gotest` on `PATH`.
+After the agent edits `_test.go` files, by a file edit or a Codex patch, it hands the agent in one note what `gotest lint` reports for their packages ([Lint findings after an agent's edit](specs/cli/spec.md#requirement-lint-findings-after-an-agents-edit)).
 Before the agent runs `go test` over suites, which `go test` does not run, it names the gotest command line that does ([A note before go test skips the suites](specs/cli/spec.md#requirement-a-note-before-go-test-skips-the-suites)); the command still runs.
 When the agent is about to end its turn in a git checkout, it audits the working tree against the merge base with `origin`'s default branch, without running a test, and hands back what the change weakened, removed or excluded tests, a guard, a raised budget, a new suppression and the like: the agent goes on to undo each or say so in its final message ([Weakenings at the end of an agent's turn](specs/cli/spec.md#requirement-weakenings-at-the-end-of-an-agents-turn)). Each weakening is handed back once per checkout, the state kept in gotest's cache; the wrapper starts no CLI in a checkout with no changed or untracked `.go` file, so a weakening only committed since the last turn waits for the next changed one.
 The hooks use `go tool gotest` where `go.mod` declares the tool and the `gotest` on `PATH` otherwise, download nothing, and do nothing where neither knows the `hook` command.
 They need `sh`, which Claude Code on Windows has through Git Bash.
 
-Codex reads the same hook events from `.codex/hooks.json` (or `~/.codex/hooks.json`), which you trust once with `/hooks`. In a module that declares the tool, this gives Codex the note before `go test`:
-
-```json
-{
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [{ "type": "command", "command": "GOPROXY=off go tool gotest hook pre-shell", "timeout": 30 }]
-      }
-    ]
-  }
-}
-```
-
-Codex's `Stop` event carries the same `cwd` and `stop_hook_active` fields and continues the turn on the same `decision: "block"` answer, so the stop audit wires the same way:
-
-```json
-{
-  "hooks": {
-    "Stop": [
-      { "hooks": [{ "type": "command", "command": "GOPROXY=off go tool gotest hook stop", "timeout": 30 }] }
-    ]
-  }
-}
-```
-
-Codex passes an `apply_patch` edit to its hooks in `tool_input.command`, with no file path, so `post-edit` has no file to lint there; Cursor's shell hook must return a permission decision, so it is not wired.
+In Codex, install the plugin and trust its hooks with `/hooks`; Codex asks again after each plugin update, and runs no hook of the plugin until you do. A module that pins gotest below v1.43 gets no lint note after a Codex patch: its CLI reads only a file edit.
+Hooks wired by hand in `.codex/hooks.json` or `~/.codex/hooks.json` for `gotest hook` must go once the plugin is installed: Codex runs every matching hook, so each event would run twice.
+Cursor's shell hook must return a permission decision, so it is not wired.
 
 An agent without skill support can still be pointed at the installed `SKILL.md` from its instructions file, such as `AGENTS.md`. The skill source lives in [`skills/writing-gotest-tests`](skills/writing-gotest-tests).
 

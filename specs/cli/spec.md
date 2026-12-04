@@ -1315,7 +1315,7 @@ In a git checkout of a module that uses gotest, `gotest hook stop` SHALL audit t
 - **THEN** exits 0 and writes nothing
 
 ### Requirement: Lint findings after an agent's edit
-After an agent edits a `_test.go` file in a module that is gotest or requires it, `gotest hook post-edit` SHALL lint the file's package and return what lint reports as additional context. It SHALL write nothing for a package lint finds clean, for a file that is not a test file, outside such a module, and when the lint does not finish within a minute.
+After an agent edits `_test.go` files in a module that is gotest or requires it, named by `tool_input.file_path` or by the Add File, Update File and Move to lines of a Codex patch in `tool_input.command`, `gotest hook post-edit` SHALL lint each file's package once and return what lint reports as one additional context. It SHALL write nothing for packages lint finds clean, for a file that is not a test file, outside such a module, and when the lint does not finish within a minute.
 
 #### Scenario: An edited test file with a lint finding
 - **WHEN** an agent edits a test file whose package has a lint finding, in a module that requires gotest
@@ -1324,6 +1324,14 @@ After an agent edits a `_test.go` file in a module that is gotest or requires it
 #### Scenario: An edit lint has nothing to say about
 - **WHEN** an agent edits a clean test file, a file that is not a test, or a test file in a module without gotest
 - **THEN** exits 0 and writes nothing
+
+#### Scenario: A Codex patch that edits a test file with a lint finding
+- **WHEN** an agent's apply_patch edits a test file whose package has a lint finding, in a module that requires gotest
+- **THEN** exits 0 with the finding as additional context and no permission decision
+
+#### Scenario: A Codex patch across two packages
+- **WHEN** an agent's apply_patch edits test files of two packages that each have a lint finding
+- **THEN** exits 0 with one note that holds the findings of both packages
 
 ### Requirement: A note before go test skips the suites
 Before an agent's shell command runs `go test`, after environment assignments, `env` or a `cd` included, over packages that declare gotest suites in a module that uses gotest, `gotest hook pre-shell` SHALL add a note that go test does not run them, with the command line rewritten to run `go tool gotest` where go.mod declares the tool, else `gotest`. It SHALL write nothing for go test over packages without suites, under -c, -n, -o or -fuzz, outside such a module, and for any other command.
