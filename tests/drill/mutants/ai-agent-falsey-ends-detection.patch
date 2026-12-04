@@ -1,0 +1,12 @@
+Expect: ^FAIL .*conformance/cli CLIRunManifest .* / names claude-code when CLAUDECODE=1 is set too \(
+Clause: when a -json run is made under AI_AGENT=0 → names claude-code when CLAUDECODE=1 is set too
+--- a/internal/agentenv/agentenv.go
++++ b/internal/agentenv/agentenv.go
+@@ -60,6 +60,7 @@
+ 			if !Falsey(v) {
+ 				return v, i
+ 			}
++			return "", -1
+ 		case r.Value == "" || v == r.Value:
+ 			return v, i
+ 		}

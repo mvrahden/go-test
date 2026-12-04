@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -284,10 +285,7 @@ func childEnv(markerDir string) []string {
 			strings.HasPrefix(kv, "CI="),
 			strings.HasPrefix(kv, "GOTEST_CANARY_DIR="),
 			strings.HasPrefix(kv, gitCeiling+"="),
-			strings.HasPrefix(kv, agentenv.EnvAgent+"="),
-			strings.HasPrefix(kv, "CLAUDECODE="),
-			strings.HasPrefix(kv, "CODEX_CI="),
-			strings.HasPrefix(kv, "CODEX_THREAD_ID="),
+			slices.ContainsFunc(agentenv.Names(), func(name string) bool { return strings.HasPrefix(kv, name+"=") }),
 			strings.HasPrefix(kv, protocol.EnvAgentOutput+"="),
 			strings.HasPrefix(kv, protocol.EnvLive+"="),
 			strings.HasPrefix(kv, protocol.EnvCacheDir+"="):

@@ -653,6 +653,9 @@ shards of one run do not add up to every mutant exactly once.
 | `agent-variable-ignored` | the agent is never read from `AI_AGENT` | CLI conformance: a run under `AI_AGENT=my-agent` names claude-code |
 | `agent-named-without-a-variable` | the agent is named whenever `CLAUDECODE` is not `0`, set or not | CLI conformance: a run with no agent variable names claude-code |
 | `codex-thread-id-ignored` | the agent is never read from `CODEX_THREAD_ID` | CLI conformance: a run with `CODEX_THREAD_ID` set names no agent and prints no agent output |
+| `agent-any-value-read-as-one` | a row of the agent table that takes any value takes only `1` | CLI conformance: a run under `CURSOR_AGENT=any` or `CODEX_THREAD_ID=thread-1` names no agent |
+| `ai-agent-falsey-taken-as-a-name` | `AI_AGENT=0` names the agent `0` | CLI conformance: a run under `AI_AGENT=0` names an agent and prints agent output |
+| `ai-agent-falsey-ends-detection` | `AI_AGENT=0` stops the table from being read on | CLI conformance: a run under `AI_AGENT=0` and `CLAUDECODE=1` names no agent |
 | `run-tally-counts-every-test-passed` | the run's close counts every test verdict as a pass | CLI conformance: the closing event of a failing run counts no failed test |
 | `run-close-forgets-the-census` | the census's judgement never reaches the run's close | CLI conformance: a passing run's closing event carries no count of units not run |
 | `run-close-claims-a-census` | the run's close counts units not run when the census did not judge | CLI conformance: the closing event of a -run narrowed run carries NotRun |

@@ -815,7 +815,7 @@ A -json run, and the run spec or summary renders, SHALL open its go test -json s
 - **THEN** names no commit and no dirty flag, and exits 0
 
 ### Requirement: The agent a run is made under
-A run's agent SHALL be the value of `AI_AGENT` when it is set; else `claude-code` under `CLAUDECODE=1`; else `codex` under `CODEX_CI=1` or a `CODEX_THREAD_ID` that is set, the variables Codex gives each command it runs; else none.
+A run's agent SHALL be named by the first row of the [agent table](../../README.md#agents-gotest-recognises) whose variable the run's environment sets to the row's value, or to any non-blank value where the row names none: by the row's agent, or by the variable's value for `AI_AGENT`. `AI_AGENT` set to `0`, `false`, `no` or `off`, in any case, SHALL match no row, and the table SHALL be read on past it. A run no row matches SHALL name no agent.
 
 #### Scenario: A run under an agent
 - **WHEN** a -json run is made under an agent
@@ -826,6 +826,15 @@ A run's agent SHALL be the value of `AI_AGENT` when it is set; else `claude-code
 - **WHEN** a -json run is made with no AI_AGENT under CODEX_CI=1, or with CODEX_THREAD_ID set
 - **THEN** names the agent codex
 - **AND** a text run made so prints agent output and says on stderr which variable turned it on
+
+#### Scenario: A run under any agent the table names records that name
+- **WHEN** a -json run is made with no AI_AGENT under a row of the agent table alone
+- **THEN** names the agent that row names
+
+#### Scenario: A falsey AI_AGENT
+- **WHEN** a -json run is made under AI_AGENT=0
+- **THEN** names no agent, and a text run made so prints go test's text
+- **AND** names claude-code when CLAUDECODE=1 is set too
 
 ### Requirement: What a run says it judged
 The stream's last event SHALL be the verdict of `gotest run`, `pass` for exit code 0 and `fail` for any other, whose `Result` holds `ExitCode`; `Packages`, the other packages by their last verdict; `Tests`, every test verdict, subtests included; and `NotRun`, the declared units the census found without a verdict, only when the census judged the run. A stopped run SHALL close its stream so too.

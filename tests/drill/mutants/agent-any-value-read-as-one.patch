@@ -1,0 +1,14 @@
+Expect: ^FAIL .*conformance/cli CLIRunManifest .* / names the agent that row names / CURSOR_AGENT \(
+Expect: ^FAIL .*conformance/cli CLIRunManifest .* / names the agent that row names / CODEX_THREAD_ID \(
+Clause: when a -json run is made with no AI_AGENT under a row of the agent table alone → names the agent that row names
+--- a/internal/agentenv/agentenv.go
++++ b/internal/agentenv/agentenv.go
+@@ -60,7 +60,7 @@
+ 			if !Falsey(v) {
+ 				return v, i
+ 			}
+-		case r.Value == "" || v == r.Value:
++		case v == r.Value || v == "1":
+ 			return v, i
+ 		}
+ 	}

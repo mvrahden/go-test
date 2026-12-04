@@ -1269,12 +1269,31 @@ An agent loads a skill only when it judges the task to need it, and a request as
 Run tests with `go tool gotest ./...` (suites) and `go test ./...` (stdlib tests), never a `gotest` on `PATH`; read the writing-gotest-tests skill before running, writing or changing tests.
 ```
 
-Under an agent a run prints for it. Where `AI_AGENT` is set, or Claude Code or Codex runs the command ([The agent a run is made under](specs/cli/spec.md#requirement-the-agent-a-run-is-made-under)), a text run prints only what failed, whole, and ends stdout with one line that holds the verdict, the exit code, the counts and the command that reruns the failures, so `tail -1` cannot lose it ([Agent output](specs/cli/spec.md#requirement-agent-output), [The closing line](specs/cli/spec.md#requirement-the-closing-line)); `--agent=false` or `GOTEST_AGENT=0` turns it off, and `--agent` turns it on anywhere.
+Under an agent a run prints for it. Where a variable of the [agent table](#agents-gotest-recognises) names the agent ([The agent a run is made under](specs/cli/spec.md#requirement-the-agent-a-run-is-made-under)), a text run prints only what failed, whole, and ends stdout with one line that holds the verdict, the exit code, the counts and the command that reruns the failures, so `tail -1` cannot lose it ([Agent output](specs/cli/spec.md#requirement-agent-output), [The closing line](specs/cli/spec.md#requirement-the-closing-line)); `--agent=false` or `GOTEST_AGENT=0` turns it off, and `--agent` turns it on anywhere.
 An agent gotest does not recognise names itself once, with `AI_AGENT=<name>` in the environment its settings give the commands it runs, never on each command: the run then records the agent and its test counts, which the extension's Runs view shows.
 Outside agent output the same line closes stderr, after go test's text on stdout.
 A suite binary that ran none of its tests, as under a `TestMain` that never calls `m.Run`, fails a text run as it fails `-json` ([The census in a text run](specs/cli/spec.md#requirement-the-census-in-a-text-run)).
 Every run leaves a record of what it failed in the gotest cache, and `gotest --failed` reruns only that, by method, a pass without an assertion that failed a `--ci` run included, in a text or `-json` run, `spec` or `summary` ([Rerunning what failed](specs/cli/spec.md#requirement-rerunning-what-failed)).
 Each package's verdict carries an input hash of the source it judged ([A package's input hash](specs/cli/spec.md#requirement-a-packages-input-hash)), so `gotest --changed` runs only the packages whose hash moved since the last run, or that failed in it, says on its closing line how many it left out and names in its `-json` manifest the packages it runs ([Running what changed](specs/cli/spec.md#requirement-running-what-changed)); a verdict of another `-short` or `--ci`, or of a run that selected among a package's tests, does not count ([The mode a verdict was taken under](specs/cli/spec.md#requirement-the-mode-a-verdict-was-taken-under), [A verdict of a part of a package's tests](specs/cli/spec.md#requirement-a-verdict-of-a-part-of-a-packages-tests)); a hash cannot see the environment or files read outside `testdata`, so a final check runs everything ([What an input hash cannot see](specs/cli/spec.md#requirement-what-an-input-hash-cannot-see)). `gotest runs` lists the runs kept for the directory with the packages each judged and how many of them are still current ([Listing the runs](specs/cli/spec.md#requirement-listing-the-runs)), and `spec --input=<file> --check-fresh` marks the stale packages of a saved stream ([Checking a stream against the tree](specs/cli/spec.md#requirement-checking-a-stream-against-the-tree)).
+
+### Agents gotest recognises
+
+A run reads these variables in this order, and the first one set as its row says names the agent; the run records that name, which `gotest runs` and the extension's Runs view show.
+`AI_AGENT` set to a word that says no, such as `AI_AGENT=0`, is passed over, and the rows below it are still read.
+A shell a person opens inside an agent's terminal inherits its variables, so a run there prints for the agent too; `--agent=false` or `GOTEST_AGENT=0` gives go test's text back.
+
+| Variable | Value | Agent |
+|---|---|---|
+| `AI_AGENT` | any but `0`, `false`, `no` or `off` | the value |
+| `CLAUDECODE` | `1` | `claude-code` |
+| `CODEX_CI` | `1` | `codex` |
+| `CODEX_THREAD_ID` | any | `codex` |
+| `GEMINI_CLI` | `1` | `gemini-cli` |
+| `COPILOT_CLI` | `1` | `copilot-cli` |
+| `COPILOT_AGENT` | `1` | `copilot` |
+| `OPENCODE` | `1` | `opencode` |
+| `CURSOR_AGENT` | any | `cursor` |
+| `CLINE_ACTIVE` | `true` | `cline` |
 
 Two commands give an agent the specification without the source. `gotest spec --static ./...` prints what a package promises before anything runs, and `gotest discover ./...` emits the same tree as JSON with a `behaviorsComplete` flag per method, so an agent never presents a partial list as the whole specification.
 

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mvrahden/go-test/internal/agentenv"
 	"github.com/mvrahden/go-test/internal/testkit"
 	"github.com/mvrahden/go-test/pkg/gotest"
 )
@@ -203,6 +204,60 @@ func (s *CLIRunManifestTestSuite) TestARunUnderAnAgent(t *gotest.T) {
 				first, _, _ := strings.Cut(run.Stderr, "\n")
 				gotest.Regexp(sub, `^gotest: agent output on \(`+r.why+`\): `, first)
 			}
+		})
+	})
+}
+
+// manifestAgent is the agent the manifest of a -json run under env names.
+func manifestAgent(t *gotest.T, env ...string) string {
+	run, err := testkit.RunPackageWithEnv(t.Context(), t.TempDir(), env, "../testdata/passing/")
+	gotest.NoError(t, err)
+	gotest.Equal(t, 0, run.Exit, "stderr: %s", run.Stderr)
+	first, _ := streamEnds(t, run.Stdout)
+	gotest.NotZero(t, first.Manifest)
+	return first.Manifest.Agent
+}
+
+func (s *CLIRunManifestTestSuite) TestARunUnderAnyAgentTheTableNames(t *gotest.T) {
+	type row struct {
+		Desc  string
+		env   string
+		agent string
+	}
+	t.When("a -json run is made with no AI_AGENT under a row of the agent table alone", func(w *gotest.T) {
+		w.It("names the agent that row names", func(it *gotest.T) {
+			var covered []string
+			for sub, r := range gotest.Each(it, []row{
+				{Desc: "CLAUDECODE", env: "CLAUDECODE=1", agent: "claude-code"},
+				{Desc: "CODEX_CI", env: "CODEX_CI=1", agent: "codex"},
+				{Desc: "CODEX_THREAD_ID", env: "CODEX_THREAD_ID=thread-1", agent: "codex"},
+				{Desc: "GEMINI_CLI", env: "GEMINI_CLI=1", agent: "gemini-cli"},
+				{Desc: "COPILOT_CLI", env: "COPILOT_CLI=1", agent: "copilot-cli"},
+				{Desc: "COPILOT_AGENT", env: "COPILOT_AGENT=1", agent: "copilot"},
+				{Desc: "OPENCODE", env: "OPENCODE=1", agent: "opencode"},
+				{Desc: "CURSOR_AGENT", env: "CURSOR_AGENT=any", agent: "cursor"},
+				{Desc: "CLINE_ACTIVE", env: "CLINE_ACTIVE=true", agent: "cline"},
+			}) {
+				gotest.Equal(sub, r.agent, manifestAgent(sub, r.env))
+				covered = append(covered, r.Desc)
+			}
+			gotest.Equal(it, agentenv.Names()[1:], covered, "every row of the agent table but AI_AGENT has a row here")
+		})
+	})
+}
+
+func (s *CLIRunManifestTestSuite) TestAFalseyAIAgent(t *gotest.T) {
+	t.When("a -json run is made under AI_AGENT=0", func(w *gotest.T) {
+		w.It("names no agent, and a text run made so prints go test's text", func(it *gotest.T) {
+			gotest.Empty(it, manifestAgent(it, "AI_AGENT=0"))
+			run, err := testkit.RunCLIWithEnv(it.Context(), ".", inCache(it.TempDir(), "AI_AGENT=0"), "../testdata/passing/")
+			gotest.NoError(it, err)
+			gotest.Equal(it, 0, run.Exit, "stderr: %s", run.Stderr)
+			gotest.Regexp(it, `^ok  \t\S+/testdata/passing\t\d+\.\d{3}s\n$`, run.Stdout)
+			gotest.NotContains(it, run.Stderr, "agent output")
+		})
+		w.It("names claude-code when CLAUDECODE=1 is set too", func(it *gotest.T) {
+			gotest.Equal(it, "claude-code", manifestAgent(it, "AI_AGENT=0", "CLAUDECODE=1"))
 		})
 	})
 }

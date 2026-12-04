@@ -17,6 +17,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/mvrahden/go-test/internal/agentenv"
 	"github.com/mvrahden/go-test/pkg/gotest"
 )
 
@@ -511,6 +512,57 @@ func (s *ReferenceTestSuite) TestTheVersionNamesEveryDocumentSchema(t *gotest.T)
 			}
 			slices.Sort(keys)
 			gotest.Equal(it, keys, slices.Sorted(maps.Keys(got)))
+		})
+	})
+}
+
+// agentRows are the rows a guide's agent table holds: agentenv's table, as
+// the guides print it.
+func agentRows() []string {
+	var falsey []string
+	for _, v := range agentenv.FalseyValues {
+		falsey = append(falsey, "`"+v+"`")
+	}
+	rows := make([]string, 0, len(agentenv.Table))
+	for _, r := range agentenv.Table {
+		value, name := "any", "the value"
+		switch {
+		case r.Env == agentenv.EnvAgent:
+			value = "any but " + strings.Join(falsey[:len(falsey)-1], ", ") + " or " + falsey[len(falsey)-1]
+		case r.Value != "":
+			value = "`" + r.Value + "`"
+		}
+		if r.Name != "" {
+			name = "`" + r.Name + "`"
+		}
+		rows = append(rows, fmt.Sprintf("| `%s` | %s | %s |", r.Env, value, name))
+	}
+	return rows
+}
+
+// tableUnder is the rows of the first table after heading in doc.
+func tableUnder(t *gotest.T, doc, heading string) []string {
+	_, rest, found := strings.Cut(doc, "\n"+heading+"\n")
+	gotest.True(t, found, "no %q heading", heading)
+	var rows []string
+	for _, line := range strings.Split(rest, "\n") {
+		switch {
+		case strings.HasPrefix(line, "| `"):
+			rows = append(rows, line)
+		case len(rows) > 0:
+			return rows
+		}
+	}
+	return rows
+}
+
+func (s *ReferenceTestSuite) TestTheGuidesTableEveryAgent(t *gotest.T) {
+	t.When("the guides' agent tables are compared with the variables a run reads", func(w *gotest.T) {
+		w.It("the README tables each, in the order they are read", func(it *gotest.T) {
+			gotest.Equal(it, agentRows(), tableUnder(it, readDoc(it, "README.md"), "### Agents gotest recognises"))
+		})
+		w.It("the skill's CLI reference tables each, in the order they are read", func(it *gotest.T) {
+			gotest.Equal(it, agentRows(), tableUnder(it, readDoc(it, "skills/writing-gotest-tests/reference/cli.md"), "## Agents gotest recognises"))
 		})
 	})
 }
