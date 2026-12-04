@@ -88,8 +88,8 @@ func (s *ScaleTestSuite) TestTheWaitsForAFixtureProcess(t *gotest.T) {
 		w.It("leaves a flat --setup-timeout as given", func(it *gotest.T) {
 			gotest.Equal(it, 10*time.Second, gotestrunner.ExportTeardownBudget(flat))
 		})
-		w.It("gives a stopped process that reported no budget 33s", func(it *gotest.T) {
-			gotest.Equal(it, 33*time.Second, gotestrunner.ExportGraceOf(gotestrunner.ProcessConfig{Grace: gotestrunner.GraceBudget}))
+		w.It("leaves a stopped process that reported no budget the unscaled 5m30s", func(it *gotest.T) {
+			gotest.Equal(it, 5*time.Minute+30*time.Second, gotestrunner.ExportGraceOf(gotestrunner.ProcessConfig{Grace: gotestrunner.GraceBudget}))
 		})
 	})
 }

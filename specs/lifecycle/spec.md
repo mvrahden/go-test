@@ -224,7 +224,7 @@ GOTEST_TIMEOUT_SCALE set to a number above zero SHALL multiply every Timeout and
 - **THEN** fails every suite before its fixtures, naming the value
 
 ### Requirement: The scale reaches the budgets gotest adds
-GOTEST_TIMEOUT_SCALE SHALL also multiply the budgets gotest adds to what fixtures and suites declare: the 30s a shared fixture process adds to its teardown budget, the 2m it gives a setup without a deadline once its runner is gone, the runner's waits for a fixture process that reported no budget, 30s for its setup and 2m or 30s for its exit, and the 5m30s a stopped suite that reported no budget gets. Messages name the scaled figure.
+GOTEST_TIMEOUT_SCALE SHALL also multiply the budgets gotest adds to what fixtures and suites declare: the 30s a shared fixture process adds to its teardown budget, the 2m it gives a setup without a deadline once its runner is gone, the runner's waits for a fixture process that reported no budget, 30s for its setup and 2m or 30s for its exit, and the 30s a suite process adds to the teardown budget it reports. Messages name the scaled figure.
 
 #### Scenario: A teardown budget under a scale below one
 - **WHEN** GOTEST_TIMEOUT_SCALE is 0.1 and a shared fixture declaring a 20s Timeout is resident and its AfterAll never returns
@@ -237,6 +237,10 @@ GOTEST_TIMEOUT_SCALE SHALL also multiply the budgets gotest adds to what fixture
 #### Scenario: The wait for a fixture process that reported nothing
 - **WHEN** GOTEST_TIMEOUT_SCALE is 0.1 and a shared fixture process reports no budget for 5s
 - **THEN** the run fails, saying the setup timed out after 3s
+
+#### Scenario: A suite's teardown budget under a scale below one
+- **WHEN** GOTEST_TIMEOUT_SCALE is 0.1 and the runner stops a suite whose fixture declares a 1s Timeout, whose SetupTimeout is 1s and which lingers 20s after its tests
+- **THEN** kills the suite after 3s plus the fixture's 0.1s and the setup's 0.1s, 3.2s
 
 ### Requirement: What an expired --timeout names
 An expired --timeout SHALL fail the run with exit 1 on the text, -json and spec pipelines alike, naming in one FAIL line what it cut short, the method where a stream exists and the suite in the text run, and SHALL still run the shared fixtures' AfterAll. It SHALL name as running only the tests whose process it cut short, not a test whose suite process ended on its own before it. A method that returned because the stop ended its context SHALL be booked failed, on -json and spec alike.

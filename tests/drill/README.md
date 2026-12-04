@@ -356,6 +356,7 @@ shards of one run do not add up to every mutant exactly once.
 | `timeout-scale-inherited` | the scale stays in the environment of the processes the tests start | canary: the method reading the environment fails |
 | `timeout-scale-misses-the-headroom` | the shared fixture process adds the unscaled 30s to its teardown budget under `GOTEST_TIMEOUT_SCALE` | canary: under 0.1 the hung release is force-killed after 32s, not 5s |
 | `timeout-scale-misses-the-setup-floor` | the runner waits the unscaled 30s for a fixture process that reported no budget | lifecycle conformance: under 0.1 the quiet process reports at 5s and the run passes |
+| `timeout-scale-misses-the-suite-headroom` | a suite process adds the unscaled 30s to the teardown budget it reports under `GOTEST_TIMEOUT_SCALE` | canary: under 0.1 the stopped suite lingers its 20s, not killed after 3.2s |
 | `timeout-scale-misses-the-unreported-teardown` | the runner gives a process that reported no teardown budget the unscaled 2m | runner: under 0.1 the wait is 2m, not 12s |
 | `timeout-watches-nothing` | a suite's `Timeout` holds nothing to a budget | canary: the slow-hook fixtures' methods pass instead of failing their budget |
 | `tree-fail-is-pass` | `BuildTree` classifies `fail` events as `pass` | ring-0 tree suite (the canary reads raw events, not the tree) |

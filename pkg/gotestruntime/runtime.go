@@ -334,7 +334,7 @@ func runDehydrate(node *FixtureNode) (err error) {
 func reportBudget(cfg MainConfig) {
 	path := computeMaxDAGPath(cfg.Fixtures)
 	recordReserve(path)
-	budget := recordBudget(path + cfg.MaxSuiteSetupTimeout + 30*time.Second)
+	budget := recordBudget(path + cfg.MaxSuiteSetupTimeout + scaleTimeout(30*time.Second))
 	if link != nil {
 		_ = link.Budget(budget)
 	}

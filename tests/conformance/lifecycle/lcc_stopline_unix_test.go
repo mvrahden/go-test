@@ -106,6 +106,19 @@ func (s *StopLineTestSuite) TestALongTeardownBudget(t *gotest.T) {
 	})
 }
 
+func (s *StopLineTestSuite) TestAScaledTeardownBudget(t *gotest.T) {
+	run, took := s.budgetRun(t, "GOTEST_TIMEOUT_SCALE=0.1", "STOPBUDGET_LINGER=20s")
+	t.When("GOTEST_TIMEOUT_SCALE is 0.1 and the runner stops a suite whose fixture declares a 1s Timeout, whose SetupTimeout is 1s and which lingers 20s after its tests", func(w *gotest.T) {
+		w.It("kills the suite after 3s plus the fixture's 0.1s and the setup's 0.1s, 3.2s", func(it *gotest.T) {
+			// Unscaled, the 30s headroom outlasts the linger.
+			gotest.NotContains(it, run.Markers, "lingered", "the suite outlived its budget; stderr: %s", run.Stderr)
+			gotest.Equal(it, 130, run.Exit, "stderr: %s", run.Stderr)
+			gotest.GreaterOrEqual(it, took, 3*time.Second)
+			gotest.Less(it, took, 15*time.Second)
+		})
+	})
+}
+
 func (s *StopLineTestSuite) TestTheChannelStaysWithTheSuite(t *gotest.T) {
 	markerDir := t.TempDir()
 	cmd := commandOf(s.cli, "-json", "../testdata/channel/")
