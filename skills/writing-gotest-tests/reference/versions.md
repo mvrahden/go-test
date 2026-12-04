@@ -1014,3 +1014,23 @@ What v1.42.1 changes:
    ([listing](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-listing-the-runs));
    the VS Code extension watches it, so a run made in a terminal or by an
    agent shows in its Runs tab without Refresh.
+
+## v1.43
+
+What v1.43 changes:
+
+1. **The counts are behaviors** — the closing line's `tests:`, `gotest
+   runs` and the VS Code extension count the tests that had no tests of
+   their own, and a test that failed while none of its own did
+   ([the behaviors a run counts](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-the-behaviors-a-run-counts)):
+   one failing `It` reads as 1 failed, where v1.42 counted its `When`, its
+   method and its suite too. A script that compared the number to a fixed
+   value sees a smaller one. The `-json` stream's closing `Result.Tests`
+   is unchanged; `Result.Behaviors` is new, and `version --json` names
+   events schema 2.
+2. **A plain text run counts them too** — it records its behaviors and
+   ends with the `tests:` segment where each suite process runs a v1.43
+   runtime, and leaves both out beside an older one
+   ([the behaviors a text run counts](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-the-behaviors-a-text-run-counts)).
+   A subtest started through `t.T().Run` counts there only when it fails,
+   and a fuzz target counts once; a `-json` run counts each of them.
