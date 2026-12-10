@@ -35,7 +35,7 @@ func streamOf(verdicts ...string) string {
 }
 
 func (s *BehaviorsTestSuite) TestAStreamCountsItsBehaviors(t *gotest.T) {
-	const m, w = "p TestS/TestM", "p TestS/TestM/when"
+	const m, w, z = "p TestS/TestM", "p TestS/TestM/when", "p FuzzS_F"
 	for sub, row := range gotest.Each(t, []struct {
 		Desc     string
 		verdicts []string
@@ -52,6 +52,12 @@ func (s *BehaviorsTestSuite) TestAStreamCountsItsBehaviors(t *gotest.T) {
 		{Desc: "two packages interleaved", verdicts: []string{m + "/a pass", "q TestS/TestM/a pass", "q TestS/TestM pass", m + " pass"}, want: protocol.Tally{Passed: 2}},
 		{Desc: "a parallel pair, child, child, parent", verdicts: []string{m + "/b pass", m + "/a pass", m + " pass"}, want: protocol.Tally{Passed: 2}},
 		{Desc: "a package that ended before its method did", verdicts: []string{m + "/a pass", "p - fail", m + " pass"}, want: protocol.Tally{Passed: 2}},
+		{Desc: "a fuzz target whose seeds passed", verdicts: []string{z + "/seed#0 pass", z + "/seed#1 pass", z + " pass"}, want: protocol.Tally{Passed: 1}},
+		{Desc: "a fuzz target two of whose seeds failed", verdicts: []string{z + "/seed#0 pass", z + "/seed#1 fail", z + "/seed#2 fail", z + " fail"}, want: protocol.Tally{Failed: 1}},
+		{Desc: "a fuzz target that failed alone", verdicts: []string{z + "/seed#0 pass", z + " fail"}, want: protocol.Tally{Failed: 1}},
+		{Desc: "an It under a fuzz target's seed", verdicts: []string{z + "/seed#0/holds pass", z + "/seed#0/skips skip", z + "/seed#0 pass", z + " pass"}, want: protocol.Tally{Passed: 1}},
+		{Desc: "a fuzz target run twice", verdicts: []string{z + "/seed#0 pass", z + " pass", z + "/seed#0 pass", z + " pass"}, want: protocol.Tally{Passed: 2}},
+		{Desc: "a test named Fuzz and a lowercase rune", verdicts: []string{"p Fuzzy/a pass", "p Fuzzy/b pass", "p Fuzzy pass"}, want: protocol.Tally{Passed: 2}},
 	}) {
 		res, _ := gotestrunner.ExportStreamFailures(streamOf(row.verdicts...))
 		gotest.NotZero(sub, res)
@@ -69,6 +75,15 @@ func textReport(counts, stdout string, ended control.Ending) gotestrunner.SuiteR
 	}
 }
 
+// fuzzReport is textReport of a suite process that ran its fuzz target
+// FuzzS_F alone.
+func fuzzReport(counts, stdout string, ended control.Ending) gotestrunner.SuiteResult {
+	r := textReport(counts, stdout, ended)
+	r.Target.FuzzFuncs = []string{"FuzzS_F"}
+	r.Ended = []control.Line{{Kind: control.Done, Func: control.FuncID("FuzzS_F"), Ended: ended}}
+	return r
+}
+
 func (s *BehaviorsTestSuite) TestATextRunCountsWhatItsProcessesReport(t *gotest.T) {
 	const (
 		passing = `{"Test":"TestS/TestM/a","Assertions":1}` + "\n"
@@ -84,6 +99,8 @@ func (s *BehaviorsTestSuite) TestATextRunCountsWhatItsProcessesReport(t *gotest.
 		{Desc: "leaves that passed, failed and skipped", results: []gotestrunner.SuiteResult{textReport(passing+failing+skipped, failed, control.EndedFailed)}, want: &protocol.Tally{Passed: 1, Failed: 1, Skipped: 1}},
 		{Desc: "a method that failed after its leaf passed", results: []gotestrunner.SuiteResult{textReport(passing, "--- FAIL: TestS/TestM (0.00s)\n--- FAIL: TestS (0.00s)\n", control.EndedFailed)}, want: &protocol.Tally{Passed: 1, Failed: 1}},
 		{Desc: "a leaf that panicked after it reported", results: []gotestrunner.SuiteResult{textReport(passing, "--- FAIL: TestS/TestM/a (0.00s)\n--- FAIL: TestS/TestM (0.00s)\n--- FAIL: TestS (0.00s)\n", control.EndedFailed)}, want: &protocol.Tally{Failed: 1}},
+		{Desc: "a fuzz target two of whose seeds failed", results: []gotestrunner.SuiteResult{fuzzReport("", "--- FAIL: FuzzS_F/seed#1 (0.00s)\n--- FAIL: FuzzS_F/seed#2 (0.00s)\n--- FAIL: FuzzS_F (0.00s)\n", control.EndedFailed)}, want: &protocol.Tally{Failed: 1}},
+		{Desc: "a fuzz target whose seeds ran Its", results: []gotestrunner.SuiteResult{fuzzReport(`{"Test":"FuzzS_F/seed#0/holds","Assertions":1}`+"\n"+`{"Test":"","Assertions":0,"Skipped":"FuzzS_F/seed#0/skips"}`+"\n", "", control.EndedOK)}, want: &protocol.Tally{Passed: 1}},
 		{Desc: "a suite its guard skipped", results: []gotestrunner.SuiteResult{textReport("", "", control.EndedSkipped)}, want: &protocol.Tally{Skipped: 1}},
 		{Desc: "a suite that ran no method", results: []gotestrunner.SuiteResult{textReport("", "", control.EndedOK)}, want: &protocol.Tally{Passed: 1}},
 		{Desc: "a suite the runner gave up on beside one a stop kept from starting", results: []gotestrunner.SuiteResult{
@@ -101,8 +118,8 @@ func (s *BehaviorsTestSuite) TestATextRunCountsWhatItsProcessesReport(t *gotest.
 		}()}},
 	}) {
 		var results []gotestrunner.ExportPackageResult
-		for _, r := range row.results {
-			results = append(results, gotestrunner.ExportPackageResult{Pkg: "example.com/p", Result: r})
+		for i := range row.results {
+			results = append(results, gotestrunner.ExportPackageResult{Pkg: "example.com/p", Result: row.results[i]})
 		}
 		_, _, judged, _ := gotestrunner.ExportTextCensus(results, gotestrunner.DeclaredUnits{}, gotestrunner.PipelineConfig{})
 		gotest.NotZero(sub, judged)

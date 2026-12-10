@@ -1,0 +1,16 @@
+Expect: ^FAIL .*conformance/cli CLIBehaviors .* / counts each target as one behavior, 2 passed and 1 failed \(
+Expect: ^FAIL .*conformance/cli CLIBehaviors .* / both count 2 behaviors passed and 1 failed \(
+Clause: when a -json run of a test beside two fuzz targets ends, one replaying four passing inputs, the other three of which two fail → counts each target as one behavior, 2 passed and 1 failed
+Clause: when a text and a -json run of a test beside two fuzz targets end, one replaying four passing inputs, the other three of which two fail → both count 2 behaviors passed and 1 failed
+--- a/internal/gotestrunner/behaviors.go
++++ b/internal/gotestrunner/behaviors.go
+@@ -29,9 +29,6 @@
+ // counts books the verdict action of test in pkg and reports whether it is
+ // a behavior's.
+ func (c *behaviorCount) counts(pkg, test, action string) bool {
+-	if fuzz, under := fuzzTarget(test); fuzz {
+-		return !under
+-	}
+ 	if c.pkgs == nil {
+ 		c.pkgs = map[string]*behaviorSets{}
+ 	}

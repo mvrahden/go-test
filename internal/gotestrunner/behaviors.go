@@ -3,15 +3,19 @@ package gotestrunner
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/mvrahden/go-test/internal/control"
 	"github.com/mvrahden/go-test/internal/protocol"
 )
 
 // behaviorCount tells which test verdicts of a stream are behaviors': those
-// of tests that had no tests of their own, and of a test that failed while
-// none of its own did. Verdicts come child first, as go test reports them.
+// of tests that had no tests of their own, of a test that failed while none
+// of its own did, and of a fuzz target, nothing under it. Verdicts come
+// child first, as go test reports them.
 type behaviorCount struct {
 	pkgs map[string]*behaviorSets
 }
@@ -25,6 +29,9 @@ type behaviorSets struct {
 // counts books the verdict action of test in pkg and reports whether it is
 // a behavior's.
 func (c *behaviorCount) counts(pkg, test, action string) bool {
+	if fuzz, under := fuzzTarget(test); fuzz {
+		return !under
+	}
 	if c.pkgs == nil {
 		c.pkgs = map[string]*behaviorSets{}
 	}
@@ -45,6 +52,15 @@ func (c *behaviorCount) counts(pkg, test, action string) bool {
 	delete(s.parents, test)
 	delete(s.failedParents, test)
 	return counted
+}
+
+// fuzzTarget says whether test's top-level name is one go test takes for a
+// fuzz function, and whether test runs under it.
+func fuzzTarget(test string) (fuzz, under bool) {
+	top, _, under := strings.Cut(test, "/")
+	rest, ok := strings.CutPrefix(top, protocol.PrefixFuzz)
+	r, _ := utf8.DecodeRuneInString(rest)
+	return ok && (rest == "" || !unicode.IsLower(r)), under
 }
 
 func nextSlash(s string, i int) int {
@@ -72,13 +88,14 @@ type textLeaves struct {
 
 // readTextLeaves reads the protocol.LeafCount lines a text run's process
 // wrote, one per leaf that ended; a line cut short by the process's end is
-// no count. A leaf that panicked reported before testing failed it, so a
+// no count, nor is a test of a fuzz target, which its ending counts. A leaf that panicked reported before testing failed it, so a
 // failure its stdout names and no line marks is the leaf's last run.
 func readTextLeaves(data, stdout []byte) textLeaves {
 	t := textLeaves{failed: textFailedNames(stdout)}
+	maps.DeleteFunc(t.failed, func(name string, _ int) bool { return inFuzz(name) })
 	for line := range bytes.Lines(data) {
 		var lc protocol.LeafCount
-		if !bytes.HasSuffix(line, []byte("\n")) || json.Unmarshal(line, &lc) != nil {
+		if !bytes.HasSuffix(line, []byte("\n")) || json.Unmarshal(line, &lc) != nil || inFuzz(lc.Test+lc.Skipped) {
 			continue
 		}
 		if lc.Test == "" {
@@ -103,8 +120,8 @@ func readTextLeaves(data, stdout []byte) textLeaves {
 
 // behaviors counts the behaviors of r, the process t was read from: each
 // leaf, each test its stdout names failed with no failed test under it,
-// and each function it reported with no test reported under it, by how it
-// ended.
+// and each function it reported with no test reported under it, a fuzz
+// target always, by how it ended.
 func (t *textLeaves) behaviors(r *SuiteResult) protocol.Tally {
 	var b protocol.Tally
 	failed := map[string]bool{}
@@ -160,6 +177,12 @@ func (t *textLeaves) reports(name string) bool {
 		}
 	}
 	return false
+}
+
+// inFuzz says whether test is a fuzz target or runs under one.
+func inFuzz(test string) bool {
+	fuzz, _ := fuzzTarget(test)
+	return fuzz
 }
 
 // holdsUnder says whether names holds a test under name.

@@ -1,0 +1,15 @@
+Expect: ^FAIL .*conformance/cli CLIBehaviors .* / 12 tests passed and 3 failed \(
+Clause: when a -json run of a test beside two fuzz targets ends, one replaying four passing inputs, the other three of which two fail → 12 tests passed and 3 failed
+--- a/internal/gotestrunner/manifest.go
++++ b/internal/gotestrunner/manifest.go
+@@ -50,7 +50,9 @@
+ 		}
+ 	}
+ 	if test != "" {
+-		r.tests.Add(action)
++		if fuzz, under := fuzzTarget(test); !fuzz || !under {
++			r.tests.Add(action)
++		}
+ 		if r.leaves.counts(pkg, test, action) {
+ 			r.behaviors.Add(action)
+ 		}

@@ -662,6 +662,9 @@ shards of one run do not add up to every mutant exactly once.
 | `behaviors-never-count-a-failed-container` | a test that failed while none of its own did counts as no behavior | CLI conformance: the method that fails after its Its counts no failed behavior |
 | `text-behaviors-drop-skipped-leaves` | a text run counts no skipped leaf its counts file names | CLI conformance: the text run counts 0 behaviors skipped |
 | `text-behaviors-count-every-reported-function` | a text run counts a reported function as a behavior although tests were reported under it | CLI conformance: the text run counts the suite beside its leaves |
+| `behaviors-count-each-fuzz-input` | a -json run counts each input a fuzz target replays as a behavior, and no target its inputs ran under | CLI conformance: the fuzz targets count 6 behaviors passed and 2 failed |
+| `text-behaviors-count-failed-fuzz-inputs` | a text run counts each failed input of a fuzz target and not the target | CLI conformance: the text run counts 2 behaviors failed |
+| `tests-skip-fuzz-inputs` | the run's close counts no input a fuzz target replays among the tests | CLI conformance: the fuzz targets count 3 tests passed and 1 failed |
 | `text-behaviors-trust-hello-2` | a text run counts the behaviors of a process that says hello with version 2 | CLI conformance: the run records behaviors and its closing line counts tests |
 | `runs-word-ignores-a-records-tests` | `gotest runs` words a record without behaviors by its packages although it counts tests | cli conformance: the record whose tests were all skipped reads PASS exit 0 |
 | `run-close-forgets-the-census` | the census's judgement never reaches the run's close | CLI conformance: a passing run's closing event carries no count of units not run |

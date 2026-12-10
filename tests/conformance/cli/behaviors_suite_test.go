@@ -139,3 +139,38 @@ func (s *CLIBehaviorsTestSuite) TestSubtestsStartedThroughTheTestingT(t *gotest.
 		})
 	})
 }
+
+func (s *CLIBehaviorsTestSuite) TestFuzzTargetsThatReplayInputs(t *gotest.T) {
+	run, err := testkit.RunPackage(t.Context(), t.TempDir(), "../testdata/behaviorcountfuzz/")
+	gotest.NoError(t, err)
+	gotest.Equal(t, 1, run.Exit, "stderr: %s", run.Stderr)
+	tests, behaviors := closingResult(t, &run)
+
+	t.When("a -json run of a test beside two fuzz targets ends, one replaying four passing inputs, the other three of which two fail", func(w *gotest.T) {
+		w.It("counts each target as one behavior, 2 passed and 1 failed", func(it *gotest.T) {
+			gotest.Equal(it, &tally{2, 1, 0}, behaviors)
+		})
+		w.It("12 tests passed and 3 failed", func(it *gotest.T) {
+			gotest.Equal(it, tally{12, 3, 0}, *tests)
+		})
+	})
+}
+
+func (s *CLIBehaviorsTestSuite) TestATextAndAJSONRunOfFuzzTargets(t *gotest.T) {
+	stream, err := testkit.RunPackage(t.Context(), t.TempDir(), "../testdata/behaviorcountfuzz/")
+	gotest.NoError(t, err)
+	gotest.Equal(t, 1, stream.Exit, "stderr: %s", stream.Stderr)
+	cache := t.TempDir()
+	text, err := testkit.RunCLIWithEnv(t.Context(), ".", inCache(cache, "GOTEST_AGENT=0"), "../testdata/behaviorcountfuzz/")
+	gotest.NoError(t, err)
+	gotest.Equal(t, 1, text.Exit, "stderr: %s", text.Stderr)
+	_, streamed := closingResult(t, &stream)
+	_, recorded := recordedResult(t, cache)
+
+	t.When("a text and a -json run of a test beside two fuzz targets end, one replaying four passing inputs, the other three of which two fail", func(w *gotest.T) {
+		w.It("both count 2 behaviors passed and 1 failed", func(it *gotest.T) {
+			gotest.Equal(it, &tally{2, 1, 0}, streamed)
+			gotest.Equal(it, &tally{2, 1, 0}, recorded)
+		})
+	})
+}

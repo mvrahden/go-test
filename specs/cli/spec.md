@@ -857,7 +857,7 @@ The `Result` of the stream's last event SHALL hold `Vacuous`, how many tests pas
 - **AND** a run whose tests reported no count closes it with no Vacuous
 
 ### Requirement: The behaviors a run counts
-The `Result` of the stream's last event SHALL hold `Behaviors`, the verdicts of the tests that had no tests of their own and of each test that failed while none of its own did, a test run again under -count once for each run, and each declared unit the census found without a verdict as one failed.
+The `Result` of the stream's last event SHALL hold `Behaviors`, the verdicts of the tests that had no tests of their own and of each test that failed while none of its own did, a fuzz target by its own verdict and no input it replays, a test run again under -count once for each run, and each declared unit the census found without a verdict as one failed.
 
 #### Scenario: A failing It
 - **WHEN** a -json run of a method with one When and two Its ends, one It failing
@@ -876,8 +876,13 @@ The `Result` of the stream's last event SHALL hold `Behaviors`, the verdicts of 
 - **WHEN** a -json run's suite process exits 0 inside a method after one of its Its failed
 - **THEN** counts the It and the method as two failed behaviors, the method not run
 
+#### Scenario: Fuzz targets that replay inputs
+- **WHEN** a -json run of a test beside two fuzz targets ends, one replaying four passing inputs, the other three of which two fail
+- **THEN** counts each target as one behavior, 2 passed and 1 failed
+- **AND** 12 tests passed and 3 failed
+
 ### Requirement: The behaviors a text run counts
-A text run SHALL count the behaviors a -json run of its suites counts, from what its suite processes report, but for a subtest started through t.T().Run, which it does not count unless it failed, and a fuzz target, which it counts once. A suite process that says hello with a version below 3, or none, reports no skipped test, and a text run that holds one SHALL count no behaviors.
+A text run SHALL count the behaviors a -json run of its suites counts, from what its suite processes report, but for a subtest started through t.T().Run, which it does not count unless it failed. A suite process that says hello with a version below 3, or none, reports no skipped test, and a text run that holds one SHALL count no behaviors.
 
 #### Scenario: A text and a -json run of one suite
 - **WHEN** a text and a -json run of a package whose Its pass, fail and skip, and whose FailFast suite skips a method, end
@@ -886,6 +891,10 @@ A text run SHALL count the behaviors a -json run of its suites counts, from what
 #### Scenario: Subtests started through t.T().Run
 - **WHEN** a text and a -json run of a suite whose method runs two passing subtests through t.T().Run end
 - **THEN** the -json run counts both subtests and the text run neither
+
+#### Scenario: A text and a -json run of fuzz targets
+- **WHEN** a text and a -json run of a test beside two fuzz targets end, one replaying four passing inputs, the other three of which two fail
+- **THEN** both count 2 behaviors passed and 1 failed
 
 #### Scenario: A suite process that says hello with version 2
 - **WHEN** a text run's suite process says hello with version 2

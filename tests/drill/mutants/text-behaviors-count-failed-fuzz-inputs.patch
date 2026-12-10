@@ -1,0 +1,20 @@
+Expect: ^FAIL .*conformance/cli CLIBehaviors .* / both count 2 behaviors passed and 1 failed \(
+Clause: when a text and a -json run of a test beside two fuzz targets end, one replaying four passing inputs, the other three of which two fail → both count 2 behaviors passed and 1 failed
+--- a/internal/gotestrunner/behaviors.go
++++ b/internal/gotestrunner/behaviors.go
+@@ -3,7 +3,6 @@
+ import (
+ 	"bytes"
+ 	"encoding/json"
+-	"maps"
+ 	"strings"
+ 	"unicode"
+ 	"unicode/utf8"
+@@ -92,7 +91,6 @@
+ // failure its stdout names and no line marks is the leaf's last run.
+ func readTextLeaves(data, stdout []byte) textLeaves {
+ 	t := textLeaves{failed: textFailedNames(stdout)}
+-	maps.DeleteFunc(t.failed, func(name string, _ int) bool { return inFuzz(name) })
+ 	for line := range bytes.Lines(data) {
+ 		var lc protocol.LeafCount
+ 		if !bytes.HasSuffix(line, []byte("\n")) || json.Unmarshal(line, &lc) != nil || inFuzz(lc.Test+lc.Skipped) {
