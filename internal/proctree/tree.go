@@ -8,6 +8,7 @@
 package proctree
 
 import (
+	"context"
 	"os"
 	"os/exec"
 	"sync"
@@ -132,40 +133,45 @@ func (t *Tree) HoldJobWithRoot() {
 	t.holdJob = true
 }
 
-// Linger waits, at most for timeout, until every process of an interrupted
-// tree has exited; call it once the root has been waited for and before
+// Linger waits until every process of an interrupted tree has exited, or
+// until ctx ends; call it once the root has been waited for and before
 // Release. The root may exit first while another process still finishes its
 // shutdown: an -exec command ends on the interrupt, the test binary it runs
 // is still tearing its fixtures down. A tree nobody interrupted returns at
 // once.
-func (t *Tree) Linger(timeout time.Duration) {
+func (t *Tree) Linger(ctx context.Context) {
 	t.mu.Lock()
 	wait := t.interrupted && t.adopted && !t.released
 	t.mu.Unlock()
 	if !wait {
 		return
 	}
-	deadline := time.Now().Add(timeout)
-	for t.sys.alive(t.cmd.Process.Pid) && time.Now().Before(deadline) {
-		time.Sleep(lingerPoll)
+	poll := time.NewTicker(lingerPoll)
+	defer poll.Stop()
+	for t.sys.alive(t.cmd.Process.Pid) {
+		select {
+		case <-ctx.Done():
+			return
+		case <-poll.C:
+		}
 	}
 }
 
 const lingerPoll = 50 * time.Millisecond
 
 // End stops what a root left running in its tree once the root has been
-// waited for: the rest is interrupted, unless the tree already was, given at
-// most timeout to exit, as Linger gives it, and then killed. It is for a root
+// waited for: the rest is interrupted, unless the tree already was, given
+// until ctx ends to exit, as Linger gives it, and then killed. It is for a root
 // stopped some other way than Interrupt, whose tree nothing else signalled.
 // Call it before Release. On Unix it signals the group by the reaped root's
 // pid: a group with a member left keeps that id, but once the group is empty
 // the id may be reused, so a signal can reach a stranger's group then.
-func (t *Tree) End(timeout time.Duration) {
+func (t *Tree) End(ctx context.Context) {
 	t.mu.Lock()
 	interrupted := t.interrupted
 	t.mu.Unlock()
 	if interrupted || t.Interrupt() == nil {
-		t.Linger(timeout)
+		t.Linger(ctx)
 	}
 	t.mu.Lock()
 	defer t.mu.Unlock()

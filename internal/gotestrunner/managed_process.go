@@ -81,10 +81,10 @@ type ManagedProcess struct {
 
 	// What the suite process said on its channel.
 	started   time.Time
-	hello     chan struct{} // closed once its hello came
-	linesDone chan struct{} // closed once the channel's lines ended
-	budget    atomic.Int64  // the largest teardown budget it reported
-	stoppedBy atomic.Value  // string: the reason of its first stopped line
+	hello     chan struct{}  // closed once its hello came
+	linesDone chan struct{}  // closed once the channel's lines ended
+	budget    teardownReport // the longest teardown budget it reported
+	stoppedBy atomic.Value   // string: the reason of its first stopped line
 	// helloVersion is the version of its first hello, 0 before one.
 	helloVersion atomic.Int64
 	saidMu       sync.Mutex
@@ -92,6 +92,11 @@ type ManagedProcess struct {
 	// fellBack: the first stop was a Ctrl-C to the tree, the channel being
 	// untaken or unwritable.
 	fellBack atomic.Bool
+
+	// grace is the stop's, begun by the stop or, without one, by the root's
+	// exit; see stopGrace.
+	graceOnce sync.Once
+	grace     *grace
 }
 
 // helloWithin is how long after its start a suite process has to take its
@@ -319,12 +324,7 @@ func (p *ManagedProcess) readLink() {
 				close(p.hello)
 			}
 		case control.Budget:
-			for {
-				was := p.budget.Load()
-				if int64(l.Duration) <= was || p.budget.CompareAndSwap(was, int64(l.Duration)) {
-					break
-				}
-			}
+			p.budget.note(l.Duration, true)
 		case control.Stopped:
 			p.stoppedBy.CompareAndSwap(nil, l.Reason)
 		case control.Done:
@@ -375,6 +375,7 @@ func (p *ManagedProcess) closeLink(ran bool) {
 // Without a hello, or when the line cannot be written, the tree gets one
 // Ctrl-C instead; the process then stops as under plain go test.
 func (p *ManagedProcess) RequestStop() error {
+	p.stopGrace()
 	if p.config.Link != nil && p.awaitHello() && p.config.Link.Stop() == nil {
 		// The rest of the tree is ended once the root has exited.
 		p.Stopped()
@@ -435,21 +436,21 @@ func (p *ManagedProcess) StoppedBy() string {
 // reused from then on, and only then drains what is left in the pipes.
 func (p *ManagedProcess) wait() {
 	_ = p.cmd.Wait()
+	graceCtx, cancel := p.stopGrace().context()
 	if p.stopped.Load() {
 		// The root is done, and so is its output: what it leaves running is
 		// interrupted, given the grace and killed.
-		p.tree.End(p.graceTimeout())
+		p.tree.End(graceCtx)
 	} else {
-		grace := p.graceTimeout()
-		deadline := time.Now().Add(grace)
 		if p.config.AwaitOutput {
 			// The process the root ran may outlive it.
-			p.awaitOutput(grace)
+			p.awaitOutput(graceCtx)
 		}
 		// An interrupted root can exit before the rest of its tree is done
 		// shutting down; the grace it was given covers them too.
-		p.tree.Linger(time.Until(deadline))
+		p.tree.Linger(graceCtx)
 	}
+	cancel()
 	untrack(p.tree)
 	p.tree.Release()
 	// Never before the release: a process still holding the channel reads
@@ -460,16 +461,14 @@ func (p *ManagedProcess) wait() {
 }
 
 // awaitOutput waits until every holder of the output pipes has closed them,
-// at most timeout.
-func (p *ManagedProcess) awaitOutput(timeout time.Duration) {
+// until ctx ends at most.
+func (p *ManagedProcess) awaitOutput(ctx context.Context) {
 	if len(p.pipes) == 0 {
 		return
 	}
-	timer := time.NewTimer(timeout)
-	defer timer.Stop()
 	select {
 	case <-p.copied:
-	case <-timer.C:
+	case <-ctx.Done():
 	}
 }
 
@@ -486,10 +485,7 @@ func (p *ManagedProcess) WaitWithGrace(ctx context.Context) error {
 		return nil
 	case <-ctx.Done():
 	}
-	grace := p.graceTimeout()
-	select {
-	case <-p.done:
-	case <-time.After(grace):
+	if expired, _ := p.stopGrace().wait(p.done); expired {
 		p.forceKill()
 		<-p.done
 	}
@@ -503,13 +499,22 @@ func (p *ManagedProcess) forceKill() {
 	_ = p.tree.Kill()
 }
 
-func (p *ManagedProcess) graceTimeout() time.Duration {
-	switch p.config.Grace {
-	case GraceBudget:
-		if b := time.Duration(p.budget.Load()); b > 0 {
-			return b
+// stopGrace is the grace of the stop, begun by its first caller: the stop,
+// or the root's exit when no stop came before it. Under GraceBudget it
+// follows the budgets the process reports.
+func (p *ManagedProcess) stopGrace() *grace {
+	p.graceOnce.Do(func() {
+		p.grace = &grace{began: time.Now(), fallback: p.fallbackGrace}
+		if p.config.Grace == GraceBudget {
+			p.grace.report = &p.budget
 		}
-		return GracefulShutdownDelay
+	})
+	return p.grace
+}
+
+// fallbackGrace is the grace while the process reported no budget.
+func (p *ManagedProcess) fallbackGrace() time.Duration {
+	switch p.config.Grace {
 	case GraceFixed:
 		return p.config.GraceDuration
 	case GraceKill:

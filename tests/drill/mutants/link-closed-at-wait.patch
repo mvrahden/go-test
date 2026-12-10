@@ -2,16 +2,16 @@ Expect: forked: the suite stopped when its wrapper exited
 Judge: ./tests/canary CanaryRelayTestSuite/TestASuiteOutlivingItsWrapperRunsOn
 --- a/internal/gotestrunner/managed_process.go
 +++ b/internal/gotestrunner/managed_process.go
-@@ -435,6 +435,7 @@
+@@ -436,6 +436,7 @@
  // reused from then on, and only then drains what is left in the pipes.
  func (p *ManagedProcess) wait() {
  	_ = p.cmd.Wait()
 +	p.endLink()
+ 	graceCtx, cancel := p.stopGrace().context()
  	if p.stopped.Load() {
  		// The root is done, and so is its output: what it leaves running is
- 		// interrupted, given the grace and killed.
-@@ -452,9 +453,6 @@
- 	}
+@@ -453,9 +454,6 @@
+ 	cancel()
  	untrack(p.tree)
  	p.tree.Release()
 -	// Never before the release: a process still holding the channel reads

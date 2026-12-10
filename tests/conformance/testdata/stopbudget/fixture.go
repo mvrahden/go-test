@@ -38,5 +38,14 @@ func (f *BudgetFixture) FixtureConfig() gotest.FixtureConfig {
 	return gotest.FixtureConfig{Timeout: d}
 }
 
-func (f *BudgetFixture) BeforeAll(ctx context.Context) error { return nil }
-func (f *BudgetFixture) AfterAll(ctx context.Context) error  { return nil }
+// BeforeAll marks its start and takes the time STOPBUDGET_SETUP names,
+// whatever its context, so a stop meanwhile comes before the budget's report.
+func (f *BudgetFixture) BeforeAll(ctx context.Context) error {
+	if d, err := time.ParseDuration(os.Getenv("STOPBUDGET_SETUP")); err == nil {
+		mark("setting up")
+		time.Sleep(d)
+	}
+	return nil
+}
+
+func (f *BudgetFixture) AfterAll(ctx context.Context) error { return nil }

@@ -186,6 +186,21 @@ func (s *ChannelFallbackTestSuite) TestTheBudgetLineGovernsTheGrace(t *gotest.T)
 	})
 }
 
+func (s *ChannelFallbackTestSuite) TestABudgetReportedAfterTheStop(t *gotest.T) {
+	// Reports its budget 300ms after the stop line, then ignores the stop
+	// for 15s.
+	r := runSh(t, `trap '' INT TERM; `+shHello+shReady+`read -r l <&3; echo "$l" >> "$0/got"; sleep 0.3; echo "budget 500ms" >&3; `+shIdle, 0, nil)
+	afterStop := r.took - r.cancel
+
+	t.When("a suite process reports its teardown budget only after the stop and outlives it", func(w *gotest.T) {
+		w.It("is killed once that budget has passed from its report, not after the fallback", func(it *gotest.T) {
+			gotest.Equal(it, "stop\n", r.got())
+			gotest.GreaterOrEqual(it, afterStop, 800*time.Millisecond)
+			gotest.Less(it, afterStop, testkit.Scaled(4*time.Second))
+		})
+	})
+}
+
 func (s *ChannelFallbackTestSuite) TestASecondStopIsTheForceLine(t *gotest.T) {
 	var took time.Duration
 	r := runSh(t, `trap '' INT TERM; `+shHello+shReady+shReadLines+shIdle, 0, func(dir string) {

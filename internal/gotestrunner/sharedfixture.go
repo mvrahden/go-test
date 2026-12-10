@@ -50,10 +50,12 @@ type SharedFixtureProcess struct {
 	stateFile string
 	sharedDir string
 	done      chan struct{}
-	// teardownTimeout is the budget the process last reported. Until then it
-	// is the flat setup timeout: 0 when the setup follows the fixtures'
-	// budgets, negative when it has no deadline.
+	// teardownTimeout stands until the process reports a teardown budget:
+	// the flat setup timeout, 0 when the setup follows the fixtures'
+	// budgets, negative when it has no deadline. Under mu.
 	teardownTimeout time.Duration
+	// teardown is the teardown budget the process last reported.
+	teardown teardownReport
 
 	ready    map[string]chan struct{}
 	state    sharedwire.State
@@ -76,9 +78,6 @@ type SharedFixtureProcess struct {
 	setupBudget    time.Duration // the budget that ends at setupDeadline
 	setupUnbounded bool
 	budgetSeen     chan struct{}
-	// teardownSeen wakes a waiting teardown when a command's acknowledgement
-	// reports a longer teardown budget: a fixture started late came up.
-	teardownSeen chan struct{}
 
 	stdin io.WriteCloser // command channel for window verbs (StartKeys/TeardownKeys), stop and force
 	// Commands run concurrently in the process; each waits for the ack
@@ -314,7 +313,7 @@ func (p *SharedFixtureProcess) shutdown() {
 	default:
 	}
 	p.stop()
-	p.awaitExit(p.teardownBudget())
+	p.awaitExit()
 }
 
 // The lines that stop the process and end its releases' contexts.
@@ -358,58 +357,39 @@ func (p *SharedFixtureProcess) force() error {
 	return p.tree.Interrupt()
 }
 
-// awaitExit waits up to budget for the subprocess to exit on its own,
-// force-killing the group when it does not, and reports whether force was
-// needed and how long the process was given. A process still setting up
-// reports its teardown budget on _done, as its teardown begins, and a start
-// command's acknowledgement reports it once the fixtures it started came up:
-// from then on it is given that budget.
-func (p *SharedFixtureProcess) awaitExit(budget time.Duration) (forceKilled bool, allowed time.Duration) {
-	began := time.Now()
-	deadline := began.Add(budget)
-	timer := time.NewTimer(budget)
-	defer timer.Stop()
-	reported := p.allDone
-	select {
-	case <-reported:
-		reported = nil
-	default:
+// awaitExit waits out the teardown budget for the subprocess to exit on its
+// own, force-killing the group when it does not, and reports whether force
+// was needed and how long the process was given. The wait follows what the
+// process reports meanwhile: a process still setting up reports its budget
+// on _done, as its teardown begins, and an acknowledgement reports the
+// fixtures still resident.
+func (p *SharedFixtureProcess) awaitExit() (forceKilled bool, allowed time.Duration) {
+	g := &grace{began: time.Now(), report: &p.teardown, fallback: p.unreportedTeardown}
+	expired, given := g.wait(p.done)
+	if !expired {
+		return false, given
 	}
-	for {
-		select {
-		case <-p.done:
-			return false, deadline.Sub(began)
-		case <-reported:
-			reported = nil
-			deadline = p.extendTo(deadline, timer)
-		case <-p.teardownSeen:
-			deadline = p.extendTo(deadline, timer)
-		case <-timer.C:
-			allowed = deadline.Sub(began).Round(time.Millisecond)
-			fmt.Fprintf(os.Stderr, "WARN: shared fixture process did not exit within %v, forcing termination\n", allowed)
-			_ = p.tree.Kill()
-			<-p.done
-			return true, allowed
-		}
-	}
-}
-
-// extendTo moves deadline, and timer with it, to the reported budget from
-// now when that ends later.
-func (p *SharedFixtureProcess) extendTo(deadline time.Time, timer *time.Timer) time.Time {
-	at := time.Now().Add(p.teardownBudget())
-	if !at.After(deadline) {
-		return deadline
-	}
-	timer.Reset(time.Until(at))
-	return at
+	allowed = given.Round(time.Millisecond)
+	fmt.Fprintf(os.Stderr, "WARN: shared fixture process did not exit within %v, forcing termination\n", allowed)
+	_ = p.tree.Kill()
+	<-p.done
+	return true, allowed
 }
 
 // teardownBudget returns the budget the subprocess last reported, on its
-// _done line or a command's acknowledgement. Until one arrived, a setup
-// following the fixtures' budgets gets [unreportedTeardownBudget] and any
-// other 30 seconds, both scaled.
+// _done line or a command's acknowledgement, and until then
+// [SharedFixtureProcess.unreportedTeardown].
 func (p *SharedFixtureProcess) teardownBudget() time.Duration {
+	if budget, _, _ := p.teardown.load(); budget > 0 {
+		return budget
+	}
+	return p.unreportedTeardown()
+}
+
+// unreportedTeardown is the budget before the process reported one: a setup
+// following the fixtures' budgets gets [unreportedTeardownBudget], one
+// without a deadline 30 seconds, both scaled, and a flat one its timeout.
+func (p *SharedFixtureProcess) unreportedTeardown() time.Duration {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	switch {
@@ -683,8 +663,6 @@ func (p *SharedFixtureProcess) Teardown() error {
 	if p.cmd == nil || p.cmd.Process == nil {
 		return nil
 	}
-	budget := p.teardownBudget()
-
 	// Noted before asking: a process already gone is not asked again, and an
 	// exit that predates the shutdown request happened while tests may still
 	// have been running, a different story than dying mid-teardown.
@@ -708,7 +686,7 @@ func (p *SharedFixtureProcess) Teardown() error {
 		_ = p.tree.Kill()
 		<-p.done
 	} else {
-		forceKilled, allowed = p.awaitExit(budget)
+		forceKilled, allowed = p.awaitExit()
 	}
 	if p.sharedDir != "" {
 		os.RemoveAll(p.sharedDir)
@@ -920,7 +898,6 @@ func launchSharedFixtures(cmd *exec.Cmd, sharedDir string, keys []string, setupT
 		allDone:         allDone,
 		stdin:           stdin,
 		budgetSeen:      make(chan struct{}, 1),
-		teardownSeen:    make(chan struct{}, 1),
 		failures:        newFailureLog(os.Stderr),
 		tap:             tap,
 	}
@@ -1002,12 +979,7 @@ func (p *SharedFixtureProcess) readProtocol(stream io.Reader) {
 		}
 		if entry.Key == sharedwire.KeyCmd {
 			// Before the ack: the command's waiter reads the budget next.
-			if p.noteTeardownBudget(entry.TeardownBudget) {
-				select {
-				case p.teardownSeen <- struct{}{}:
-				default:
-				}
-			}
+			p.noteTeardownBudget(entry.TeardownBudget)
 			// Handed over under cmdMu, so a command giving up at its deadline
 			// sees an ack that came with it. An ack no one waits for any more
 			// is dropped, but a release's still says it finished.
@@ -1047,21 +1019,13 @@ func (p *SharedFixtureProcess) readProtocol(stream io.Reader) {
 	close(p.allDone)
 }
 
-// noteTeardownBudget takes a teardown budget the process reported and says
-// whether it is longer than the last one: a release's ack that reports the
-// same budget again gives a teardown already waiting no more time. Under
-// p.mu: an interrupted run can reach Teardown while the stream is still
-// being read.
-func (p *SharedFixtureProcess) noteTeardownBudget(reported string) bool {
-	d, err := time.ParseDuration(reported)
-	if err != nil || d <= 0 {
-		return false
+// noteTeardownBudget takes a teardown budget the process reported. A
+// release's ack that reports the same budget again gives a teardown already
+// waiting no more time.
+func (p *SharedFixtureProcess) noteTeardownBudget(reported string) {
+	if d, err := time.ParseDuration(reported); err == nil {
+		p.teardown.note(d, false)
 	}
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	longer := d > p.teardownTimeout
-	p.teardownTimeout = d
-	return longer
 }
 
 // protocolError records a stream the process got wrong after its setup was

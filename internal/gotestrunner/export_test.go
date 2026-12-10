@@ -75,8 +75,13 @@ func ExportProcessDone(p *SharedFixtureProcess) <-chan struct{} { return p.done 
 // ExportSetTeardownTimeout overrides the budget Teardown enforces. The
 // subprocess reports its own budget on the _done line, so a test that wants to
 // drive the force-kill path has to shrink it afterwards rather than sleep out
-// the minutes the fixture asked for.
+// the minutes the fixture asked for. A positive d stands as reported, any
+// other as the flat setup timeout.
 func ExportSetTeardownTimeout(p *SharedFixtureProcess, d time.Duration) {
+	if d > 0 {
+		p.teardown.note(d, false)
+		return
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.teardownTimeout = d
@@ -1082,5 +1087,5 @@ func ExportResetTimeoutScale() (restore func()) {
 // ExportGraceOf is the grace a process under cfg that reported no budget is
 // given once asked to stop.
 func ExportGraceOf(cfg ProcessConfig) time.Duration { //nolint:gocritic // hugeParam: as NewManagedProcess
-	return (&ManagedProcess{config: cfg}).graceTimeout()
+	return (&ManagedProcess{config: cfg}).fallbackGrace()
 }

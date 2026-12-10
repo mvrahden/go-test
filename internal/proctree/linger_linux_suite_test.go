@@ -3,6 +3,7 @@
 package proctree_test
 
 import (
+	"context"
 	"errors"
 	"os"
 	"os/exec"
@@ -65,7 +66,9 @@ func (s *LingerTestSuite) TestAGroupOfZombiesIsNotWaitedFor(t *gotest.T) {
 	gotest.NoError(t, tree.Interrupt())
 
 	start := time.Now()
-	tree.Linger(10 * time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	tree.Linger(ctx)
+	cancel()
 	waited := time.Since(start)
 
 	_ = zombie.Wait()
@@ -87,7 +90,9 @@ func (s *LingerTestSuite) TestALiveMemberIsWaitedFor(t *gotest.T) {
 	gotest.NoError(t, tree.Interrupt())
 
 	start := time.Now()
-	tree.Linger(10 * time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	tree.Linger(ctx)
+	cancel()
 	waited := time.Since(start)
 
 	_ = member.Wait()
@@ -113,7 +118,9 @@ func (s *LingerTestSuite) TestEndInterruptsWhatTheRootLeft(t *gotest.T) {
 	tree := exitedRoot(t, member)
 
 	start := time.Now()
-	tree.End(10 * time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	tree.End(ctx)
+	cancel()
 	waited := time.Since(start)
 
 	err := member.Wait()
@@ -135,7 +142,9 @@ func (s *LingerTestSuite) TestEndKillsWhatOutlivesTheTimeout(t *gotest.T) {
 	})
 
 	start := time.Now()
-	tree.End(500 * time.Millisecond)
+	ctx, cancel := context.WithTimeout(t.Context(), 500*time.Millisecond)
+	tree.End(ctx)
+	cancel()
 	waited := time.Since(start)
 
 	err := member.Wait()
