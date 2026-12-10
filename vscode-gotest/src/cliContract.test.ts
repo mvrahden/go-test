@@ -691,6 +691,7 @@ const unrunPkg = "github.com/mvrahden/go-test/cmd/gotest/testdata/unrun/";
 describe("recorded live runs", () => {
   it("records exactly the stated runs", () => {
     expect(Object.keys(golden.live).sort()).toEqual([
+      "fuzz",
       "no-packages",
       "run-level",
       "verdicts",
@@ -835,7 +836,7 @@ describe("recorded live runs", () => {
 });
 
 describe("the live count of a recorded run", () => {
-  for (const name of ["verdicts", "run-level"]) {
+  for (const name of ["verdicts", "run-level", "fuzz"]) {
     it(`equals the behaviors the ${name} run closes its stream with`, () => {
       const recorded = golden.live[name].events;
       const closing = recorded.at(-1)?.Result?.Behaviors;

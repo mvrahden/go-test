@@ -2072,6 +2072,603 @@
         }
       ]
     },
+    "fuzz": {
+      "args": [
+        "-json",
+        "./tests/conformance/testdata/behaviorcountfuzz/"
+      ],
+      "exitCode": 1,
+      "stderr": "",
+      "events": [
+        {
+          "Action": "start",
+          "Package": "gotest run",
+          "RunLevel": true,
+          "Manifest": {
+            "Version": "dev (source checkout)",
+            "GoVersion": "<go>",
+            "Args": [
+              "-json",
+              "./tests/conformance/testdata/behaviorcountfuzz/"
+            ],
+            "Commit": "<commit>",
+            "Dirty": "<dirty>"
+          }
+        },
+        {
+          "Action": "start",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz"
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "TestFuzzCountTestSuite",
+          "Gotest": {
+            "Subtest": "TestFuzzCountTestSuite"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "TestFuzzCountTestSuite",
+          "Output": "=== RUN   TestFuzzCountTestSuite\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "TestFuzzCountTestSuite/TestPasses",
+          "Gotest": {
+            "Subtest": "TestPasses"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "TestFuzzCountTestSuite/TestPasses",
+          "Output": "=== RUN   TestFuzzCountTestSuite/TestPasses\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "attr",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "TestFuzzCountTestSuite/TestPasses",
+          "Key": "gotest.assertions",
+          "Value": "1"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "TestFuzzCountTestSuite/TestPasses",
+          "Output": "=== ATTR  TestFuzzCountTestSuite/TestPasses gotest.assertions 1\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "TestFuzzCountTestSuite/TestPasses",
+          "Output": "--- PASS: TestFuzzCountTestSuite/TestPasses (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "pass",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "TestFuzzCountTestSuite/TestPasses",
+          "Elapsed": 0
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "TestFuzzCountTestSuite",
+          "Output": "--- PASS: TestFuzzCountTestSuite (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "pass",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "TestFuzzCountTestSuite",
+          "Elapsed": 0
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses",
+          "Gotest": {
+            "Subtest": "FuzzFuzzCountTestSuite_FuzzPasses"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses",
+          "Output": "=== RUN   FuzzFuzzCountTestSuite_FuzzPasses\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#0",
+          "Gotest": {
+            "Subtest": "seed#0"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#0",
+          "Output": "=== RUN   FuzzFuzzCountTestSuite_FuzzPasses/seed#0\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#0/holds_one_rune",
+          "Gotest": {
+            "Subtest": "holds_one_rune"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#0/holds_one_rune",
+          "Output": "=== RUN   FuzzFuzzCountTestSuite_FuzzPasses/seed#0/holds_one_rune\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "attr",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#0/holds_one_rune",
+          "Key": "gotest.assertions",
+          "Value": "1"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#0/holds_one_rune",
+          "Output": "=== ATTR  FuzzFuzzCountTestSuite_FuzzPasses/seed#0/holds_one_rune gotest.assertions 1\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#0/holds_one_rune",
+          "Output": "--- PASS: FuzzFuzzCountTestSuite_FuzzPasses/seed#0/holds_one_rune (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "pass",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#0/holds_one_rune",
+          "Elapsed": 0
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#0",
+          "Output": "--- PASS: FuzzFuzzCountTestSuite_FuzzPasses/seed#0 (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "pass",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#0",
+          "Elapsed": 0
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#1",
+          "Gotest": {
+            "Subtest": "seed#1"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#1",
+          "Output": "=== RUN   FuzzFuzzCountTestSuite_FuzzPasses/seed#1\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#1/holds_one_rune",
+          "Gotest": {
+            "Subtest": "holds_one_rune"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#1/holds_one_rune",
+          "Output": "=== RUN   FuzzFuzzCountTestSuite_FuzzPasses/seed#1/holds_one_rune\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "attr",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#1/holds_one_rune",
+          "Key": "gotest.assertions",
+          "Value": "1"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#1/holds_one_rune",
+          "Output": "=== ATTR  FuzzFuzzCountTestSuite_FuzzPasses/seed#1/holds_one_rune gotest.assertions 1\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#1/holds_one_rune",
+          "Output": "--- PASS: FuzzFuzzCountTestSuite_FuzzPasses/seed#1/holds_one_rune (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "pass",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#1/holds_one_rune",
+          "Elapsed": 0
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#1",
+          "Output": "--- PASS: FuzzFuzzCountTestSuite_FuzzPasses/seed#1 (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "pass",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#1",
+          "Elapsed": 0
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#2",
+          "Gotest": {
+            "Subtest": "seed#2"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#2",
+          "Output": "=== RUN   FuzzFuzzCountTestSuite_FuzzPasses/seed#2\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#2/holds_one_rune",
+          "Gotest": {
+            "Subtest": "holds_one_rune"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#2/holds_one_rune",
+          "Output": "=== RUN   FuzzFuzzCountTestSuite_FuzzPasses/seed#2/holds_one_rune\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "attr",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#2/holds_one_rune",
+          "Key": "gotest.assertions",
+          "Value": "1"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#2/holds_one_rune",
+          "Output": "=== ATTR  FuzzFuzzCountTestSuite_FuzzPasses/seed#2/holds_one_rune gotest.assertions 1\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#2/holds_one_rune",
+          "Output": "--- PASS: FuzzFuzzCountTestSuite_FuzzPasses/seed#2/holds_one_rune (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "pass",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#2/holds_one_rune",
+          "Elapsed": 0
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#2",
+          "Output": "--- PASS: FuzzFuzzCountTestSuite_FuzzPasses/seed#2 (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "pass",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/seed#2",
+          "Elapsed": 0
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/corpus1",
+          "Gotest": {
+            "Subtest": "corpus1"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/corpus1",
+          "Output": "=== RUN   FuzzFuzzCountTestSuite_FuzzPasses/corpus1\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/corpus1/holds_one_rune",
+          "Gotest": {
+            "Subtest": "holds_one_rune"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/corpus1/holds_one_rune",
+          "Output": "=== RUN   FuzzFuzzCountTestSuite_FuzzPasses/corpus1/holds_one_rune\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "attr",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/corpus1/holds_one_rune",
+          "Key": "gotest.assertions",
+          "Value": "1"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/corpus1/holds_one_rune",
+          "Output": "=== ATTR  FuzzFuzzCountTestSuite_FuzzPasses/corpus1/holds_one_rune gotest.assertions 1\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/corpus1/holds_one_rune",
+          "Output": "--- PASS: FuzzFuzzCountTestSuite_FuzzPasses/corpus1/holds_one_rune (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "pass",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/corpus1/holds_one_rune",
+          "Elapsed": 0
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/corpus1",
+          "Output": "--- PASS: FuzzFuzzCountTestSuite_FuzzPasses/corpus1 (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "pass",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses/corpus1",
+          "Elapsed": 0
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses",
+          "Output": "--- PASS: FuzzFuzzCountTestSuite_FuzzPasses (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "pass",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzPasses",
+          "Elapsed": 0
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzTwoFail",
+          "Gotest": {
+            "Subtest": "FuzzFuzzCountTestSuite_FuzzTwoFail"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzTwoFail",
+          "Output": "=== RUN   FuzzFuzzCountTestSuite_FuzzTwoFail\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzTwoFail/seed#0",
+          "Gotest": {
+            "Subtest": "seed#0"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzTwoFail/seed#0",
+          "Output": "=== RUN   FuzzFuzzCountTestSuite_FuzzTwoFail/seed#0\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzTwoFail/seed#0",
+          "Output": "--- PASS: FuzzFuzzCountTestSuite_FuzzTwoFail/seed#0 (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "pass",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzTwoFail/seed#0",
+          "Elapsed": 0
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzTwoFail/seed#1",
+          "Gotest": {
+            "Subtest": "seed#1"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzTwoFail/seed#1",
+          "Output": "=== RUN   FuzzFuzzCountTestSuite_FuzzTwoFail/seed#1\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzTwoFail/seed#1",
+          "Output": "    behaviorcountfuzz_suite_test.go:25: Equal failed:\n",
+          "OutputType": "error"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzTwoFail/seed#1",
+          "Output": "          expected: \"ok\"\n",
+          "OutputType": "error-continue"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzTwoFail/seed#1",
+          "Output": "          actual:   \"bad\"\n",
+          "OutputType": "error-continue"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzTwoFail/seed#1",
+          "Output": "--- FAIL: FuzzFuzzCountTestSuite_FuzzTwoFail/seed#1 (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "fail",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzTwoFail/seed#1",
+          "Elapsed": 0
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzTwoFail/seed#2",
+          "Gotest": {
+            "Subtest": "seed#2"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzTwoFail/seed#2",
+          "Output": "=== RUN   FuzzFuzzCountTestSuite_FuzzTwoFail/seed#2\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzTwoFail/seed#2",
+          "Output": "    behaviorcountfuzz_suite_test.go:25: Equal failed:\n",
+          "OutputType": "error"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzTwoFail/seed#2",
+          "Output": "          expected: \"ok\"\n",
+          "OutputType": "error-continue"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzTwoFail/seed#2",
+          "Output": "          actual:   \"worse\"\n",
+          "OutputType": "error-continue"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzTwoFail/seed#2",
+          "Output": "--- FAIL: FuzzFuzzCountTestSuite_FuzzTwoFail/seed#2 (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "fail",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzTwoFail/seed#2",
+          "Elapsed": 0
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzTwoFail",
+          "Output": "--- FAIL: FuzzFuzzCountTestSuite_FuzzTwoFail (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "fail",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "Test": "FuzzFuzzCountTestSuite_FuzzTwoFail",
+          "Elapsed": 0
+        },
+        {
+          "Action": "output",
+          "Output": "FAIL\tgithub.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz\t<d>s\n",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz"
+        },
+        {
+          "Action": "fail",
+          "Elapsed": 0,
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+          "InputHash": "<hash>"
+        },
+        {
+          "Action": "fail",
+          "Package": "gotest run",
+          "Elapsed": 0,
+          "RunLevel": true,
+          "Result": {
+            "ExitCode": 1,
+            "Packages": {
+              "Passed": 0,
+              "Failed": 1,
+              "Skipped": 0
+            },
+            "Tests": {
+              "Passed": 12,
+              "Failed": 3,
+              "Skipped": 0
+            },
+            "Behaviors": {
+              "Passed": 2,
+              "Failed": 1,
+              "Skipped": 0
+            },
+            "Vacuous": 0
+          }
+        }
+      ]
+    },
     "run-level": {
       "args": [
         "-json",

@@ -256,6 +256,8 @@ const LIVE = {
     `${unrun}excluded/`,
     "./cmd/gotest/testdata/census/plain/",
   ],
+  // A test beside two fuzz targets, one failing two of its inputs.
+  fuzz: ["-json", "./tests/conformance/testdata/behaviorcountfuzz/"],
 };
 
 // mask drops what changes from run to run: times and durations, the host

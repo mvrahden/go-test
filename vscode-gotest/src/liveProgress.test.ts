@@ -153,6 +153,36 @@ describe("countEvent", () => {
     );
     expect(t).toEqual({ passed: 0, failed: 0, skipped: 0 });
   });
+
+  it("counts a fuzz target once, by its own verdict, and nothing under it", () => {
+    const Z = "FuzzSTestSuite_FuzzF";
+    const passing = verdicts(
+      ["pass", `${Z}/seed#0/it_a`],
+      ["skip", `${Z}/seed#0/it_b`],
+      ["pass", `${Z}/seed#0`],
+      ["pass", `${Z}/corpus1`],
+      ["pass", Z],
+    );
+    expect(tally(passing)).toEqual({ passed: 1, failed: 0, skipped: 0 });
+    const failing = verdicts(
+      ["pass", `${Z}/seed#0`],
+      ["fail", `${Z}/seed#1`],
+      ["fail", `${Z}/seed#2`],
+      ["fail", Z],
+    );
+    expect(tally(failing)).toEqual({ passed: 0, failed: 1, skipped: 0 });
+    const alone = verdicts(["pass", `${Z}/seed#0`], ["fail", Z]);
+    expect(tally(alone)).toEqual({ passed: 0, failed: 1, skipped: 0 });
+  });
+
+  it("takes a test named Fuzz and a lowercase rune for no fuzz target", () => {
+    const events = verdicts(
+      ["pass", "Fuzzy/a"],
+      ["pass", "Fuzzy/b"],
+      ["pass", "Fuzzy"],
+    );
+    expect(tally(events)).toEqual({ passed: 2, failed: 0, skipped: 0 });
+  });
 });
 
 describe("how progress reads", () => {

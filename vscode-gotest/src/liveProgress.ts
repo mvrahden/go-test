@@ -6,7 +6,8 @@ import type { TestEvent } from "./outputParser.js";
 import type { RunPiece } from "./specStore.js";
 
 // The behaviors judged so far: the verdicts of tests that had no tests of
-// their own, and of a test that failed while none of its own did.
+// their own, of a test that failed while none of its own did, and of a fuzz
+// target, nothing under it.
 export interface Tally {
   passed: number;
   failed: number;
@@ -30,6 +31,8 @@ export class LeafCounter {
       this.packages.delete(ev.Package);
       return false;
     }
+    const fuzz = fuzzTarget(ev.Test);
+    if (fuzz.fuzz) return !fuzz.under;
     let p = this.packages.get(ev.Package);
     if (!p) {
       p = { parents: new Set(), failedParents: new Set() };
@@ -48,6 +51,17 @@ export class LeafCounter {
     p.failedParents.delete(ev.Test);
     return counted;
   }
+}
+
+// fuzzTarget says whether test's top-level name is one go test takes for a
+// fuzz function, and whether test runs under it.
+function fuzzTarget(test: string): { fuzz: boolean; under: boolean } {
+  const slash = test.indexOf("/");
+  const top = slash < 0 ? test : test.slice(0, slash);
+  return {
+    fuzz: /^Fuzz(?!\p{Ll})/u.test(top),
+    under: slash >= 0,
+  };
 }
 
 // countEvent adds one applied event to t. The package's own verdicts and the
