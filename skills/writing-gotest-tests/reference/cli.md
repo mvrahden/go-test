@@ -34,7 +34,8 @@ invocation runs tests — there is NO `test` subcommand:
   `FAIL` or `EMPTY` (exit 0, nothing passed), `exit <code>`, the counts,
   and how many passed without an assertion, if any, on stderr after go
   test's text. From v1.43 the tests it counts are behaviors, the tests
-  with no tests of their own, in a plain text run too ([the behaviors a
+  with no tests of their own and a fuzz target once, not each seed, in a
+  plain text run too ([the behaviors a
   text run counts](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-the-behaviors-a-text-run-counts)). `--agent` (on by itself under
   an agent of the table below; `--agent=false` or `GOTEST_AGENT=0` turns
   it off) prints only what failed and puts the line last on stdout, with

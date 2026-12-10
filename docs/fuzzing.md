@@ -82,6 +82,7 @@ For a **pass-through** target, committing a crasher's corpus file makes it a per
 A user-supplied `-run` filter wins over this widening — fuzz seeds only replay if a generated `Fuzz<Suite>_<Method>` name matches the filter on its own merit. `-run '^TestParserTestSuite$'` therefore runs the suite's tests and replays none of its seeds; name the wrapper too, or drop the anchors ([A -run pattern in each suite process](../specs/cli/spec.md#requirement-a--run-pattern-in-each-suite-process)).
 
 In the spec view the target sits under its suite as a property beside the examples — `✓ Parse  2 seeds` — and opens up to name the entry when a seed or corpus file fails; the trailer counts it as a fuzz target, never as a stdlib test.
+A run's counts take it the same way: one behavior, passed or failed by the target's own verdict, however many seeds replay under it, in a text run, a `-json` run and the VS Code extension alike ([The behaviors a run counts](../specs/cli/spec.md#requirement-the-behaviors-a-run-counts)).
 `gotest spec --static` lists fuzz targets the same way, read from source, so the declared specification states the properties too; on the wire the node's `kind` is `fuzz`.
 
 One caveat to state plainly: suite fuzz methods exist only through gotest's generated wrappers.

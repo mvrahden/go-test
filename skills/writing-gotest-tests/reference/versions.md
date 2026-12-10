@@ -1032,5 +1032,9 @@ What v1.43 changes:
    ends with the `tests:` segment where each suite process runs a v1.43
    runtime, and leaves both out beside an older one
    ([the behaviors a text run counts](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-the-behaviors-a-text-run-counts)).
-   A subtest started through `t.T().Run` counts there only when it fails,
-   and a fuzz target counts once; a `-json` run counts each of them.
+   A subtest started through `t.T().Run` counts there only when it fails;
+   a `-json` run counts each.
+3. **A fuzz target is one behavior** — by its own verdict, in a text run,
+   a `-json` run and the extension alike, however many seeds and corpus
+   files replay under it
+   ([the behaviors a run counts](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-the-behaviors-a-run-counts)).
