@@ -13,6 +13,7 @@ import {
   nodeAt,
   packageTree,
   packagesIn,
+  liveCounts,
   searchFound,
   FOUND_LEAVES,
   shortNames,
@@ -826,6 +827,38 @@ describe("the Now summary", () => {
     );
     expect(m.context.live).toEqual(["Running"]);
     expect(m.failed).toBe(2);
+  });
+
+  it("counts a fuzz target in a running package once, by its own verdict", () => {
+    const live = new LiveRuns();
+    const run = live.start("run: 1 item");
+    const Z = "FuzzSTestSuite_FuzzF";
+    for (const [Action, Test] of [
+      ["pass", `${Z}/seed#0/it_a`],
+      ["pass", `${Z}/seed#0`],
+      ["fail", `${Z}/seed#1`],
+      ["fail", `${Z}/seed#2`],
+      ["run", `${Z}/seed#3`],
+      ["fail", Z],
+      ["pass", "Fuzzy/a"],
+      ["pass", "Fuzzy"],
+    ] as const)
+      run.note({ Time: "", Package: "example.com/m/run", Action, Test });
+    const row = rowsOf(
+      buildNowModel(
+        env(failing(), {
+          modulePaths: ["example.com/m"],
+          live: [{ line: "Running", packages: run.packages }],
+        }),
+      ),
+    ).find((r) => r.name === "run")!;
+    expect(row.counts).toBe("running · 1 failed · 1 passed");
+    expect(liveCounts(run.packages.get("example.com/m/run")!)).toEqual({
+      passed: 1,
+      failed: 1,
+      skipped: 0,
+      running: 0,
+    });
   });
 
   it("stays within the message budget on a large document", () => {

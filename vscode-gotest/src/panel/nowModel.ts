@@ -3,7 +3,7 @@
 // when that package is opened. Verdicts and counts are the CLI's; a run in
 // progress adds what its events said so far, until its end renders again.
 import { staleHeadline, type Freshness } from "../freshness.js";
-import type { LivePackage } from "../liveProgress.js";
+import { fuzzTarget, type LivePackage } from "../liveProgress.js";
 import { agentName, fromEditor, levelLabel } from "../runsModel.js";
 import type {
   Card,
@@ -817,7 +817,8 @@ function liveIds(
   return { id, ancestors };
 }
 
-// liveCounts counts a package's leaves by what a run said of them so far.
+// liveCounts counts a package's leaves by what a run said of them so far, a
+// fuzz target as one, nothing under it.
 export function liveCounts(lp: LivePackage): {
   passed: number;
   failed: number;
@@ -826,7 +827,8 @@ export function liveCounts(lp: LivePackage): {
 } {
   const n = { passed: 0, failed: 0, skipped: 0, running: 0 };
   for (const [test, t] of lp.tests) {
-    if (lp.parents.has(test)) continue;
+    const fuzz = fuzzTarget(test);
+    if (fuzz.fuzz ? fuzz.under : lp.parents.has(test)) continue;
     if (t.status === "pass") n.passed++;
     else if (t.status === "fail") n.failed++;
     else if (t.status === "skip") n.skipped++;

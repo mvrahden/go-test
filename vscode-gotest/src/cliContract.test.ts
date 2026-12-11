@@ -54,7 +54,14 @@ vi.mock("vscode", () => {
 
 import { interpretSpecExit } from "./panel/specData.js";
 import { parseTestEvents } from "./outputParser.js";
-import { LeafCounter, countEvent, type Tally } from "./liveProgress.js";
+import {
+  LeafCounter,
+  countEvent,
+  noteLive,
+  type LivePackage,
+  type Tally,
+} from "./liveProgress.js";
+import { liveCounts } from "./panel/nowModel.js";
 import { DiscoveryCache, parseDiscoverOutput } from "./discovery.js";
 import { parseBenchReport } from "./benchReport.js";
 import { parseCoverProfile } from "./coverage.js";
@@ -854,6 +861,31 @@ describe("the live count of a recorded run", () => {
       });
     });
   }
+});
+
+describe("the panel's live counts of a recorded run", () => {
+  it("sum to the behaviors the fuzz run closes its stream with", () => {
+    const recorded = golden.live.fuzz.events;
+    const closing = recorded.at(-1)?.Result?.Behaviors;
+    const packages = new Map<string, LivePackage>();
+    for (const ev of parseTestEvents(
+      recorded.map((e) => JSON.stringify(e)).join("\n"),
+    ))
+      noteLive(packages, ev);
+    const sum = { passed: 0, failed: 0, skipped: 0 };
+    for (const lp of packages.values()) {
+      const n = liveCounts(lp);
+      sum.passed += n.passed;
+      sum.failed += n.failed;
+      sum.skipped += n.skipped;
+    }
+    expect(closing).toBeDefined();
+    expect(sum).toEqual({
+      passed: closing!.Passed,
+      failed: closing!.Failed,
+      skipped: closing!.Skipped,
+    });
+  });
 });
 
 const repoModule = "github.com/mvrahden/go-test";

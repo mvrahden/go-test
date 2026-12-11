@@ -55,7 +55,7 @@ export class LeafCounter {
 
 // fuzzTarget says whether test's top-level name is one go test takes for a
 // fuzz function, and whether test runs under it.
-function fuzzTarget(test: string): { fuzz: boolean; under: boolean } {
+export function fuzzTarget(test: string): { fuzz: boolean; under: boolean } {
   const slash = test.indexOf("/");
   const top = slash < 0 ? test : test.slice(0, slash);
   return {
