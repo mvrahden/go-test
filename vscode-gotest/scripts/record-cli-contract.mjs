@@ -258,6 +258,24 @@ const LIVE = {
   ],
   // A test beside two fuzz targets, one failing two of its inputs.
   fuzz: ["-json", "./tests/conformance/testdata/behaviorcountfuzz/"],
+  // Its that pass, fail and skip and a method failing after its Its passed;
+  // then that method run twice by -count. One suite each: the package's
+  // suite processes would interleave.
+  behaviors: [
+    "-json",
+    "-run",
+    "TestBehaviorCountTestSuite",
+    "./tests/conformance/testdata/behaviorcount/",
+  ],
+  "count-2": [
+    "-json",
+    "-count=2",
+    "-run",
+    "TestBehaviorCountTestSuite/TestFailsAfter",
+    "./tests/conformance/testdata/behaviorcount/",
+  ],
+  // A suite process that exits 0 inside a method after one of its Its failed.
+  exit: ["-json", "./tests/conformance/testdata/behaviorcountexit/"],
 };
 
 // mask drops what changes from run to run: times and durations, the host

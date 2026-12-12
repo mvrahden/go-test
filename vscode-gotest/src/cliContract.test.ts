@@ -698,6 +698,9 @@ const unrunPkg = "github.com/mvrahden/go-test/cmd/gotest/testdata/unrun/";
 describe("recorded live runs", () => {
   it("records exactly the stated runs", () => {
     expect(Object.keys(golden.live).sort()).toEqual([
+      "behaviors",
+      "count-2",
+      "exit",
       "fuzz",
       "no-packages",
       "run-level",
@@ -842,8 +845,18 @@ describe("recorded live runs", () => {
   });
 });
 
+// The live runs that close their stream with a behavior count.
+const liveCounted = [
+  "verdicts",
+  "run-level",
+  "fuzz",
+  "behaviors",
+  "count-2",
+  "exit",
+];
+
 describe("the live count of a recorded run", () => {
-  for (const name of ["verdicts", "run-level", "fuzz"]) {
+  for (const name of liveCounted) {
     it(`equals the behaviors the ${name} run closes its stream with`, () => {
       const recorded = golden.live[name].events;
       const closing = recorded.at(-1)?.Result?.Behaviors;
@@ -864,28 +877,32 @@ describe("the live count of a recorded run", () => {
 });
 
 describe("the panel's live counts of a recorded run", () => {
-  it("sum to the behaviors the fuzz run closes its stream with", () => {
-    const recorded = golden.live.fuzz.events;
-    const closing = recorded.at(-1)?.Result?.Behaviors;
-    const packages = new Map<string, LivePackage>();
-    for (const ev of parseTestEvents(
-      recorded.map((e) => JSON.stringify(e)).join("\n"),
-    ))
-      noteLive(packages, ev);
-    const sum = { passed: 0, failed: 0, skipped: 0 };
-    for (const lp of packages.values()) {
-      const n = liveCounts(lp);
-      sum.passed += n.passed;
-      sum.failed += n.failed;
-      sum.skipped += n.skipped;
-    }
-    expect(closing).toBeDefined();
-    expect(sum).toEqual({
-      passed: closing!.Passed,
-      failed: closing!.Failed,
-      skipped: closing!.Skipped,
+  for (const name of liveCounted) {
+    it(`sum to the behaviors the ${name} run closes its stream with`, () => {
+      const recorded = golden.live[name].events;
+      const closing = recorded.at(-1)?.Result?.Behaviors;
+      const tally: Tally = { passed: 0, failed: 0, skipped: 0 };
+      const leaves = new LeafCounter();
+      const packages = new Map<string, LivePackage>();
+      for (const ev of parseTestEvents(
+        recorded.map((e) => JSON.stringify(e)).join("\n"),
+      ))
+        noteLive(packages, ev, countEvent(tally, leaves, ev));
+      const sum = { passed: 0, failed: 0, skipped: 0 };
+      for (const lp of packages.values()) {
+        const n = liveCounts(lp);
+        sum.passed += n.passed;
+        sum.failed += n.failed;
+        sum.skipped += n.skipped;
+      }
+      expect(closing).toBeDefined();
+      expect(sum).toEqual({
+        passed: closing!.Passed,
+        failed: closing!.Failed,
+        skipped: closing!.Skipped,
+      });
     });
-  });
+  }
 });
 
 const repoModule = "github.com/mvrahden/go-test";

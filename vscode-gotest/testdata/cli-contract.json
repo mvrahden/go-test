@@ -2669,6 +2669,1246 @@
         }
       ]
     },
+    "behaviors": {
+      "args": [
+        "-json",
+        "-run",
+        "TestBehaviorCountTestSuite",
+        "./tests/conformance/testdata/behaviorcount/"
+      ],
+      "exitCode": 1,
+      "stderr": "",
+      "events": [
+        {
+          "Action": "start",
+          "Package": "gotest run",
+          "RunLevel": true,
+          "Manifest": {
+            "Version": "dev (source checkout)",
+            "GoVersion": "<go>",
+            "Args": [
+              "-json",
+              "-run",
+              "TestBehaviorCountTestSuite",
+              "./tests/conformance/testdata/behaviorcount/"
+            ],
+            "Commit": "<commit>",
+            "Dirty": "<dirty>"
+          }
+        },
+        {
+          "Action": "start",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount"
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite",
+          "Gotest": {
+            "Subtest": "TestBehaviorCountTestSuite"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite",
+          "Output": "=== RUN   TestBehaviorCountTestSuite\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestPasses",
+          "Gotest": {
+            "Subtest": "TestPasses"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestPasses",
+          "Output": "=== RUN   TestBehaviorCountTestSuite/TestPasses\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestPasses/it_holds",
+          "Gotest": {
+            "Subtest": "it_holds"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestPasses/it_holds",
+          "Output": "=== RUN   TestBehaviorCountTestSuite/TestPasses/it_holds\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestPasses/it_holds/passes_one",
+          "Gotest": {
+            "Subtest": "passes_one"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestPasses/it_holds/passes_one",
+          "Output": "=== RUN   TestBehaviorCountTestSuite/TestPasses/it_holds/passes_one\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "attr",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestPasses/it_holds/passes_one",
+          "Key": "gotest.assertions",
+          "Value": "1"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestPasses/it_holds/passes_one",
+          "Output": "=== ATTR  TestBehaviorCountTestSuite/TestPasses/it_holds/passes_one gotest.assertions 1\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestPasses/it_holds/passes_one",
+          "Output": "--- PASS: TestBehaviorCountTestSuite/TestPasses/it_holds/passes_one (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "pass",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestPasses/it_holds/passes_one",
+          "Elapsed": 0
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestPasses/it_holds/passes_two",
+          "Gotest": {
+            "Subtest": "passes_two"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestPasses/it_holds/passes_two",
+          "Output": "=== RUN   TestBehaviorCountTestSuite/TestPasses/it_holds/passes_two\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "attr",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestPasses/it_holds/passes_two",
+          "Key": "gotest.assertions",
+          "Value": "1"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestPasses/it_holds/passes_two",
+          "Output": "=== ATTR  TestBehaviorCountTestSuite/TestPasses/it_holds/passes_two gotest.assertions 1\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestPasses/it_holds/passes_two",
+          "Output": "--- PASS: TestBehaviorCountTestSuite/TestPasses/it_holds/passes_two (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "pass",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestPasses/it_holds/passes_two",
+          "Elapsed": 0
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestPasses/it_holds",
+          "Output": "--- PASS: TestBehaviorCountTestSuite/TestPasses/it_holds (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "pass",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestPasses/it_holds",
+          "Elapsed": 0
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestPasses",
+          "Output": "--- PASS: TestBehaviorCountTestSuite/TestPasses (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "pass",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestPasses",
+          "Elapsed": 0
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestOneFails",
+          "Gotest": {
+            "Subtest": "TestOneFails"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestOneFails",
+          "Output": "=== RUN   TestBehaviorCountTestSuite/TestOneFails\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestOneFails/one_fails",
+          "Gotest": {
+            "Subtest": "one_fails"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestOneFails/one_fails",
+          "Output": "=== RUN   TestBehaviorCountTestSuite/TestOneFails/one_fails\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestOneFails/one_fails/passes",
+          "Gotest": {
+            "Subtest": "passes"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestOneFails/one_fails/passes",
+          "Output": "=== RUN   TestBehaviorCountTestSuite/TestOneFails/one_fails/passes\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "attr",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestOneFails/one_fails/passes",
+          "Key": "gotest.assertions",
+          "Value": "1"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestOneFails/one_fails/passes",
+          "Output": "=== ATTR  TestBehaviorCountTestSuite/TestOneFails/one_fails/passes gotest.assertions 1\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestOneFails/one_fails/passes",
+          "Output": "--- PASS: TestBehaviorCountTestSuite/TestOneFails/one_fails/passes (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "pass",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestOneFails/one_fails/passes",
+          "Elapsed": 0
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestOneFails/one_fails/fails",
+          "Gotest": {
+            "Subtest": "fails"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestOneFails/one_fails/fails",
+          "Output": "=== RUN   TestBehaviorCountTestSuite/TestOneFails/one_fails/fails\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestOneFails/one_fails/fails",
+          "Output": "    behaviorcount_suite_test.go:21: Fail\n",
+          "OutputType": "error"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestOneFails/one_fails/fails",
+          "Output": "          message: deliberate\n",
+          "OutputType": "error-continue"
+        },
+        {
+          "Action": "attr",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestOneFails/one_fails/fails",
+          "Key": "gotest.assertions",
+          "Value": "1"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestOneFails/one_fails/fails",
+          "Output": "=== ATTR  TestBehaviorCountTestSuite/TestOneFails/one_fails/fails gotest.assertions 1\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestOneFails/one_fails/fails",
+          "Output": "--- FAIL: TestBehaviorCountTestSuite/TestOneFails/one_fails/fails (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "fail",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestOneFails/one_fails/fails",
+          "Elapsed": 0
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestOneFails/one_fails",
+          "Output": "--- FAIL: TestBehaviorCountTestSuite/TestOneFails/one_fails (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "fail",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestOneFails/one_fails",
+          "Elapsed": 0
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestOneFails",
+          "Output": "--- FAIL: TestBehaviorCountTestSuite/TestOneFails (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "fail",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestOneFails",
+          "Elapsed": 0
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter",
+          "Gotest": {
+            "Subtest": "TestFailsAfter"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter",
+          "Output": "=== RUN   TestBehaviorCountTestSuite/TestFailsAfter\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_one",
+          "Gotest": {
+            "Subtest": "passes_one"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_one",
+          "Output": "=== RUN   TestBehaviorCountTestSuite/TestFailsAfter/passes_one\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "attr",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_one",
+          "Key": "gotest.assertions",
+          "Value": "1"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_one",
+          "Output": "=== ATTR  TestBehaviorCountTestSuite/TestFailsAfter/passes_one gotest.assertions 1\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_one",
+          "Output": "--- PASS: TestBehaviorCountTestSuite/TestFailsAfter/passes_one (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "pass",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_one",
+          "Elapsed": 0
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_two",
+          "Gotest": {
+            "Subtest": "passes_two"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_two",
+          "Output": "=== RUN   TestBehaviorCountTestSuite/TestFailsAfter/passes_two\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "attr",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_two",
+          "Key": "gotest.assertions",
+          "Value": "1"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_two",
+          "Output": "=== ATTR  TestBehaviorCountTestSuite/TestFailsAfter/passes_two gotest.assertions 1\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_two",
+          "Output": "--- PASS: TestBehaviorCountTestSuite/TestFailsAfter/passes_two (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "pass",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_two",
+          "Elapsed": 0
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter",
+          "Output": "    behaviorcount_suite_test.go:28: Fail\n",
+          "OutputType": "error"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter",
+          "Output": "          message: after its Its passed\n",
+          "OutputType": "error-continue"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter",
+          "Output": "--- FAIL: TestBehaviorCountTestSuite/TestFailsAfter (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "fail",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter",
+          "Elapsed": 0
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestSkips",
+          "Gotest": {
+            "Subtest": "TestSkips"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestSkips",
+          "Output": "=== RUN   TestBehaviorCountTestSuite/TestSkips\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestSkips/skips",
+          "Gotest": {
+            "Subtest": "skips"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestSkips/skips",
+          "Output": "=== RUN   TestBehaviorCountTestSuite/TestSkips/skips\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestSkips/skips",
+          "Output": "    behaviorcount_suite_test.go:32: deliberate\n"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestSkips/skips",
+          "Output": "--- SKIP: TestBehaviorCountTestSuite/TestSkips/skips (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "skip",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestSkips/skips",
+          "Elapsed": 0
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestSkips/passes",
+          "Gotest": {
+            "Subtest": "passes"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestSkips/passes",
+          "Output": "=== RUN   TestBehaviorCountTestSuite/TestSkips/passes\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "attr",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestSkips/passes",
+          "Key": "gotest.assertions",
+          "Value": "1"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestSkips/passes",
+          "Output": "=== ATTR  TestBehaviorCountTestSuite/TestSkips/passes gotest.assertions 1\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestSkips/passes",
+          "Output": "--- PASS: TestBehaviorCountTestSuite/TestSkips/passes (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "pass",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestSkips/passes",
+          "Elapsed": 0
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestSkips",
+          "Output": "--- PASS: TestBehaviorCountTestSuite/TestSkips (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "pass",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestSkips",
+          "Elapsed": 0
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite",
+          "Output": "--- FAIL: TestBehaviorCountTestSuite (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "fail",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite",
+          "Elapsed": 0
+        },
+        {
+          "Action": "output",
+          "Output": "FAIL\tgithub.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount\t<d>s\n",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount"
+        },
+        {
+          "Action": "fail",
+          "Elapsed": 0,
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "InputHash": "<hash>"
+        },
+        {
+          "Action": "fail",
+          "Package": "gotest run",
+          "Elapsed": 0,
+          "RunLevel": true,
+          "Result": {
+            "ExitCode": 1,
+            "Packages": {
+              "Passed": 0,
+              "Failed": 1,
+              "Skipped": 0
+            },
+            "Tests": {
+              "Passed": 9,
+              "Failed": 5,
+              "Skipped": 1
+            },
+            "Behaviors": {
+              "Passed": 6,
+              "Failed": 2,
+              "Skipped": 1
+            },
+            "Vacuous": 0
+          }
+        }
+      ]
+    },
+    "count-2": {
+      "args": [
+        "-json",
+        "-count=2",
+        "-run",
+        "TestBehaviorCountTestSuite/TestFailsAfter",
+        "./tests/conformance/testdata/behaviorcount/"
+      ],
+      "exitCode": 1,
+      "stderr": "",
+      "events": [
+        {
+          "Action": "start",
+          "Package": "gotest run",
+          "RunLevel": true,
+          "Manifest": {
+            "Version": "dev (source checkout)",
+            "GoVersion": "<go>",
+            "Args": [
+              "-json",
+              "-count=2",
+              "-run",
+              "TestBehaviorCountTestSuite/TestFailsAfter",
+              "./tests/conformance/testdata/behaviorcount/"
+            ],
+            "Commit": "<commit>",
+            "Dirty": "<dirty>"
+          }
+        },
+        {
+          "Action": "start",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount"
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite",
+          "Gotest": {
+            "Subtest": "TestBehaviorCountTestSuite"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite",
+          "Output": "=== RUN   TestBehaviorCountTestSuite\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter",
+          "Gotest": {
+            "Subtest": "TestFailsAfter"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter",
+          "Output": "=== RUN   TestBehaviorCountTestSuite/TestFailsAfter\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_one",
+          "Gotest": {
+            "Subtest": "passes_one"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_one",
+          "Output": "=== RUN   TestBehaviorCountTestSuite/TestFailsAfter/passes_one\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "attr",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_one",
+          "Key": "gotest.assertions",
+          "Value": "1"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_one",
+          "Output": "=== ATTR  TestBehaviorCountTestSuite/TestFailsAfter/passes_one gotest.assertions 1\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_one",
+          "Output": "--- PASS: TestBehaviorCountTestSuite/TestFailsAfter/passes_one (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "pass",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_one",
+          "Elapsed": 0
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_two",
+          "Gotest": {
+            "Subtest": "passes_two"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_two",
+          "Output": "=== RUN   TestBehaviorCountTestSuite/TestFailsAfter/passes_two\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "attr",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_two",
+          "Key": "gotest.assertions",
+          "Value": "1"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_two",
+          "Output": "=== ATTR  TestBehaviorCountTestSuite/TestFailsAfter/passes_two gotest.assertions 1\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_two",
+          "Output": "--- PASS: TestBehaviorCountTestSuite/TestFailsAfter/passes_two (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "pass",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_two",
+          "Elapsed": 0
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter",
+          "Output": "    behaviorcount_suite_test.go:28: Fail\n",
+          "OutputType": "error"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter",
+          "Output": "          message: after its Its passed\n",
+          "OutputType": "error-continue"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter",
+          "Output": "--- FAIL: TestBehaviorCountTestSuite/TestFailsAfter (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "fail",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter",
+          "Elapsed": 0
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite",
+          "Output": "--- FAIL: TestBehaviorCountTestSuite (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "fail",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite",
+          "Elapsed": 0
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite",
+          "Gotest": {
+            "Subtest": "TestBehaviorCountTestSuite",
+            "Instance": 2
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite",
+          "Output": "=== RUN   TestBehaviorCountTestSuite\n",
+          "OutputType": "frame",
+          "Gotest": {
+            "Instance": 2
+          }
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter",
+          "Gotest": {
+            "Subtest": "TestFailsAfter",
+            "Instance": 2
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter",
+          "Output": "=== RUN   TestBehaviorCountTestSuite/TestFailsAfter\n",
+          "OutputType": "frame",
+          "Gotest": {
+            "Instance": 2
+          }
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_one",
+          "Gotest": {
+            "Subtest": "passes_one",
+            "Instance": 2
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_one",
+          "Output": "=== RUN   TestBehaviorCountTestSuite/TestFailsAfter/passes_one\n",
+          "OutputType": "frame",
+          "Gotest": {
+            "Instance": 2
+          }
+        },
+        {
+          "Action": "attr",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_one",
+          "Key": "gotest.assertions",
+          "Value": "1",
+          "Gotest": {
+            "Instance": 2
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_one",
+          "Output": "=== ATTR  TestBehaviorCountTestSuite/TestFailsAfter/passes_one gotest.assertions 1\n",
+          "OutputType": "frame",
+          "Gotest": {
+            "Instance": 2
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_one",
+          "Output": "--- PASS: TestBehaviorCountTestSuite/TestFailsAfter/passes_one (<d>s)\n",
+          "OutputType": "frame",
+          "Gotest": {
+            "Instance": 2
+          }
+        },
+        {
+          "Action": "pass",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_one",
+          "Elapsed": 0,
+          "Gotest": {
+            "Instance": 2
+          }
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_two",
+          "Gotest": {
+            "Subtest": "passes_two",
+            "Instance": 2
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_two",
+          "Output": "=== RUN   TestBehaviorCountTestSuite/TestFailsAfter/passes_two\n",
+          "OutputType": "frame",
+          "Gotest": {
+            "Instance": 2
+          }
+        },
+        {
+          "Action": "attr",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_two",
+          "Key": "gotest.assertions",
+          "Value": "1",
+          "Gotest": {
+            "Instance": 2
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_two",
+          "Output": "=== ATTR  TestBehaviorCountTestSuite/TestFailsAfter/passes_two gotest.assertions 1\n",
+          "OutputType": "frame",
+          "Gotest": {
+            "Instance": 2
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_two",
+          "Output": "--- PASS: TestBehaviorCountTestSuite/TestFailsAfter/passes_two (<d>s)\n",
+          "OutputType": "frame",
+          "Gotest": {
+            "Instance": 2
+          }
+        },
+        {
+          "Action": "pass",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter/passes_two",
+          "Elapsed": 0,
+          "Gotest": {
+            "Instance": 2
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter",
+          "Output": "    behaviorcount_suite_test.go:28: Fail\n",
+          "OutputType": "error",
+          "Gotest": {
+            "Instance": 2
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter",
+          "Output": "          message: after its Its passed\n",
+          "OutputType": "error-continue",
+          "Gotest": {
+            "Instance": 2
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter",
+          "Output": "--- FAIL: TestBehaviorCountTestSuite/TestFailsAfter (<d>s)\n",
+          "OutputType": "frame",
+          "Gotest": {
+            "Instance": 2
+          }
+        },
+        {
+          "Action": "fail",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite/TestFailsAfter",
+          "Elapsed": 0,
+          "Gotest": {
+            "Instance": 2
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite",
+          "Output": "--- FAIL: TestBehaviorCountTestSuite (<d>s)\n",
+          "OutputType": "frame",
+          "Gotest": {
+            "Instance": 2
+          }
+        },
+        {
+          "Action": "fail",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "Test": "TestBehaviorCountTestSuite",
+          "Elapsed": 0,
+          "Gotest": {
+            "Instance": 2
+          }
+        },
+        {
+          "Action": "output",
+          "Output": "FAIL\tgithub.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount\t<d>s\n",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount"
+        },
+        {
+          "Action": "fail",
+          "Elapsed": 0,
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+          "InputHash": "<hash>"
+        },
+        {
+          "Action": "fail",
+          "Package": "gotest run",
+          "Elapsed": 0,
+          "RunLevel": true,
+          "Result": {
+            "ExitCode": 1,
+            "Packages": {
+              "Passed": 0,
+              "Failed": 1,
+              "Skipped": 0
+            },
+            "Tests": {
+              "Passed": 4,
+              "Failed": 4,
+              "Skipped": 0
+            },
+            "Behaviors": {
+              "Passed": 4,
+              "Failed": 2,
+              "Skipped": 0
+            },
+            "Vacuous": 0
+          }
+        }
+      ]
+    },
+    "exit": {
+      "args": [
+        "-json",
+        "./tests/conformance/testdata/behaviorcountexit/"
+      ],
+      "exitCode": 2,
+      "stderr": "\nFAIL: census: 1 declared test(s) never ran\n  github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountexit TestExitAfterTestSuite/TestExits\n",
+      "events": [
+        {
+          "Action": "start",
+          "Package": "gotest run",
+          "RunLevel": true,
+          "Manifest": {
+            "Version": "dev (source checkout)",
+            "GoVersion": "<go>",
+            "Args": [
+              "-json",
+              "./tests/conformance/testdata/behaviorcountexit/"
+            ],
+            "Commit": "<commit>",
+            "Dirty": "<dirty>"
+          }
+        },
+        {
+          "Action": "start",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountexit"
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountexit",
+          "Test": "TestExitAfterTestSuite",
+          "Gotest": {
+            "Subtest": "TestExitAfterTestSuite"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountexit",
+          "Test": "TestExitAfterTestSuite",
+          "Output": "=== RUN   TestExitAfterTestSuite\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountexit",
+          "Test": "TestExitAfterTestSuite/TestExits",
+          "Gotest": {
+            "Subtest": "TestExits"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountexit",
+          "Test": "TestExitAfterTestSuite/TestExits",
+          "Output": "=== RUN   TestExitAfterTestSuite/TestExits\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountexit",
+          "Test": "TestExitAfterTestSuite/TestExits/fails",
+          "Gotest": {
+            "Subtest": "fails"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountexit",
+          "Test": "TestExitAfterTestSuite/TestExits/fails",
+          "Output": "=== RUN   TestExitAfterTestSuite/TestExits/fails\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountexit",
+          "Test": "TestExitAfterTestSuite/TestExits/fails",
+          "Output": "    behaviorcountexit_suite_test.go:14: Fail\n",
+          "OutputType": "error"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountexit",
+          "Test": "TestExitAfterTestSuite/TestExits/fails",
+          "Output": "          message: deliberate\n",
+          "OutputType": "error-continue"
+        },
+        {
+          "Action": "attr",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountexit",
+          "Test": "TestExitAfterTestSuite/TestExits/fails",
+          "Key": "gotest.assertions",
+          "Value": "1"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountexit",
+          "Test": "TestExitAfterTestSuite/TestExits/fails",
+          "Output": "=== ATTR  TestExitAfterTestSuite/TestExits/fails gotest.assertions 1\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountexit",
+          "Test": "TestExitAfterTestSuite/TestExits/fails",
+          "Output": "--- FAIL: TestExitAfterTestSuite/TestExits/fails (<d>s)\n",
+          "OutputType": "frame"
+        },
+        {
+          "Action": "fail",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountexit",
+          "Test": "TestExitAfterTestSuite/TestExits/fails",
+          "Elapsed": 0
+        },
+        {
+          "Action": "output",
+          "Output": "ok  \tgithub.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountexit\t<d>s\n",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountexit"
+        },
+        {
+          "Action": "pass",
+          "Elapsed": 0,
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountexit",
+          "InputHash": "<hash>"
+        },
+        {
+          "Action": "run",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountexit",
+          "Test": "TestExitAfterTestSuite/TestExits",
+          "Gotest": {
+            "Subtest": "TestExits"
+          }
+        },
+        {
+          "Action": "output",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountexit",
+          "Test": "TestExitAfterTestSuite/TestExits",
+          "Output": "    census: declared test never ran\n"
+        },
+        {
+          "Action": "fail",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountexit",
+          "Test": "TestExitAfterTestSuite/TestExits"
+        },
+        {
+          "Action": "fail",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountexit",
+          "Test": "TestExitAfterTestSuite"
+        },
+        {
+          "Action": "fail",
+          "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountexit",
+          "Elapsed": 0,
+          "InputHash": "<hash>"
+        },
+        {
+          "Action": "fail",
+          "Package": "gotest run",
+          "Elapsed": 0,
+          "RunLevel": true,
+          "Result": {
+            "ExitCode": 2,
+            "Packages": {
+              "Passed": 0,
+              "Failed": 1,
+              "Skipped": 0
+            },
+            "Tests": {
+              "Passed": 0,
+              "Failed": 3,
+              "Skipped": 0
+            },
+            "Behaviors": {
+              "Passed": 0,
+              "Failed": 2,
+              "Skipped": 0
+            },
+            "NotRun": 1,
+            "Vacuous": 0
+          }
+        }
+      ]
+    },
     "run-level": {
       "args": [
         "-json",

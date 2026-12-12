@@ -64,18 +64,30 @@ export function fuzzTarget(test: string): { fuzz: boolean; under: boolean } {
   };
 }
 
-// countEvent adds one applied event to t. The package's own verdicts and the
-// CLI's run-level events are not a test's.
-export function countEvent(t: Tally, leaves: LeafCounter, ev: TestEvent): void {
-  if (ev.RunLevel === true || !leaves.counts(ev)) return;
-  if (ev.Action === "pass") t.passed++;
-  else if (ev.Action === "fail") t.failed++;
+// countEvent adds one applied event to t and says whether it was a
+// behavior's verdict. The package's own verdicts and the CLI's run-level
+// events are not a test's.
+export function countEvent(
+  t: Tally,
+  leaves: LeafCounter,
+  ev: TestEvent,
+): boolean {
+  if (ev.RunLevel === true || !leaves.counts(ev)) return false;
+  addVerdict(t, ev.Action);
+  return true;
+}
+
+function addVerdict(t: Tally, action: string): void {
+  if (action === "pass") t.passed++;
+  else if (action === "fail") t.failed++;
   else t.skipped++;
 }
 
 // What a run said so far of one package's tests, by go test name.
 export interface LivePackage {
   tests: Map<string, LiveTest>;
+  // The package's behaviors judged so far, as the run's tally counts them.
+  behaviors: Tally;
   // Tests that have tests of their own.
   parents: Set<string>;
   // Tests one of whose own tests failed.
@@ -100,18 +112,26 @@ function ancestorsOf(test: string): string[] {
   return out;
 }
 
-// noteLive adds one event to its package's tests.
+// noteLive adds one event to its package's tests; behavior says whether
+// countEvent counted it.
 export function noteLive(
   packages: Map<string, LivePackage>,
   ev: TestEvent,
+  behavior: boolean,
 ): void {
   if (ev.RunLevel === true || !ev.Package) return;
   let lp = packages.get(ev.Package);
   if (!lp) {
     if (ev.Action === "output" || ev.Action === "start") return;
-    lp = { tests: new Map(), parents: new Set(), failedParents: new Set() };
+    lp = {
+      tests: new Map(),
+      behaviors: { passed: 0, failed: 0, skipped: 0 },
+      parents: new Set(),
+      failedParents: new Set(),
+    };
     packages.set(ev.Package, lp);
   }
+  if (behavior) addVerdict(lp.behaviors, ev.Action);
   if (!ev.Test) {
     if (ev.Action === "pass" || ev.Action === "fail" || ev.Action === "skip")
       lp.done = ev.Action;
@@ -187,8 +207,7 @@ export class RunProgress {
   // note counts an event the run applied.
   note(ev: TestEvent): void {
     if (this.ended) return;
-    countEvent(this.tally, this.leaves, ev);
-    noteLive(this.packages, ev);
+    noteLive(this.packages, ev, countEvent(this.tally, this.leaves, ev));
     this.changed(this);
   }
 
