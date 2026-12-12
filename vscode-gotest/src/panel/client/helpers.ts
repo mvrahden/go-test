@@ -90,7 +90,8 @@ export function clientHelpers() {
     ),
   };
 
-  // ibtn is a row's action as an icon: its words are the label and the tip.
+  // ibtn is a row's action as an icon. Its words are its label, which the
+  // stylesheet shows as its tooltip: a webview does not always show a title.
   const ibtn = (
     icon: string,
     words: string,
@@ -98,7 +99,7 @@ export function clientHelpers() {
     d: Record<string, string | number | undefined> = {},
     extra = "",
   ): string =>
-    `<button type="button" class="ibtn" data-act="${esc(act)}"${data(d)}${extra} aria-label="${esc(words)}" title="${esc(words)}">${ICON[icon]}</button>`;
+    `<button type="button" class="ibtn" data-act="${esc(act)}"${data(d)}${extra} aria-label="${esc(words)}">${ICON[icon]}</button>`;
 
   // fold is a row that opens what it counts beneath it, the whole row the
   // button; hint says what a row that only opens brings.

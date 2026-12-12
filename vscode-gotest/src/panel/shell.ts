@@ -267,6 +267,8 @@ details.ti[open] > summary .chev { transform: rotate(90deg); }
 /* a requirement is a line above its scenarios, not a row to press */
 .ti.k-req > .tr { min-height: 26px; padding-top: 7px; padding-bottom: 1px; }
 .ti.k-req > .tr:hover { background: var(--vscode-editor-background); }
+/* the lines of the Now list: between the rows of the first two levels */
+.ti.k-req:not(:first-child) > .tr { border-top-color: var(--vscode-panel-border); }
 .ti.k-leaf.s-fail > .tr { background: color-mix(in srgb, var(--vscode-testing-iconFailed) 10%, var(--vscode-editor-background)); }
 .ti-note { padding: 4px 12px 6px calc(12px + var(--indent, 0px)); }
 .ractions { display: none; gap: 2px; flex-shrink: 0; }
@@ -274,7 +276,12 @@ details.ti[open] > summary .chev { transform: rotate(90deg); }
 /* Outside the tree and its keys a row's actions stay in the tab order: out of the flow until wanted. */
 .ractions.kb { display: inline-flex; }
 .tr:not(:hover):not(:focus-within) > .ractions.kb, .clause:not(:hover):not(:focus-within) > .ractions.kb { position: absolute; opacity: 0; pointer-events: none; }
-.ibtn { width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; padding: 0; background: none; border: 0; border-radius: 4px; color: inherit; }
+.ibtn { position: relative; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; padding: 0; background: none; border: 0; border-radius: 4px; color: inherit; }
+/* A row is as tall with its actions as without: they add nothing to its line. */
+.ractions .ibtn { margin: -3px 0; }
+/* An icon says what it does: its label beneath it, as a tooltip the webview draws itself. */
+.ibtn::after { content: attr(aria-label); position: absolute; top: calc(100% + 4px); right: 0; z-index: 40; max-width: min(60vw, 420px); padding: 3px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: normal; border: 1px solid var(--vscode-editorHoverWidget-border, var(--vscode-panel-border)); border-radius: 3px; background: var(--vscode-editorHoverWidget-background, var(--vscode-editorWidget-background)); color: var(--vscode-editorHoverWidget-foreground, var(--vscode-foreground)); box-shadow: 0 2px 8px var(--vscode-widget-shadow); opacity: 0; visibility: hidden; pointer-events: none; }
+.ibtn:hover::after, .ibtn:focus-visible::after { opacity: 1; visibility: visible; transition: opacity 0.1s 0.4s, visibility 0s 0.4s; }
 .ibtn:hover { background: var(--vscode-toolbar-hoverBackground, var(--vscode-list-hoverBackground)); }
 /* the package and its open suite stay at the top while their rows scroll */
 .ti.k-pkg[aria-expanded="true"] > .tr, .ti.pin.is-open > .tr { position: sticky; top: 0; z-index: 3; }

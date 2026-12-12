@@ -355,6 +355,22 @@ describe("the Change markup", () => {
     expect(open).toContain("<li>a &lt;note&gt;</li>");
   });
 
+  it("names an icon by its label, which the page shows as its tooltip, and never by a title", () => {
+    const html = H.ibtn("run", "Run <it>", "run", { key: "k" });
+    expect(html).toBe(
+      `<button type="button" class="ibtn" data-act="run" data-key="k" aria-label="Run &lt;it&gt;">${/<svg.*<\/svg>/.exec(html)![0]}</button>`,
+    );
+    const page = buildShell({
+      nonce: "n",
+      cspSource: "x",
+      has: { change: true, scenarios: true, runs: true },
+    });
+    expect(page).toContain(".ibtn::after { content: attr(aria-label);");
+    expect(page).toMatch(
+      /\.ibtn:hover::after, \.ibtn:focus-visible::after \{ opacity: 1;/,
+    );
+  });
+
   it("draws a package and its behaviors as the Now list draws rows, their actions its icons", () => {
     const closed = CHANGE.body(changeTab(), ui);
     expect(closed).toContain(
@@ -528,7 +544,7 @@ describe("the Scenarios markup", () => {
       ["showInNow", "Show keeps the order open in Now"],
     ])
       expect(html).toContain(
-        `class="ibtn" data-act="scenariosAct" data-op="${op}" data-key="${first.key}" data-clause="1" aria-label="${words}" title="${words}"`,
+        `class="ibtn" data-act="scenariosAct" data-op="${op}" data-key="${first.key}" data-clause="1" aria-label="${words}">`,
       );
     expect(SCEN.body(m, [], ui())).toContain(
       "And 3 more unbound; the chips narrow the list to them.",
