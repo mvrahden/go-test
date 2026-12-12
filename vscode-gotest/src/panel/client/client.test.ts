@@ -697,6 +697,28 @@ describe("the webview's app", () => {
     expect(dom.el("primary").disabled).toBe(true);
   });
 
+  it("shows a run on its way on the Scenarios tab, Verify off until it ends; a watch is no run", () => {
+    const { dom, a } = app(null, { tab: "scenarios" });
+    a.receive({ type: "scenarios", model: scenariosTab() });
+    const item = (label: string) => ({
+      id: 7,
+      label,
+      elapsed: "0:03",
+      stopping: false,
+    });
+    a.receive({ type: "running", items: [item("run: 2 items")] });
+    expect(dom.el("primary").disabled).toBe(true);
+    expect(dom.el("scenarios-ctx").innerHTML).toContain("run: 2 items");
+    expect(dom.el("scenarios-ctx").innerHTML).toContain(
+      'data-act="stopSession"',
+    );
+    a.receive({ type: "running", items: [item("watch: ./...")] });
+    expect(dom.el("primary").disabled).toBe(false);
+    expect(dom.el("scenarios-ctx").innerHTML).not.toContain("Running now");
+    a.receive({ type: "running", items: [] });
+    expect(dom.el("primary").disabled).toBe(false);
+  });
+
   it("asks for a capability's rows when it opens, and again after a refresh for the ones still open", () => {
     const { dom, a } = app(null, { tab: "scenarios" });
     a.receive({ type: "scenarios", model: scenariosTab() });

@@ -203,7 +203,8 @@ export function panelApp(env: AppEnv) {
       const cm = st.models.change;
       primary.disabled =
         (st.tab === "change" && !!cm && !cm.canAudit) ||
-        (st.tab === "scenarios" && !st.models.scenarios?.canVerify);
+        (st.tab === "scenarios" &&
+          (!st.models.scenarios?.canVerify || runsNow().length > 0));
     }
     const up = $("updating");
     if (up) up.hidden = !st.busy[st.tab];
@@ -595,6 +596,10 @@ export function panelApp(env: AppEnv) {
     applyScroll("runs");
   };
 
+  // runsNow are the test runs on their way; a watch or a fuzz is not one.
+  const runsNow = (): any[] =>
+    st.running.filter((r: any) => String(r.label).startsWith("run:"));
+
   const drawScenarios = () => {
     const m = st.models.scenarios;
     const ctx = $("scenarios-ctx");
@@ -605,7 +610,8 @@ export function panelApp(env: AppEnv) {
       body.innerHTML = `<div class="dim pad" role="status">Loading…</div>`;
       return;
     }
-    if (ctx) ctx.innerHTML = SCEN.context(m);
+    // A run on its way shows here too: its verdicts land when it ends.
+    if (ctx) ctx.innerHTML = SCEN.context(m) + RUNS.running(runsNow());
     body.innerHTML = SCEN.body(m, st.scenFilters, st.scen);
     applyScroll("scenarios");
   };
@@ -734,6 +740,10 @@ export function panelApp(env: AppEnv) {
       case "running":
         st.running = msg.items;
         if (st.tab === "runs") drawRunning();
+        if (st.tab === "scenarios") {
+          renderHeader();
+          drawScenarios();
+        }
         return;
     }
   };
