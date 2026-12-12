@@ -70,7 +70,7 @@ export function renderScenarios(h: Helpers) {
         (c, i) =>
           `<div class="row clause">${mark(c.tone)}<span class="kw">${esc(c.keyword)}</span> <span class="lbl">${esc(c.text)}</span>${
             c.at
-              ? `<span class="row-acts">${act("Show in Now", "showInNow", key, "act", i)}</span>`
+              ? `<span class="row-acts">${act("Open test", "openTest", key, "act", i)}${act("Show in Now", "showInNow", key, "act", i)}</span>`
               : ""
           }</div>`,
       )
@@ -110,7 +110,7 @@ export function renderScenarios(h: Helpers) {
       }
       const shown = r.clauses.findIndex((c) => !!c.at);
       parts.push(
-        `<details class="branch scn"><summary class="row">${word(r.status)} <span class="lbl">${esc(r.title)}</span><span class="row-acts">${act("Open spec", "openSpec", r.key, "act")}${shown >= 0 ? act("Show in Now", "showInNow", r.key, "act", shown) : ""}</span></summary>${clauses(r.key, r.clauses)}</details>`,
+        `<details class="branch scn"><summary class="row">${word(r.status)} <span class="lbl">${esc(r.title)}</span><span class="row-acts">${act("Open spec", "openSpec", r.key, "act")}${shown >= 0 ? act("Open test", "openTest", r.key, "act", shown) + act("Show in Now", "showInNow", r.key, "act", shown) : ""}</span></summary>${clauses(r.key, r.clauses)}</details>`,
       );
     }
     if (got.rows.length === 0)

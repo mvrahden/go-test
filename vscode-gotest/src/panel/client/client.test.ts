@@ -451,10 +451,12 @@ describe("the Scenarios markup", () => {
       expect(html).toContain(
         `data-act="scenariosAct" data-op="${op}" data-key="${first.key}"`,
       );
-    // A clause whose behavior is declared somewhere shows that place in Now.
-    expect(html).toContain(
-      `data-op="showInNow" data-key="${first.key}" data-clause="1"`,
-    );
+    // A clause whose behavior is declared somewhere opens that place, and
+    // shows it in Now.
+    for (const op of ["openTest", "showInNow"])
+      expect(html).toContain(
+        `data-op="${op}" data-key="${first.key}" data-clause="1"`,
+      );
     expect(SCEN.body(m, [], ui())).toContain(
       "And 3 more unbound; the chips narrow the list to them.",
     );
@@ -496,6 +498,10 @@ describe("the Scenarios markup", () => {
     expect(html).toContain('<div class="req eyebrow">Payment</div>');
     expect(html).toContain(
       '<span class="sw s-fail">FAILING</span> <span class="lbl">A failed payment</span>',
+    );
+    // A scenario's row opens its first declared behavior, and shows it in Now.
+    expect(html).toMatch(
+      /A failed payment<\/span><span class="row-acts">.*?data-op="openSpec".*?data-op="openTest"[^>]*data-clause="\d+".*?data-op="showInNow"[^>]*data-clause="\d+"/,
     );
     expect(html).toContain(
       '<span class="sw s-none">not run</span> <span class="lbl">A gateway that is down</span>',

@@ -837,6 +837,16 @@ describe("the panel's Scenarios tab", () => {
       { fsPath: testFile },
       expect.objectContaining({ selection: { a: [21, 0, 21, 0] } }),
     );
+    // Open test on a clause goes to the behavior's line, whatever discovery holds.
+    itemAt.mockReturnValueOnce("an item discovery holds");
+    fake.send!({ type: "scenariosAct", act: "openTest", key, clause: 1 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(reveal).toHaveBeenCalledTimes(1);
+    expect(editor.showTextDocument).toHaveBeenCalledTimes(2);
+    expect(editor.showTextDocument).toHaveBeenLastCalledWith(
+      { fsPath: testFile },
+      expect.objectContaining({ selection: { a: [21, 0, 21, 0] } }),
+    );
     fake.send!({ type: "scenariosAct", act: "openSpec", key });
     await vi.advanceTimersByTimeAsync(0);
     expect(editor.showTextDocument).toHaveBeenLastCalledWith(

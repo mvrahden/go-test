@@ -704,18 +704,22 @@ export class PanelHost implements vscode.Disposable {
     const t = scenarioTargets(view.state.doc, msg.key);
     if (!t) return;
     const abs = (f: string) => path.resolve(folder, f);
+    // place is where the clause's behavior is declared, else the card's test.
+    const place = (): [string, number] | undefined =>
+      typeof msg.clause === "number"
+        ? t.clauses[msg.clause]?.at
+        : t.test && [t.test.file, t.test.line];
     switch (msg.act) {
       case "openSpec":
         this.goTo(abs(t.spec[0]), t.spec[1]);
         return;
-      case "openTest":
-        if (t.test) this.goTo(abs(t.test.file), t.test.line);
+      case "openTest": {
+        const at = place();
+        if (at) this.goTo(abs(at[0]), at[1]);
         return;
+      }
       case "showInNow": {
-        const at =
-          typeof msg.clause === "number"
-            ? t.clauses[msg.clause]?.at
-            : t.test && ([t.test.file, t.test.line] as [string, number]);
+        const at = place();
         if (!at) return;
         const file = abs(at[0]);
         const id = this.actions?.itemAt?.(file, at[1]);
