@@ -8,27 +8,7 @@ import type { TreeLogic, VRow } from "./tree.js";
 export type TreeView = ReturnType<typeof renderTree>;
 
 export function renderTree(h: Helpers) {
-  const { esc, lines, icon } = h;
-
-  const svg = (body: string) =>
-    `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">${body}</svg>`;
-
-  // Shaped like VS Code's expand-all, collapse-all, copy, run, debug and
-  // go-to-file codicons.
-  const ICON: Record<string, string> = {
-    openBelow: svg(
-      `<rect x="2.5" y="2.5" width="8" height="8"/><path d="M5 13.5h8.5V5"/><path d="M6.5 4.5v4M4.5 6.5h4"/>`,
-    ),
-    closeBelow: svg(
-      `<rect x="2.5" y="2.5" width="8" height="8"/><path d="M5 13.5h8.5V5"/><path d="M4.5 6.5h4"/>`,
-    ),
-    copy: svg(
-      `<rect x="5.5" y="5.5" width="8" height="8"/><path d="M10.5 5V2.5h-8v8H5"/>`,
-    ),
-    run: svg(`<path d="M4.5 3l8 5-8 5z"/>`),
-    debug: svg(`<path d="M4.5 4l6 4-6 4z"/><circle cx="12" cy="12" r="2"/>`),
-    source: svg(`<path d="M3.5 2.5h6l3 3v8h-9z"/><path d="M9.5 2.5v3h3"/>`),
-  };
+  const { esc, lines, icon, slot, ibtn } = h;
 
   // The words an action has, for its label and its menu item.
   const WORDS: Record<string, (name: string) => string> = {
@@ -56,9 +36,6 @@ export function renderTree(h: Helpers) {
     none: "not run",
   };
 
-  const CHEV = (open: boolean) =>
-    `<svg class="chev${open ? " open" : ""}" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><path d="M4 2l4 4-4 4"/></svg>`;
-
   const tags = (r: VRow) =>
     (r.node?.tags ?? [])
       .map(
@@ -68,9 +45,8 @@ export function renderTree(h: Helpers) {
 
   const buttons = (r: VRow, T: TreeLogic) =>
     T.actions(r)
-      .map(
-        (a) =>
-          `<button type="button" class="ibtn" data-act="treeAct" data-op="${a}" tabindex="-1" aria-label="${esc(WORDS[a](r.label))}" title="${esc(WORDS[a](r.label))}">${ICON[a]}</button>`,
+      .map((a) =>
+        ibtn(a, WORDS[a](r.label), "treeAct", { op: a }, ` tabindex="-1"`),
       )
       .join("");
 
@@ -112,8 +88,7 @@ export function renderTree(h: Helpers) {
         if (n!.n)
           counts = `<span class="counts t-${n!.nt ?? "none"}">${esc(n!.n)}</span>`;
     }
-    const chev = `<span class="chev-slot">${r.expandable ? CHEV(r.open) : ""}</span>`;
-    return `<div class="tr${r.key === focus ? " focused" : ""}">${chev}${head}<span class="grow"></span><span class="ractions">${buttons(r, T)}</span>${counts}${time}</div>`;
+    return `<div class="tr${r.key === focus ? " focused" : ""}">${slot(r.expandable ? r.open : undefined)}${head}<span class="grow"></span><span class="ractions">${buttons(r, T)}</span>${counts}${time}</div>`;
   };
 
   const row = (

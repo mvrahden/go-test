@@ -89,7 +89,7 @@ ${CSS}
       </div>
       <div id="now-groups" class="dim"></div>
       <div id="now-packages" class="list tree" role="tree" aria-label="All behaviors"></div>
-      <div id="now-found" class="list" hidden></div>
+      <div id="now-found" class="list tree" hidden></div>
     </div>
   </section>
   <section id="tab-change" class="tab" role="tabpanel" aria-labelledby="tab-btn-change" hidden>
@@ -97,12 +97,13 @@ ${CSS}
     <div id="change-body" class="block"></div>
   </section>
   <section id="tab-scenarios" class="tab" role="tabpanel" aria-labelledby="tab-btn-scenarios" hidden>
+    <div id="scenarios-running"></div>
     <div id="scenarios-ctx" class="ctx"></div>
     <div id="scenarios-body" class="block"></div>
   </section>
   <section id="tab-runs" class="tab" role="tabpanel" aria-labelledby="tab-btn-runs" hidden>
     <div id="runs-running"></div>
-    <div id="runs-ctx"></div>
+    <div id="runs-ctx" class="ctx"></div>
     <div id="runs-body" class="block"></div>
   </section>
 </main>
@@ -189,7 +190,6 @@ main { flex: 1; min-height: 0; display: flex; }
 .ctx { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-bottom: 1px solid var(--vscode-panel-border); }
 .ctx:empty { display: none; }
 .ctx-top { display: flex; gap: 4px 10px; align-items: baseline; flex-wrap: wrap; }
-#runs-ctx .ctx-top { padding: 10px 16px 0; }
 .ctx-top > * { overflow-wrap: anywhere; }
 .field select { background: var(--vscode-dropdown-background); color: var(--vscode-dropdown-foreground); border: 1px solid var(--vscode-dropdown-border, var(--vscode-panel-border)); font: inherit; max-width: 100%; }
 .live-line { display: flex; align-items: center; gap: 8px; }
@@ -224,7 +224,6 @@ pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: va
 .card-msg, .full-out { background: var(--vscode-textCodeBlock-background); border-radius: 4px; padding: 8px 10px; }
 .full-out { max-height: 420px; overflow: auto; }
 .acts { display: flex; gap: 8px 14px; flex-wrap: wrap; align-items: center; }
-.quiet-row { display: flex; justify-content: space-between; gap: 12px; border: 1px solid var(--vscode-panel-border); border-radius: 6px; padding: 10px 14px; color: var(--vscode-descriptionForeground); }
 .src-link { color: var(--vscode-textLink-foreground); }
 
 /* package rows */
@@ -235,10 +234,18 @@ pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: va
 .levels button + button { border-left: 1px solid var(--vscode-panel-border); }
 .levels button:hover { background: var(--vscode-list-hoverBackground); }
 
-/* the behavior tree: one line per row, its rows in a group below */
+/* rows: every list of every tab is drawn with these. One line per row, the
+   arrow first when the row opens, its rows in a group below, its actions
+   as icons at its right. */
 .list.tree { overflow: visible; }
 .ti { outline: none; }
 .ti > .tr { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 3px 12px 3px calc(12px + var(--indent, 0px)); cursor: pointer; background: var(--vscode-editor-background); border-top: 1px solid transparent; }
+button.tr { width: 100%; border-width: 1px 0 0; border-style: solid; border-color: transparent; text-align: left; }
+summary.tr { list-style: none; }
+summary.tr::-webkit-details-marker { display: none; }
+details.ti[open] > summary .chev { transform: rotate(90deg); }
+.tr.static { cursor: default; }
+.tr-main { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; padding: 0; border: 0; background: none; text-align: left; }
 .ti > .tr:hover { background: var(--vscode-list-hoverBackground); }
 .ti:focus > .tr { background: var(--vscode-list-activeSelectionBackground, var(--vscode-list-focusBackground)); color: var(--vscode-list-activeSelectionForeground, inherit); outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
 .ti:focus > .tr .dim, .ti:focus > .tr .counts { color: inherit; }
@@ -254,22 +261,28 @@ pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: va
 .lbl.when { color: var(--vscode-descriptionForeground); }
 .ti.k-method > .tr .lbl { color: var(--vscode-editor-foreground); }
 .ti .counts { white-space: nowrap; flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.ti.k-dir > .tr .lbl, .ti.k-pkg > .tr .lbl { flex: 0 1 auto; min-width: 6ch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ti.k-dir > .tr .lbl, .ti.k-pkg > .tr .lbl, .ti.k-cap > .tr .lbl { flex: 0 1 auto; min-width: 6ch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ti .time { width: 56px; text-align: right; flex-shrink: 0; }
-.ti.k-leaf > .tr, .ti.k-when > .tr { min-height: 24px; padding-top: 1px; padding-bottom: 1px; }
+.ti.k-leaf > .tr, .ti.k-when > .tr, .ti.k-scn > .tr, .ti.k-clause > .tr { min-height: 24px; padding-top: 1px; padding-bottom: 1px; }
+/* a requirement is a line above its scenarios, not a row to press */
+.ti.k-req > .tr { min-height: 26px; padding-top: 7px; padding-bottom: 1px; }
+.ti.k-req > .tr:hover { background: var(--vscode-editor-background); }
 .ti.k-leaf.s-fail > .tr { background: color-mix(in srgb, var(--vscode-testing-iconFailed) 10%, var(--vscode-editor-background)); }
 .ti-note { padding: 4px 12px 6px calc(12px + var(--indent, 0px)); }
 .ractions { display: none; gap: 2px; flex-shrink: 0; }
 .ti > .tr:hover .ractions, .ti:focus > .tr .ractions, .ti > .tr:focus-within .ractions { display: inline-flex; }
+/* Outside the tree and its keys a row's actions stay in the tab order: out of the flow until wanted. */
+.ractions.kb { display: inline-flex; }
+.tr:not(:hover):not(:focus-within) > .ractions.kb, .clause:not(:hover):not(:focus-within) > .ractions.kb { position: absolute; opacity: 0; pointer-events: none; }
 .ibtn { width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; padding: 0; background: none; border: 0; border-radius: 4px; color: inherit; }
 .ibtn:hover { background: var(--vscode-toolbar-hoverBackground, var(--vscode-list-hoverBackground)); }
 /* the package and its open suite stay at the top while their rows scroll */
-.ti.k-pkg[aria-expanded="true"] > .tr { position: sticky; top: 0; z-index: 3; }
+.ti.k-pkg[aria-expanded="true"] > .tr, .ti.pin.is-open > .tr { position: sticky; top: 0; z-index: 3; }
 .ti.k-suite[aria-expanded="true"] > .tr { position: sticky; top: 30px; z-index: 2; }
 /* pinned rows are glass: a see-through tint over a blur of what scrolls beneath */
-.ti.k-pkg[aria-expanded="true"] > .tr, .ti.k-suite[aria-expanded="true"] > .tr { background: color-mix(in srgb, var(--vscode-editor-background) 62%, transparent); -webkit-backdrop-filter: blur(10px) saturate(140%); backdrop-filter: blur(10px) saturate(140%); border-bottom: 1px solid color-mix(in srgb, var(--vscode-foreground) 14%, transparent); }
-.ti.k-pkg[aria-expanded="true"] > .tr:hover, .ti.k-suite[aria-expanded="true"] > .tr:hover { background: color-mix(in srgb, var(--vscode-list-hoverBackground) 70%, transparent); }
-.ti.k-pkg > .tr, .ti.k-suite > .tr { height: 30px; white-space: nowrap; }
+.ti.k-pkg[aria-expanded="true"] > .tr, .ti.k-suite[aria-expanded="true"] > .tr, .ti.pin.is-open > .tr { background: color-mix(in srgb, var(--vscode-editor-background) 62%, transparent); -webkit-backdrop-filter: blur(10px) saturate(140%); backdrop-filter: blur(10px) saturate(140%); border-bottom: 1px solid color-mix(in srgb, var(--vscode-foreground) 14%, transparent); }
+.ti.k-pkg[aria-expanded="true"] > .tr:hover, .ti.k-suite[aria-expanded="true"] > .tr:hover, .ti.pin.is-open > .tr:hover { background: color-mix(in srgb, var(--vscode-list-hoverBackground) 70%, transparent); }
+.ti.k-pkg > .tr, .ti.k-suite > .tr, .ti.k-cap > .tr { height: 30px; white-space: nowrap; }
 .ti.k-suite > .tr .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ti > pre.row-out { margin: 2px 12px 6px calc(40px + var(--indent, 0px)); }
 .ctx-menu { position: fixed; min-width: 230px; z-index: 20; }
@@ -294,61 +307,30 @@ pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: va
 .list { display: flex; flex-direction: column; border: 1px solid var(--vscode-panel-border); border-radius: 6px; overflow: hidden; }
 .list:empty { display: none; }
 .list[data-empty]::after { content: attr(data-empty); padding: 9px 14px; color: var(--vscode-descriptionForeground); }
-.folder + .folder, .pkg, .list > .pkg-head + .pkg-head, .list > .pkg-tree + .pkg-head, .group-row + .group-row, .group-row + .decisions + .group-row { border-top: 1px solid var(--vscode-panel-border); }
-.folder-head { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 8px 14px; background: var(--vscode-sideBar-background, var(--vscode-editorWidget-background)); border: 0; text-align: left; }
-.folder-head.static { display: flex; gap: 10px; }
-.folder-head.static .chev { display: none; }
-.folder-name { font-weight: 600; color: var(--vscode-editor-foreground); }
-.folder-name .dim { font-weight: normal; }
-.folder-body > .pkg { border-top: 1px solid var(--vscode-panel-border); }
-#tab-now .pkg-head { display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 30px; min-height: 36px; }
-#tab-now .pkg-head.static { padding-left: 30px; }
-.pkg-toggle { display: inline-flex; align-items: center; gap: 10px; background: none; border: 0; padding: 2px 0; text-align: left; min-width: 0; }
-.pkg-toggle .name { overflow-wrap: anywhere; }
-#tab-now .pkg-head .time { width: 52px; text-align: right; flex-shrink: 0; }
-#tab-now .pkg-head .counts { text-align: right; }
-.deep { width: 24px; height: 24px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; padding: 0; background: none; border: 1px solid var(--vscode-panel-border); border-radius: 4px; vertical-align: middle; margin-left: 6px; }
-.deep.on { background: var(--vscode-list-activeSelectionBackground, var(--vscode-button-background)); color: var(--vscode-list-activeSelectionForeground, var(--vscode-button-foreground)); border-color: var(--vscode-focusBorder); }
-summary.row { display: flex; align-items: baseline; gap: 4px; }
-summary.row .lbl { min-width: 0; }
-#now-found .deep { display: none; }
-.folder-head.static .counts { margin-left: auto; }
-summary.row .counts { font-size: 0.95em; }
 .sw { display: inline-block; min-width: 4.2em; font-size: 0.85em; font-weight: 600; }
 .sw.s-pass { color: var(--vscode-testing-iconPassed); font-weight: normal; }
 .sw.s-fail { color: var(--vscode-testing-iconFailed); }
 .sw.s-skip { color: var(--vscode-testing-iconSkipped); }
 .sw.s-none { color: var(--vscode-descriptionForeground); font-weight: normal; }
-.row.leaf.s-fail { background: color-mix(in srgb, var(--vscode-testing-iconFailed) 10%, transparent); border-radius: 3px; }
-.row.k-block:not(.leaf) .lbl, .row.k-method .lbl { color: var(--vscode-descriptionForeground); }
+.sw.s-warn { color: var(--vscode-editorWarning-foreground); }
+.group-row + .group-row, .group-row + .decisions + .group-row { border-top: 1px solid var(--vscode-panel-border); }
+/* a row that opens what it counts: a list of one row */
+.fold { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 3px 12px; border: 1px solid var(--vscode-panel-border); border-radius: 6px; background: none; color: var(--vscode-descriptionForeground); text-align: left; }
+.fold:hover { background: var(--vscode-list-hoverBackground); color: var(--vscode-foreground); }
+.fold .lbl { min-width: 0; }
 .found-note { padding: 8px 14px; }
+.found-note + .ti > .tr { border-top-color: var(--vscode-panel-border); }
 .menu-sep { height: 1px; margin: 4px 0; background: var(--vscode-menu-separatorBackground, var(--vscode-panel-border)); }
-#tab-change .pkg-head { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 9px 14px; background: none; border: 0; text-align: left; }
-.pkg-head:hover { background: var(--vscode-list-hoverBackground); }
-.pkg-head .name { overflow-wrap: anywhere; }
-.pkg-head .time { text-align: right; }
-.chev { fill: none; stroke: var(--vscode-descriptionForeground); stroke-width: 1.6; transition: transform 0.1s; }
+.chev { fill: none; stroke: var(--vscode-descriptionForeground); stroke-width: 1.6; transition: transform 0.1s; flex-shrink: 0; }
 .chev.open { transform: rotate(90deg); }
-.pkg-tree { padding: 4px 14px 10px 56px; border-top: 1px solid var(--vscode-panel-border); overflow-x: auto; }
-.row { padding: 1px 0; display: block; }
-summary.row { cursor: pointer; list-style: none; }
-summary.row::-webkit-details-marker { display: none; }
-details.branch > summary::before { content: "▸"; display: inline-block; width: 1em; color: var(--vscode-descriptionForeground); }
-details.branch[open] > summary::before { content: "▾"; }
-details.branch > :not(summary) { margin-left: 18px; }
-.leaf { margin-left: 1em; }
 .ic { display: inline-block; width: 1em; text-align: center; }
 .ic.s-pass { color: var(--vscode-testing-iconPassed); }
 .ic.s-fail { color: var(--vscode-testing-iconFailed); }
 .ic.s-skip { color: var(--vscode-testing-iconSkipped); }
 .ic.s-none { color: var(--vscode-descriptionForeground); }
-.row.s-none .lbl { color: var(--vscode-descriptionForeground); }
 .lbl { overflow-wrap: anywhere; }
 .tag { font-size: 0.8em; margin-left: 4px; }
 .dur { font-size: 0.85em; }
-.row-acts { margin-left: 8px; white-space: nowrap; }
-/* Out of the flow until wanted, still reachable by keyboard. */
-.row:not(:hover):not(:focus-within) > .row-acts { position: absolute; opacity: 0; pointer-events: none; }
 .act { background: none; border: 0; padding: 0 4px; color: var(--vscode-textLink-foreground); font-size: 0.85em; }
 .act:hover { text-decoration: underline; }
 .row-out { color: var(--vscode-testing-iconFailed); margin: 2px 0 6px 2em; }
@@ -366,9 +348,7 @@ details.branch > :not(summary) { margin-left: 18px; }
 .decision .where { grid-column: 2; overflow-wrap: break-word; font-size: 12px; min-width: 0; }
 .decision .d-acts { display: flex; gap: 12px; justify-content: flex-end; align-items: center; }
 .mark { font-size: 0.85em; font-family: var(--vscode-editor-font-family); }
-.more-row { display: flex; justify-content: space-between; gap: 12px; width: 100%; border: 1px dashed var(--vscode-panel-border); border-radius: 6px; padding: 10px 14px; background: none; text-align: left; }
 .group-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 9px 14px; }
-.behavior { padding: 2px 0; overflow-wrap: anywhere; }
 .section-head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
 .section-head .eyebrow { margin: 0; }
 .line-row { display: grid; grid-template-columns: minmax(12ch, 1fr) minmax(0, max-content) auto; gap: 12px; align-items: center; padding: 9px 14px; }
@@ -381,7 +361,6 @@ details.branch > :not(summary) { margin-left: 18px; }
 .sign.c-added { color: var(--vscode-testing-iconPassed); }
 .sign.c-removed { color: var(--vscode-testing-iconFailed); }
 .sign.c-reworded, .sign.c-moved, .sign.c-changed { color: var(--vscode-editorWarning-foreground); }
-details.extra > summary { cursor: pointer; color: var(--vscode-descriptionForeground); }
 
 /* Scenarios */
 #tab-scenarios .chips { padding: 0; }
@@ -389,21 +368,10 @@ details.extra > summary { cursor: pointer; color: var(--vscode-descriptionForegr
 .badge.k-failing { color: var(--vscode-testing-iconFailed); }
 .badge.k-ambiguous, .badge.k-unbound { color: var(--vscode-editorWarning-foreground); }
 .clauses { display: flex; flex-direction: column; gap: 2px; }
-.clause { position: relative; }
-.clause .kw { display: inline-block; min-width: 3.6em; margin-left: 6px; font-size: 0.85em; font-weight: 600; letter-spacing: 0.04em; color: var(--vscode-descriptionForeground); }
-.cm { display: inline-block; width: 1em; text-align: center; }
-.cm.s-pass { color: var(--vscode-testing-iconPassed); }
-.cm.s-fail { color: var(--vscode-testing-iconFailed); }
-.cm.s-none { color: var(--vscode-descriptionForeground); }
+.clause { display: flex; align-items: center; gap: 8px; min-height: 24px; }
+.kw { display: inline-block; min-width: 3.6em; font-size: 0.85em; font-weight: 600; letter-spacing: 0.04em; color: var(--vscode-descriptionForeground); flex-shrink: 0; }
 .reason { overflow-wrap: anywhere; }
-#tab-scenarios .pkg-head { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 9px 14px; background: none; border: 0; text-align: left; }
-#tab-scenarios .pkg-head .counts { text-align: right; overflow-wrap: anywhere; }
-#tab-scenarios .pkg-tree { padding-left: 40px; }
-#tab-scenarios .req { margin: 8px 0 2px; }
-#tab-scenarios .req:first-child { margin-top: 0; }
 #tab-scenarios .sw { min-width: 6.4em; }
-.sw.s-warn { color: var(--vscode-editorWarning-foreground); }
-details.scn > .clauses { margin: 2px 0 6px 7.4em; }
 
 /* Runs */
 .running { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--vscode-panel-border); background: var(--vscode-sideBar-background, transparent); }
@@ -426,9 +394,6 @@ details.scn > .clauses { margin: 2px 0 6px 7.4em; }
   .tab-btn { padding: 0 6px; }
   .primary { padding: 0 8px; }
   .ctx, .block, .chips { padding-left: 12px; padding-right: 12px; }
-  #tab-now .pkg-head { flex-wrap: wrap; padding-left: 20px; }
-  #tab-now .pkg-head .counts { text-align: left; }
-  .pkg-tree { padding-left: 24px; }
   .ti .time { display: none; }
   .tree { --step: 8px; }
   .sw { min-width: 3.4em; }
@@ -441,7 +406,6 @@ details.scn > .clauses { margin: 2px 0 6px 7.4em; }
   .run-card { grid-template-columns: 48px minmax(0, 1fr); }
   .run-card .verdict, .run-card .right { text-align: left; grid-column: 2; }
   .run-card .cmd { grid-column: 1 / 3; }
-  .pkg-tree { padding-left: 14px; }
   .all-head input { width: 100%; }
 }
 `;

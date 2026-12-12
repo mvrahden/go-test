@@ -153,6 +153,7 @@ export const SHELL_IDS = [
   "runs-running",
   "runs-ctx",
   "runs-body",
+  "scenarios-running",
   "scenarios-ctx",
   "scenarios-body",
 ];

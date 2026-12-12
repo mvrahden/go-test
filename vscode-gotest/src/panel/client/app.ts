@@ -104,9 +104,10 @@ export function panelApp(env: AppEnv) {
       review: {},
       open: {} as Record<string, boolean>,
       rows: {},
+      lists: {},
     } as ChangeUi,
     runs: { expanded: {}, command: {}, earlier: false } as RunsUi,
-    scen: { open: {}, rows: {} } as ScenariosUi,
+    scen: { open: {}, rows: {}, scn: {} } as ScenariosUi,
     // The Scenarios chips pressed.
     scenFilters: strings(saved.scenarioFilters),
   };
@@ -371,17 +372,18 @@ export function panelApp(env: AppEnv) {
       const rowsOf = (list: any[]): any[] =>
         list.flatMap((x) => (x.kind === "pkg" ? [x] : rowsOf(x.children)));
       const found = rowsOf([e]).filter((r) => by.has(r.pkg));
-      const head =
-        e.kind === "dir"
-          ? `<div class="folder-head static">${NOW.folderHead(e, true, found.length)}</div>`
-          : "";
+      // The rows the list has: the directory, its packages, their rows.
+      const at = e.kind === "dir" ? 2 : 1;
+      const pkgRows = found
+        .map(
+          (r: any) =>
+            `<div class="ti k-pkg lv-${at}" data-pkg="${H_ESC(r.pkg)}"><div class="tr static">${NOW.foundPkg(r)}</div><div class="tg">${NOW.tree(by.get(r.pkg), undefined, { open: {}, deep: true, depth: "behaviors" }, at + 1)}</div></div>`,
+        )
+        .join("");
       parts.push(
-        `<div class="folder">${head}<div class="folder-body">${found
-          .map(
-            (r: any) =>
-              `<div class="pkg"><div class="pkg-head static" data-pkg="${H_ESC(r.pkg)}"><span class="mono name">${H_ESC(r.name)}</span><span class="grow"></span><span class="counts t-${r.tone}">${H_ESC(r.counts)}</span></div><div class="pkg-tree" data-pkg="${H_ESC(r.pkg)}">${NOW.tree(by.get(r.pkg), undefined, { open: {}, deep: true, depth: "behaviors" })}</div></div>`,
-          )
-          .join("")}</div></div>`,
+        e.kind === "dir"
+          ? `<div class="ti k-dir lv-1"><div class="tr static">${NOW.foundDir(e, found.length)}</div><div class="tg">${pkgRows}</div></div>`
+          : pkgRows,
       );
     }
     out.innerHTML = parts.join("");
@@ -600,7 +602,15 @@ export function panelApp(env: AppEnv) {
   const runsNow = (): any[] =>
     st.running.filter((r: any) => String(r.label).startsWith("run:"));
 
+  // A run on its way shows on Scenarios too: its verdicts land when it
+  // ends. It has its own element, so its ticks redraw nothing else.
+  const drawScenariosRunning = () => {
+    const el = $("scenarios-running");
+    if (el) el.innerHTML = RUNS.running(runsNow());
+  };
+
   const drawScenarios = () => {
+    drawScenariosRunning();
     const m = st.models.scenarios;
     const ctx = $("scenarios-ctx");
     const body = $("scenarios-body");
@@ -610,8 +620,7 @@ export function panelApp(env: AppEnv) {
       body.innerHTML = `<div class="dim pad" role="status">Loading…</div>`;
       return;
     }
-    // A run on its way shows here too: its verdicts land when it ends.
-    if (ctx) ctx.innerHTML = SCEN.context(m) + RUNS.running(runsNow());
+    if (ctx) ctx.innerHTML = SCEN.context(m);
     body.innerHTML = SCEN.body(m, st.scenFilters, st.scen);
     applyScroll("scenarios");
   };
@@ -742,7 +751,7 @@ export function panelApp(env: AppEnv) {
         if (st.tab === "runs") drawRunning();
         if (st.tab === "scenarios") {
           renderHeader();
-          drawScenarios();
+          drawScenariosRunning();
         }
         return;
     }
@@ -864,6 +873,11 @@ export function panelApp(env: AppEnv) {
       case "goTo":
         post({ type: "goToLocation", file: d.file, line: Number(d.line) });
         return;
+      case "copyNode": {
+        const p = posOf(el);
+        post({ type: "copy", label: d.label, pkg: p.pkg, pos: p.pos });
+        return;
+      }
       case "refresh":
       case "runTests":
         post({ type: a });
@@ -883,6 +897,10 @@ export function panelApp(env: AppEnv) {
         return;
       case "allDecisions":
         st.change.allDecisions = true;
+        drawChange();
+        return;
+      case "changeList":
+        st.change.lists[d.list] = !st.change.lists[d.list];
         drawChange();
         return;
       case "showAccepted":
@@ -910,6 +928,14 @@ export function panelApp(env: AppEnv) {
         if (st.scen.open[k] && !st.scen.rows[k])
           post({ type: "scenariosOpen", key: k });
         save();
+        drawScenarios();
+        return;
+      }
+      case "scenarioRow": {
+        const k = d.key as string;
+        const row = el.closest(".ti");
+        // Its state on show is the one to turn over, a failing row open.
+        st.scen.scn[k] = !(row && row.className.split(" ").includes("is-open"));
         drawScenarios();
         return;
       }
@@ -950,23 +976,22 @@ export function panelApp(env: AppEnv) {
     const t = e.target;
     const el = t && t.closest ? t.closest("[data-act]") : null;
     if (!(t && t.closest && t.closest("#ctxmenu"))) hideRowMenu(false);
-    if (!el && t && t.closest && t.closest(".tr")) {
-      const r = rowOf(t);
-      if (r) {
-        e.preventDefault();
-        if (
-          e.altKey &&
-          (r.kind === "dir" ||
-            r.kind === "pkg" ||
-            r.kind === "suite" ||
-            r.kind === "method")
-        )
-          doOp(TREE.allOpen(r) ? "closeBelow" : "openBelow", r);
-        else if (r.expandable) doOp("toggle", r);
-        else doOp("focus", r);
-        st.treeFocused = true;
-        rowEl(r.key)?.focus?.({ preventScroll: true });
-      }
+    // A row of the list; a row drawn elsewhere has no key here.
+    const r = !el && t && t.closest && t.closest(".tr") ? rowOf(t) : undefined;
+    if (r) {
+      e.preventDefault();
+      if (
+        e.altKey &&
+        (r.kind === "dir" ||
+          r.kind === "pkg" ||
+          r.kind === "suite" ||
+          r.kind === "method")
+      )
+        doOp(TREE.allOpen(r) ? "closeBelow" : "openBelow", r);
+      else if (r.expandable) doOp("toggle", r);
+      else doOp("focus", r);
+      st.treeFocused = true;
+      rowEl(r.key)?.focus?.({ preventScroll: true });
       return;
     }
     if (!el) {

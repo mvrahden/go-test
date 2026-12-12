@@ -291,6 +291,7 @@ describe("the Change markup", () => {
     review: {},
     open: {},
     rows: {},
+    lists: {},
   };
 
   it("opens on the sentence, shows the first decisions and counts the rest", () => {
@@ -328,6 +329,67 @@ describe("the Change markup", () => {
     expect(
       CHANGE.body(changeTab(), { ...ui, review: { "asserts-by": true } }),
     ).toContain("Cart › Copies");
+  });
+
+  it("folds what it counts behind one kind of row: the rest of the decisions, the accepted ones, the document's other lists", () => {
+    const m = changeTab({
+      accepted: [{ ...changeTab().decisions[1], key: "d9", accepted: true }],
+      lists: [{ title: "Notes", items: ["a <note>"] }],
+    });
+    const fold = (act: string, open: boolean, extra = "") =>
+      `<button type="button" class="fold" data-act="${act}"${extra} aria-expanded="${open}"><span class="chev-slot"><svg class="chev${open ? " open" : ""}"`;
+    const closed = CHANGE.body(m, ui);
+    expect(closed).toContain(fold("allDecisions", false));
+    expect(closed).toContain('<span class="link-text">Show all 2</span>');
+    expect(closed).toContain(fold("showAccepted", false));
+    expect(closed).toContain(fold("changeList", false, ' data-list="Notes"'));
+    expect(closed).toContain("Notes · 1");
+    expect(closed).not.toContain("a &lt;note&gt;");
+    const open = CHANGE.body(m, {
+      ...ui,
+      showAccepted: true,
+      lists: { Notes: true },
+    });
+    expect(open).toContain(fold("showAccepted", true));
+    expect(open).toContain(fold("changeList", true, ' data-list="Notes"'));
+    expect(open).toContain("<li>a &lt;note&gt;</li>");
+  });
+
+  it("draws a package and its behaviors as the Now list draws rows, their actions its icons", () => {
+    const closed = CHANGE.body(changeTab(), ui);
+    expect(closed).toContain(
+      '<div class="ti k-pkg pin lv-1"><button type="button" class="tr" data-act="changePackage" data-pkg="./shop" aria-expanded="false"><span class="chev-slot"><svg class="chev"',
+    );
+    const rows = [
+      {
+        key: "b:0",
+        suite: "Cart",
+        sign: "+",
+        change: "added" as const,
+        text: "copies <it>",
+        where: "c.go:1",
+        canOpen: true,
+        canRun: true,
+      },
+    ];
+    const open = CHANGE.body(changeTab(), {
+      ...ui,
+      open: { "./shop": true },
+      rows: { "./shop": rows },
+    });
+    expect(open).toContain('<div class="ti k-pkg pin lv-1 is-open">');
+    expect(open).toContain(
+      '<div class="ti k-leaf lv-2"><div class="tr static"><span class="chev-slot"></span><span class="sign c-added"',
+    );
+    expect(open).toContain(
+      'class="ibtn" data-act="run" data-key="b:0" data-scope="change" aria-label="Run copies &lt;it&gt;"',
+    );
+    expect(open).toContain(
+      'class="ibtn" data-act="openSource" data-key="b:0" data-scope="change" aria-label="Open the source of copies &lt;it&gt;"',
+    );
+    expect(
+      CHANGE.behavior({ ...rows[0], canOpen: false, canRun: false }),
+    ).not.toContain('class="ibtn"');
   });
 
   it("says which evidence is in use, or that nothing is proven yet with a run to prove it", () => {
@@ -421,6 +483,7 @@ describe("the Scenarios markup", () => {
   const ui = (over: Partial<ScenariosUi> = {}): ScenariosUi => ({
     open: {},
     rows: {},
+    scn: {},
     ...over,
   });
 
@@ -445,17 +508,27 @@ describe("the Scenarios markup", () => {
     expect(html).toContain("checkout / Payment");
     expect(html).toContain('<div class="card-name">A failed payment</div>');
     expect(html).toMatch(
-      /<span class="cm s-fail"[^>]*>✗<\/span><span class="sr">failing<\/span><span class="kw">THEN<\/span>/,
+      /<span class="ic s-fail"[^>]*>✗<\/span><span class="sr">failing<\/span><span class="kw">THEN<\/span>/,
     );
     for (const op of ["openSpec", "openTest", "showInNow", "run"])
       expect(html).toContain(
         `data-act="scenariosAct" data-op="${op}" data-key="${first.key}"`,
       );
+    // The button is the action that does something, as on a Now card.
+    expect(html).toContain(
+      `<button type="button" class="btn" data-act="scenariosAct" data-op="run" data-key="${first.key}">Run</button>`,
+    );
+    expect(html).toContain(
+      `<button type="button" class="link" data-act="scenariosAct" data-op="openSpec" data-key="${first.key}">Open spec</button>`,
+    );
     // A clause whose behavior is declared somewhere opens that place, and
-    // shows it in Now.
-    for (const op of ["openTest", "showInNow"])
+    // shows it in Now: the list's icons, named for a reader.
+    for (const [op, words] of [
+      ["openTest", "Open the test of keeps the order open"],
+      ["showInNow", "Show keeps the order open in Now"],
+    ])
       expect(html).toContain(
-        `data-op="${op}" data-key="${first.key}" data-clause="1"`,
+        `class="ibtn" data-act="scenariosAct" data-op="${op}" data-key="${first.key}" data-clause="1" aria-label="${words}" title="${words}"`,
       );
     expect(SCEN.body(m, [], ui())).toContain(
       "And 3 more unbound; the chips narrow the list to them.",
@@ -495,20 +568,52 @@ describe("the Scenarios markup", () => {
       [],
       ui({ open: { checkout: true }, rows: { checkout: rows } }),
     );
-    expect(html).toContain('<div class="req eyebrow">Payment</div>');
+    // A requirement is a line above its scenarios.
     expect(html).toContain(
-      '<span class="sw s-fail">FAILING</span> <span class="lbl">A failed payment</span>',
+      '<div class="ti k-req lv-2"><div class="tr static"><span class="chev-slot"></span><span class="lbl suite">Payment</span></div></div>',
     );
-    // A scenario's row opens its first declared behavior, and shows it in Now.
+    expect(html).toContain(
+      '<span class="sw s-fail">FAILING</span><span class="lbl">A failed payment</span>',
+    );
+    // A scenario's row opens its spec and its first declared behavior, and
+    // shows it in Now.
     expect(html).toMatch(
-      /A failed payment<\/span><span class="row-acts">.*?data-op="openSpec".*?data-op="openTest"[^>]*data-clause="\d+".*?data-op="showInNow"[^>]*data-clause="\d+"/,
+      /A failed payment<\/span><\/button><span class="ractions kb">.*?data-op="openSpec".*?data-op="openTest"[^>]*data-clause="\d+".*?data-op="showInNow"[^>]*data-clause="\d+"/,
     );
     expect(html).toContain(
-      '<span class="sw s-none">not run</span> <span class="lbl">A gateway that is down</span>',
+      '<span class="sw s-none">not run</span><span class="lbl">A gateway that is down</span>',
     );
     expect(html).toContain(
-      '<span class="sw s-pass">verified</span> <span class="lbl">A paid order</span>',
+      '<span class="sw s-pass">verified</span><span class="lbl">A paid order</span>',
     );
+    // A failing scenario is open by itself, as a failed branch is in Now;
+    // the rest open by hand, and a row closed by hand stays closed.
+    const failing = rows.rows.find((r) => r.status === "failing")!;
+    const verified = rows.rows.find((r) => r.status === "verified")!;
+    const rowOf = (h: string, key: string) =>
+      new RegExp(
+        `data-act="scenarioRow" data-key="${key}" aria-expanded="(true|false)"`,
+      ).exec(h)![1];
+    expect(rowOf(html, failing.key)).toBe("true");
+    expect(rowOf(html, verified.key)).toBe("false");
+    expect(html).toMatch(
+      /<div class="ti k-clause lv-4"><div class="tr static"><span class="chev-slot"><\/span><span class="ic s-fail"/,
+    );
+    const turned = SCEN.body(
+      m,
+      [],
+      ui({
+        open: { checkout: true },
+        rows: { checkout: rows },
+        scn: { [failing.key]: false, [verified.key]: true },
+      }),
+    );
+    expect(rowOf(turned, failing.key)).toBe("false");
+    expect(rowOf(turned, verified.key)).toBe("true");
+    // Two scenarios of it fail: one closed by hand leaves the other's clause.
+    const failedClauses = (h: string) =>
+      h.match(/k-clause lv-4">.{0,80}class="ic s-fail"/g)?.length ?? 0;
+    expect([failedClauses(html), failedClauses(turned)]).toEqual([2, 1]);
     expect(
       SCEN.body(
         m,
@@ -706,17 +811,55 @@ describe("the webview's app", () => {
       elapsed: "0:03",
       stopping: false,
     });
+    // The run has its own element: its ticks redraw neither the rows the
+    // user opened nor the folder picker.
+    dom.el("scenarios-body").innerHTML = "the rows as they stood";
+    dom.el("scenarios-ctx").innerHTML = "the picker as it stood";
     a.receive({ type: "running", items: [item("run: 2 items")] });
     expect(dom.el("primary").disabled).toBe(true);
-    expect(dom.el("scenarios-ctx").innerHTML).toContain("run: 2 items");
-    expect(dom.el("scenarios-ctx").innerHTML).toContain(
-      'data-act="stopSession"',
-    );
+    const block = dom.el("scenarios-running");
+    expect(block.innerHTML).toContain("run: 2 items");
+    expect(block.innerHTML).toContain('data-act="stopSession"');
+    expect(dom.el("scenarios-body").innerHTML).toBe("the rows as they stood");
+    expect(dom.el("scenarios-ctx").innerHTML).toBe("the picker as it stood");
     a.receive({ type: "running", items: [item("watch: ./...")] });
     expect(dom.el("primary").disabled).toBe(false);
-    expect(dom.el("scenarios-ctx").innerHTML).not.toContain("Running now");
+    expect(block.innerHTML).not.toContain("Running now");
     a.receive({ type: "running", items: [] });
     expect(dom.el("primary").disabled).toBe(false);
+  });
+
+  it("keeps a scenario's row as the user left it across a redraw, a failing one open by itself", () => {
+    const { dom, a } = app(null, { tab: "scenarios" });
+    a.receive({ type: "scenarios", model: scenariosTab() });
+    click(a, button({ act: "scenariosCap", key: "checkout" }));
+    const rows = capabilityRows(scenariosDoc, "checkout", {
+      filters: [],
+      query: "",
+    });
+    a.receive({ type: "scenariosCapability", key: "checkout", ...rows });
+    const failing = rows.rows.find((r) => r.status === "failing")!;
+    const verified = rows.rows.find((r) => r.status === "verified")!;
+    const open = (key: string) =>
+      new RegExp(
+        `data-act="scenarioRow" data-key="${key}" aria-expanded="(true|false)"`,
+      ).exec(dom.el("scenarios-body").innerHTML)![1];
+    // The row a click lands on says how it stands: closed, or open.
+    const row = (key: string, isOpen: boolean) => {
+      const ti = new FakeEl("div");
+      ti.className = `ti k-scn lv-3${isOpen ? " is-open" : ""}`;
+      return button({ act: "scenarioRow", key }, ti);
+    };
+    expect([open(failing.key), open(verified.key)]).toEqual(["true", "false"]);
+    click(a, row(verified.key, false));
+    click(a, row(failing.key, true));
+    expect([open(failing.key), open(verified.key)]).toEqual(["false", "true"]);
+    // Another capability opening, and the model arriving again, redraw the
+    // tab: the rows stay as they were left.
+    click(a, button({ act: "scenariosCap", key: "cart" }));
+    a.receive({ type: "scenarios", model: scenariosTab() });
+    a.receive({ type: "scenariosCapability", key: "checkout", ...rows });
+    expect([open(failing.key), open(verified.key)]).toEqual(["false", "true"]);
   });
 
   it("asks for a capability's rows when it opens, and again after a refresh for the ones still open", () => {
@@ -1124,6 +1267,29 @@ describe("the webview's app", () => {
     expect(found).toContain("adds &lt;it&gt;");
     expect(found).toMatch(/data-pos="0" open>/);
     expect(found).not.toContain("p5");
+    // What it found is drawn with the list's rows, under its directory and
+    // package, and its actions are the list's icons.
+    expect(found).toContain(
+      '<div class="ti k-dir lv-1"><div class="tr static"><span class="chev-slot"></span><span class="lbl dir-name">b ',
+    );
+    expect(found).toContain('<div class="ti k-pkg lv-2" data-pkg="m/p4">');
+    expect(found).toContain(
+      '<details class="ti k-suite lv-3 s-pass" data-pos="0" open><summary class="tr"><span class="chev-slot"><svg class="chev"',
+    );
+    expect(found).toContain(
+      'class="ibtn" data-act="copyNode" data-label="Cart" aria-label="Copy Cart as Markdown"',
+    );
+    // Copy on a found branch copies it, as the list's own Copy does.
+    const pkgRow = new FakeEl("div");
+    pkgRow.dataset.pkg = "m/p4";
+    const suiteRow = new FakeEl("details");
+    suiteRow.dataset.pos = "0";
+    pkgRow.appendChild(suiteRow);
+    dom.posted.length = 0;
+    click(a, button({ act: "copyNode", label: "Cart" }, suiteRow));
+    expect(dom.posted).toEqual([
+      { type: "copy", label: "Cart", pkg: "m/p4", pos: "0" },
+    ]);
     box.value = "";
     a.onInput({ target: box });
     dom.flushTimers();
@@ -1264,6 +1430,107 @@ describe("the webview's app", () => {
     expect(dom.el("change-body").innerHTML).toContain("copies");
     click(a, button({ act: "evidence", scope: "change" }));
     expect(dom.el("tab-runs").hidden).toBe(false);
+  });
+
+  it("opens one of the document's other lists, and keeps it open across a redraw", () => {
+    const { dom, a } = app(null, { tab: "change" });
+    const model = changeTab({ lists: [{ title: "Notes", items: ["a note"] }] });
+    a.receive({ type: "change", model });
+    expect(dom.el("change-body").innerHTML).not.toContain("<li>a note</li>");
+    click(a, button({ act: "changeList", list: "Notes" }));
+    expect(dom.el("change-body").innerHTML).toContain("<li>a note</li>");
+    a.receive({ type: "change", model });
+    expect(dom.el("change-body").innerHTML).toContain("<li>a note</li>");
+    click(a, button({ act: "changeList", list: "Notes" }));
+    expect(dom.el("change-body").innerHTML).not.toContain("<li>a note</li>");
+  });
+
+  it("gives every row that opens, on every tab, the one arrow, and no other way to open", () => {
+    const { dom, a } = app(null, { tab: "now" });
+    a.receive({
+      type: "now",
+      model: nowModel({ noSuites: { text: "1 package", names: ["m/x"] } }),
+    });
+    a.receive({ type: "package", pkg: "m/p0", rev: 1, nodes: SUITES });
+    clickRow(a, "p:m/p0");
+    const now =
+      dom.el("now-packages").innerHTML + dom.el("now-attention").innerHTML;
+    const box = dom.el("search");
+    box.value = "adds";
+    a.onInput({ target: box });
+    dom.flushTimers();
+    a.receive({
+      type: "found",
+      query: "adds",
+      rev: 1,
+      results: [{ pkg: "m/p0", nodes: SUITES }],
+      total: 1,
+      shown: 1,
+    });
+    const found = dom.el("now-found").innerHTML;
+    a.receive({
+      type: "change",
+      model: changeTab({
+        accepted: [{ ...changeTab().decisions[1], accepted: true }],
+        lists: [{ title: "Notes", items: ["a note"] }],
+      }),
+    });
+    a.receive({ type: "tab", tab: "change" });
+    click(a, button({ act: "changePackage", pkg: "./shop" }));
+    const change = dom.el("change-body").innerHTML;
+    a.receive({ type: "scenarios", model: scenariosTab() });
+    a.receive({ type: "tab", tab: "scenarios" });
+    click(a, button({ act: "scenariosCap", key: "checkout" }));
+    a.receive({
+      type: "scenariosCapability",
+      key: "checkout",
+      ...capabilityRows(scenariosDoc, "checkout", { filters: [], query: "" }),
+    });
+    const scenarios = dom.el("scenarios-body").innerHTML;
+    a.receive({
+      type: "runs",
+      model: { cards: [card()], earlier: [card({ key: "e1" })] } as RunsTab,
+    });
+    a.receive({ type: "tab", tab: "runs" });
+    const runs = dom.el("runs-body").innerHTML;
+    const ARROW = '<span class="chev-slot"><svg class="chev';
+    const seen: Record<string, number> = {};
+    for (const html of [now, found, change, scenarios, runs]) {
+      // No glyph for an arrow, and no details but the list's own rows.
+      expect(html).not.toMatch(/[▸▾▶▼]/);
+      expect(html.replace(/<details class="ti /g, "")).not.toContain(
+        "<details",
+      );
+      for (const m of html.matchAll(
+        /<(\w+)([^>]*) aria-expanded="(?:true|false)"[^>]*>/g,
+      )) {
+        const cls = / class="([^"]*)"/.exec(m[2])?.[1] ?? "";
+        const kind = cls.split(" ")[0];
+        seen[kind] = (seen[kind] ?? 0) + 1;
+        const after = html.slice(m.index + m[0].length);
+        // A link in a line of actions names what it does next; every other
+        // thing that opens is a row with the arrow first.
+        if (kind === "link") continue;
+        expect(["ti", "tr", "tr-main", "fold"]).toContain(kind);
+        expect(
+          kind === "ti" ? after.replace(/^<div class="tr[^"]*">/, "") : after,
+        ).toMatch(new RegExp(`^${ARROW}`));
+      }
+      // A found branch opens as a details does: the same arrow, turned by it.
+      for (const m of html.matchAll(
+        /<details class="ti [^>]*><summary class="tr">/g,
+      ))
+        expect(html.slice(m.index + m[0].length)).toMatch(
+          new RegExp(`^${ARROW}`),
+        );
+    }
+    expect(Object.keys(seen).sort()).toEqual([
+      "fold",
+      "link",
+      "ti",
+      "tr",
+      "tr-main",
+    ]);
   });
 
   it("follows the host to a tab, and draws the Running block there", () => {

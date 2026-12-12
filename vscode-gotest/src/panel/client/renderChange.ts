@@ -5,7 +5,6 @@ import type {
   ChangeTab,
   DecisionView,
   Mark,
-  Picker,
 } from "../protocol.js";
 import type { Helpers } from "./helpers.js";
 
@@ -17,20 +16,12 @@ export interface ChangeUi {
   review: Record<string, boolean>;
   open: Record<string, boolean>;
   rows: Record<string, ChangeBehaviorView[]>;
+  // The document's other lists on show, by title.
+  lists: Record<string, boolean>;
 }
 
 export function renderChange(h: Helpers) {
-  const { esc, button } = h;
-
-  const picker = (folders: Picker[] | undefined, scope: string): string =>
-    folders
-      ? `<label class="field"><span class="dim">Folder</span> <select data-change="folder" data-scope="${scope}">${folders
-          .map(
-            (f) =>
-              `<option value="${esc(f.path)}"${f.selected ? " selected" : ""}>${esc(f.label)}</option>`,
-          )
-          .join("")}</select></label>`
-      : "";
+  const { esc, button, slot, ibtn, fold } = h;
 
   const mark = (m: Mark | undefined): string =>
     m
@@ -54,12 +45,11 @@ export function renderChange(h: Helpers) {
 </div>`;
   };
 
+  // behavior is a row under its package, as the Now list draws a row: its
+  // actions the list's icons, at its right.
   const behavior = (r: ChangeBehaviorView): string => {
     const k = { key: r.key, scope: "change" };
-    const text = r.canOpen
-      ? button(r.text, "openSource", k, "link wrap")
-      : esc(r.text);
-    return `<div class="behavior"><span class="sign c-${esc(r.change)}" aria-hidden="true">${esc(r.sign)}</span><span class="sr">${esc(r.change)}</span> <span class="dim">${esc(r.suite)} ›</span> ${text}${mark(r.mark)} <span class="mono dim">${esc(r.where)}</span>${r.canRun ? " " + button("Run", "run", k, "act") : ""}</div>`;
+    return `<div class="ti k-leaf lv-2"><div class="tr static">${slot()}<span class="sign c-${esc(r.change)}" aria-hidden="true">${esc(r.sign)}</span><span class="sr">${esc(r.change)}</span><span class="lbl"><span class="dim">${esc(r.suite)} ›</span> ${esc(r.text)}${mark(r.mark)} <span class="mono dim">${esc(r.where)}</span></span><span class="grow"></span><span class="ractions kb">${r.canRun ? ibtn("run", `Run ${r.text}`, "run", k) : ""}${r.canOpen ? ibtn("source", `Open the source of ${r.text}`, "openSource", k) : ""}</span></div></div>`;
   };
 
   const context = (m: ChangeTab): string => {
@@ -82,7 +72,7 @@ export function renderChange(h: Helpers) {
         : m.busy
           ? `<div class="dim" role="status">Auditing…</div>`
           : "";
-    return `<div class="ctx-top">${head}${base}${picker(m.folders, "change")}${m.exit ? `<span class="t-warn">${esc(m.exit)}</span>` : ""}</div>${evidence}${busy}`;
+    return `<div class="ctx-top">${head}${base}${h.picker(m.folders, "change")}${m.exit ? `<span class="t-warn">${esc(m.exit)}</span>` : ""}</div>${evidence}${busy}`;
   };
 
   const body = (m: ChangeTab, ui: ChangeUi): string => {
@@ -106,11 +96,17 @@ export function renderChange(h: Helpers) {
       );
     if (m.moreText && !ui.allDecisions)
       parts.push(
-        `<button type="button" class="more-row" data-act="allDecisions"><span>${esc(m.moreText)}</span><span class="link-text">Show all ${m.decisions.length}</span></button>`,
+        fold(
+          m.moreText,
+          "allDecisions",
+          false,
+          {},
+          `Show all ${m.decisions.length}`,
+        ),
       );
     if (m.accepted.length > 0)
       parts.push(
-        `<div class="quiet-row"><span>${m.accepted.length} accepted</span>${button(ui.showAccepted ? "Hide" : "Show", "showAccepted", {}, "link", ` aria-expanded="${ui.showAccepted}"`)}</div>${
+        `${fold(`${m.accepted.length} accepted`, "showAccepted", ui.showAccepted)}${
           ui.showAccepted
             ? `<div class="decisions">${m.accepted.map(decision).join("")}</div>`
             : ""
@@ -164,23 +160,25 @@ export function renderChange(h: Helpers) {
     }
     if (m.packages.length > 0)
       parts.push(
-        `${h.section("Behaviors by package")}<div class="list">${m.packages
+        `${h.section("Behaviors by package")}<div class="list tree">${m.packages
           .map((p) => {
             const open = !!ui.open[p.pkg];
             const rows = ui.rows[p.pkg];
-            return `<button type="button" class="pkg-head" data-act="changePackage" data-pkg="${esc(p.pkg)}" aria-expanded="${open}"><svg class="chev${open ? " open" : ""}" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><path d="M4 2l4 4-4 4"/></svg><span class="mono name">${esc(p.name)}</span><span class="dim">${esc(p.delta)}</span></button>${
+            return `<div class="ti k-pkg pin lv-1${open ? " is-open" : ""}"><button type="button" class="tr" data-act="changePackage" data-pkg="${esc(p.pkg)}" aria-expanded="${open}">${slot(open)}<span class="lbl mono">${esc(p.name)}</span><span class="grow"></span><span class="counts dim">${esc(p.delta)}</span></button>${
               open
-                ? `<div class="pkg-tree">${rows ? rows.map(behavior).join("") : `<div class="dim pad">Loading…</div>`}</div>`
+                ? `<div class="tg">${rows ? rows.map(behavior).join("") : `<div class="ti-note lv-2 dim">Loading…</div>`}</div>`
                 : ""
-            }`;
+            }</div>`;
           })
           .join("")}</div>`,
       );
     for (const l of m.lists)
       parts.push(
-        `<details class="extra"><summary>${esc(l.title)} <span class="dim">${l.items.length}</span></summary><ul class="plain">${l.items
-          .map((i) => `<li>${esc(i)}</li>`)
-          .join("")}</ul></details>`,
+        `${fold(`${l.title} · ${l.items.length}`, "changeList", !!ui.lists[l.title], { list: l.title })}${
+          ui.lists[l.title]
+            ? `<ul class="plain">${l.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`
+            : ""
+        }`,
       );
     parts.push(
       `<p class="dim footnote">Accepting is a note in this workspace only. It resets when the head commit changes.</p>`,

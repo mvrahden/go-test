@@ -140,10 +140,10 @@ describe("a package's rows", () => {
     expect(t.nodes.map((n) => n.s)).toEqual(["pass", "fail"]);
     const html = NOW.tree(t.nodes, undefined, OPEN);
     expect(html).toMatch(
-      /<details class="branch" data-id="[^"]+" data-pos="0">/,
+      /<details class="ti k-suite lv-1 s-pass" data-id="[^"]+" data-pos="0">/,
     );
     expect(html).toMatch(
-      /<details class="branch" data-id="[^"]+" data-pos="1" open>/,
+      /<details class="ti k-suite lv-1 s-fail" data-id="[^"]+" data-pos="1" open>/,
     );
   });
 

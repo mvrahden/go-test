@@ -14,10 +14,12 @@ export interface ScenariosUi {
   // Opened capabilities, and the rows the host sent for each.
   open: Record<string, boolean>;
   rows: Record<string, { rows: ScenarioRow[]; more?: number }>;
+  // Scenario rows opened or closed by hand; a failing one opens by itself.
+  scn: Record<string, boolean>;
 }
 
 export function renderScenarios(h: Helpers) {
-  const { esc, button } = h;
+  const { esc, slot, ibtn } = h;
 
   // A status as a word, as the Now tab shows a verdict.
   const WORD: Record<string, string> = {
@@ -45,48 +47,65 @@ export function renderScenarios(h: Helpers) {
     unbound: "UNBOUND",
   };
 
-  // A clause's mark: its tone as a glyph, and as a word for a reader.
+  // A clause's mark: its tone as a glyph, and as a word for a reader. A
+  // condition has no verdict of its own, so no question mark either.
   const MARK: Record<string, [string, string, string]> = {
     fail: ["fail", "✗", "failing"],
     pass: ["pass", "✓", "verified"],
   };
   const mark = (tone: string) => {
     const [cls, glyph, sr] = MARK[tone] ?? ["none", "·", "no verdict"];
-    return `<span class="cm s-${cls}" aria-hidden="true">${glyph}</span><span class="sr">${sr}</span>`;
+    return `<span class="ic s-${cls}" aria-hidden="true">${glyph}</span><span class="sr">${sr}</span>`;
   };
 
-  const act = (
-    label: string,
-    op: string,
-    key: string,
-    cls = "link",
-    clause?: number,
-  ) =>
-    `<button type="button" class="${cls}" data-act="scenariosAct" data-op="${op}" data-key="${esc(key)}"${clause === undefined ? "" : ` data-clause="${clause}"`}>${esc(label)}</button>`;
+  // A card's own actions are words, as the Now tab's cards have them.
+  const act = (label: string, op: string, key: string, cls = "link") =>
+    `<button type="button" class="${cls}" data-act="scenariosAct" data-op="${op}" data-key="${esc(key)}">${esc(label)}</button>`;
 
+  // A row's actions are the list's icons, at its right: the spec, the test
+  // and the behavior's row in Now. clause names the clause they go to.
+  const acts = (key: string, name: string, spec: boolean, clause?: number) =>
+    `<span class="ractions kb">${spec ? ibtn("spec", `Open the spec of ${name}`, "scenariosAct", { op: "openSpec", key }) : ""}${
+      clause === undefined
+        ? ""
+        : ibtn("source", `Open the test of ${name}`, "scenariosAct", {
+            op: "openTest",
+            key,
+            clause,
+          }) +
+          ibtn("reveal", `Show ${name} in Now`, "scenariosAct", {
+            op: "showInNow",
+            key,
+            clause,
+          })
+    }</span>`;
+
+  // A clause's line: its mark, its keyword and its words.
+  const clauseLine = (
+    key: string,
+    c: ScenarioCard["clauses"][number],
+    i: number,
+  ) =>
+    `${mark(c.tone)}<span class="kw">${esc(c.keyword)}</span><span class="lbl">${esc(c.text)}</span><span class="grow"></span>${c.at ? acts(key, c.text, false, i) : ""}`;
+
+  // clauses are a card's lines.
   const clauses = (key: string, list: ScenarioCard["clauses"]): string =>
     `<div class="clauses">${list
-      .map(
-        (c, i) =>
-          `<div class="row clause">${mark(c.tone)}<span class="kw">${esc(c.keyword)}</span> <span class="lbl">${esc(c.text)}</span>${
-            c.at
-              ? `<span class="row-acts">${act("Open test", "openTest", key, "act", i)}${act("Show in Now", "showInNow", key, "act", i)}</span>`
-              : ""
-          }</div>`,
-      )
+      .map((c, i) => `<div class="clause">${clauseLine(key, c, i)}</div>`)
       .join("")}</div>`;
 
+  // The button is the action that does something; the rest go somewhere.
   const card = (c: ScenarioCard): string => {
-    const acts = [
-      act("Open spec", "openSpec", c.key, "btn"),
+    const cardActs = [
+      c.test ? act("Run", "run", c.key, "btn") : "",
+      act("Open spec", "openSpec", c.key),
       c.test ? act("Open test", "openTest", c.key) : "",
       c.test ? act("Show in Now", "showInNow", c.key) : "",
-      c.test ? act("Run", "run", c.key) : "",
     ].join("");
     return `<article class="card k-${c.kind}" aria-label="${esc(KIND[c.kind])}: ${esc(c.title)}">
 <div class="card-top"><span class="badge k-${c.kind}">${KIND[c.kind]}</span><span class="dim where">${esc(c.where)}</span></div>
 <div class="card-name">${esc(c.title)}</div>${clauses(c.key, c.clauses)}${c.reason ? `<div class="reason t-warn">${esc(c.reason)}</div>` : ""}
-<div class="acts">${acts}</div></article>`;
+<div class="acts">${cardActs}</div></article>`;
   };
 
   const chips = (m: ScenariosTab, pressed: string[]): string =>
@@ -99,52 +118,68 @@ export function renderScenarios(h: Helpers) {
           })
           .join("")}</div>`;
 
-  // rows are an opened capability's scenarios under their requirements.
-  const rows = (got: { rows: ScenarioRow[]; more?: number }): string => {
+  // scenario is one row of an opened capability, drawn as the Now list
+  // draws a row: the arrow, the status as a word, the title, and its
+  // clauses beneath it when open.
+  const scenario = (r: ScenarioRow, ui: ScenariosUi): string => {
+    const open = ui.scn[r.key] ?? r.status === "failing";
+    const shown = r.clauses.findIndex((c) => !!c.at);
+    return `<div class="ti k-scn lv-3 s-${TONE[r.status] ?? "warn"}${open ? " is-open" : ""}"><div class="tr"><button type="button" class="tr-main" data-act="scenarioRow" data-key="${esc(r.key)}" aria-expanded="${open}">${slot(open)}${word(r.status)}<span class="lbl">${esc(r.title)}</span></button>${acts(r.key, r.title, true, shown >= 0 ? shown : undefined)}</div>${
+      open
+        ? `<div class="tg">${r.clauses
+            .map(
+              (c, i) =>
+                `<div class="ti k-clause lv-4"><div class="tr static">${slot()}${clauseLine(r.key, c, i)}</div></div>`,
+            )
+            .join("")}</div>`
+        : ""
+    }</div>`;
+  };
+
+  // rows are an opened capability's scenarios, each requirement a line
+  // above its own.
+  const rows = (
+    got: { rows: ScenarioRow[]; more?: number },
+    ui: ScenariosUi,
+  ): string => {
     const parts: string[] = [];
     let req: string | undefined;
     for (const r of got.rows) {
       if (r.requirement !== req) {
         req = r.requirement;
-        parts.push(`<div class="req eyebrow">${esc(req)}</div>`);
+        parts.push(
+          `<div class="ti k-req lv-2"><div class="tr static">${slot()}<span class="lbl suite">${esc(req)}</span></div></div>`,
+        );
       }
-      const shown = r.clauses.findIndex((c) => !!c.at);
-      parts.push(
-        `<details class="branch scn"><summary class="row">${word(r.status)} <span class="lbl">${esc(r.title)}</span><span class="row-acts">${act("Open spec", "openSpec", r.key, "act")}${shown >= 0 ? act("Open test", "openTest", r.key, "act", shown) + act("Show in Now", "showInNow", r.key, "act", shown) : ""}</span></summary>${clauses(r.key, r.clauses)}</details>`,
-      );
+      parts.push(scenario(r, ui));
     }
     if (got.rows.length === 0)
       parts.push(
-        `<div class="dim">No scenario of it shows under the chips.</div>`,
+        `<div class="ti-note lv-2 dim">No scenario of it shows under the chips.</div>`,
       );
     if (got.more)
       parts.push(
-        `<div class="dim">${got.more.toLocaleString("en-US")} more ${got.more === 1 ? "scenario" : "scenarios"}; the chips narrow the list.</div>`,
+        `<div class="ti-note lv-2 dim">${got.more.toLocaleString("en-US")} more ${got.more === 1 ? "scenario" : "scenarios"}; the chips narrow the list.</div>`,
       );
     return parts.join("");
   };
 
+  // capability is a spec's row, as the Now list draws a directory's: open,
+  // it stays at the top while its scenarios scroll.
   const capability = (c: CapabilityRow, ui: ScenariosUi): string => {
     const open = !!ui.open[c.key];
     const got = ui.rows[c.key];
-    return `<button type="button" class="pkg-head" data-act="scenariosCap" data-key="${esc(c.key)}" aria-expanded="${open}"><svg class="chev${open ? " open" : ""}" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><path d="M4 2l4 4-4 4"/></svg><span class="name">${esc(c.name)} <span class="dim">${c.requirements} ${c.requirements === 1 ? "requirement" : "requirements"}</span></span><span class="counts t-${c.tone}">${esc(c.counts)}</span></button>${
+    return `<div class="ti k-cap pin lv-1${open ? " is-open" : ""}"><button type="button" class="tr" data-act="scenariosCap" data-key="${esc(c.key)}" aria-expanded="${open}">${slot(open)}<span class="lbl dir-name">${esc(c.name)} <span class="dim">${c.requirements} ${c.requirements === 1 ? "requirement" : "requirements"}</span></span><span class="grow"></span><span class="counts t-${c.tone}" title="${esc(c.counts)}">${esc(c.counts)}</span></button>${
       open
-        ? `<div class="pkg-tree">${got ? rows(got) : `<div class="dim pad">Loading…</div>`}</div>`
+        ? `<div class="tg">${got ? rows(got, ui) : `<div class="ti-note lv-2 dim">Loading…</div>`}</div>`
         : ""
-    }`;
+    }</div>`;
   };
 
-  const context = (m: ScenariosTab): string => {
-    const picker = m.folders
-      ? `<label class="field"><span class="dim">Folder</span> <select data-change="folder" data-scope="scenarios">${m.folders
-          .map(
-            (f) =>
-              `<option value="${esc(f.path)}"${f.selected ? " selected" : ""}>${esc(f.label)}</option>`,
-          )
-          .join("")}</select></label>`
+  const context = (m: ScenariosTab): string =>
+    m.folders
+      ? `<div class="ctx-top">${h.picker(m.folders, "scenarios")}</div>`
       : "";
-    return picker ? `<div class="ctx-top">${picker}</div>` : "";
-  };
 
   const body = (
     m: ScenariosTab,
@@ -174,7 +209,7 @@ export function renderScenarios(h: Helpers) {
     parts.push(
       `<div class="section-head">${h.section("Capabilities")}<span class="dim">${esc(m.total)}</span></div>${
         m.capabilities.length > 0
-          ? `<div class="list">${m.capabilities.map((c) => capability(c, ui)).join("")}</div>`
+          ? `<div class="list tree">${m.capabilities.map((c) => capability(c, ui)).join("")}</div>`
           : `<div class="dim">No scenario shows under the chips.</div>`
       }`,
     );
