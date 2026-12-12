@@ -692,6 +692,17 @@ describe("the panel's host", () => {
       ["run: 3 items", "12 started · 10 passed · 1 failed", false],
     ]);
   });
+
+  it("sends the Running block to the Scenarios tab too, and to no other", async () => {
+    const { fake, sessions } = await setup();
+    const sent = () => ofType(fake, "running").length;
+    sessions.add({ kind: "run", folder: "/ws", target: "m/a", stop() {} });
+    await vi.advanceTimersByTimeAsync(COALESCE_MS);
+    expect(sent()).toBe(0);
+    fake.send!({ type: "tab", tab: "scenarios" });
+    await vi.advanceTimersByTimeAsync(COALESCE_MS);
+    expect(sent()).toBeGreaterThan(0);
+  });
 });
 
 describe("the panel's Scenarios tab", () => {
