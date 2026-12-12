@@ -963,7 +963,8 @@ still run — never speculatively.
 │     Default: 10m, injected when the run passes none                    │
 │                                                                        │
 │  Teardown Budget (per suite subprocess)                                │
-│  └─ Sent as a `budget` line on the control channel after fixture setup │
+│  └─ Sent as a `budget` line on the control channel as fixture setup    │
+│     begins, so it bounds a stop during the setup too                   │
 │     = max(fixture tree path timeout) + max(suite setup timeout) + 30s  │
 │     the 30s multiplied by GOTEST_TIMEOUT_SCALE                         │
 │     Used by RunSingleSuite on context cancellation before SIGKILL;     │
@@ -1644,7 +1645,7 @@ It is why the project's rule is "never call `t.T().Helper()` with gotest asserti
 6. **Budget-based teardown**: Each suite subprocess computes its own teardown
    budget (max fixture timeout + max suite setup timeout + 30s headroom, all
    scaled by `GOTEST_TIMEOUT_SCALE`) and sends it as a `budget` line on its
-   control channel. The runner keeps the largest before deciding when to
+   control channel as its fixtures' setup begins. The runner keeps the largest before deciding when to
    escalate from the stop to SIGKILL.
 
 7. **No coverage interception needed**: Fixture setup no longer uses

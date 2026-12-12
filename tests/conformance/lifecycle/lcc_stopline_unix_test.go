@@ -137,14 +137,26 @@ func (s *StopLineTestSuite) stoppedAt(t *gotest.T, pkg, marker string, within ti
 	return run, time.Since(began)
 }
 
-func (s *StopLineTestSuite) TestABudgetReportedAfterTheStop(t *gotest.T) {
+func (s *StopLineTestSuite) TestAStopDuringAFrozenSetup(t *gotest.T) {
 	run, took := s.stoppedAt(t, "../testdata/stopbudget/", "setting up", 40*time.Second,
-		"GOTEST_TIMEOUT_SCALE=0.1", "STOPBUDGET_SETUP=1s", "STOPBUDGET_TIMEOUT=20s", "STOPBUDGET_LINGER=40s")
-	t.When("GOTEST_TIMEOUT_SCALE is 0.1 and the runner stops a suite during a fixture setup that ends 1s later, after which the suite reports a 5.1s teardown budget and lingers 40s", func(w *gotest.T) {
-		w.It("kills the suite once that budget has passed from its report, not after the 5m30s fallback", func(it *gotest.T) {
-			gotest.NotContains(it, run.Markers, "lingered", "the suite outlived its budget; stderr: %s", run.Stderr)
+		"GOTEST_TIMEOUT_SCALE=0.1", "STOPBUDGET_SETUP=freeze", "STOPBUDGET_TIMEOUT=20s")
+	t.When("GOTEST_TIMEOUT_SCALE is 0.1 and the runner stops a suite with a 5.1s teardown budget during a fixture setup that never ends, its process frozen", func(w *gotest.T) {
+		w.It("kills the suite once its budget has passed, not after the 5m30s fallback", func(it *gotest.T) {
 			gotest.Equal(it, 130, run.Exit, "stderr: %s", run.Stderr)
 			gotest.GreaterOrEqual(it, took, 5*time.Second)
+			gotest.Less(it, took, 25*time.Second, "stderr: %s", run.Stderr)
+		})
+	})
+}
+
+func (s *StopLineTestSuite) TestAStopDuringASetupThatIgnoresItsContext(t *gotest.T) {
+	run, took := s.stoppedAt(t, "../testdata/stopbudget/", "setting up", 40*time.Second,
+		"GOTEST_TIMEOUT_SCALE=0.1", "STOPBUDGET_SETUP=60s", "STOPBUDGET_TIMEOUT=20s")
+	t.When("GOTEST_TIMEOUT_SCALE is 0.1 and the runner stops a suite with a 5.1s teardown budget during a fixture setup that ignores its context for 60s", func(w *gotest.T) {
+		w.It("the suite stops waiting for the setup within that budget, saying the run did not stop within its budget", func(it *gotest.T) {
+			// Without the budget the suite waits 2m for the setup.
+			gotest.Contains(it, run.Stdout+run.Stderr, "the run did not stop within its budget")
+			gotest.Equal(it, 130, run.Exit, "stderr: %s", run.Stderr)
 			gotest.Less(it, took, 25*time.Second)
 		})
 	})

@@ -1,6 +1,4 @@
-Expect: ^FAIL .*conformance/lifecycle .* / kills the suite once that budget has passed from its report, not after the 5m30s fallback \(
 Expect: ^FAIL .*conformance/lifecycle .* / kills the process once that budget has passed from its report, not after the 24s fallback \(
-Clause: when GOTEST_TIMEOUT_SCALE is 0.1 and the runner stops a suite during a fixture setup that ends 1s later, after which the suite reports a 5.1s teardown budget and lingers 40s → kills the suite once that budget has passed from its report, not after the 5m30s fallback
 Clause: when GOTEST_TIMEOUT_SCALE is 0.2 and the run is stopped during a shared fixture's 1.5s setup, after which its process reports an 8s teardown budget and freezes → kills the process once that budget has passed from its report, not after the 24s fallback
 --- a/internal/gotestrunner/grace.go
 +++ b/internal/gotestrunner/grace.go

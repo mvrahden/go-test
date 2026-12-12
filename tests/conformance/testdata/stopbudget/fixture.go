@@ -1,5 +1,6 @@
 // Package stopbudget is a fixture-bound suite whose process lingers after
-// its tests: a stopped run of it shows how long the runner waits for it.
+// its tests, or whose fixture setup hangs or freezes it: a stopped run of it
+// shows how long the runner waits for it.
 package stopbudget
 
 import (
@@ -38,11 +39,19 @@ func (f *BudgetFixture) FixtureConfig() gotest.FixtureConfig {
 	return gotest.FixtureConfig{Timeout: d}
 }
 
-// BeforeAll marks its start and takes the time STOPBUDGET_SETUP names,
-// whatever its context, so a stop meanwhile comes before the budget's report.
+// BeforeAll marks its start and then does what STOPBUDGET_SETUP names,
+// whatever its context: freeze stops its own process, which only a kill ends
+// then; a duration takes that long. A stop meanwhile comes during the setup.
 func (f *BudgetFixture) BeforeAll(ctx context.Context) error {
-	if d, err := time.ParseDuration(os.Getenv("STOPBUDGET_SETUP")); err == nil {
-		mark("setting up")
+	setup := os.Getenv("STOPBUDGET_SETUP")
+	if setup == "" {
+		return nil
+	}
+	mark("setting up")
+	if setup == "freeze" {
+		freeze()
+	}
+	if d, err := time.ParseDuration(setup); err == nil {
 		time.Sleep(d)
 	}
 	return nil

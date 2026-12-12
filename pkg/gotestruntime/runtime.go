@@ -329,8 +329,8 @@ func runDehydrate(node *FixtureNode) (err error) {
 }
 
 // reportBudget tells the runner, on its channel, how long this process may
-// take to release its fixtures: the largest over every DAG it set up, so the
-// DAG of the other test package does not shrink it.
+// take to release its fixtures: the largest over every DAG whose setup began,
+// so the DAG of the other test package does not shrink it.
 func reportBudget(cfg MainConfig) {
 	path := computeMaxDAGPath(cfg.Fixtures)
 	recordReserve(path)
@@ -357,8 +357,12 @@ func computeMaxDAGPath(fixtures []*FixtureNode) time.Duration {
 			fmt.Fprintf(os.Stderr, "WARN: cycle detected in fixture DAG at %q, budget may be inaccurate\n", name)
 			return 0
 		}
-		visiting[name] = true
 		node := byName[name]
+		if node == nil {
+			// A missing dependency fails the setup, which this runs before.
+			return 0
+		}
+		visiting[name] = true
 		own := SupervisorBudget(node.Config.Timeout)
 		var maxDep time.Duration
 		for _, dep := range node.DependsOn {
@@ -477,14 +481,16 @@ func setupFixtureDAG(ctx context.Context, cfg MainConfig, up func(*FixtureDAG)) 
 		}
 	}
 
+	// Reported before the setup: a stop during it is bounded by the budget
+	// on both sides, not by the fallbacks.
+	reportBudget(cfg)
+
 	if len(cfg.Fixtures) > 0 {
 		if err := setupDAG(ctx, cfg.Fixtures, sharedState, tracker); err != nil {
 			_, _ = teardownDAG(cfg.Fixtures, tracker)
 			return nil, err
 		}
 	}
-
-	reportBudget(cfg)
 
 	dag := &FixtureDAG{cfg: cfg, tracker: tracker}
 	if up != nil {
