@@ -182,7 +182,8 @@ button:disabled { opacity: 0.5; cursor: default; }
 
 /* tabs */
 main { flex: 1; min-height: 0; display: flex; }
-.tab { flex: 1; overflow-y: auto; overflow-x: hidden; min-width: 0; }
+/* Positioned, so an absolute child (.sr, a row's hidden actions) scrolls with the tab and never stretches the page. */
+.tab { position: relative; flex: 1; overflow-y: auto; overflow-x: hidden; min-width: 0; }
 .tab[hidden] { display: none; }
 [hidden] { display: none !important; }
 .ctx { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-bottom: 1px solid var(--vscode-panel-border); }
