@@ -1,0 +1,18 @@
+Expect: ^FAIL .*conformance/lifecycle .* / converts the suite's output once, every verdict in the stream \(
+Clause: when the converter reads nothing until 7s after a suite that wrote 120 KiB has exited → converts the suite's output once, every verdict in the stream
+Clause: when the converter reads nothing until 7s after a suite that wrote 120 KiB has exited → says nothing of the suite on stderr
+--- a/internal/gotestrunner/relay.go
++++ b/internal/gotestrunner/relay.go
+@@ -141,8 +141,11 @@
+ func (r *relay) Write(p []byte) (int, error) {
+ 	r.mu.Lock()
+ 	r.raw.Write(p)
++	r.fed = r.raw.Len()
+ 	r.mu.Unlock()
+-	r.more.Signal()
++	if r.cmd != nil {
++		_, _ = r.stdin.Write(p)
++	}
+ 	return len(p), nil
+ }
+ 

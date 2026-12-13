@@ -400,6 +400,14 @@ func WriteEvents(c *OutputCollector, p []byte) {
 	_, _ = c.jsonTarget().Write(p)
 }
 
+// ExportSetConverterFeedBound sets how long a converter may take to read
+// what the suite wrote, until restore.
+func ExportSetConverterFeedBound(d time.Duration) (restore func()) {
+	prev := converterFeedBound
+	converterFeedBound = d
+	return func() { converterFeedBound = prev }
+}
+
 // ExportOnConverterStart hands each converter a relay starts to seen, until
 // the returned call restores the default.
 func ExportOnConverterStart(seen func(*os.Process)) (restore func()) {

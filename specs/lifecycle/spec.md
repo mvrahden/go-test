@@ -524,6 +524,14 @@ A converter that ends before the suite's output does, killed, crashed or refusin
 - **THEN** converts the suite's output again, every verdict in the stream
 - **AND** says so on stderr, naming the suite and how the converter ended
 
+### Requirement: A converter slow to read
+The runner SHALL read a suite's output as the suite writes it, whatever the converter beside it has taken so far, so a converter slow to read holds up neither the suite nor the reading of its output, and SHALL hand the converter the rest once the suite has ended. A converter that has not taken it all a minute after the suite's output ended SHALL count as one that ended early.
+
+#### Scenario: A converter that reads nothing until the suite is long gone
+- **WHEN** the converter reads nothing until 7s after a suite that wrote 120 KiB has exited
+- **THEN** converts the suite's output once, every verdict in the stream
+- **AND** says nothing of the suite on stderr
+
 ### Requirement: A crash is the package's failure
 A suite process that ends by a signal, a panic or an os.Exit SHALL fail its package by its real exit status, the run exiting 1 and a signal named on stderr and in the stream, and SHALL NOT attribute the end to the test that was running, which gets no verdict unless testing reported one, as under go test -json; every verdict the stream reported before the end SHALL be kept.
 
