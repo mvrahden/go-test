@@ -1,10 +1,14 @@
 package cli_test
 
 import (
+	"bytes"
+	"compress/gzip"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -41,18 +45,57 @@ func readKept(t *gotest.T, file string) keptRecord {
 	return rec
 }
 
+// streams lists the streams in the tree's history, hidden ones first.
+func (tr freshTree) streams(t *gotest.T) []string {
+	files, err := filepath.Glob(filepath.Join(tr.cache, "runs", "*", "history", "*.jsonl.gz"))
+	gotest.NoError(t, err)
+	return files
+}
+
+// gunzipFile is the content of the gzip-compressed file at path.
+func gunzipFile(t *gotest.T, path string) string {
+	data, err := os.ReadFile(path)
+	gotest.NoError(t, err)
+	r, err := gzip.NewReader(bytes.NewReader(data))
+	gotest.NoError(t, err)
+	out, err := io.ReadAll(r)
+	gotest.NoError(t, err)
+	return string(out)
+}
+
+// keptBeside reports whether path is the stream kept beside the record in
+// file.
+func keptBeside(file, path string) bool {
+	return path == strings.TrimSuffix(file, ".json")+".jsonl.gz"
+}
+
+// allButLast are the lines of a stream but its last, the run's closing
+// event, which a kept stream takes when the record is written.
+func allButLast(stream string) []string {
+	lines := strings.SplitAfter(strings.TrimSuffix(stream, "\n"), "\n")
+	return lines[:len(lines)-1]
+}
+
 func (s *CLIRunRecordsTestSuite) TestThreeRuns(t *gotest.T) {
 	tr := stageFresh(t)
 	events := filepath.Join(t.TempDir(), "saved", "events.json")
 	gotest.Equal(t, 0, tr.run(t, "./b/").Exit)
-	gotest.Equal(t, 0, tr.run(t, "-json", "./b/").Exit)
+	streamed := tr.run(t, "-json", "./b/")
+	gotest.Equal(t, 0, streamed.Exit)
 	gotest.Equal(t, 0, tr.run(t, "-json", "--events-file="+events, "./b/", "./c/").Exit)
+	files := tr.history(t)
 	var kept []keptRecord
-	for _, f := range tr.history(t) {
+	for _, f := range files {
 		kept = append(kept, readKept(t, f))
+	}
+	streams := tr.streams(t)
+	var second string
+	if len(kept) == 3 && kept[1].EventsFile != "" {
+		second = gunzipFile(t, kept[1].EventsFile)
 	}
 	clean := tr.run(t, "clean", "--cache")
 	after := tr.history(t)
+	streamsAfter := tr.streams(t)
 	last, err := filepath.Glob(filepath.Join(tr.cache, "runs", "*", "last.json"))
 	gotest.NoError(t, err)
 
@@ -65,10 +108,21 @@ func (s *CLIRunRecordsTestSuite) TestThreeRuns(t *gotest.T) {
 			gotest.Equal(it, events, third.EventsFile)
 			gotest.Len(it, third.Packages, 2)
 		})
+		w.It("the second, a -json run, names its stream, kept gzip-compressed beside its record", func(it *gotest.T) {
+			gotest.Len(it, kept, 3)
+			gotest.True(it, keptBeside(files[1], kept[1].EventsFile), "events file: %q", kept[1].EventsFile)
+			gotest.Equal(it, allButLast(streamed.Stdout), allButLast(second))
+			gotest.Regexp(it, `"Package":"gotest run",.*"RunLevel":true,"Result":\{"ExitCode":0,`, second[strings.LastIndex(strings.TrimSuffix(second, "\n"), "\n")+1:])
+		})
+		w.It("the history keeps no stream of the text run, nor of the run given --events-file", func(it *gotest.T) {
+			gotest.Len(it, kept, 3)
+			gotest.Equal(it, []string{kept[1].EventsFile}, streams)
+		})
 		w.It("gotest clean --cache removes them", func(it *gotest.T) {
 			gotest.Equal(it, 0, clean.Exit, "stderr: %s", clean.Stderr)
 			gotest.Contains(it, clean.Stderr, "removed the run records of 1 checkout from ")
 			gotest.Empty(it, after)
+			gotest.Empty(it, streamsAfter)
 			gotest.Empty(it, last)
 		})
 	})
@@ -114,6 +168,97 @@ func (s *CLIRunRecordsTestSuite) TestAFullHistory(t *gotest.T) {
 			gotest.NotContains(it, got, agedOld)
 		})
 	})
+}
+
+func (s *CLIRunRecordsTestSuite) TestTheStreamsOfAgentAndReportRuns(t *gotest.T) {
+	tr := stageFresh(t)
+	ran := map[string]int{}
+	for _, r := range []struct {
+		name string
+		args []string
+	}{
+		{"agent", []string{"--agent", "./b/", "./d/"}},
+		{"spec", []string{"spec", "./b/", "./d/"}},
+		{"summary", []string{"summary", "./b/", "./d/"}},
+	} {
+		ran[r.name] = tr.run(t, r.args...).Exit
+	}
+	files := tr.history(t)
+	type replay struct {
+		file string
+		exit int
+		out  string
+	}
+	var replays []replay
+	for _, f := range files {
+		file := readKept(t, f).EventsFile
+		run := tr.run(t, "summary", "--input="+file, "--format=json")
+		replays = append(replays, replay{file, run.Exit, run.Stdout + run.Stderr})
+	}
+
+	t.When("a run rendered for an agent, spec and summary are recorded", func(w *gotest.T) {
+		w.It("each record names its stream, kept beside it", func(it *gotest.T) {
+			gotest.Equal(it, map[string]int{"agent": 1, "spec": 1, "summary": 1}, ran)
+			gotest.Len(it, replays, 3)
+			for i, r := range replays {
+				gotest.True(it, keptBeside(files[i], r.file), "record %d names %q", i, r.file)
+				gotest.Contains(it, gunzipFile(it, r.file), `"Test":"TestDTestSuite/TestFails"`)
+			}
+		})
+		w.It("summary --input reads each stream as the run, with its exit code", func(it *gotest.T) {
+			gotest.Len(it, replays, 3)
+			for i, r := range replays {
+				gotest.Equal(it, 1, r.exit, "record %d: %s", i, r.out)
+				gotest.Contains(it, r.out, `"exitCode":1`)
+				gotest.Contains(it, r.out, "TestFails")
+			}
+		})
+	})
+}
+
+func (s *CLIRunRecordsTestSuite) TestStreamsPastTheNewest10(t *gotest.T) {
+	tr := stageFresh(t)
+	gotest.Equal(t, 0, tr.run(t, "./b/").Exit)
+	history := filepath.Dir(tr.history(t)[0])
+	gotest.NoError(t, os.Remove(tr.history(t)[0]))
+	seedHistory(t, history, 10, time.Hour)
+	for _, f := range tr.history(t) {
+		gotest.NoError(t, os.WriteFile(strings.TrimSuffix(f, ".json")+".jsonl.gz", gzippedText(t, "{}\n"), 0o600))
+	}
+	old, now := filepath.Join(history, ".stream-old.jsonl.gz"), filepath.Join(history, ".stream-now.jsonl.gz")
+	for _, f := range []string{old, now} {
+		gotest.NoError(t, os.WriteFile(f, nil, 0o600))
+	}
+	dayAgo := time.Now().Add(-25 * time.Hour)
+	gotest.NoError(t, os.Chtimes(old, dayAgo, dayAgo))
+	gotest.Equal(t, 0, tr.run(t, "-json", "./b/").Exit)
+	records := tr.history(t)
+	streams := tr.streams(t)
+
+	t.When("a -json run is recorded beside 10 records that kept their streams, a stream a run left a day ago and one left now", func(w *gotest.T) {
+		w.It("the history keeps the streams of the newest 10 records only", func(it *gotest.T) {
+			gotest.Len(it, records, 11)
+			want := []string{now}
+			for _, f := range records[1:] {
+				want = append(want, strings.TrimSuffix(f, ".json")+".jsonl.gz")
+			}
+			gotest.Equal(it, want, streams)
+		})
+		w.It("removes the stream left a day ago and keeps the one left now", func(it *gotest.T) {
+			gotest.NotContains(it, streams, old)
+			gotest.Contains(it, streams, now)
+		})
+	})
+}
+
+// gzippedText is text gzip-compressed.
+func gzippedText(t *gotest.T, text string) []byte {
+	var b bytes.Buffer
+	w := gzip.NewWriter(&b)
+	_, err := w.Write([]byte(text))
+	gotest.NoError(t, err)
+	gotest.NoError(t, w.Close())
+	return b.Bytes()
 }
 
 // runsDoc is the part of runs --format=json the suites read.
@@ -221,6 +366,79 @@ func (s *CLIRunRecordsTestSuite) TestNothingRecorded(t *gotest.T) {
 			gotest.Empty(it, run.Stderr)
 		})
 	})
+}
+
+func (s *CLIRunRecordsTestSuite) TestAStreamNoLongerKept(t *gotest.T) {
+	tr := stageFresh(t)
+	events := filepath.Join(t.TempDir(), "events.json")
+	gotest.Equal(t, 0, tr.run(t, "-json", "--events-file="+events, "./b/").Exit)
+	gotest.Equal(t, 0, tr.run(t, "-json", "./b/").Exit)
+	files := tr.history(t)
+	gotest.Len(t, files, 2)
+	kept := readKept(t, files[1]).EventsFile
+	gotest.True(t, keptBeside(files[1], kept), "events file: %q", kept)
+	gotest.NoError(t, os.Remove(kept))
+	gotest.NoError(t, os.Remove(events))
+	doc, _ := tr.runs(t)
+
+	t.When("gotest runs lists a run whose kept stream was removed, beside a run whose --events-file was removed", func(w *gotest.T) {
+		w.It("lists the first without an events file and the second with its file", func(it *gotest.T) {
+			gotest.Len(it, doc.Runs, 2)
+			gotest.Empty(it, doc.Runs[0].EventsFile)
+			gotest.Equal(it, events, doc.Runs[1].EventsFile)
+		})
+	})
+}
+
+func (s *CLIRunRecordsTestSuite) TestAGzipCompressedStream(t *gotest.T) {
+	tr, local := stageFresh(t), stageFresh(t)
+	gotest.Equal(t, 1, tr.run(t, "-json", "./b/", "./d/").Exit)
+	kept := readKept(t, tr.history(t)[0]).EventsFile
+	plain := filepath.Join(t.TempDir(), "events.json")
+	gotest.NoError(t, os.WriteFile(plain, []byte(gunzipFile(t, kept)), 0o600))
+	readers := [][]string{
+		{"summary", "--format=json"},
+		{"spec", "--format=json"},
+		{"summary", "--format=intoto-test-result"},
+	}
+	type read struct{ kept, plain testkit.Run }
+	var reads []read
+	for _, args := range readers {
+		reads = append(reads, read{
+			tr.run(t, append(slices.Clone(args), "--input="+kept)...),
+			tr.run(t, append(slices.Clone(args), "--input="+plain)...),
+		})
+	}
+	imported := local.run(t, "runs", "--import="+kept)
+	doc, _ := local.runs(t)
+
+	t.When("a run's kept stream is read back", func(w *gotest.T) {
+		w.It("summary --input, spec --input and summary --format=intoto-test-result render it as they render it decompressed", func(it *gotest.T) {
+			gotest.Len(it, reads, len(readers))
+			for i := range reads {
+				r := &reads[i]
+				gotest.Equal(it, r.plain.Exit, r.kept.Exit, "%v: %s", readers[i], r.kept.Stderr)
+				gotest.Equal(it, r.plain.Stdout, r.kept.Stdout, "%v", readers[i])
+				gotest.Contains(it, r.kept.Stdout, "TestFails")
+			}
+		})
+		w.It("runs --import keeps it as the run", func(it *gotest.T) {
+			gotest.Equal(it, 0, imported.Exit, "stderr: %s", imported.Stderr)
+			gotest.Len(it, doc.Runs, 1)
+			gotest.Equal(it, kept, doc.Runs[0].EventsFile)
+			gotest.Equal(it, 1, doc.Runs[0].Result.ExitCode)
+			gotest.Equal(it, []ranPackage{{"fresh/b", "pass", ""}, {"fresh/d", "fail", ""}}, withoutHashes(doc.Runs[0].Ran))
+		})
+	})
+}
+
+// withoutHashes is ran with its input hashes left out.
+func withoutHashes(ran []ranPackage) []ranPackage {
+	out := slices.Clone(ran)
+	for i := range out {
+		out[i].InputHash = ""
+	}
+	return out
 }
 
 func (s *CLIRunRecordsTestSuite) TestARunThatRanNothing(t *gotest.T) {

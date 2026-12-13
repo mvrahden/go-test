@@ -158,6 +158,8 @@ export function panelApp(env: AppEnv) {
     scenarios: [
       ["runTests", "Run all tests"],
       ["runChanged", "Run changed packages"],
+      ["-", ""],
+      ["scenariosRefresh", "Refresh"],
     ],
     runs: [
       ["runsRefresh", "Refresh the list"],
@@ -787,6 +789,9 @@ export function panelApp(env: AppEnv) {
         return;
       case "runsRefresh":
         post({ type: "runs", act: "refresh" });
+        return;
+      case "scenariosRefresh":
+        post({ type: "scenariosRefresh" });
         return;
       case "runChanged":
         post({ type: "runChanged" });

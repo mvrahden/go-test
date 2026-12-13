@@ -1,6 +1,6 @@
 // The scope asks the folder's CLI for its scenarios document with the
-// stream the Now tab keeps, one call at a time, and only when the tab is on
-// show and no run is in progress.
+// stream the Now tab keeps, one call at a time, and only when the panel is
+// on show and no run is in progress.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
@@ -85,12 +85,19 @@ interface Env {
   running: boolean;
   visible: boolean;
   changed: number;
+  folders: string[];
 }
 
 function scope(over: Partial<Env> = {}) {
-  const env: Env = { running: false, visible: true, changed: 0, ...over };
+  const env: Env = {
+    running: false,
+    visible: true,
+    changed: 0,
+    folders: ["/ws"],
+    ...over,
+  };
   const deps: ScenariosScopeDeps = {
-    folders: () => ["/ws"],
+    folders: () => env.folders,
     stream: () => env.stream,
     runRunning: () => env.running,
     visible: () => env.visible,
@@ -210,7 +217,7 @@ describe("ScenariosScope", () => {
     expect(calls()).toHaveLength(2);
   });
 
-  it("asks nothing while the tab is hidden, and asks on the next look", async () => {
+  it("asks nothing while the panel is hidden, and asks on the next look", async () => {
     const { s, env } = scope();
     s.ensure();
     await settle();
@@ -270,6 +277,84 @@ describe("ScenariosScope", () => {
       "third\n",
     ]);
     expect(s.view().busy).toBe(false);
+  });
+
+  it("asks again on refresh though nothing changed", async () => {
+    const { s } = scope();
+    s.ensure();
+    await settle();
+    s.ensure();
+    await settle();
+    expect(calls()).toHaveLength(1);
+    s.refresh();
+    await settle();
+    expect(calls()).toHaveLength(2);
+    expect(s.view().state.kind).toBe("doc");
+  });
+
+  it("asks nothing on refresh during a run, and asks once the run ends", async () => {
+    const { s, env } = scope();
+    s.ensure();
+    await settle();
+    env.running = true;
+    s.refresh();
+    await vi.advanceTimersByTimeAsync(SCENARIOS_DEBOUNCE_MS * 3);
+    expect(calls()).toHaveLength(1);
+    env.running = false;
+    s.invalidate("run");
+    await vi.advanceTimersByTimeAsync(SCENARIOS_DEBOUNCE_MS + 50);
+    expect(calls()).toHaveLength(2);
+  });
+
+  it("keeps a refresh during a run in a module without spec files, so the run's end asks", async () => {
+    script.always = { stdout: [], stderr: NO_SPECS, code: 2 };
+    const { s, env } = scope();
+    s.ensure();
+    await settle();
+    expect(s.view().state.kind).toBe("none");
+    env.running = true;
+    s.refresh();
+    await settle();
+    expect(calls()).toHaveLength(1);
+    env.running = false;
+    // A run's end alone does not mark a module without spec files.
+    s.invalidate("run");
+    await vi.advanceTimersByTimeAsync(SCENARIOS_DEBOUNCE_MS + 50);
+    expect(calls()).toHaveLength(2);
+  });
+
+  it("queues exactly one more call for refreshes while one runs", async () => {
+    let release!: () => void;
+    caps.next = () =>
+      new Promise((r) => {
+        release = () => r(current);
+      });
+    const { s } = scope();
+    s.ensure();
+    await settle();
+    expect(s.view().busy).toBe(true);
+    caps.next = current;
+    s.refresh();
+    s.refresh();
+    s.refresh();
+    await settle();
+    expect(calls()).toHaveLength(0);
+    release();
+    await settle();
+    await settle();
+    await settle();
+    expect(caps.asked).toBe(2);
+    expect(calls()).toHaveLength(2);
+    expect(s.view().busy).toBe(false);
+  });
+
+  it("does nothing on refresh with no folder", async () => {
+    const { s, env } = scope({ folders: [] });
+    s.refresh();
+    await settle();
+    expect(caps.asked).toBe(0);
+    expect(calls()).toEqual([]);
+    expect(env.changed).toBe(0);
   });
 
   it("names the CLI's version when it writes no schema the tab reads", async () => {

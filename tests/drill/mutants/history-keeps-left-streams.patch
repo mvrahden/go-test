@@ -1,0 +1,14 @@
+Expect: ^FAIL .*conformance/cli CLIRunRecords .* / removes the stream left a day ago and keeps the one left now \(
+Clause: when a -json run is recorded beside 10 records that kept their streams, a stream a run left a day ago and one left now → removes the stream left a day ago and keeps the one left now
+--- a/internal/gotestrunner/runstream.go
++++ b/internal/gotestrunner/runstream.go
+@@ -155,9 +155,6 @@
+ 			continue
+ 		}
+ 		if strings.HasPrefix(name, streamTempPrefix) {
+-			if info, err := e.Info(); err == nil && now.Sub(info.ModTime()) > streamTempAge {
+-				_ = os.Remove(filepath.Join(dir, name))
+-			}
+ 			continue
+ 		}
+ 		if !strings.HasPrefix(name, ".") && !newest[strings.TrimSuffix(name, streamSuffix)] {

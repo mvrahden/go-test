@@ -1296,6 +1296,14 @@ shards of one run do not add up to every mutant exactly once.
 | `clean-keeps-run-records` | `gotest clean --cache` leaves the run records | cli conformance: the history and last.json are still there |
 | `history-keeps-one-more` | the history keeps 51 records | cli conformance: the full history holds 51 |
 | `history-keeps-old-records` | a record kept over 30 days is not removed | cli conformance: the old record is still there |
+| `record-forgets-its-stream` | a run's record never names the stream kept beside it | cli conformance: the -json run's record names no stream |
+| `events-file-run-keeps-a-stream` | a run given `--events-file` keeps a stream in the history too | cli conformance: the history holds a stream of the run given `--events-file` |
+| `spec-keeps-no-stream` | `spec` keeps no stream beside its record | cli conformance: the spec run's record names no stream |
+| `kept-stream-left-unclosed` | a kept stream is kept without the event that closes the run | cli conformance: summary --input of the agent run's stream exits 2 |
+| `history-keeps-every-stream` | the history keeps the streams of every record | cli conformance: the oldest record's stream is still there |
+| `history-keeps-left-streams` | a stream a run left unrecorded a day ago is not removed | cli conformance: the day-old hidden stream is still there |
+| `runs-list-a-gone-stream` | `gotest runs` names a kept stream that is no longer there | cli conformance: the run whose stream was removed still lists it |
+| `kept-stream-read-as-plain` | a saved stream is read as plain text, gzipped or not | cli conformance: summary, spec and runs --import fail on the kept stream |
 | `runs-listed-oldest-first` | `gotest runs` lists the records oldest first | cli conformance: the first entry is the older run |
 | `runs-count-every-hash-current` | `gotest runs` counts any recorded package the tree still has as current | cli conformance: the changed package counts current |
 | `runs-text-counts-stale-as-current` | the text listing counts stale packages as current | cli conformance: the older run's line counts 2 current, 0 stale |

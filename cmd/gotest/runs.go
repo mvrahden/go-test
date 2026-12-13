@@ -72,7 +72,7 @@ func importRun(file, dir string) int {
 		fmt.Fprintln(os.Stderr, "FAIL: --import needs the events file of a run: --import=<file>")
 		return 2
 	}
-	data, err := os.ReadFile(file) //nolint:gosec // G304: the stream the user names
+	data, err := readSavedFile(file)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "FAIL: --import: %s\n", err)
 		return 2
@@ -89,6 +89,20 @@ func importRun(file, dir string) int {
 	}
 	fmt.Fprintf(os.Stderr, "imported the run of %s with %d packages into the run records of %s\n", file, len(rec.Packages), dir)
 	return 0
+}
+
+// readSavedFile reads the saved stream in file, a file even when named "-".
+func readSavedFile(file string) ([]byte, error) {
+	f, err := os.Open(file) //nolint:gosec // G304: the stream the user names
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	r, err := gunzipped(f)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", file, err)
+	}
+	return io.ReadAll(r)
 }
 
 // runsDocument is what runs --format=json prints.

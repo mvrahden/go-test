@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import * as path from "node:path";
-import { setEventsDir } from "./eventsFiles.js";
+import { setEventsDir, startedHere } from "./eventsFiles.js";
 import {
   DiscoveryCache,
   DiscoveryService,
@@ -36,7 +36,11 @@ import { RunsScope } from "./runsScope.js";
 import { ScenariosScope } from "./scenariosScope.js";
 import { registerAuditTool } from "./auditTool.js";
 import { EvidenceSelection } from "./evidence.js";
-import { readFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { piecesOf, recordsToFollow } from "./followRuns.js";
+import { HeadWatches } from "./headWatch.js";
+import { readStream } from "./streamFile.js";
+import type { RunsEntry } from "./runsModel.js";
 import { BASE_SCHEME, parseBaseQuery, showFile } from "./git.js";
 import { WatchManager } from "./watch.js";
 import {
@@ -218,16 +222,37 @@ export function activate(context: vscode.ExtensionContext): void {
     folders: () => active.list(),
     evidence,
     openStream: async (id, label, folder, file) => {
-      const stream = await readFile(file, "utf-8");
+      const stream = await readStream(file);
       await panelHost.openStream(id, label, { stream, folder }, "now");
     },
     runChanged: async (folder) => {
       await vscode.commands.executeCommand("gotest.runChanged", folder);
     },
     changed: () => panelHost.runsChanged(),
-    showing: () => panelHost.runsShowing(),
+    // A run made in a terminal, by an agent or in another window reaches
+    // the Now tab as its record appears.
+    listed: (folder, doc, fresh) => {
+      const picked = recordsToFollow(
+        doc.runs,
+        fresh,
+        panelHost.newestKept(folder),
+        { startedHere, exists: existsSync },
+      );
+      if (picked.length > 0) void followRecords(folder, picked);
+    },
   });
+  const followRecords = async (folder: string, picked: RunsEntry[]) => {
+    const pieces = await piecesOf(picked, folder, outputChannel);
+    if (pieces.length > 0) await panelHost.refresh(pieces, { listed: true });
+  };
   panelHost.setRunsScope(runsScope);
+  // A branch switched or a commit made changes what every tab says.
+  const headWatches = new HeadWatches((folder) => panelHost.treeMoved(folder));
+  context.subscriptions.push(headWatches);
+  active.onChange(() => {
+    headWatches.sync(active.list());
+    panelHost.foldersChanged();
+  });
   // The panel's Scenarios tab: each folder's written scenarios, judged by
   // the runs the Now tab keeps.
   panelHost.setScenariosScope(
@@ -236,7 +261,7 @@ export function activate(context: vscode.ExtensionContext): void {
       folders: () => active.list(),
       stream: (folder) => panelHost.keptStream(folder),
       runRunning: (folder) => panelHost.runRunning(folder),
-      visible: () => panelHost.scenariosVisible(),
+      visible: () => panelHost.panelVisible(),
       onChanged: () => panelHost.scenariosChanged(),
     }),
   );

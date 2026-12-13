@@ -1,0 +1,12 @@
+Expect: ^FAIL .*conformance/cli CLIRunRecords .* / the second, a -json run, names its stream, kept gzip-compressed beside its record \(
+Clause: when three runs are made in one working directory, one with --events-file → the second, a -json run, names its stream, kept gzip-compressed beside its record
+--- a/internal/gotestrunner/runhistory.go
++++ b/internal/gotestrunner/runhistory.go
+@@ -77,7 +77,6 @@
+ 	id := recordID(now)
+ 	// The stream is in place before a record names it.
+ 	if path := stream.keepAs(id); path != "" {
+-		rec.EventsFile = path
+ 		defer func() {
+ 			if err != nil {
+ 				_ = os.Remove(path)

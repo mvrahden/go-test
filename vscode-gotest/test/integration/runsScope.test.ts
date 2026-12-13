@@ -38,7 +38,8 @@ import { DiscoveryCache, DiscoveryService } from "../../src/discovery.js";
 import { GoTestController } from "../../src/testController.js";
 import { TestResultStore } from "../../src/testResultStore.js";
 import { executeBatch } from "../../src/batchRunner.js";
-import { setEventsDir } from "../../src/eventsFiles.js";
+import { setEventsDir, startedHere } from "../../src/eventsFiles.js";
+import { piecesOf, recordsToFollow } from "../../src/followRuns.js";
 import { RunsScope } from "../../src/runsScope.js";
 import { EvidenceSelection } from "../../src/evidence.js";
 import { PanelHost } from "../../src/panel/host.js";
@@ -300,6 +301,56 @@ describe.skipIf(sh)("run records", () => {
       panel.dispose();
     }
   });
+
+  it("a -json run made in a terminal reaches the Now tab by itself, from the stream its record keeps", async () => {
+    const log = createRecordingChannel().channel;
+    const panel = new PanelHost(log as never, cache);
+    const s = new RunsScope({
+      log: log as never,
+      folders: () => [mod],
+      evidence: new EvidenceSelection(memento()),
+      openStream: async () => {},
+      changed: () => panel.runsChanged(),
+      // As the extension wires it.
+      listed: (folder, doc, fresh) => {
+        const picked = recordsToFollow(
+          doc.runs,
+          fresh,
+          panel.newestKept(folder),
+          { startedHere, exists: existsSync },
+        );
+        if (picked.length > 0)
+          void piecesOf(picked, folder, log as never).then((pieces) =>
+            panel.refresh(pieces, { listed: true }),
+          );
+      },
+    });
+    panel.setRunsScope(s);
+    try {
+      // Reading the kept runs starts the watch on the folder's records.
+      await panel.load();
+      await s.listed(mod);
+      await panel.show();
+      const html = () => shownHtml(state.panels.at(-1)!.webview);
+      // The run is worded by who made it: an agent, when this suite runs
+      // under one.
+      const outside = /Last run[^<]*(from a terminal|by agent )/;
+      expect(await html()).not.toMatch(outside);
+
+      const ran = spawnSync(currentCli, ["--agent=false", "-json", "./..."], {
+        cwd: mod,
+        encoding: "utf-8",
+      });
+      expect(ran.status, ran.stderr).toBe(0);
+      await vi.waitFor(async () => expect(await html()).toMatch(outside), {
+        timeout: 30_000,
+        interval: 200,
+      });
+      expect(await html()).toContain("StockTestSuite");
+    } finally {
+      panel.dispose();
+    }
+  }, 120_000);
 
   it("a CLI without run records shows the release it needs, and marks nothing stale", async () => {
     state.cliPath = oldCli;

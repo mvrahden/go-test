@@ -853,6 +853,15 @@ lock, and writes by a rename
 ([The packages of a record](specs/cli/spec.md#requirement-the-packages-of-a-record),
 [Run records kept](specs/cli/spec.md#requirement-run-records-kept)).
 A writer that finds the lock held waits for it ([A wait for the run records](specs/lifecycle/spec.md#requirement-a-wait-for-the-run-records)).
+A run that writes the stream without `--events-file` tees it, through the
+events writer `--events-file` uses, into a hidden gzip file of `history/`
+(`gotestrunner.RunStream`); under the lock the file is renamed to the
+record's name before the record is written, and each write prunes the
+streams of all but the newest records
+([A run's stream kept beside its record](specs/cli/spec.md#requirement-a-runs-stream-kept-beside-its-record)).
+Every reader of a saved stream opens it through one function in
+`cmd/gotest/eventsfile.go`, which tells gzip by its first bytes
+([Reading a kept stream](specs/cli/spec.md#requirement-reading-a-kept-stream)).
 
 ### Mutation Runs
 

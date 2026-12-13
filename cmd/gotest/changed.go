@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -206,6 +207,8 @@ func narrowPackages(pkgs *gotestgen.RunPackages, keep map[string]bool) {
 type recordOptions struct {
 	plan       *runPlan
 	eventsFile string
+	// stream is the stream kept beside the record; nil for none.
+	stream *gotestrunner.RunStream
 	// narrowed reports whether a package ran a part of its tests.
 	narrowed func(pkg string) bool
 }
@@ -236,8 +239,10 @@ func narrowedBy(cfg *ExecConfig, plan *runPlan) func(string) bool {
 }
 
 // saveRun leaves the run's record for --failed and --changed, and in the
-// checkout's history; it says on stderr when it cannot.
+// checkout's history with its kept stream; it says on stderr when it
+// cannot. A stream the record does not keep is removed.
 func saveRun(result *gotestrunner.PipelineResult, code int, manifest *protocol.Manifest, opts recordOptions) []protocol.FailedUnit {
+	defer opts.stream.Discard()
 	if result == nil || result.Judged == nil || manifest == nil {
 		return nil
 	}
@@ -259,10 +264,43 @@ func saveRun(result *gotestrunner.PipelineResult, code int, manifest *protocol.M
 	merge := opts.plan != nil && opts.plan.merge
 	ctx, stop := signal.NotifyContext(context.Background(), shutdownSignals...)
 	defer stop()
-	if err := gotestrunner.SaveRun(ctx, os.Stderr, rec, merge, time.Now()); err != nil {
+	opts.stream.End(code)
+	if err := gotestrunner.SaveRun(ctx, os.Stderr, rec, merge, time.Now(), opts.stream); err != nil {
 		fmt.Fprintf(os.Stderr, "gotest: the run is not recorded for --failed: %s\n", err)
 	}
 	return result.Failed
+}
+
+// keptStream is the stream a recorded run keeps beside its record: none
+// for a run given --events-file, or one on audit --mutate's mutants.
+func keptStream(own OwnFlags) *gotestrunner.RunStream { //nolint:gocritic // hugeParam: OwnFlags is passed by value everywhere
+	if own.Given("--events-file") || os.Getenv(protocol.EnvMutantOverlay) != "" {
+		return nil
+	}
+	dir, err := os.Getwd()
+	if err != nil {
+		return nil
+	}
+	return gotestrunner.NewRunStream(dir)
+}
+
+// runSink is where a run tees its stream: the --events-file, else the
+// stream kept beside its record.
+func runSink(own OwnFlags, events *os.File) (io.Writer, *gotestrunner.RunStream) { //nolint:gocritic // hugeParam: OwnFlags is passed by value everywhere
+	if events != nil {
+		return events, nil
+	}
+	s := keptStream(own)
+	return keptWriter(s), s
+}
+
+// keptWriter is s as a run's events writer: nil, not a nil *RunStream in
+// an interface, for none.
+func keptWriter(s *gotestrunner.RunStream) io.Writer {
+	if s == nil {
+		return nil
+	}
+	return s
 }
 
 func absPath(path string) string {

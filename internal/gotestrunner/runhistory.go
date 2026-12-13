@@ -54,30 +54,41 @@ func historyDirAbs(root, dir string) (string, error) {
 }
 
 // SaveRun records rec as the last run made in rec.Dir and keeps it in the
-// checkout's history. With merge, last.json keeps the packages rec did not
-// run, and their failed units, from the record before it. A merging run
-// that ran no package leaves last.json as it is. now dates it. A wait for
-// the records' lock is said on stderr and ends, the run unrecorded, with ctx.
-func SaveRun(ctx context.Context, stderr io.Writer, rec protocol.RunRecord, merge bool, now time.Time) error { //nolint:gocritic // hugeParam: once per run
+// checkout's history, with stream beside it when there is one; nil for
+// none. With merge, last.json keeps the packages rec did not run, and
+// their failed units, from the record before it. A merging run that ran no
+// package leaves last.json as it is. now dates it. A wait for the records'
+// lock is said on stderr and ends, the run unrecorded, with ctx.
+func SaveRun(ctx context.Context, stderr io.Writer, rec protocol.RunRecord, merge bool, now time.Time, stream *RunStream) error { //nolint:gocritic // hugeParam: once per run
 	root, err := cacheRoot()
 	if err != nil {
 		return err
 	}
-	return saveRunIn(ctx, stderr, root, rec, merge, now)
+	return saveRunIn(ctx, stderr, root, rec, merge, now, stream)
 }
 
-func saveRunIn(ctx context.Context, stderr io.Writer, root string, rec protocol.RunRecord, merge bool, now time.Time) error { //nolint:gocritic // hugeParam: once per run
+func saveRunIn(ctx context.Context, stderr io.Writer, root string, rec protocol.RunRecord, merge bool, now time.Time, stream *RunStream) (err error) { //nolint:gocritic // hugeParam: once per run
 	rec.Time = now.UTC()
 	unlock, err := lockRuns(ctx, stderr, recordLockQuiet, root, rec.Dir)
 	if err != nil {
 		return err
 	}
 	defer unlock()
+	id := recordID(now)
+	// The stream is in place before a record names it.
+	if path := stream.keepAs(id); path != "" {
+		rec.EventsFile = path
+		defer func() {
+			if err != nil {
+				_ = os.Remove(path)
+			}
+		}()
+	}
 	last := rec
 	if merge {
 		if before, err := readRecordIn(root, rec.Dir); err == nil {
 			if len(rec.Packages) == 0 && len(rec.Failed) == 0 {
-				return keep(root, rec, now)
+				return keep(root, rec, id, now)
 			}
 			last = mergeRecords(before, rec)
 		}
@@ -85,7 +96,7 @@ func saveRunIn(ctx context.Context, stderr io.Writer, root string, rec protocol.
 	if err := writeRecordIn(root, last); err != nil {
 		return err
 	}
-	return keep(root, rec, now)
+	return keep(root, rec, id, now)
 }
 
 // ImportRun keeps rec, read from a saved stream, in its checkout's
@@ -104,7 +115,7 @@ func ImportRun(rec protocol.RunRecord, now time.Time) error { //nolint:gocritic 
 		return err
 	}
 	defer unlock()
-	return keep(root, rec, now)
+	return keep(root, rec, recordID(now), now)
 }
 
 // lockRuns takes the checkout's lock of its run records. A wait longer
@@ -179,9 +190,18 @@ func mergeRecords(before, next protocol.RunRecord) protocol.RunRecord { //nolint
 	return out
 }
 
-// keep writes rec into the history and prunes it: all but the newest
-// HistoryCount, and those older than HistoryAge.
-func keep(root string, rec protocol.RunRecord, now time.Time) error { //nolint:gocritic // hugeParam: once per run
+// recordID names a record written at now among its history's, newest
+// last by name.
+func recordID(now time.Time) string {
+	var salt [4]byte
+	_, _ = rand.Read(salt[:])
+	return fmt.Sprintf("%s-%d-%s", now.UTC().Format("20060102T150405.000000000Z"), os.Getpid(), hex.EncodeToString(salt[:]))
+}
+
+// keep writes rec into the history as id and prunes it: all but the newest
+// HistoryCount, those older than HistoryAge, and the streams past the
+// newest HistoryStreams.
+func keep(root string, rec protocol.RunRecord, id string, now time.Time) error { //nolint:gocritic // hugeParam: once per run
 	dir := historyDir(root, rec.Dir)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
@@ -190,13 +210,11 @@ func keep(root string, rec protocol.RunRecord, now time.Time) error { //nolint:g
 	if err != nil {
 		return err
 	}
-	var salt [4]byte
-	_, _ = rand.Read(salt[:])
-	name := fmt.Sprintf("%s-%d-%s.json", now.UTC().Format("20060102T150405.000000000Z"), os.Getpid(), hex.EncodeToString(salt[:]))
-	if err := writeAtomic(filepath.Join(dir, name), append(data, '\n')); err != nil {
+	if err := writeAtomic(filepath.Join(dir, id+".json"), append(data, '\n')); err != nil {
 		return err
 	}
 	prune(dir, now)
+	pruneStreams(dir, now)
 	return nil
 }
 
@@ -259,7 +277,8 @@ type KeptRun struct {
 }
 
 // KeptRuns are the records the runs made in dir kept, newest first; a
-// file that does not parse is left out.
+// file that does not parse is left out, and a kept stream no longer there
+// is not named.
 func KeptRuns(dir string) ([]KeptRun, error) {
 	root, err := cacheRoot()
 	if err != nil {
@@ -270,6 +289,7 @@ func KeptRuns(dir string) ([]KeptRun, error) {
 
 func keptRunsIn(root, dir string) []KeptRun {
 	hdir := historyDir(root, dir)
+	abs, _ := filepath.Abs(hdir)
 	names := historyNames(hdir)
 	out := make([]KeptRun, 0, len(names))
 	for i := len(names) - 1; i >= 0; i-- {
@@ -280,6 +300,9 @@ func keptRunsIn(root, dir string) []KeptRun {
 		var rec protocol.RunRecord
 		if json.Unmarshal(data, &rec) != nil {
 			continue
+		}
+		if keptStreamGone(abs, rec.EventsFile) {
+			rec.EventsFile = ""
 		}
 		out = append(out, KeptRun{ID: strings.TrimSuffix(names[i], ".json"), Record: rec})
 	}

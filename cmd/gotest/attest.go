@@ -47,16 +47,12 @@ func runTestResult(own OwnFlags, goTestArgs []string) int { //nolint:gocritic //
 		fmt.Fprintf(os.Stderr, "FAIL: --format=%s runs nothing and takes no packages or go test flags; %s is one\n", formatTestResult, goTestArgs[0])
 		return 2
 	}
-	var r io.Reader = os.Stdin
-	if input != "-" {
-		f, err := os.Open(input) //nolint:gosec // G304: the stream the user named
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "FAIL: opening input file: %s\n", err)
-			return 2
-		}
-		defer f.Close()
-		r = f
+	r, closeInput, err := openStream(input)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "FAIL: opening input file: %s\n", err)
+		return 2
 	}
+	defer closeInput()
 	events, err := gotestspec.ParseEvents(r)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "FAIL: parsing test events: %s\n", err)

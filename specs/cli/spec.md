@@ -1205,17 +1205,32 @@ A --changed run that ran no package SHALL not judge the coverage minimum, --min 
 - **AND** spec and summary note so too and exit 0
 
 ### Requirement: Run records kept
-Each run that records itself SHALL also keep its record alone, with the path of its --events-file, as a file of its own in the checkout's history under the gotest cache, written by a rename; each write SHALL remove all but the newest 50 and those kept over 30 days. gotest clean --cache SHALL remove the records of every checkout no run is writing.
+Each run that records itself SHALL also keep its record alone, with the path of its --events-file or of its kept stream, as a file of its own in the checkout's history under the gotest cache, written by a rename; each write SHALL remove all but the newest 50 and those kept over 30 days. gotest clean --cache SHALL remove the records of every checkout no run is writing, their streams with them.
 
 #### Scenario: Three runs
 - **WHEN** three runs are made in one working directory, one with --events-file
 - **THEN** the history holds a record of each, the third naming its events file
+- **AND** the second, a -json run, names its stream, kept gzip-compressed beside its record
+- **AND** the history keeps no stream of the text run, nor of the run given --events-file
 - **AND** gotest clean --cache removes them
 
 #### Scenario: A full history
 - **WHEN** a run is recorded beside 50 kept records, and in another directory beside one kept over 30 days
 - **THEN** the first history holds the newest 50
 - **AND** the second no longer holds the old one
+
+### Requirement: A run's stream kept beside its record
+A recorded run that writes the go test -json stream without --events-file, a -json run, a run rendered for an agent, spec and summary, SHALL keep that stream gzip-compressed beside its record, in place before the record is written, and its record SHALL name it; a text run SHALL keep none, nor a run given --events-file besides that file. Each write SHALL keep the streams of the newest 10 records only, remove the others and those a run left unrecorded over a day ago, and no other file.
+
+#### Scenario: The streams of agent and report runs
+- **WHEN** a run rendered for an agent, spec and summary are recorded
+- **THEN** each record names its stream, kept beside it
+- **AND** summary --input reads each stream as the run, with its exit code
+
+#### Scenario: Streams past the newest 10
+- **WHEN** a -json run is recorded beside 10 records that kept their streams, a stream a run left a day ago and one left now
+- **THEN** the history keeps the streams of the newest 10 records only
+- **AND** removes the stream left a day ago and keeps the one left now
 
 ### Requirement: Listing the runs
 `gotest runs` SHALL list the working directory's kept records newest first, each with its time, manifest, result, failed units, events file, its packages with verdict and InputHash, and how many of them are current, stale and unknown in the working tree now, as text or with --format=json as one document opening with `version` that names in `historyDir` where they are kept; it SHALL exit 0 with no record too.
@@ -1233,6 +1248,13 @@ Each run that records itself SHALL also keep its record alone, with the path of 
 - **WHEN** gotest runs is given in a working directory without a record
 - **THEN** says no run is recorded and exits 0
 
+### Requirement: A stream no longer kept
+`gotest runs` SHALL list no events file for a record whose stream, kept beside it, is no longer there, and SHALL list a run's --events-file whether or not it is still there.
+
+#### Scenario: A stream no longer kept
+- **WHEN** gotest runs lists a run whose kept stream was removed, beside a run whose --events-file was removed
+- **THEN** lists the first without an events file and the second with its file
+
 ### Requirement: Importing a run
 `gotest runs --import=<file>` SHALL keep a saved stream's run among the working directory's records, refusing with exit 2 a file that holds no package verdict.
 
@@ -1240,6 +1262,14 @@ Each run that records itself SHALL also keep its record alone, with the path of 
 - **WHEN** gotest runs --import names a saved stream of a run
 - **THEN** lists it among the records as imported, with its packages and the file's path
 - **AND** refuses with exit 2 a file that holds no package verdict
+
+### Requirement: Reading a kept stream
+A command that reads a saved stream, summary, spec and scenarios given --input, summary --format=intoto-test-result, audit --evidence and runs --import, SHALL read it gzip-compressed as it reads it plain, from a file or standard input, telling the two apart by the stream's first bytes, whatever its name.
+
+#### Scenario: A gzip-compressed stream
+- **WHEN** a run's kept stream is read back
+- **THEN** summary --input, spec --input and summary --format=intoto-test-result render it as they render it decompressed
+- **AND** runs --import keeps it as the run
 
 ### Requirement: The word of a listed run
 The text format of `gotest runs` SHALL print for each run the closing line's word: FAIL for a non-zero exit code, EMPTY for exit 0 with nothing passed, tests where the run counted them and packages otherwise, and PASS for any other.

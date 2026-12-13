@@ -37,10 +37,19 @@ export function nextEventsFile(now = new Date()): string | undefined {
     return undefined;
   }
   const stamp = now.toISOString().replace(/[:.]/g, "-");
-  return path.join(
+  const file = path.join(
     eventsDir,
     `${stamp}-${randomBytes(4).toString("hex")}.jsonl`,
   );
+  started.add(file);
+  return file;
+}
+
+const started = new Set<string>();
+
+// startedHere says whether this window named the file for one of its runs.
+export function startedHere(file: string): boolean {
+  return started.has(file);
 }
 
 const COVER_SUFFIX = ".cover.out";

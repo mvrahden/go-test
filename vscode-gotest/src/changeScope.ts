@@ -141,6 +141,12 @@ interface FolderState {
   upgrade?: CliBelowFloorError;
   // The run the last audit took as evidence because none was chosen.
   autoEvidence?: EvidencePick;
+  // The ids of the runs the last audit took, chosen or not.
+  used?: string;
+  // The last audit ran the change itself: no kept run is newer evidence.
+  ranOwn?: boolean;
+  // A look at whether the evidence moved is under way.
+  moving?: boolean;
   // The run whose coverage profile the last audit passed.
   coverage?: string;
   // Waiting for the folder's audit slot.
@@ -150,6 +156,9 @@ interface FolderState {
 // How much of a run audit's stderr is kept for its complaint: the run's
 // own output goes there too.
 const STDERR_KEEP = 64 * 1024;
+
+const idsOf = (picks: EvidencePick[]): string =>
+  picks.map((p) => p.id).join(" ");
 
 export class ChangeScope implements vscode.Disposable {
   private selected: string | undefined;
@@ -210,6 +219,30 @@ export class ChangeScope implements vscode.Disposable {
       if (!fs) continue;
       if (showing && folder === this.folder) void this.audit(folder);
       else fs.stale = true;
+    }
+  }
+
+  // evidenceMoved audits again a folder whose evidence is no longer what
+  // its last audit took: a run was chosen or dropped in Runs, or a newer
+  // run matches the tree.
+  async evidenceMoved(showing: boolean): Promise<void> {
+    for (const [folder, fs] of this.folders) {
+      if (fs.state.kind === "idle" || fs.busy || fs.moving) continue;
+      fs.moving = true;
+      try {
+        const chosen = this.deps.evidence?.list(folder) ?? [];
+        if (chosen.length === 0 && fs.ranOwn) continue;
+        const wants =
+          chosen.length > 0
+            ? chosen
+            : [await this.deps.defaultEvidence?.(folder)].filter(
+                (p): p is EvidencePick => !!p,
+              );
+        if (this.disposed || fs.busy || fs.used === undefined) continue;
+        if (idsOf(wants) !== fs.used) this.runFinished([folder], showing);
+      } finally {
+        fs.moving = false;
+      }
     }
   }
 
@@ -305,6 +338,7 @@ export class ChangeScope implements vscode.Disposable {
     });
     try {
       await this.auditNow(folder, fs, mode);
+      fs.ranOwn = mode === "run";
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
       if (fs.cancelled) {
@@ -511,6 +545,7 @@ export class ChangeScope implements vscode.Disposable {
         picks = [auto];
       }
     }
+    fs.used = idsOf(picks);
     const there = picks.filter((p) => existsSync(p.file));
     const args = there.map((p) => `--evidence=${p.file}`);
     // The first run whose profile holds a block gives the coverage; an audit that

@@ -97,16 +97,34 @@ type runEvent struct {
 // tally, once; a stream without a manifest gets none. The caller holds the
 // gate.
 func (s *startWriter) end(code int) {
+	if line := s.closing(code, true); line != nil {
+		s.writeLine(line)
+	}
+}
+
+// runClosing is the event EndRun would close the run's stream with now;
+// nil for a stream without a manifest, or closed.
+func runClosing(code int) []byte {
+	s := liveStream.Load()
+	if s == nil {
+		return nil
+	}
+	return s.closing(code, false)
+}
+
+// closing is the stream's last event with code, nil when it has none to
+// write; book marks it written.
+func (s *startWriter) closing(code int, book bool) []byte {
 	r := s.run
 	if r == nil {
-		return
+		return nil
 	}
 	r.mu.Lock()
 	if r.closed {
 		r.mu.Unlock()
-		return
+		return nil
 	}
-	r.closed = true
+	r.closed = book
 	result := r.resultLocked()
 	result.ExitCode = code
 	opened := r.opened
@@ -118,7 +136,7 @@ func (s *startWriter) end(code int) {
 	now := time.Now()
 	elapsed := now.Sub(opened).Seconds()
 	data, _ := json.Marshal(runEvent{Time: now, Action: action, Package: protocol.RunPackage, Elapsed: &elapsed, RunLevel: true, Result: &result})
-	s.writeLine(append(data, '\n'))
+	return append(data, '\n')
 }
 
 // resultLocked is what the stream has held so far, its exit code aside.

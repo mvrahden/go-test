@@ -25,6 +25,7 @@ import {
   parseRunsDocument,
   type EvidencePick,
   type RunsDocument,
+  type RunsEntry,
 } from "./runsModel.js";
 import type { RunsState, RunsView } from "./runsView.js";
 import type { EvidenceSelection } from "./evidence.js";
@@ -44,9 +45,13 @@ export interface RunsScopeDeps {
   // Runs the folder's changed packages (--changed).
   runChanged?: (folder: string) => Promise<void>;
   changed: () => void;
-  // Whether the Runs tab is on show; a record written elsewhere relists
-  // the shown folder then, else marks it stale.
-  showing?: () => boolean;
+  // Told each listing: the records it found that the one before lacked,
+  // undefined for a folder's first.
+  listed?: (
+    folder: string,
+    doc: RunsDocument,
+    fresh: RunsEntry[] | undefined,
+  ) => void;
   watch?: HistoryWatchOptions;
 }
 
@@ -62,6 +67,8 @@ interface FolderState {
   head?: string;
   // The history directory's watch, when the CLI names one.
   history?: HistoryWatch;
+  // The ids of the records the last listing held.
+  known?: Set<string>;
   // When the listing running now, or the last one, started.
   listStarted?: number;
   // Who waits for the listing running now.
@@ -204,7 +211,7 @@ export class RunsScope implements vscode.Disposable {
   }
 
   // invalidate marks folders' lists out of date; the shown one is listed
-  // again when on show.
+  // again when the panel is on show.
   invalidate(folders: string[], showing: boolean): void {
     for (const folder of new Set(folders)) {
       const fs = this.folders.get(folder);
@@ -291,6 +298,13 @@ export class RunsScope implements vscode.Disposable {
           fs.doc = doc;
           fs.state = { kind: "doc", doc };
           this.watchHistory(folder, fs, doc.historyDir);
+          const known = fs.known;
+          fs.known = new Set(doc.runs.map((r) => r.id));
+          this.deps.listed?.(
+            folder,
+            doc,
+            known ? doc.runs.filter((r) => !known.has(r.id)) : undefined,
+          );
         } else {
           fs.state = {
             kind: "error",
@@ -336,7 +350,26 @@ export class RunsScope implements vscode.Disposable {
     const fs = this.folders.get(folder);
     if (!fs || (fs.listStarted !== undefined && fs.listStarted > at)) return;
     this.deps.log.info(`[runs] the run records of ${folder} changed`);
-    this.invalidate([folder], this.deps.showing?.() ?? false);
+    // Listed at once, on show or not: the other tabs follow the records.
+    fs.stale = true;
+    void this.refresh(folder);
+  }
+
+  // follow lists every folder once, which sets the watch on its records,
+  // and lets go of the folders that left.
+  follow(): void {
+    if (this.disposed) return;
+    const all = this.deps.folders();
+    for (const [folder, fs] of this.folders) {
+      if (all.includes(folder)) continue;
+      fs.history?.dispose();
+      void fs.child?.terminate("prompt");
+      this.folders.delete(folder);
+    }
+    for (const folder of all) {
+      const fs = this.stateOf(folder);
+      if (!fs.doc && !fs.busy) void this.refresh(folder);
+    }
   }
 
   private async checkCli(folder: string, fs: FolderState): Promise<boolean> {

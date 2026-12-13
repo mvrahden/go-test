@@ -1,0 +1,15 @@
+Expect: ^FAIL .*conformance/cli CLIRunRecords .* / lists the first without an events file and the second with its file \(
+Clause: when gotest runs lists a run whose kept stream was removed, beside a run whose --events-file was removed → lists the first without an events file and the second with its file
+--- a/internal/gotestrunner/runhistory.go
++++ b/internal/gotestrunner/runhistory.go
+@@ -301,9 +301,7 @@
+ 		if json.Unmarshal(data, &rec) != nil {
+ 			continue
+ 		}
+-		if keptStreamGone(abs, rec.EventsFile) {
+-			rec.EventsFile = ""
+-		}
++		_ = abs
+ 		out = append(out, KeptRun{ID: strings.TrimSuffix(names[i], ".json"), Record: rec})
+ 	}
+ 	return out

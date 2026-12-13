@@ -1031,10 +1031,22 @@ var (
 
 // ExportSaveRunIn is saveRunIn under no stop, telling nobody that it waits.
 func ExportSaveRunIn(root string, rec protocol.RunRecord, merge bool, now time.Time) error { //nolint:gocritic // hugeParam: as SaveRun
-	return saveRunIn(context.Background(), io.Discard, root, rec, merge, now)
+	return saveRunIn(context.Background(), io.Discard, root, rec, merge, now, nil)
 }
 
 var ExportLockRuns = lockRuns
+
+// ExportSaveRunWithStreamIn is ExportSaveRunIn keeping stream beside the
+// record.
+func ExportSaveRunWithStreamIn(root string, rec protocol.RunRecord, now time.Time, stream *RunStream) error { //nolint:gocritic // hugeParam: as SaveRun
+	return saveRunIn(context.Background(), io.Discard, root, rec, false, now, stream)
+}
+
+// ExportNewRunStreamIn is the stream of a run made in dir under root.
+var ExportNewRunStreamIn = newRunStreamIn
+
+// ExportStreamTempAge is how long a hidden stream stays.
+const ExportStreamTempAge = streamTempAge
 
 // ExportVacuousInText is what a text run's process of pkg leaves vacuous,
 // read from the counts it wrote and its stdout, and whether it counted.
