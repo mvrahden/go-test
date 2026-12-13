@@ -181,11 +181,12 @@ describe("gitDir", () => {
   });
 
   it("names a repository's git directory", async () => {
-    dir = realpathSync(mkdtempSync(path.join(tmpdir(), "gotest-head-")));
+    // git names the long path where Windows' temp directory is a short one.
+    dir = realpathSync.native(mkdtempSync(path.join(tmpdir(), "gotest-head-")));
     execFileSync("git", ["init", "-q"], { cwd: dir });
     const found = await gitDir(dir);
     // git writes forward slashes on Windows too.
-    expect(path.resolve(found!)).toBe(path.join(dir, ".git"));
+    expect(realpathSync.native(found!)).toBe(path.join(dir, ".git"));
   });
 
   it("names none for a folder outside a repository", async () => {

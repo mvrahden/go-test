@@ -6089,6 +6089,7 @@
             "id": "<id>",
             "started": "<time>",
             "recorded": "<time>",
+            "eventsFile": "<stage>/cache/runs/<key>/history/<id>.jsonl.gz",
             "manifest": {
               "version": "<version>",
               "goVersion": "<go>",

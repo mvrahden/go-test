@@ -1050,7 +1050,15 @@ const runs = {};
     recorded: "<time>",
     // A live run's start is now; an imported one's is its stream's.
     ...(r.started && !r.imported ? { started: "<time>" } : {}),
-    ...(r.eventsFile ? { eventsFile: unstage(r.eventsFile) } : {}),
+    // A stream kept beside its record is named by the key and the id.
+    ...(r.eventsFile
+      ? {
+          eventsFile: unstage(r.eventsFile).replace(
+            /\/runs\/[0-9a-f]{16}\/history\/[^/]+\.jsonl\.gz$/,
+            "/runs/<key>/history/<id>.jsonl.gz",
+          ),
+        }
+      : {}),
     // An input hash covers the Go version and the platform.
     ...(r.ran
       ? {
