@@ -145,6 +145,8 @@ func runSpec(inv Invocation) int { //nolint:gocritic // hugeParam: stable API
 	}
 
 	manifest := cfg.Manifest
+	stream := keptStream(own)
+	defer stream.Discard()
 	result, err := gotestrunner.RunPipeline(ctx, gotestrunner.PipelineConfig{
 		GoTestArgs:      cfg.GoTestArgs,
 		SetupTimeout:    cfg.SetupTimeout,
@@ -153,6 +155,7 @@ func runSpec(inv Invocation) int { //nolint:gocritic // hugeParam: stable API
 		Parallel:        cfg.Parallel,
 		CompileParallel: cfg.CompileParallel,
 		OutputMode:      gotestrunner.RunCaptureJSON,
+		Events:          keptWriter(stream),
 		GlobalTimeout:   cfg.GlobalTimeout,
 		NoTestFiles:     noTestFiles,
 		PackageOrder:    pkgs.Order,
@@ -168,7 +171,7 @@ func runSpec(inv Invocation) int { //nolint:gocritic // hugeParam: stable API
 	}
 
 	code, coverageFailure := coverageVerdict(plan, coverProfile, minCoverage, result.ExitCode)
-	saveRun(&result, code, manifest, recordOptions{plan: plan, eventsFile: own.Value("--events-file"), narrowed: narrowedBy(&cfg, plan)})
+	saveRun(&result, code, manifest, recordOptions{plan: plan, stream: stream, narrowed: narrowedBy(&cfg, plan)})
 	events, err := gotestspec.ParseEvents(bytes.NewReader(result.CapturedJSON))
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "FAIL: parsing test events: %s\n", err)
@@ -284,12 +287,11 @@ func (s *declaredSource) overlay(events []gotestspec.TestEvent) ([]*gotestspec.P
 // stampInput writes a saved stream back with the stamps gotest -json adds,
 // placed by the stream's own order; a stamped event is kept as it is.
 func stampInput(input, output string) int {
+	r, closeInput, err := openStream(input)
 	var data []byte
-	var err error
-	if input == "-" {
-		data, err = io.ReadAll(os.Stdin)
-	} else {
-		data, err = os.ReadFile(input) //nolint:gosec // G304: the file the caller names
+	if err == nil {
+		data, err = io.ReadAll(r)
+		closeInput()
 	}
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "FAIL: reading input: %s\n", err)
@@ -309,18 +311,12 @@ func stampInput(input, output string) int {
 }
 
 func runSpecFromInput(input, format, output string, noColor, renderOnly, checkFresh bool, source *declaredSource, view []gotestspec.RenderOption) int {
-	var r io.Reader
-	if input == "-" {
-		r = os.Stdin
-	} else {
-		f, err := os.Open(input)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "FAIL: opening input file: %s\n", err)
-			return 2
-		}
-		defer f.Close()
-		r = f
+	r, closeInput, err := openStream(input)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "FAIL: opening input file: %s\n", err)
+		return 2
 	}
+	defer closeInput()
 
 	events, err := gotestspec.ParseEvents(r)
 	if err != nil {

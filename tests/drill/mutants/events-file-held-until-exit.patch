@@ -23,6 +23,6 @@ Clause: when a -json run with --events-file is killed while a suite holds → ke
 +		defer bw.Flush()
 +		cfg.Events = bw
 +	}
- 	cfg.Agent = agent
- 	// A text run's manifest is only recorded, so it is read beside the run.
- 	manifest := make(chan *protocol.Manifest, 1)
+ 	var stream *gotestrunner.RunStream
+ 	// A -list run judges nothing, so it is not recorded.
+ 	if events == nil && (jsonMode || agent != nil) && !hasFlag(goTestArgs, "-list") {

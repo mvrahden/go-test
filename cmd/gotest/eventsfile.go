@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bufio"
+	"compress/gzip"
 	"errors"
 	"fmt"
 	"io"
@@ -43,6 +45,35 @@ func closeEvents(f *os.File) {
 	if f != nil {
 		_ = f.Close()
 	}
+}
+
+// openStream opens a saved go test -json stream, "-" for stdin, read
+// through gunzipped; closeFn closes the file.
+func openStream(path string) (r io.Reader, closeFn func(), err error) {
+	if path == "-" {
+		r, err = gunzipped(os.Stdin)
+		return r, func() {}, err
+	}
+	f, err := os.Open(path) //nolint:gosec // G304: the stream the user named
+	if err != nil {
+		return nil, nil, err
+	}
+	if r, err = gunzipped(f); err != nil {
+		_ = f.Close()
+		return nil, nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return r, func() { _ = f.Close() }, nil
+}
+
+// gunzipped is r as the stream it holds: decompressed when it begins with
+// gzip's magic bytes, as a stream kept beside a run's record does, whatever
+// its name.
+func gunzipped(r io.Reader) (io.Reader, error) {
+	br := bufio.NewReader(r)
+	if magic, _ := br.Peek(2); len(magic) == 2 && magic[0] == 0x1f && magic[1] == 0x8b {
+		return gzip.NewReader(br)
+	}
+	return br, nil
 }
 
 // liveStream reports whether a run writes each suite's events as its process

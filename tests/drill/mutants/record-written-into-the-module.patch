@@ -2,13 +2,13 @@ Expect: ^FAIL .*conformance/cli CLIAgentOutput .* / the module holds no file it 
 Clause: when a text run of a failing package ends → the module holds no file it did not hold before
 --- a/internal/gotestrunner/runhistory.go
 +++ b/internal/gotestrunner/runhistory.go
-@@ -49,7 +49,8 @@
+@@ -64,7 +64,8 @@
  	if err != nil {
  		return err
  	}
--	return saveRunIn(ctx, stderr, root, rec, merge, now)
+-	return saveRunIn(ctx, stderr, root, rec, merge, now, stream)
 +	_ = root
-+	return saveRunIn(ctx, stderr, rec.Dir, rec, merge, now)
++	return saveRunIn(ctx, stderr, rec.Dir, rec, merge, now, stream)
  }
  
- func saveRunIn(ctx context.Context, stderr io.Writer, root string, rec protocol.RunRecord, merge bool, now time.Time) error { //nolint:gocritic // hugeParam: once per run
+ func saveRunIn(ctx context.Context, stderr io.Writer, root string, rec protocol.RunRecord, merge bool, now time.Time, stream *RunStream) (err error) { //nolint:gocritic // hugeParam: once per run

@@ -2,7 +2,7 @@ Expect: ^FAIL .*conformance/cli CLIChanged .* / the record keeps their verdicts 
 Clause: when a --changed run leaves out packages the record before it held → the record keeps their verdicts and hashes beside those of the packages it ran
 --- a/cmd/gotest/changed.go
 +++ b/cmd/gotest/changed.go
-@@ -256,7 +256,7 @@
+@@ -261,7 +261,7 @@
  		mode = opts.plan.mode
  	}
  	stampRecord(&rec, mode, opts.narrowed, result.Unattributed)
@@ -10,4 +10,4 @@ Clause: when a --changed run leaves out packages the record before it held → t
 +	merge := false
  	ctx, stop := signal.NotifyContext(context.Background(), shutdownSignals...)
  	defer stop()
- 	if err := gotestrunner.SaveRun(ctx, os.Stderr, rec, merge, time.Now()); err != nil {
+ 	opts.stream.End(code)

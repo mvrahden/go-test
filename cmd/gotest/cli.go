@@ -238,6 +238,13 @@ func runText(inv Invocation, own OwnFlags, goTestArgs []string, jsonMode bool, a
 	cfg.JSON = jsonMode
 	cfg.Live = live
 	cfg.Events = eventsWriter(events)
+	var stream *gotestrunner.RunStream
+	// A -list run judges nothing, so it is not recorded.
+	if events == nil && (jsonMode || agent != nil) && !hasFlag(goTestArgs, "-list") {
+		stream = keptStream(own)
+		defer stream.Discard()
+		cfg.Events = keptWriter(stream)
+	}
 	cfg.Agent = agent
 	// A text run's manifest is only recorded, so it is read beside the run.
 	manifest := make(chan *protocol.Manifest, 1)
@@ -254,7 +261,7 @@ func runText(inv Invocation, own OwnFlags, goTestArgs []string, jsonMode bool, a
 	if m != nil && plan != nil && m != cfg.Manifest {
 		m.Build, m.Changed = plan.inputs.flags, plan.changed
 	}
-	failed := saveRun(result, code, m, recordOptions{plan: plan, eventsFile: own.Value("--events-file"), narrowed: narrowedBy(&cfg, plan)})
+	failed := saveRun(result, code, m, recordOptions{plan: plan, eventsFile: own.Value("--events-file"), stream: stream, narrowed: narrowedBy(&cfg, plan)})
 	if agent != nil && len(failed) > 0 {
 		if dir, err := os.Getwd(); err == nil {
 			agent.SetRerun(rerunCommand(dir, inv.Args))

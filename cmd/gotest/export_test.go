@@ -350,6 +350,17 @@ func ExportLiveStream(ownArgs []string, jsonMode bool, env map[string]string) (b
 	return liveStream(own, jsonMode, func(k string) string { return env[k] })
 }
 
+// ExportReadSavedStream is what the saved stream at path reads as, "-" for stdin.
+func ExportReadSavedStream(path string) (string, error) {
+	r, closeFn, err := openStream(path)
+	if err != nil {
+		return "", err
+	}
+	defer closeFn()
+	data, err := io.ReadAll(r)
+	return string(data), err
+}
+
 // ExportRunsEntryJSON is one run of the runs listing as JSON.
 func ExportRunsEntryJSON(k *gotestrunner.KeptRun) string {
 	data, _ := json.Marshal(entryOf(k, nil))

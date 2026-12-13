@@ -18,7 +18,8 @@ type RunRecord struct {
 	// Packages are the verdicts of the packages the run judged, in order.
 	Packages []PackageVerdict `json:"Packages,omitempty"`
 	// EventsFile is the file the run wrote its stream to (--events-file),
-	// or the stream an import read.
+	// the stream kept gzipped beside the record, or the stream an import
+	// read.
 	EventsFile string `json:"EventsFile,omitempty"`
 	// Imported marks a record read from a saved stream, not left by a run.
 	Imported bool `json:"Imported,omitempty"`

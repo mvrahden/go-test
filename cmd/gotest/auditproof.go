@@ -153,15 +153,11 @@ func removeProfile(path string) {
 
 // readStreamFile reads a -json stream; "-" is stdin.
 func readStreamFile(file string) ([]gotestspec.TestEvent, error) {
-	var r io.Reader = os.Stdin
-	if file != "-" {
-		f, err := os.Open(file) //nolint:gosec // G304: the stream the user named
-		if err != nil {
-			return nil, err
-		}
-		defer f.Close()
-		r = f
+	r, closeFile, err := openStream(file)
+	if err != nil {
+		return nil, err
 	}
+	defer closeFile()
 	events, err := gotestspec.ParseEvents(r)
 	if err != nil {
 		return nil, err

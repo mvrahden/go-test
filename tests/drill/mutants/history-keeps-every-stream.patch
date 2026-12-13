@@ -1,0 +1,12 @@
+Expect: ^FAIL .*conformance/cli CLIRunRecords .* / the history keeps the streams of the newest 10 records only \(
+Clause: when a -json run is recorded beside 10 records that kept their streams, a stream a run left a day ago and one left now → the history keeps the streams of the newest 10 records only
+--- a/internal/gotestrunner/runhistory.go
++++ b/internal/gotestrunner/runhistory.go
+@@ -214,7 +214,6 @@
+ 		return err
+ 	}
+ 	prune(dir, now)
+-	pruneStreams(dir, now)
+ 	return nil
+ }
+ 

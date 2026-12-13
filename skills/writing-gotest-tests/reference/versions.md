@@ -757,6 +757,16 @@ What v1.43 changes:
    The scenarios document is schema 2 (`version --json` names it): a
    reader of schema 1 meets a status it does not know. Below v1.43
    `scenarios` refuses `--check-fresh`.
+2. **A run keeps its stream** — a `-json`, agent-output, `spec` or
+   `summary` run given no `--events-file` keeps its event stream,
+   gzip-compressed, beside its run record, and `gotest runs` names it as
+   the run's `eventsFile`; only the newest records keep theirs
+   ([the kept stream](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-a-runs-stream-kept-beside-its-record)).
+   Every reader of a saved stream (`--input`, `--evidence`, `runs
+   --import`) takes the gzipped file as it is
+   ([reading it](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-reading-a-kept-stream)).
+   Below v1.43 only `--events-file` saves a stream, and a gzipped stream
+   is not read.
 
 ## v1.42
 

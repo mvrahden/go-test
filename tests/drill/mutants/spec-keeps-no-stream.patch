@@ -1,0 +1,12 @@
+Expect: ^FAIL .*conformance/cli CLIRunRecords .* / each record names its stream, kept beside it \(
+Clause: when a run rendered for an agent, spec and summary are recorded → each record names its stream, kept beside it
+--- a/cmd/gotest/spec.go
++++ b/cmd/gotest/spec.go
+@@ -155,7 +155,6 @@
+ 		Parallel:        cfg.Parallel,
+ 		CompileParallel: cfg.CompileParallel,
+ 		OutputMode:      gotestrunner.RunCaptureJSON,
+-		Events:          keptWriter(stream),
+ 		GlobalTimeout:   cfg.GlobalTimeout,
+ 		NoTestFiles:     noTestFiles,
+ 		PackageOrder:    pkgs.Order,

@@ -1,0 +1,17 @@
+Expect: ^FAIL .*conformance/cli CLIRunRecords .* / summary --input, spec --input and summary --format=intoto-test-result render it as they render it decompressed \(
+Clause: when a run's kept stream is read back → summary --input, spec --input and summary --format=intoto-test-result render it as they render it decompressed
+Expect: ^FAIL .*conformance/cli CLIRunRecords .* / runs --import keeps it as the run \(
+Clause: when a run's kept stream is read back → runs --import keeps it as the run
+--- a/cmd/gotest/eventsfile.go
++++ b/cmd/gotest/eventsfile.go
+@@ -70,9 +70,7 @@
+ // its name.
+ func gunzipped(r io.Reader) (io.Reader, error) {
+ 	br := bufio.NewReader(r)
+-	if magic, _ := br.Peek(2); len(magic) == 2 && magic[0] == 0x1f && magic[1] == 0x8b {
+-		return gzip.NewReader(br)
+-	}
++	_ = gzip.NewReader
+ 	return br, nil
+ }
+ 

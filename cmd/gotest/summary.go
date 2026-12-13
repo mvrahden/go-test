@@ -115,6 +115,8 @@ func runSummary(inv Invocation) int { //nolint:gocritic // hugeParam: stable API
 		defer timeoutCancel()
 	}
 
+	sink, stream := runSink(own, eventsFile)
+	defer stream.Discard()
 	pipelineStart, manifest := time.Now(), cfg.Manifest
 	result, err := gotestrunner.RunPipeline(ctx, gotestrunner.PipelineConfig{
 		GoTestArgs:      cfg.GoTestArgs,
@@ -124,7 +126,7 @@ func runSummary(inv Invocation) int { //nolint:gocritic // hugeParam: stable API
 		Parallel:        cfg.Parallel,
 		CompileParallel: cfg.CompileParallel,
 		OutputMode:      gotestrunner.RunCaptureJSON,
-		Events:          eventsWriter(eventsFile),
+		Events:          sink,
 		GlobalTimeout:   cfg.GlobalTimeout,
 		NoTestFiles:     noTestFiles,
 		PackageOrder:    pkgs.Order,
@@ -140,7 +142,7 @@ func runSummary(inv Invocation) int { //nolint:gocritic // hugeParam: stable API
 	}
 
 	code, coverageFailure := coverageVerdict(plan, coverProfile, minCoverage, result.ExitCode)
-	saveRun(&result, code, manifest, recordOptions{plan: plan, eventsFile: own.Value("--events-file"), narrowed: narrowedBy(&cfg, plan)})
+	saveRun(&result, code, manifest, recordOptions{plan: plan, eventsFile: own.Value("--events-file"), stream: stream, narrowed: narrowedBy(&cfg, plan)})
 	events, err := gotestspec.ParseEvents(bytes.NewReader(result.CapturedJSON))
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "FAIL: parsing test events: %s\n", err)
@@ -186,18 +188,12 @@ func refuseInputFlags(own OwnFlags) bool { //nolint:gocritic // hugeParam: OwnFl
 }
 
 func runSummaryFromInput(input, format, output, coverageProfile string, noColor, github, renderOnly, checkFresh bool, badgePath string) int {
-	var r io.Reader
-	if input == "-" {
-		r = os.Stdin
-	} else {
-		f, err := os.Open(input)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "FAIL: opening input file: %s\n", err)
-			return 2
-		}
-		defer f.Close()
-		r = f
+	r, closeInput, err := openStream(input)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "FAIL: opening input file: %s\n", err)
+		return 2
 	}
+	defer closeInput()
 
 	events, err := gotestspec.ParseEvents(r)
 	if err != nil {

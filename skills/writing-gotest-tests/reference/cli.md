@@ -54,7 +54,11 @@ invocation runs tests — there is NO `test` subcommand:
   ([Running what changed](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-running-what-changed)).
   `go tool gotest runs` lists the kept runs with the packages each judged
   (verdict and input hash) and how many are still current, and `runs --import=<file>` keeps a CI run's
-  saved stream among them; `spec --input=<file> --check-fresh` marks the
+  saved stream among them; a `-json`, agent-output, `spec` or `summary`
+  run keeps its stream gzipped beside its record, named as its
+  `eventsFile` (v1.43+,
+  [the kept stream](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-a-runs-stream-kept-beside-its-record)), which
+  every `--input` reads as it is; `spec --input=<file> --check-fresh` marks the
   stale packages of a saved stream.
 - `go tool gotest spec ./...` — run + render the behavioral spec view.
   `--format terminal|md|json` (terminal is the default), `--output <file>`; `--input <file|->` re-renders a

@@ -245,15 +245,11 @@ func firstLine(lines []string) string {
 
 // readEvents reads a saved go test -json stream, - for stdin.
 func readEvents(input string) ([]gotestspec.TestEvent, error) {
-	var r io.Reader = os.Stdin
-	if input != "-" {
-		f, err := os.Open(input) //nolint:gosec // G304: the stream the user named
-		if err != nil {
-			return nil, fmt.Errorf("opening input file: %w", err)
-		}
-		defer f.Close()
-		r = f
+	r, closeInput, err := openStream(input)
+	if err != nil {
+		return nil, fmt.Errorf("opening input file: %w", err)
 	}
+	defer closeInput()
 	events, err := gotestspec.ParseEvents(r)
 	if err != nil {
 		return nil, fmt.Errorf("parsing test events: %w", err)
