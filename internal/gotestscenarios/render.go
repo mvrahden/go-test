@@ -7,7 +7,7 @@ import (
 )
 
 // countOrder is the order the closing line counts statuses in.
-var countOrder = []string{StatusBound, StatusVerified, StatusFailing, StatusNotRun, StatusVacuous, StatusUnbound, StatusAmbiguous}
+var countOrder = []string{StatusBound, StatusVerified, StatusFailing, StatusStale, StatusNotRun, StatusVacuous, StatusUnbound, StatusAmbiguous}
 
 // RenderText writes a failed run of its own, the scenarios that are not
 // bound or verified, each with the clauses at fault, then the unstated Its,
@@ -31,8 +31,13 @@ func RenderText(w io.Writer, d *Document, v Verdict) {
 	for _, p := range d.Unstated {
 		fmt.Fprintf(w, "%-10s %s:%d  %s\n", ClassUnstated, p.File, p.Line, strings.Join(p.Path, " / "))
 	}
-	if n := len(d.Incomplete); n > 0 {
-		fmt.Fprintf(w, "incomplete %d methods declare behaviors source cannot list; a scenario they state reads as unbound (--format=json names them)\n", n)
+	// The note matters only beside a scenario it could explain.
+	if n := IncompleteMethods(d.Incomplete); n > 0 && d.Summary.Statuses[StatusUnbound] > 0 {
+		methods := "methods name"
+		if n == 1 {
+			methods = "method names"
+		}
+		fmt.Fprintf(w, "incomplete %d test %s behaviors only while running, where reading the source cannot find them; a scenario tested there reads as unbound (--format=json lists them)\n", n, methods)
 	}
 	for _, pkg := range d.Unreadable {
 		fmt.Fprintf(w, "unreadable %s\n", pkg)
@@ -53,6 +58,9 @@ func faults(sc *Scenario) []string {
 		return []string{strings.Join(conds, ", ") + ": no group with a behavior directly under it states it"}
 	}
 	var out []string
+	if sc.Status == StatusStale {
+		out = append(out, "stale: inputs changed since the run")
+	}
 	for _, c := range sc.Clauses {
 		head := c.Keyword + " " + c.Text + ": "
 		switch c.Status {

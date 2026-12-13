@@ -3,6 +3,7 @@ package gotestscenarios
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"sort"
 
 	"github.com/mvrahden/go-test/internal/gotestspec"
@@ -36,6 +37,8 @@ type it struct {
 	chain     []string // the When labels around it, outermost first
 	place     Place
 	instances []*gotestspec.Node
+	// stale says its package changed since the run, as MarkFreshness found.
+	stale bool
 }
 
 // Bind joins each scenario with the Its of the tree whose labels state it.
@@ -97,6 +100,7 @@ func collect(tree []*gotestspec.Package, root string) (map[string]*it, map[strin
 							label:   Normalize(n.SourceLabel),
 							chain:   whenChain(ancestors),
 							place:   Place{Package: pkg.Path, File: file, Line: n.Line, Path: path},
+							stale:   pkg.Freshness == gotestspec.FreshStale,
 						}
 						its[key] = x
 						inner := x.chain[len(x.chain)-1]
@@ -273,6 +277,25 @@ func judge(sc *Scenario, evidence bool) {
 		worst = StatusUnbound
 	}
 	sc.Status = worst
+	if evidence && slices.Contains(judged, worst) && staleIn(sc) {
+		sc.Status = StatusStale
+	}
+}
+
+// judged are the statuses evidence gives a bound scenario.
+var judged = []string{StatusVerified, StatusFailing, StatusNotRun, StatusVacuous}
+
+// staleIn reports a clause whose behavior sits in a package changed since
+// the run.
+func staleIn(sc *Scenario) bool {
+	for _, c := range sc.Clauses {
+		for _, x := range c.its {
+			if x.stale {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // verdict is the worst of an It's rows and runs.

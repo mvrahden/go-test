@@ -1573,7 +1573,7 @@ describe("recorded run records", () => {
     expect(list[1].commit).toBe("HEAD_COMMIT dirty");
     expect(list[3].command).toBe("gotest");
     // Streams without input hashes judge nothing.
-    expect(list[0].fresh).toBe("1 package, freshness unknown");
+    expect(list[0].fresh).toBe("1 package, cannot be checked");
     expect(list.every((x) => x.eventsFile?.startsWith("<proof>/"))).toBe(true);
   });
 
@@ -1600,10 +1600,10 @@ describe("recorded run records", () => {
     expect(list[0].title).toBe(
       "Run changed: ran 1 package, left out 1 unchanged",
     );
-    expect(list[0].fresh).toBe("1 package, current");
+    expect(list[0].fresh).toBe("1 package, up to date");
     // The run before it wrote its stream: openable, and stale for shop.
     expect(list[1].canOpen).toBe(true);
-    expect(list[1].fresh).toBe("1 of 2 packages stale");
+    expect(list[1].fresh).toBe("1 of 2 packages changed since");
     expect(list[1].freshTone).toBe("warn");
   });
 });

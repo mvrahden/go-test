@@ -109,9 +109,9 @@ export const DECISION_ORDER = [
   "suppression",
 ];
 
-const rank = (d: DecisionView, evidence: boolean): number => {
+const rank = (tag: string, evidence: boolean): number => {
   if (evidence) return -1;
-  const i = DECISION_ORDER.indexOf(d.kind.toLowerCase());
+  const i = DECISION_ORDER.indexOf(tag);
   return i < 0 ? DECISION_ORDER.length : i;
 };
 
@@ -121,22 +121,55 @@ export const FIRST_DECISIONS = 6;
 export const ACCEPT_NOTE =
   "Accepting is a note in this workspace only. It resets when the head commit changes.";
 
+// A decision's kind, as its label reads in lower case, counted: one, many.
 const KIND_WORDS: Record<string, [string, string]> = {
-  removed: ["removed", "removed"],
+  "test removed": ["removed test", "removed tests"],
+  "test excluded": ["excluded test", "excluded tests"],
   snapshot: ["snapshot", "snapshots"],
-  assertions: ["assertion count", "assertion counts"],
-  budget: ["budget", "budgets"],
-  suppression: ["nolint comment", "nolint comments"],
-  "asserts-by": ["means of asserting", "means of asserting"],
+  "assertion count": ["assertion count", "assertion counts"],
+  timeout: ["timeout", "timeouts"],
+  "nolint comment": ["nolint comment", "nolint comments"],
+  "checks by other means": ["means of checking", "means of checking"],
 };
 
-const kindLabel = (tag: string) => tag.charAt(0).toUpperCase() + tag.slice(1);
+// A finding's class in words; one this table does not know keeps its name.
+const KIND_LABELS: Record<string, string> = {
+  removed: "Test removed",
+  excluded: "Test excluded",
+  skip: "Skip",
+  focus: "Focus",
+  guard: "Guard",
+  budget: "Timeout",
+  suppression: "nolint comment",
+  snapshot: "Snapshot",
+  assertions: "Assertion count",
+  "asserts-by": "Checks by other means",
+  changed: "Changed",
+};
+
+// markWords reads the CLI's mark on a result: a trailing * is a result from
+// before the files changed.
+export function markWords(mark: string): string {
+  const old = mark.endsWith("*");
+  let text = old ? mark.slice(0, -1) : mark;
+  const pass = /^pass (\d+)$/.exec(text);
+  if (pass)
+    text = `passed, ${pass[1]} ${pass[1] === "1" ? "assertion" : "assertions"}`;
+  else if (text === "vacuous") text = "no assertion";
+  return old ? `${text} (out of date)` : text;
+}
+
+const kindLabel = (tag: string, evidence?: boolean) => {
+  if (!evidence && KIND_LABELS[tag]) return KIND_LABELS[tag];
+  const text = evidence ? markWords(tag) : tag;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
 
 function decisionOf(view: ChangeView, r: DecisionRow): DecisionView {
   const fact = r.tag === "removed" && !r.evidence ? "gone" : r.fact;
   return {
     key: r.key,
-    kind: kindLabel(r.tag),
+    kind: kindLabel(r.tag, r.evidence),
     tone: r.tone,
     what: r.labels.join(" › "),
     fact,
@@ -186,14 +219,14 @@ function evidenceLine(
   // The audit's own run proves too, though no run was taken.
   const labels = [
     ...view.evidence.filter((e) => !e.missing).map((p) => p.label),
-    ...(streams.some((s) => s.ran) ? ["this audit's run"] : []),
+    ...(streams.some((s) => s.ran) ? ["this tab's run"] : []),
   ];
   const shown = view.evidence.filter((e) => !e.auto);
   if (labels.length === 0)
     return {
-      text: "Nothing is proven yet: no kept run matches this tree.",
+      text: "Nothing here has been tested yet: no recorded run matches your current files.",
       picks: shown.map(({ id, label, missing }) => ({ id, label, missing })),
-      action: { act: "auditRun", label: "Run what changed" },
+      action: { act: "auditRun", label: "Test this change" },
     };
   const current = streams.length > 0 && streams.every((s) => s.current);
   const who =
@@ -206,19 +239,19 @@ function evidenceLine(
       ? ""
       : current
         ? labels.length === 1
-          ? ", which matches this tree"
-          : ", which match this tree"
-        : `, partly from before the tree changed (${streams
+          ? ", which matches your current files"
+          : ", which match your current files"
+        : `, partly from before your files changed (${streams
             .filter((st) => !st.current)
             .map(
               (st) =>
-                `${st.ran ? "this audit's run" : (st.file ?? "a run")}: ${st.stale ?? "stale"}`,
+                `${st.ran ? "this tab's run" : (st.file ?? "a run")}: ${st.stale ?? "out of date"}`,
             )
             .join("; ")})`;
   return {
-    text: `Proven by ${who}${matches}${covered}.`,
+    text: `Tested by ${who}${matches}${covered}.`,
     picks: shown.map(({ id, label, missing }) => ({ id, label, missing })),
-    action: { act: "evidence", label: "Change evidence" },
+    action: { act: "evidence", label: "Choose other runs…" },
   };
 }
 
@@ -232,7 +265,7 @@ export function linesOf(
   if (!doc.coverage)
     return {
       files: [],
-      note: "No coverage profile is in use, so no changed line is checked: the run taken as evidence kept none.",
+      note: "Changed lines are not checked: the run in use recorded no coverage. Test this change to check them.",
     };
   const s = doc.summary;
   const changed = s.changedLines ?? 0;
@@ -270,8 +303,8 @@ function judgedText(doc: AuditDocument): string {
   const bad = [
     (s.failing ?? 0) > 0 ? `${s.failing} failing` : "",
     (s.notRun ?? 0) > 0 ? `${s.notRun} not run` : "",
-    (s.vacuous ?? 0) > 0 ? `${s.vacuous} vacuous` : "",
-    (s.stale ?? 0) > 0 ? `${s.stale} stale` : "",
+    (s.vacuous ?? 0) > 0 ? `${s.vacuous} without an assertion` : "",
+    (s.stale ?? 0) > 0 ? `${s.stale} out of date` : "",
   ].filter(Boolean);
   if (bad.length === 0) return ` All ${s.evidence} judged behaviors passed.`;
   return ` Of ${s.evidence} judged behaviors, ${bad.join(", ")}.`;
@@ -341,8 +374,8 @@ export function buildChangeTab(view: ChangeView): ChangeTab {
         empty: {
           title: "Change",
           text: view.busy
-            ? "Auditing the working tree against its base…"
-            : "No gotest folder to audit.",
+            ? "Comparing your tests with the base…"
+            : "No gotest folder to compare.",
         },
       });
     case "notGit":
@@ -364,7 +397,7 @@ export function buildChangeTab(view: ChangeView): ChangeTab {
       return emptyTab(view, {
         empty: {
           title: `The Change tab needs gotest ${s.floor}`,
-          text: `${s.version ? `This folder's CLI is ${s.version}. ` : ""}It reads gotest audit, which ${s.floor} brings; the rest of the extension works as before. ${s.advice}`,
+          text: `${s.version ? `This folder's CLI is ${s.version}. ` : ""}The tab needs the audit command, which ${s.floor} brings. The other tabs work as before. ${s.advice}`,
           action: s.canUpgrade
             ? { act: "upgrade", label: "Upgrade…" }
             : undefined,
@@ -400,7 +433,7 @@ export function buildChangeTab(view: ChangeView): ChangeTab {
     } else if (r.accepted) accepted.push(v);
     else {
       decisions.push(v);
-      ranks.set(v.key, rank(v, r.evidence));
+      ranks.set(v.key, rank(r.tag, r.evidence));
     }
   }
   decisions.sort((a, b) => ranks.get(a.key)! - ranks.get(b.key)!);
@@ -454,6 +487,9 @@ export function buildChangeTab(view: ChangeView): ChangeTab {
       : `${open} ${open === 1 ? "change needs" : "changes need"} your decision`;
   const sm = doc.summary;
   const sub =
+    (open > 0
+      ? "Each weakens a test or has no passing result. Fix it, or accept it. "
+      : "") +
     (routineWeak > 0
       ? `${routineWeak} more ${routineWeak === 1 ? "is" : "are"} routine and grouped below. `
       : "") +
@@ -466,7 +502,7 @@ export function buildChangeTab(view: ChangeView): ChangeTab {
 
   const lists = [
     { title: "Information", items: information },
-    { title: "Not compared", items: m.incomplete },
+    { title: "Could not be compared", items: m.incomplete },
     { title: "Notes", items: m.notes },
   ].filter((l) => l.items.length > 0);
 

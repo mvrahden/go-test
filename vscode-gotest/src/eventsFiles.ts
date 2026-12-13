@@ -4,7 +4,15 @@
 // the Change tab passes with it. The files live under the extension's
 // storage and are pruned to the bounds the CLI keeps its records in.
 import * as path from "node:path";
-import { mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
+import {
+  closeSync,
+  mkdirSync,
+  openSync,
+  readdirSync,
+  readSync,
+  rmSync,
+  statSync,
+} from "node:fs";
 import { randomBytes } from "node:crypto";
 
 // The CLI's history bounds: the newest 50 records, none older than 30 days.
@@ -41,6 +49,25 @@ const COVER_SUFFIX = ".cover.out";
 // under the same name.
 export function coverFileFor(eventsFile: string): string {
   return eventsFile.replace(/\.jsonl$/, "") + COVER_SUFFIX;
+}
+
+// coverProfileFor is a run's profile when it holds a block, as an audit
+// needs it: a run of test-only packages, or one cut off, leaves only the
+// mode line, and none at all without coverage.
+export function coverProfileFor(eventsFile: string): string | undefined {
+  const file = coverFileFor(eventsFile);
+  let fd: number | undefined;
+  try {
+    fd = openSync(file, "r");
+    const head = Buffer.alloc(512);
+    const n = readSync(fd, head, 0, head.length, 0);
+    const lines = head.subarray(0, n).toString("utf8").split("\n");
+    return lines.slice(1).some((l) => l.trim() !== "") ? file : undefined;
+  } catch {
+    return undefined;
+  } finally {
+    if (fd !== undefined) closeSync(fd);
+  }
 }
 
 function remove(file: string): void {

@@ -14,7 +14,7 @@ const ClassUnstated = "unstated"
 const ClassAll = "all"
 
 // Classes are what --fail-on can name, in the order a verdict lists them.
-var Classes = []string{StatusAmbiguous, StatusFailing, StatusUnbound, StatusNotRun, StatusVacuous, ClassUnstated}
+var Classes = []string{StatusAmbiguous, StatusFailing, StatusStale, StatusUnbound, StatusNotRun, StatusVacuous, ClassUnstated}
 
 // DefaultFailOn is the policy of a document with evidence when --fail-on
 // is not given.
@@ -22,12 +22,16 @@ var DefaultFailOn = []string{StatusAmbiguous, StatusFailing}
 
 // NeedsEvidence reports a class only evidence can find.
 func NeedsEvidence(class string) bool {
-	return class == StatusFailing || class == StatusNotRun || class == StatusVacuous
+	return class == StatusFailing || class == StatusNotRun || class == StatusVacuous || class == StatusStale
 }
 
+// NeedsFreshness reports a class only --check-fresh finds.
+func NeedsFreshness(class string) bool { return class == StatusStale }
+
 // ParseClasses reads a comma-separated list of classes, each once, in the
-// order of Classes. A class only evidence finds is refused without it.
-func ParseClasses(list string, evidence bool) ([]string, error) {
+// order of Classes. A class only evidence finds is refused without it, and
+// stale without fresh, a stream judged against the tree.
+func ParseClasses(list string, evidence, fresh bool) ([]string, error) {
 	want := map[string]bool{}
 	for _, c := range strings.Split(list, ",") {
 		c = strings.TrimSpace(c)
@@ -35,10 +39,12 @@ func ParseClasses(list string, evidence bool) ([]string, error) {
 		case c == "":
 		case c == ClassAll:
 			for _, k := range Classes {
-				if k != ClassUnstated && (evidence || !NeedsEvidence(k)) {
+				if k != ClassUnstated && (evidence || !NeedsEvidence(k)) && (fresh || !NeedsFreshness(k)) {
 					want[k] = true
 				}
 			}
+		case NeedsFreshness(c) && !fresh:
+			return nil, fmt.Errorf("%s needs --check-fresh", c)
 		case slices.Contains(Classes, c) && NeedsEvidence(c) && !evidence:
 			return nil, fmt.Errorf("%s is a verdict of a run: give --input=<events file> or --verify", c)
 		case slices.Contains(Classes, c):

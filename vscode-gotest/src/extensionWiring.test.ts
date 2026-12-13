@@ -65,7 +65,11 @@ vi.mock("./activeFolders.js", async (importOriginal) => ({
   writeGitSettings: h.writeGitSettings,
 }));
 
-import { initializeAsync, setupFileWatchers } from "./extension.js";
+import {
+  initializeAsync,
+  itemAtPlace,
+  setupFileWatchers,
+} from "./extension.js";
 import { ActiveFolders } from "./activeFolders.js";
 
 const REQUIRING =
@@ -92,7 +96,7 @@ afterEach(() => {
 });
 
 describe("the file watchers", () => {
-  function wire(active = new ActiveFolders()) {
+  function wire(active = new ActiveFolders(), scenarioFile = vi.fn()) {
     const controller = { invalidateResults: vi.fn() };
     const discovery = {
       discover: vi.fn(async () => {}),
@@ -106,8 +110,10 @@ describe("the file watchers", () => {
       log as never,
       active,
       controller as never,
+      undefined,
+      scenarioFile,
     );
-    return { controller, discovery, disposables };
+    return { controller, discovery, disposables, scenarioFile };
   }
   const fire = (pattern: string, event: string, fsPath: string) => {
     const handler = h.watchers.get(pattern)?.[event];
@@ -129,6 +135,21 @@ describe("the file watchers", () => {
       "example.com/cart",
     );
   });
+
+  it.each([
+    ["**/{spec.md,.gotest.yml}", "change", "/ws/specs/cart/spec.md"],
+    ["**/{spec.md,.gotest.yml}", "create", "/ws/.gotest.yml"],
+    ["**/{spec.md,.gotest.yml}", "delete", "/ws/specs/cart/spec.md"],
+    ["**/*_test.go", "change", "/ws/cart/cart_test.go"],
+    ["**/*.go", "change", "/ws/cart/cart.go"],
+  ])(
+    "tells the Scenarios tab of a %s %s, with the file",
+    (pattern, event, file) => {
+      const { scenarioFile } = wire();
+      fire(pattern, event, file);
+      expect(scenarioFile).toHaveBeenCalledWith(file);
+    },
+  );
 
   it.each(["change", "create", "delete"])(
     "follows a go.mod %s: the folder is activated, its git settings written, the context set and the folder rediscovered",
@@ -217,5 +238,52 @@ describe("activation", () => {
     } finally {
       for (const s of subscriptions) s.dispose();
     }
+  });
+});
+
+describe("the Test Explorer item at a scenario's place", () => {
+  type Item = {
+    id: string;
+    uri?: { fsPath: string };
+    range?: { start: { line: number }; end: { line: number } };
+    children: { forEach(fn: (i: Item) => void): void };
+  };
+  const at = (line: number) => ({ start: { line }, end: { line } });
+  const item = (
+    id: string,
+    file: string | undefined,
+    line: number | undefined,
+    kids: Item[] = [],
+  ): Item => ({
+    id,
+    uri: file ? { fsPath: file } : undefined,
+    range: line === undefined ? undefined : at(line),
+    children: { forEach: (fn) => kids.forEach(fn) },
+  });
+  const roots = [
+    item("m/a", undefined, undefined, [
+      item("m/a/S", "/ws/a/s_test.go", 4, [
+        item("m/a/S/TestPay", "/ws/a/s_test.go", 9, [
+          item("m/a/S/TestPay/when", "/ws/a/s_test.go", 11, [
+            item("m/a/S/TestPay/when/it", "/ws/a/s_test.go", 12),
+          ]),
+        ]),
+      ]),
+    ]),
+  ];
+  const tree = { forEach: (fn: (i: Item) => void) => roots.forEach(fn) };
+
+  it("is the item whose discovered range holds the place's line, in the place's file", () => {
+    expect(itemAtPlace(tree as never, "/ws/a/s_test.go", 13)).toBe(
+      "m/a/S/TestPay/when/it",
+    );
+    expect(itemAtPlace(tree as never, "/ws/a/s_test.go", 12)).toBe(
+      "m/a/S/TestPay/when",
+    );
+  });
+
+  it("is none for a line or a file discovery does not know", () => {
+    expect(itemAtPlace(tree as never, "/ws/a/s_test.go", 40)).toBeUndefined();
+    expect(itemAtPlace(tree as never, "/ws/b/s_test.go", 13)).toBeUndefined();
   });
 });

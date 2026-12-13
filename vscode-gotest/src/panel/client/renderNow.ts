@@ -27,7 +27,7 @@ export interface CardState {
 }
 
 export function renderNow(h: Helpers) {
-  const { esc, button, icon, line, lines } = h;
+  const { esc, button, icon, line, lines, slot, ibtn, fold } = h;
 
   const context = (m: NowModel): string => {
     const c = m.context;
@@ -66,14 +66,14 @@ export function renderNow(h: Helpers) {
     m.chips
       .map((c) => {
         const on = pressed.includes(c.status);
-        return `<button type="button" class="chip c-${c.status}${on ? " on" : ""}" data-act="chip" data-status="${c.status}" aria-pressed="${on}">${esc(c.label)} <strong>${c.count.toLocaleString("en-US")}</strong></button>`;
+        return `<button type="button" class="chip c-${c.status}${on ? " on" : ""}" data-act="chip" data-status="${c.status}" aria-pressed="${on}"${c.tip ? ` data-tip="${esc(c.tip)}"` : ""}>${esc(c.label)} <strong>${c.count.toLocaleString("en-US")}</strong></button>`;
       })
       .join("");
 
   const KIND: Record<Card["kind"], string> = {
     failed: "FAILED",
-    stale: "STALE",
-    vacuous: "VACUOUS",
+    stale: "OUT OF DATE",
+    vacuous: "NO ASSERTION",
   };
 
   const card = (c: Card, st: CardState): string => {
@@ -95,7 +95,7 @@ export function renderNow(h: Helpers) {
         ? button("Open test", "goTo", { file: c.loc.file, line: c.loc.line })
         : "",
       c.pos && !c.live
-        ? button("Reveal in list", "reveal", {
+        ? button("Show in list", "reveal", {
             pkg: c.pkg,
             pos: c.pos.join("."),
           })
@@ -127,7 +127,7 @@ export function renderNow(h: Helpers) {
     if (m.moreCards) parts.push(`<div class="dim">${esc(m.moreCards)}</div>`);
     if (m.noSuites)
       parts.push(
-        `<div class="quiet-row"><span>${esc(m.noSuites.text)}</span>${button(st.noSuites ? "Hide" : "Show", "noSuites", {}, "link", ` aria-expanded="${st.noSuites}"`)}</div>${
+        `${fold(m.noSuites.text, "noSuites", st.noSuites)}${
           st.noSuites
             ? `<ul class="plain">${m.noSuites.names.map((n) => `<li class="mono">${esc(n)}</li>`).join("")}</ul>`
             : ""
@@ -136,26 +136,24 @@ export function renderNow(h: Helpers) {
     if (parts.length === 0) return "";
     const nothing =
       m.cards.length === 0
-        ? `<div class="dim">Nothing failed, nothing is stale or vacuous.</div>`
+        ? `<div class="dim">Nothing failed, nothing is out of date, and every test asserts.</div>`
         : "";
     return `${h.section("Needs attention")}${nothing}${parts.join("")}`;
   };
 
-  // pkgHead is the inside of a package row's button.
-  const CHEV = (open: boolean) =>
-    `<svg class="chev${open ? " open" : ""}" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><path d="M4 2l4 4-4 4"/></svg>`;
+  // What a search found is drawn as the list is: the same rows, each open,
+  // under the directory and the package that hold them.
 
-  // folderHead is the inside of a folder's button.
-  const folderHead = (
+  // foundDir is the inside of a found directory's row.
+  const foundDir = (
     f: { name: string; packages: number; counts: string; tone: string },
-    open: boolean,
-    shown?: number,
+    shown: number,
   ): string =>
-    `${CHEV(open)}<span class="folder-name">${esc(f.name)} <span class="dim">${
-      shown === undefined
-        ? `${f.packages} ${f.packages === 1 ? "package" : "packages"}`
-        : `${shown} of ${f.packages} ${f.packages === 1 ? "package" : "packages"}`
-    }</span></span><span class="counts t-${f.tone}">${esc(f.counts)}</span>`;
+    `${slot()}<span class="lbl dir-name">${esc(f.name)} <span class="dim">${shown} of ${f.packages} ${f.packages === 1 ? "package" : "packages"}</span></span><span class="grow"></span><span class="counts t-${f.tone}">${esc(f.counts)}</span>`;
+
+  // foundPkg is the inside of a found package's row.
+  const foundPkg = (p: { name: string; counts: string; tone: string }) =>
+    `${slot()}<span class="lbl mono">${esc(p.name)}</span><span class="grow"></span><span class="counts t-${p.tone}">${esc(p.counts)}</span>`;
 
   const tagHtml = (n: TreeNode): string =>
     (n.tags ?? [])
@@ -164,14 +162,25 @@ export function renderNow(h: Helpers) {
       )
       .join("");
 
+  // A row's actions, the list's icons in the list's order; the row is not
+  // a tree item, so they stay in the tab order.
   const acts = (n: TreeNode, branch: boolean): string =>
-    `<span class="row-acts">${n.id ? button("Run", "run", {}, "act") + button("Debug", "debug", {}, "act") : ""}${
-      n.loc
-        ? button("Open", "goTo", { file: n.loc[0], line: n.loc[1] }, "act")
+    `<span class="ractions kb">${branch ? ibtn("copy", `Copy ${n.d} as Markdown`, "copyNode", { label: n.d }) : ""}${
+      n.id
+        ? ibtn("run", `Run ${n.d}`, "run") +
+          ibtn("debug", `Debug ${n.d}`, "debug")
         : ""
-    }${branch ? button("Copy", "copyNode", {}, "act") : ""}</span>`;
+    }${
+      n.loc
+        ? ibtn("source", `Open the source of ${n.d}`, "goTo", {
+            file: n.loc[0],
+            line: n.loc[1],
+          })
+        : ""
+    }</span>`;
 
-  const BOLD = new Set(["suite", "fixture", "test", "fuzz"]);
+  // The kinds the list shows as a method: the rest of the branches are Whens.
+  const METHOD = new Set(["suite", "method", "fuzz", "test", "fixture"]);
 
   const WORD: Record<string, string> = {
     pass: "pass",
@@ -180,14 +189,25 @@ export function renderNow(h: Helpers) {
     none: "not run",
   };
 
-  const node = (n: TreeNode, o: TreeOpen, deepAbove: boolean): string => {
-    const label = BOLD.has(n.k) ? `<strong>${esc(n.d)}</strong>` : esc(n.d);
+  const node = (
+    n: TreeNode,
+    o: TreeOpen,
+    deepAbove: boolean,
+    level: number,
+    top = false,
+  ): string => {
+    const lv = `lv-${Math.min(level, 12)}`;
     const time = n.t ? ` <span class="dim dur">${esc(n.t)}</span>` : "";
     const out = n.out ? `<pre class="row-out">${lines(n.out)}</pre>` : "";
     const ids = `${n.id ? ` data-id="${esc(n.id)}"` : ""} data-pos="${esc(n.pos)}"`;
     if (!n.c)
-      return `<div class="row leaf k-${esc(n.k)} s-${esc(n.s)}"${ids}><span class="sw s-${esc(n.s)}">${WORD[n.s] ?? esc(n.s)}</span> <span class="lbl">${label}</span>${tagHtml(n)}${time}${acts(n, false)}</div>${out}`;
+      return `<div class="ti k-leaf ${lv} s-${esc(n.s)}"${ids}><div class="tr static">${slot()}<span class="sw s-${esc(n.s)}">${WORD[n.s] ?? esc(n.s)}</span><span class="lbl">${esc(n.d)}</span>${tagHtml(n)}${time}<span class="grow"></span>${acts(n, false)}</div>${out}</div>`;
     const deep = deepAbove;
+    const kids = `<div class="tg">${n.c.map((c) => node(c, o, deep, level + 1)).join("")}</div>`;
+    const kind = top ? "suite" : METHOD.has(n.k) ? "method" : "when";
+    // A When is a line above its rows, as in the list: it does not close.
+    if (kind === "when")
+      return `<div class="ti k-when ${lv} s-${esc(n.s)}"${ids}><div class="tr static">${slot()}<span class="lbl when">${esc(n.d)}</span>${tagHtml(n)}</div>${out}${kids}</div>`;
     const isOpen =
       o.open[n.pos] ??
       (deep ||
@@ -197,24 +217,24 @@ export function renderNow(h: Helpers) {
             ? false
             : n.s === "fail"));
     const counts = n.n
-      ? `<span class="grow"></span><span class="counts t-${n.nt ?? "none"}">${esc(n.n)}</span>`
+      ? `<span class="counts t-${n.nt ?? "none"}">${esc(n.n)}</span>`
       : "";
-    return `<details class="branch"${ids}${isOpen ? " open" : ""}><summary class="row k-${esc(n.k)} s-${esc(n.s)}">${icon(n.s)} <span class="lbl">${label}</span>${tagHtml(n)}${time}${acts(n, true)}${counts}</summary>${out}${n.c
-      .map((c) => node(c, o, deep))
-      .join("")}</details>`;
+    return `<details class="ti k-${kind} ${lv} s-${esc(n.s)}"${ids}${isOpen ? " open" : ""}><summary class="tr">${slot(false)}${icon(n.s)} <span class="lbl${kind === "suite" ? " suite" : ""}">${esc(n.d)}</span>${tagHtml(n)}${time}<span class="grow"></span>${acts(n, true)}${counts}</summary>${out}${kids}</details>`;
   };
 
+  // tree is a package's rows, level the depth its first rows sit at.
   const tree = (
     nodes: TreeNode[],
     failure: OutputLine[] | undefined,
     o: TreeOpen,
+    level = 1,
   ): string => {
     const fail = failure
-      ? `<div class="row s-fail">${icon("fail")} <strong>The package failed</strong></div><pre class="row-out">${lines(failure)}</pre>`
+      ? `<div class="ti k-fail lv-${Math.min(level, 12)} s-fail"><div class="tr static">${slot()}${icon("fail")} <strong>The package failed</strong></div><pre class="row-out">${lines(failure)}</pre></div>`
       : "";
     if (!fail && nodes.length === 0)
       return `<div class="dim pad">No rows to show.</div>`;
-    return fail + nodes.map((n) => node(n, o, o.deep)).join("");
+    return fail + nodes.map((n) => node(n, o, o.deep, level, true)).join("");
   };
 
   // foundNote says how many rows a search found and how many it shows.
@@ -232,7 +252,8 @@ export function renderNow(h: Helpers) {
     chips,
     attention,
     card,
-    folderHead,
+    foundDir,
+    foundPkg,
     tree,
     foundNote,
   };

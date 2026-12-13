@@ -152,7 +152,7 @@ describe("the specification is in the tree before anything runs", () => {
     const partial = controller.findItem(
       `${pkg("runtimebehaviors")}/RuntimeBehaviorsTestSuite/TestConditional`,
     );
-    expect(partial?.description).toBe("+ behaviors known only at run time");
+    expect(partial?.description).toBe("+ more named only while running");
     expect(partial?.canResolveChildren).toBe(false);
 
     // Only the behavior that is written unconditionally is declared.

@@ -7,6 +7,7 @@ import type { ClientState, HostMessage, Tab } from "../protocol.js";
 import type { ChangeRender, ChangeUi } from "./renderChange.js";
 import type { CardState, NowView } from "./renderNow.js";
 import type { RunsRender, RunsUi } from "./renderRuns.js";
+import type { ScenariosRender, ScenariosUi } from "./renderScenarios.js";
 import type { TreeView } from "./renderTree.js";
 import type { Level, Slice, TreeLogic, TreeState, VRow } from "./tree.js";
 
@@ -18,32 +19,38 @@ export interface AppEnv {
   };
   document: any;
   window: any;
-  initial: { tab?: Tab; has: { change: boolean; runs: boolean } };
+  initial: {
+    tab?: Tab;
+    has: { change: boolean; scenarios: boolean; runs: boolean };
+  };
   NOW: NowView;
   CHANGE: ChangeRender;
   RUNS: RunsRender;
+  SCEN: ScenariosRender;
   TREE: TreeLogic;
   TREEVIEW: TreeView;
 }
 
 export function panelApp(env: AppEnv) {
-  const { vscode, NOW, CHANGE, RUNS, TREE, TREEVIEW } = env;
+  const { vscode, NOW, CHANGE, RUNS, SCEN, TREE, TREEVIEW } = env;
   const doc = env.document;
   const win = env.window;
-  const tabs: Tab[] = ["now", "change", "runs"];
+  const tabs: Tab[] = ["now", "change", "scenarios", "runs"];
   const isTab = (v: unknown): v is Tab => tabs.indexOf(v as Tab) >= 0;
   const saved = (vscode.getState() || {}) as Partial<ClientState> & {
     models?: Record<string, any>;
-    badges?: { now: number; change: number };
+    badges?: { now: number; change: number; scenarios: number };
   };
   const has = env.initial.has;
   const shown = (t: Tab) => t === "now" || has[t];
+  const strings = (v: unknown): string[] =>
+    Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
   const first: Tab = env.initial.tab ?? (isTab(saved.tab) ? saved.tab : "now");
 
   const st = {
     tab: shown(first) ? first : ("now" as Tab),
     models: (saved.models || {}) as Record<Tab, any>,
-    badges: saved.badges || { now: 0, change: 0 },
+    badges: saved.badges || { now: 0, change: 0, scenarios: 0 },
     open: Array.isArray(saved.open) ? saved.open.slice() : ([] as string[]),
     search: typeof saved.search === "string" ? saved.search : "",
     filters: Array.isArray(saved.filters)
@@ -97,9 +104,14 @@ export function panelApp(env: AppEnv) {
       review: {},
       open: {} as Record<string, boolean>,
       rows: {},
+      lists: {},
     } as ChangeUi,
     runs: { expanded: {}, command: {}, earlier: false } as RunsUi,
+    scen: { open: {}, rows: {}, scn: {} } as ScenariosUi,
+    // The Scenarios chips pressed.
+    scenFilters: strings(saved.scenarioFilters),
   };
+  for (const k of strings(saved.scenariosOpen)) st.scen.open[k] = true;
   for (const p of Array.isArray(saved.changeOpen) ? saved.changeOpen : [])
     st.change.open[p] = true;
 
@@ -110,6 +122,8 @@ export function panelApp(env: AppEnv) {
     vscode.setState({
       tab: st.tab,
       changeOpen: Object.keys(st.change.open).filter((k) => st.change.open[k]),
+      scenariosOpen: Object.keys(st.scen.open).filter((k) => st.scen.open[k]),
+      scenarioFilters: st.scenFilters,
       search: st.search,
       filters: st.filters,
       scroll: st.scroll,
@@ -121,8 +135,9 @@ export function panelApp(env: AppEnv) {
   // --- header ---
 
   const PRIMARY: Record<Tab, string> = {
-    now: "Run changed",
-    change: "Run what changed",
+    now: "Run changed packages",
+    change: "Test this change",
+    scenarios: "Run scenario tests",
     runs: "Import a CI run",
   };
 
@@ -136,13 +151,17 @@ export function panelApp(env: AppEnv) {
       ["clearResults", "Clear results"],
     ],
     change: [
-      ["changeRefresh", "Audit again from source"],
+      ["changeRefresh", "Compare again, without a test run"],
       ["chooseBase", "Compare with another base…"],
-      ["cancel", "Stop the audit"],
+      ["cancel", "Stop comparing"],
+    ],
+    scenarios: [
+      ["runTests", "Run all tests"],
+      ["runChanged", "Run changed packages"],
     ],
     runs: [
-      ["runsRefresh", "List the records again"],
-      ["runChanged", "Run changed"],
+      ["runsRefresh", "Refresh the list"],
+      ["runChanged", "Run changed packages"],
     ],
   };
 
@@ -158,6 +177,15 @@ export function panelApp(env: AppEnv) {
     }
     const nb = $("badge-now");
     const cb = $("badge-change");
+    const sb = $("badge-scenarios");
+    const sn = st.badges.scenarios ?? 0;
+    if (sb) {
+      sb.textContent = sn > 0 ? String(sn) : "";
+      sb.setAttribute(
+        "aria-label",
+        sn > 0 ? `${sn} failing or matched unclearly` : "",
+      );
+    }
     if (nb) {
       nb.textContent = st.badges.now > 0 ? String(st.badges.now) : "";
       nb.setAttribute(
@@ -177,7 +205,10 @@ export function panelApp(env: AppEnv) {
       primary.textContent = PRIMARY[st.tab];
       primary.className = st.tab === "runs" ? "btn" : "primary";
       const cm = st.models.change;
-      primary.disabled = st.tab === "change" && !!cm && !cm.canAudit;
+      primary.disabled =
+        (st.tab === "change" && !!cm && !cm.canAudit) ||
+        (st.tab === "scenarios" &&
+          (!st.models.scenarios?.canVerify || runsNow().length > 0));
     }
     const up = $("updating");
     if (up) up.hidden = !st.busy[st.tab];
@@ -344,17 +375,18 @@ export function panelApp(env: AppEnv) {
       const rowsOf = (list: any[]): any[] =>
         list.flatMap((x) => (x.kind === "pkg" ? [x] : rowsOf(x.children)));
       const found = rowsOf([e]).filter((r) => by.has(r.pkg));
-      const head =
-        e.kind === "dir"
-          ? `<div class="folder-head static">${NOW.folderHead(e, true, found.length)}</div>`
-          : "";
+      // The rows the list has: the directory, its packages, their rows.
+      const at = e.kind === "dir" ? 2 : 1;
+      const pkgRows = found
+        .map(
+          (r: any) =>
+            `<div class="ti k-pkg lv-${at}" data-pkg="${H_ESC(r.pkg)}"><div class="tr static">${NOW.foundPkg(r)}</div><div class="tg">${NOW.tree(by.get(r.pkg), undefined, { open: {}, deep: true, depth: "behaviors" }, at + 1)}</div></div>`,
+        )
+        .join("");
       parts.push(
-        `<div class="folder">${head}<div class="folder-body">${found
-          .map(
-            (r: any) =>
-              `<div class="pkg"><div class="pkg-head static" data-pkg="${H_ESC(r.pkg)}"><span class="mono name">${H_ESC(r.name)}</span><span class="grow"></span><span class="counts t-${r.tone}">${H_ESC(r.counts)}</span></div><div class="pkg-tree" data-pkg="${H_ESC(r.pkg)}">${NOW.tree(by.get(r.pkg), undefined, { open: {}, deep: true, depth: "behaviors" })}</div></div>`,
-          )
-          .join("")}</div></div>`,
+        e.kind === "dir"
+          ? `<div class="ti k-dir lv-1"><div class="tr static">${NOW.foundDir(e, found.length)}</div><div class="tg">${pkgRows}</div></div>`
+          : pkgRows,
       );
     }
     out.innerHTML = parts.join("");
@@ -569,9 +601,39 @@ export function panelApp(env: AppEnv) {
     applyScroll("runs");
   };
 
+  // runsNow are the test runs on their way; a watch or a fuzz is not one.
+  const runsNow = (): any[] =>
+    st.running.filter((r: any) =>
+      ["run", "run --changed", "coverage"].includes(r.kind),
+    );
+
+  // A run on its way shows on Scenarios too: its verdicts land when it
+  // ends. It has its own element, so its ticks redraw nothing else.
+  const drawScenariosRunning = () => {
+    const el = $("scenarios-running");
+    if (el) el.innerHTML = RUNS.running(runsNow());
+  };
+
+  const drawScenarios = () => {
+    drawScenariosRunning();
+    const m = st.models.scenarios;
+    const ctx = $("scenarios-ctx");
+    const body = $("scenarios-body");
+    if (!body) return;
+    if (!m) {
+      if (ctx) ctx.innerHTML = "";
+      body.innerHTML = `<div class="dim pad" role="status">Loading…</div>`;
+      return;
+    }
+    if (ctx) ctx.innerHTML = SCEN.context(m);
+    body.innerHTML = SCEN.body(m, st.scenFilters, st.scen);
+    applyScroll("scenarios");
+  };
+
   const draw: Record<Tab, () => void> = {
     now: drawNow,
     change: drawChange,
+    scenarios: drawScenarios,
     runs: drawRuns,
   };
 
@@ -610,7 +672,11 @@ export function panelApp(env: AppEnv) {
         renderHeader();
         return;
       case "badges":
-        st.badges = { now: msg.now, change: msg.change };
+        st.badges = {
+          now: msg.now,
+          change: msg.change,
+          scenarios: msg.scenarios,
+        };
         renderHeader();
         save();
         return;
@@ -670,9 +736,28 @@ export function panelApp(env: AppEnv) {
         save();
         if (st.tab === "runs") drawRuns();
         return;
+      case "scenarios":
+        st.models.scenarios = msg.model;
+        // The rows on show belong to the model before: the open ones are
+        // asked for again.
+        st.scen.rows = {};
+        for (const k of Object.keys(st.scen.open))
+          if (st.scen.open[k]) post({ type: "scenariosOpen", key: k });
+        save();
+        renderHeader();
+        if (st.tab === "scenarios") drawScenarios();
+        return;
+      case "scenariosCapability":
+        st.scen.rows[msg.key] = { rows: msg.rows, more: msg.more };
+        if (st.tab === "scenarios") drawScenarios();
+        return;
       case "running":
         st.running = msg.items;
         if (st.tab === "runs") drawRunning();
+        if (st.tab === "scenarios") {
+          renderHeader();
+          drawScenariosRunning();
+        }
         return;
     }
   };
@@ -738,6 +823,8 @@ export function panelApp(env: AppEnv) {
       case "primary":
         if (st.tab === "now") post({ type: "runChanged" });
         else if (st.tab === "change") post({ type: "change", act: "auditRun" });
+        else if (st.tab === "scenarios")
+          post({ type: "scenariosAct", act: "verify" });
         else post({ type: "runs", act: "import" });
         return;
       case "level":
@@ -791,6 +878,11 @@ export function panelApp(env: AppEnv) {
       case "goTo":
         post({ type: "goToLocation", file: d.file, line: Number(d.line) });
         return;
+      case "copyNode": {
+        const p = posOf(el);
+        post({ type: "copy", label: d.label, pkg: p.pkg, pos: p.pos });
+        return;
+      }
       case "refresh":
       case "runTests":
         post({ type: a });
@@ -812,6 +904,10 @@ export function panelApp(env: AppEnv) {
         st.change.allDecisions = true;
         drawChange();
         return;
+      case "changeList":
+        st.change.lists[d.list] = !st.change.lists[d.list];
+        drawChange();
+        return;
       case "showAccepted":
         st.change.showAccepted = !st.change.showAccepted;
         drawChange();
@@ -831,6 +927,41 @@ export function panelApp(env: AppEnv) {
       case "stopSession":
         post({ type: "stopSession", id: Number(d.session) });
         return;
+      case "scenariosCap": {
+        const k = d.key as string;
+        st.scen.open[k] = !st.scen.open[k];
+        if (st.scen.open[k] && !st.scen.rows[k])
+          post({ type: "scenariosOpen", key: k });
+        save();
+        drawScenarios();
+        return;
+      }
+      case "scenarioRow": {
+        const k = d.key as string;
+        const row = el.closest(".ti");
+        // Its state on show is the one to turn over, a failing row open.
+        st.scen.scn[k] = !(row && row.className.split(" ").includes("is-open"));
+        drawScenarios();
+        return;
+      }
+      case "scenarioChip": {
+        const s = d.status as string;
+        const i = st.scenFilters.indexOf(s);
+        if (i >= 0) st.scenFilters.splice(i, 1);
+        else st.scenFilters.push(s);
+        save();
+        drawScenarios();
+        post({ type: "scenariosFilter", filters: st.scenFilters.slice() });
+        return;
+      }
+      case "scenariosAct":
+        post({
+          type: "scenariosAct",
+          act: d.op,
+          key: d.key,
+          ...(d.clause !== undefined ? { clause: Number(d.clause) } : {}),
+        });
+        return;
       case "evidence":
         if (d.scope === "change") {
           setTab("runs");
@@ -841,6 +972,8 @@ export function panelApp(env: AppEnv) {
       default:
         if (d.scope === "change" || d.scope === "runs")
           post({ type: d.scope, act: a, key: d.key });
+        else if (d.scope === "scenarios")
+          post({ type: "scenariosAct", act: a, key: d.key });
     }
   };
 
@@ -848,23 +981,22 @@ export function panelApp(env: AppEnv) {
     const t = e.target;
     const el = t && t.closest ? t.closest("[data-act]") : null;
     if (!(t && t.closest && t.closest("#ctxmenu"))) hideRowMenu(false);
-    if (!el && t && t.closest && t.closest(".tr")) {
-      const r = rowOf(t);
-      if (r) {
-        e.preventDefault();
-        if (
-          e.altKey &&
-          (r.kind === "dir" ||
-            r.kind === "pkg" ||
-            r.kind === "suite" ||
-            r.kind === "method")
-        )
-          doOp(TREE.allOpen(r) ? "closeBelow" : "openBelow", r);
-        else if (r.expandable) doOp("toggle", r);
-        else doOp("focus", r);
-        st.treeFocused = true;
-        rowEl(r.key)?.focus?.({ preventScroll: true });
-      }
+    // A row of the list; a row drawn elsewhere has no key here.
+    const r = !el && t && t.closest && t.closest(".tr") ? rowOf(t) : undefined;
+    if (r) {
+      e.preventDefault();
+      if (
+        e.altKey &&
+        (r.kind === "dir" ||
+          r.kind === "pkg" ||
+          r.kind === "suite" ||
+          r.kind === "method")
+      )
+        doOp(TREE.allOpen(r) ? "closeBelow" : "openBelow", r);
+      else if (r.expandable) doOp("toggle", r);
+      else doOp("focus", r);
+      st.treeFocused = true;
+      rowEl(r.key)?.focus?.({ preventScroll: true });
       return;
     }
     if (!el) {
@@ -900,7 +1032,12 @@ export function panelApp(env: AppEnv) {
     if (t.dataset.change === "source")
       post({ type: "selectSource", id: t.value });
     else if (t.dataset.change === "folder")
-      post({ type: t.dataset.scope, act: "folder", folder: t.value });
+      post({
+        type:
+          t.dataset.scope === "scenarios" ? "scenariosAct" : t.dataset.scope,
+        act: "folder",
+        folder: t.value,
+      });
   };
 
   let scrollTimer: any;
@@ -1042,6 +1179,7 @@ export function panelApp(env: AppEnv) {
     changeOpen: Object.keys(st.change.open).filter((k) => st.change.open[k]),
     search: st.search,
     filters: st.filters,
+    scenarioFilters: st.scenFilters,
   });
   // A search kept across a reload asks again.
   if (searching()) post({ type: "search", text: st.search });

@@ -6,7 +6,10 @@ import { describe, it, expect, vi } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import * as path from "node:path";
 
-const registered = vi.hoisted(() => [] as string[]);
+const { registered, handlers } = vi.hoisted(() => ({
+  registered: [] as string[],
+  handlers: new Map<string, (...a: unknown[]) => unknown>(),
+}));
 
 // Modules read a few vscode values as they load; those get a stand-in, and
 // only registration is real.
@@ -19,8 +22,9 @@ vi.mock("vscode", () => {
   return {
     CodeActionKind: standIn,
     commands: {
-      registerCommand: (id: string) => {
+      registerCommand: (id: string, fn: (...a: unknown[]) => unknown) => {
         registered.push(id);
+        handlers.set(id, fn);
         return { dispose: () => {} };
       },
     },
@@ -102,6 +106,8 @@ const NEEDS_ARGUMENTS = [
   "gotest.toggleFocus",
   "gotest.triageCrashers",
 ];
+// Old names kept working for keybindings and scripts, out of the palette.
+const ALIASES = ["gotest.showSpecView"];
 
 describe("the command palette", () => {
   it("is one array in the manifest", () => {
@@ -115,7 +121,27 @@ describe("the command palette", () => {
       .filter((e) => e.when === "false")
       .map((e) => e.command)
       .sort();
-    expect(hidden).toEqual(NEEDS_ARGUMENTS);
+    expect(hidden).toEqual([...NEEDS_ARGUMENTS, ...ALIASES].sort());
+  });
+
+  it("opens the panel on Now by its new name and its old one, the old one out of the palette", async () => {
+    const show = vi.fn(async () => {});
+    const showScenarios = vi.fn(async () => {});
+    registered.length = 0;
+    registerCommands({ panelHost: { show, showScenarios } } as never);
+    await handlers.get("gotest.showNowView")!();
+    await handlers.get("gotest.showSpecView")!();
+    expect(show.mock.calls).toEqual([["now"], ["now"]]);
+    await handlers.get("gotest.showScenariosView")!();
+    expect(showScenarios).toHaveBeenCalledOnce();
+    const m = JSON.parse(manifestText).contributes;
+    const title = (id: string) =>
+      m.commands.find((c: { command: string }) => c.command === id)?.title;
+    expect(title("gotest.showNowView")).toBe("Go Test: Show Panel (Now)");
+    expect(title("gotest.showScenariosView")).toBe(
+      "Go Test: Show Panel (Scenarios)",
+    );
+    expect(m.menus["editor/title"][0].command).toBe("gotest.showNowView");
   });
 });
 

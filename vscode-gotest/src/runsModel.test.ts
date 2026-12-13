@@ -190,14 +190,14 @@ describe("how a record reads", () => {
         exitCode: 0,
         packages: { passed: 1, failed: 0, skipped: 0 },
       }),
-    ).toBe("no test counts kept");
+    ).toBe("test counts not recorded");
     expect(
       countsText({
         exitCode: 0,
         packages: { passed: 1, failed: 0, skipped: 0 },
         tests: { passed: 0, failed: 0, skipped: 0 },
       }),
-    ).toBe("no test counts kept");
+    ).toBe("test counts not recorded");
     expect(
       countsText({
         exitCode: 0,
@@ -214,14 +214,14 @@ describe("how a record reads", () => {
       "Failed, exit 2",
     ]);
     expect(freshText({ total: 95, current: 95, stale: 0, unknown: 0 })).toEqual(
-      { text: "95 packages, current", tone: "pass" },
+      { text: "95 packages, up to date", tone: "pass" },
     );
     expect(freshText({ total: 2, current: 1, stale: 1, unknown: 0 })).toEqual({
-      text: "1 of 2 packages stale",
+      text: "1 of 2 packages changed since",
       tone: "warn",
     });
     expect(freshText({ total: 1, current: 0, stale: 0, unknown: 1 })).toEqual({
-      text: "1 package, freshness unknown",
+      text: "1 package, cannot be checked",
       tone: "none",
     });
     expect(freshText({ total: 0, current: 0, stale: 0, unknown: 0 }).text).toBe(
@@ -310,7 +310,7 @@ describe("the flaky hint", () => {
       rec("old-cli", undefined),
     );
     expect(flakyHint(doc, "m/a", test, "h", (r) => r.id === "this")).toBe(
-      "Passed in 2 of 3 other runs on this same tree. Likely flaky.",
+      "Its method passed in 2 of 3 other runs of the same files. Likely flaky.",
     );
   });
 
@@ -320,7 +320,7 @@ describe("the flaky hint", () => {
       rec("f2", "h", ["TestLinkTestSuite/TestReader"]),
     );
     expect(flakyHint(doc, "m/a", test, "h")).toBe(
-      "Failed in all 2 other runs on this same tree too.",
+      "Its method failed in all 2 other runs of the same files too.",
     );
     expect(
       flakyHint(
@@ -329,7 +329,7 @@ describe("the flaky hint", () => {
         test,
         "h",
       ),
-    ).toBe("Failed in the 1 other run on this same tree too.");
+    ).toBe("Its method failed in the 1 other run of the same files too.");
     expect(
       flakyHint(docOf(rec("old", undefined)), "m/a", test, "h"),
     ).toBeUndefined();

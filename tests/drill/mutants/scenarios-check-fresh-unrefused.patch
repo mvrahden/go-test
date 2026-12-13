@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/scenarios ScenariosFresh / EvidenceOlderThanTheTree / when --check-fresh is given without --input / refuses it with exit 2, naming --input \(
+Clause: when --check-fresh is given without --input → refuses it with exit 2, naming --input
+--- a/cmd/gotest/scenarios.go
++++ b/cmd/gotest/scenarios.go
+@@ -47,7 +47,7 @@
+ 		fmt.Fprintf(os.Stderr, "FAIL: %s\n", err)
+ 		return 2
+ 	}
+-	if refuseControl(own, own.Value("--input")) || refuseWithoutInput(own, own.Value("--input")) {
++	if refuseControl(own, own.Value("--input")) {
+ 		return 2
+ 	}
+ 	root, err := scenariosModuleRoot(".")

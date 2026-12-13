@@ -140,10 +140,10 @@ describe("a package's rows", () => {
     expect(t.nodes.map((n) => n.s)).toEqual(["pass", "fail"]);
     const html = NOW.tree(t.nodes, undefined, OPEN);
     expect(html).toMatch(
-      /<details class="branch" data-id="[^"]+" data-pos="0">/,
+      /<details class="ti k-suite lv-1 s-pass" data-id="[^"]+" data-pos="0">/,
     );
     expect(html).toMatch(
-      /<details class="branch" data-id="[^"]+" data-pos="1" open>/,
+      /<details class="ti k-suite lv-1 s-fail" data-id="[^"]+" data-pos="1" open>/,
     );
   });
 
@@ -315,11 +315,11 @@ describe("a package's rows", () => {
       ]),
     ).toEqual([
       { id, tags: "RUN 1 OF 2" },
-      { id: `${id}~external`, tags: "EXT. RUN 1 OF 2" },
+      { id: `${id}~external`, tags: "EXTERNAL PKG RUN 1 OF 2" },
     ]);
     expect(tags([suite({}), suite({ external: true, variant: 2 })])).toEqual([
       { id, tags: "" },
-      { id: `${id}~external`, tags: "EXT." },
+      { id: `${id}~external`, tags: "EXTERNAL PKG" },
     ]);
   });
 
@@ -398,11 +398,11 @@ describe("a package's rows", () => {
     expect(text).toEqual(
       expect.arrayContaining([
         "SKIPPED: guarded",
-        "VACUOUS: passed without an assertion",
+        "NO ASSERTION: passed without running one",
         "ASSERTS BY: golden file",
         "3 assertions",
         "SKIPPED: needs docker",
-        "INCOMPLETE: behaviors known only at run time",
+        "MORE AT RUN TIME: some behaviors are named only while running",
       ]),
     );
     expect(text).not.toContain("0 assertions");
@@ -591,8 +591,8 @@ describe("the Now summary", () => {
     expect(m.total).toBe("905 in 3 suites, 4 packages");
     expect(m.chips.map((c) => [c.label, c.count])).toEqual([
       ["Failed", 1],
-      ["Stale", 0],
-      ["Vacuous", 0],
+      ["Out of date", 0],
+      ["No assertion", 0],
       ["Not run", 0],
       ["Passed", 904],
     ]);
@@ -611,19 +611,23 @@ describe("the Now summary", () => {
       }),
     );
     const big = rowsOf(m).find((r) => r.name === "big")!;
-    expect(big).toMatchObject({ stale: true, tone: "warn", note: "stale" });
+    expect(big).toMatchObject({
+      stale: true,
+      tone: "warn",
+      note: "out of date",
+    });
     expect(rowsOf(m).find((r) => r.name === "small")!.note).toBe(
-      "freshness unknown",
+      "may be out of date",
     );
     expect(m.cards.map((c) => c.kind)).toEqual(["failed", "stale"]);
     expect(m.context.fresh).toEqual({
-      text: "1 of 2 packages stale: their inputs changed since the run",
+      text: "1 of 2 packages out of date: their files changed since the run",
       tone: "warn",
     });
     expect(
       buildNowModel(env(failing(), { freshnessOf: () => "current" })).context
         .fresh,
-    ).toEqual({ text: "verdicts match this tree", tone: "pass" });
+    ).toEqual({ text: "results are up to date with your files", tone: "pass" });
   });
 
   it("says when each package last ran in its row's tooltip, nothing when unknown, and a never-ran folder's packages as declared", () => {
@@ -658,7 +662,7 @@ describe("the Now summary", () => {
     const m = buildNowModel(env(doc));
     expect(m.context.commit).toBe("abc");
     expect(m.context.lastRun).toBe(
-      "Last run, from this editor. No earlier record, so all 95 packages ran.",
+      "Last run, from this editor. No earlier run is recorded, so all 95 packages ran.",
     );
     const agent = buildNowModel(
       env({
@@ -670,7 +674,7 @@ describe("the Now summary", () => {
       }),
     );
     expect(agent.context.lastRun).toBe(
-      "Last run, by agent Claude Code. Run changed ran 2 packages and left out 7 unchanged. It did not finish.",
+      "Last run, by agent Claude Code. Only changed packages ran: 2 packages, with 7 unchanged left out. It did not finish.",
     );
   });
 
@@ -741,7 +745,7 @@ describe("the Now summary", () => {
     const twins = docOf([pkg("p", [suite(false), suite(true)])]);
     expect(treeOf(twins, "p").nodes.map((n) => n.tags)).toEqual([
       undefined,
-      [{ text: "EXT." }],
+      [{ text: "EXTERNAL PKG" }],
     ]);
   });
 
@@ -776,7 +780,7 @@ describe("the Now summary", () => {
     );
     expect(m.cards).toHaveLength(CARD_LIMIT.vacuous);
     expect(m.moreCards).toBe(
-      "And 3 more vacuous; the chips narrow the rows to them.",
+      "And 3 more vacuous. Use the filters above to list them.",
     );
   });
 

@@ -39,7 +39,7 @@ describe("staleHeadline", () => {
         ["a", "b", "c", "d"],
         f({ a: "stale", b: "current", c: "unknown" }),
       ),
-    ).toBe("1 of 2 packages stale: their inputs changed since the run");
+    ).toBe("1 of 2 packages out of date: their files changed since the run");
   });
 
   it("says nothing when no package is stale", () => {

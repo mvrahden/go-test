@@ -1,5 +1,5 @@
-Expect: ^FAIL .*conformance/cli .* / names audit, bench, benchBaseline, events and scenarios in schemas, each with 1, and no other \(
-Clause: when the version subcommand is asked with --json which documents carry a schema → names audit, bench, benchBaseline, events and scenarios in schemas, each with 1, and no other
+Expect: ^FAIL .*conformance/cli .* / names audit, bench, benchBaseline and events in schemas with 1 and scenarios with 2, and no other \(
+Clause: when the version subcommand is asked with --json which documents carry a schema → names audit, bench, benchBaseline and events in schemas with 1 and scenarios with 2, and no other
 --- a/cmd/gotest/version.go
 +++ b/cmd/gotest/version.go
 @@ -10,7 +10,6 @@

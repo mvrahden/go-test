@@ -14,6 +14,7 @@ import {
   nextEventsFile,
   pruneEventsFiles,
   coverFileFor,
+  coverProfileFor,
   setEventsDir,
 } from "./eventsFiles.js";
 
@@ -73,5 +74,20 @@ describe("events files", () => {
     expect(
       coverFileFor("/s/events/2026-11-26T07-26-01-547Z-9b858fbc.jsonl"),
     ).toBe("/s/events/2026-11-26T07-26-01-547Z-9b858fbc.cover.out");
+  });
+
+  it("gives an audit a run's profile only when it holds a block", () => {
+    dir = mkdtempSync(path.join(tmpdir(), "gotest-ev-"));
+    const run = (name: string, profile?: string) => {
+      const events = path.join(dir, `${name}.jsonl`);
+      if (profile !== undefined) writeFileSync(coverFileFor(events), profile);
+      return events;
+    };
+    const full = run("full", "mode: atomic\nm/a/a.go:3.2,4.3 1 1\n");
+    expect(coverProfileFor(full)).toBe(coverFileFor(full));
+    // Test-only packages, or a run cut off: the mode line and no more.
+    expect(coverProfileFor(run("bare", "mode: atomic\n"))).toBeUndefined();
+    expect(coverProfileFor(run("empty", ""))).toBeUndefined();
+    expect(coverProfileFor(run("none"))).toBeUndefined();
   });
 });

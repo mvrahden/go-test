@@ -627,7 +627,7 @@ export class GoTestController implements vscode.Disposable {
       notes.push(`${behaviors.length} behaviors (${shown.length} shown)`);
     }
     if (incomplete) {
-      notes.push("+ behaviors known only at run time");
+      notes.push("+ more named only while running");
     }
     parent.description = notes.length > 0 ? notes.join(", ") : undefined;
     for (const behavior of shown) {

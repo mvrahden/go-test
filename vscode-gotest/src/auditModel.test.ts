@@ -144,7 +144,7 @@ describe("valueText", () => {
     expect(valueText({ base: "2", head: "1" })).toBe("2 → 1");
     expect(
       valueText({ base: "2", head: "1", runtime: { base: 4, head: null } }),
-    ).toBe("2 → 1 (run time 4 → ?)");
+    ).toBe("2 → 1 (counted while running: 4 → ?)");
   });
 });
 

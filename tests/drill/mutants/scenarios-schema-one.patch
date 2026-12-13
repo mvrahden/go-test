@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/scenarios ScenariosDocument / TheScenariosDocument / when scenarios writes --format=json / the document's schema is 2 \(
+Clause: when scenarios writes --format=json → the document's schema is 2
+--- a/internal/gotestscenarios/document.go
++++ b/internal/gotestscenarios/document.go
+@@ -10,7 +10,7 @@
+ 
+ // Schema is the document's shape; it grows by adding fields or statuses.
+ // 2: StatusStale.
+-const Schema = 2
++const Schema = 1
+ 
+ // What a document's verdicts come from.
+ const (

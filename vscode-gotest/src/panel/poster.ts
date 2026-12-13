@@ -42,11 +42,15 @@ export class Poster {
   }
 
   // due says whether a channel may go now: the panel is seen, and a tab's
-  // channel is the tab on show; Running belongs to Runs.
+  // channel is the tab on show; Running belongs to Runs and to Scenarios,
+  // whose Verify waits for a run.
   private due(ch: Channel): boolean {
     if (!this.target.visible()) return false;
     if (ch === "badges") return true;
-    if (ch === "running") return this.target.tab() === "runs";
+    if (ch === "running") {
+      const tab = this.target.tab();
+      return tab === "runs" || tab === "scenarios";
+    }
     return this.target.tab() === ch;
   }
 

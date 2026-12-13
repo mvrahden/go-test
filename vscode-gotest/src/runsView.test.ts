@@ -76,9 +76,11 @@ const view = (runs: RunsEntry[], over: Partial<RunsView> = {}): RunsView => ({
 describe("the Runs tab", () => {
   it("shows the head commit's records as cards: time, title, who, counts, verdict, freshness, command", () => {
     const t = buildRunsTab(view([entry("r1")]));
-    expect(t.headline).toBe("One run covers this whole tree, and it failed");
+    expect(t.headline).toBe(
+      "One run covers all your current files, and it failed",
+    );
     expect(t.sub).toBe(
-      "Records for e50c1f36. A run counts for this tree while the files it read are unchanged.",
+      "Runs of commit e50c1f36. A run stays up to date while the files it read are unchanged.",
     );
     expect(t.cards).toEqual([
       {
@@ -90,7 +92,7 @@ describe("the Runs tab", () => {
         counts: "11,672 passed · 4 failed · 18 skipped",
         verdict: "Failed",
         tone: "fail",
-        fresh: "95 packages, current",
+        fresh: "95 packages, up to date",
         freshTone: "pass",
         canOpen: true,
         evidence: "none",
@@ -122,7 +124,7 @@ describe("the Runs tab", () => {
     ]);
     expect(cards[0]).toMatchObject({
       who: "Agent (Claude Code)",
-      counts: "no test counts kept",
+      counts: "test counts not recorded",
       canOpen: false,
       time: "08:47",
       tone: "fail",
@@ -149,7 +151,9 @@ describe("the Runs tab", () => {
     expect(t.cards.map((c) => c.key)).toEqual(["r1"]);
     expect(
       t.earlier.map((c) => [c.key, c.commit, c.fresh, c.freshTone]),
-    ).toEqual([["old", "0a1b2c3d dirty", "1 of 2 packages stale", "warn"]]);
+    ).toEqual([
+      ["old", "0a1b2c3d dirty", "1 of 2 packages changed since", "warn"],
+    ]);
     expect(buildRunsTab(view([old])).headline).toBe(
       "No run of this commit is recorded yet",
     );
@@ -160,11 +164,11 @@ describe("the Runs tab", () => {
       packages: { total: 2, current: 1, stale: 1, unknown: 0 },
     });
     expect(buildRunsTab(view([stale])).headline).toBe(
-      "No run matches this tree any more",
+      "No recorded run matches your current files any more",
     );
     const narrow = agentRun("n", 0, 10);
     expect(buildRunsTab(view([narrow, agentRun("m", 1, 5)])).headline).toBe(
-      "2 runs match this tree; the newest passed",
+      "2 runs match your current files; the newest passed",
     );
   });
 

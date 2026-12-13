@@ -296,7 +296,7 @@ export class CoverageRunner implements vscode.Disposable {
     }).id;
     this.activeRecordId = recordId;
     const target = items.length === 1 ? items[0].id : `${items.length} items`;
-    const progress = liveRuns.start(`coverage: ${target}`);
+    const progress = liveRuns.start(`${target} with coverage`);
     const session = sessions.add({
       kind: "coverage",
       folder: this.cache.getWorkspaceDir(items[0].id) ?? "",

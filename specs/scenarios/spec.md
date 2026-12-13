@@ -1,7 +1,7 @@
 # Scenarios Specification
 
 ## Purpose
-How `gotest scenarios` reads the scenarios of OpenSpec spec files, binds each to the labels of the groups (`When`) and behaviors (`It`) a module's suites declare, by their text alone, with no marker and no committed file, reports what is unbound or ambiguous, judges each bound scenario by a saved stream or a run of its own, writes the result as text, JSON and Markdown, and when it exits non-zero.
+How `gotest scenarios` reads the scenarios of OpenSpec spec files, binds each to the labels of the groups (`When`) and behaviors (`It`) a module's suites declare, by their text alone, with no marker and no committed file, reports what is unbound or ambiguous, judges each bound scenario by a saved stream or a run of its own, marks a saved verdict the tree has moved past stale, writes the result as text, JSON and Markdown, and when it exits non-zero.
 
 ## Requirements
 
@@ -94,6 +94,25 @@ With `--input=<events file>`, or `--verify`, which runs the packages that hold a
 - **WHEN** scenarios is given --verify
 - **THEN** runs the packages that hold a bound behavior and no other, and judges the scenarios by that run
 
+### Requirement: Evidence older than the tree
+With `--input` and `--check-fresh`, a bound scenario whose behaviors sit in a package whose inputs changed since the stream's run SHALL be stale, whatever that run said of it, and its clauses SHALL keep what the run said; a package the run stamped no input hash for SHALL leave its scenarios as the run judged them. `--check-fresh` without `--input` SHALL be refused with exit 2.
+
+#### Scenario: A test edited after the run
+- **WHEN** a bound behavior's file changes after the saved run and scenarios judges that stream with --check-fresh
+- **THEN** lists the scenario as stale, its clauses as the run judged them
+
+#### Scenario: The same stream without the flag
+- **WHEN** a bound behavior's file changes after the saved run and scenarios judges that stream without --check-fresh
+- **THEN** lists the scenario as the run judged it
+
+#### Scenario: A stream without input hashes
+- **WHEN** scenarios judges with --check-fresh a stream whose packages carry no input hash
+- **THEN** lists each scenario as the run judged it and none as stale
+
+#### Scenario: Asking without a stream
+- **WHEN** --check-fresh is given without --input
+- **THEN** refuses it with exit 2, naming --input
+
 ### Requirement: A run of its own that fails
 When the run `--verify` made exits non-zero, the command SHALL count it as a failing finding of its own, whatever the scenarios read: `failing` in `--fail-on`, the default with evidence included, SHALL then exit 1. The text format SHALL name the run on a `failing` line of its own, before the scenarios, and in the closing line's evidence segment, and the JSON document SHALL mark its `run` as `failed`.
 
@@ -112,6 +131,7 @@ With `--format=json` the command SHALL print one document opening with `version`
 #### Scenario: The document as JSON
 - **WHEN** scenarios writes --format=json
 - **THEN** prints one document opening with version and schema that holds evidence, run, specs, summary and scenarios, each with its clauses and their behaviors, with no absolute path
+- **AND** the document's schema is 2
 
 #### Scenario: The document as text
 - **WHEN** scenarios writes the text format
@@ -134,6 +154,10 @@ Without evidence the command SHALL exit 0 unless `--fail-on` names statuses, com
 
 #### Scenario: A policy on the binding
 - **WHEN** --fail-on=unbound is given and a scenario is unbound
+- **THEN** exits 1
+
+#### Scenario: A policy on stale
+- **WHEN** --fail-on=stale is given with --input and --check-fresh and a scenario is stale
 - **THEN** exits 1
 
 #### Scenario: A status it does not know

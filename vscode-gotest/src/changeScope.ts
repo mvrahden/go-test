@@ -3,7 +3,7 @@
 // computes the document; this runs it, keeps it, and wires its rows to the
 // editor.
 import { sessions } from "./sessions.js";
-import { coverFileFor } from "./eventsFiles.js";
+import { coverProfileFor } from "./eventsFiles.js";
 import * as vscode from "vscode";
 import * as path from "node:path";
 import { existsSync } from "node:fs";
@@ -83,7 +83,7 @@ export const AUDIT_STOPPED_EXIT = 130;
 
 // The notice over the document of an audit whose run was stopped.
 export const STOPPED_NOTICE =
-  "The run was stopped: this audit judged what it reached; the rest reads as not run.";
+  "The run was stopped. Tests it did not reach show as not run.";
 
 // interpretAuditExit reads a finished audit. A document on stdout stands
 // whatever the exit code: 2 still writes one for a package it could not
@@ -513,15 +513,15 @@ export class ChangeScope implements vscode.Disposable {
     }
     const there = picks.filter((p) => existsSync(p.file));
     const args = there.map((p) => `--evidence=${p.file}`);
-    // The first run that kept its profile gives the coverage; an audit that
+    // The first run whose profile holds a block gives the coverage; an audit that
     // runs the change takes its own.
     fs.coverage = undefined;
     const covered = run
       ? undefined
-      : there.find((p) => existsSync(coverFileFor(p.file)));
+      : there.find((p) => coverProfileFor(p.file));
     if (covered) {
       fs.coverage = covered.label;
-      args.push(`--coverage=${coverFileFor(covered.file)}`);
+      args.push(`--coverage=${coverProfileFor(covered.file)}`);
     }
     return args;
   }

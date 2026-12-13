@@ -12,14 +12,14 @@ export interface RunsUi {
 }
 
 export function renderRuns(h: Helpers) {
-  const { esc, button } = h;
+  const { esc, button, fold } = h;
 
   const running = (items: RunningItem[]): string =>
     items
       .map(
         (
           r,
-        ) => `<div class="running" role="group" aria-label="Running: ${esc(r.label)}">
+        ) => `<div class="running" role="group" aria-label="Running now: ${esc(r.label)}">
 <div class="running-top"><span class="dot" aria-hidden="true"></span><strong>Running now</strong><span class="dim">${esc(r.label)}, started ${esc(r.elapsed)} ago</span><span class="grow"></span>${
           r.stopping
             ? `<span class="dim" role="status">Stopping…</span>`
@@ -39,10 +39,10 @@ export function renderRuns(h: Helpers) {
     if (!c.canOpen) return "";
     const label =
       c.evidence === "chosen"
-        ? "Evidence in use"
+        ? "Used in Change"
         : c.evidence === "auto"
-          ? "Evidence in use (newest current run)"
-          : "Use as evidence";
+          ? "Used in Change (newest up-to-date run)"
+          : "Use in Change";
     return button(
       label,
       "evidence",
@@ -111,7 +111,7 @@ export function renderRuns(h: Helpers) {
     parts.push(m.cards.map((c) => card(c, ui)).join(""));
     if (m.earlier.length > 0)
       parts.push(
-        `${h.section("Earlier commits")}<button type="button" class="more-row" data-act="earlier" aria-expanded="${ui.earlier}"><span>${m.earlier.length} ${m.earlier.length === 1 ? "record" : "records"} of other commits</span><span class="link-text">${ui.earlier ? "Hide" : "Show"}</span></button>${
+        `${h.section("Earlier commits")}${fold(`${m.earlier.length} ${m.earlier.length === 1 ? "run" : "runs"} of other commits`, "earlier", ui.earlier)}${
           ui.earlier
             ? m.earlier.map((c) => card(c, ui, false, true)).join("")
             : ""
@@ -123,12 +123,7 @@ export function renderRuns(h: Helpers) {
 
   const folders = (m: RunsTab): string =>
     m.folders
-      ? `<div class="ctx-top"><label class="field"><span class="dim">Folder</span> <select data-change="folder" data-scope="runs">${m.folders
-          .map(
-            (f) =>
-              `<option value="${esc(f.path)}"${f.selected ? " selected" : ""}>${esc(f.label)}</option>`,
-          )
-          .join("")}</select></label></div>`
+      ? `<div class="ctx-top">${h.picker(m.folders, "runs")}</div>`
       : "";
 
   return { running, card, body, folders };

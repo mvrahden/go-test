@@ -225,7 +225,7 @@ describe.skipIf(sh)("run records", () => {
     expect(existsSync(row.eventsFile!)).toBe(true);
     expect(row.canOpen).toBe(true);
     expect(row.command).toContain("--events-file=");
-    expect(row.fresh).toMatch(/^[1-9]\d* packages?, current$/);
+    expect(row.fresh).toMatch(/^[1-9]\d* packages?, up to date$/);
     expect(row.who).toBe("You, from this editor");
 
     await s.act({ act: "open", key: row.key });
@@ -261,7 +261,7 @@ describe.skipIf(sh)("run records", () => {
     expect(await s.importRun(mod, file)).toBe(true);
     const [row] = rows(s);
     expect(row.who).toMatch(/^Imported from current\.json/);
-    expect(row.fresh).toBe("1 package, freshness unknown");
+    expect(row.fresh).toBe("1 package, cannot be checked");
   });
 
   it("reads the records with build tags set for the folder", async () => {
@@ -286,15 +286,15 @@ describe.skipIf(sh)("run records", () => {
       await panel.freshIdle();
       const html = () => shownHtml(state.panels.at(-1)!.webview);
       expect(await html()).toContain("StockTestSuite");
-      expect(await html()).not.toContain("packages stale");
-      expect(await html()).not.toContain(">STALE<");
+      expect(await html()).not.toContain("out of date:");
+      expect(await html()).not.toContain(">OUT OF DATE<");
 
       appendFileSync(path.join(mod, "shop", "shop.go"), "\n// edited\n");
       panel.sourceChanged(mod);
       await panel.freshIdle();
-      expect(await html()).toContain(">STALE<");
+      expect(await html()).toContain(">OUT OF DATE<");
       expect(await html()).toContain(
-        "1 of 1 package stale: their inputs changed since the run",
+        "1 of 1 package out of date: their files changed since the run",
       );
     } finally {
       panel.dispose();

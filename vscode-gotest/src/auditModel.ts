@@ -254,7 +254,7 @@ export function valueText(
   if (f.base && f.head) text = `${f.base} → ${f.head}`;
   else if (f.head) text = f.head;
   if (f.runtime)
-    text += ` (run time ${countText(f.runtime.base)} → ${countText(f.runtime.head)})`;
+    text += ` (counted while running: ${countText(f.runtime.base)} → ${countText(f.runtime.head)})`;
   return text;
 }
 
