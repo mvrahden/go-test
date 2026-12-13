@@ -167,7 +167,7 @@ func (s *StopGraceTestSuite) TestAForcedStop(t *gotest.T) {
 	t.When("the run is stopped and an AfterEach ignores its context until only the fixtures' teardown time is left of the release bound", func(w *gotest.T) {
 		w.It("forces the stop, saying so, and runs the fixture teardown to its end", func(it *gotest.T) {
 			gotest.Contains(it, run.Stdout+run.Stderr, "the run did not stop within its budget")
-			gotest.True(it, run.MarkerOrder("release began", "release ended"), "markers: %v", run.Markers)
+			gotest.True(it, run.MarkerOrder("release began", "release ended"), "markers: %v\nstderr: %s", run.Markers, run.Stderr)
 		})
 	})
 }
