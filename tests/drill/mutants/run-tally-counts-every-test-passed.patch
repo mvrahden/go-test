@@ -1,13 +1,15 @@
 Expect: ^FAIL .*conformance/cli CLIRunManifest .* / closes the stream with a fail of gotest run carrying exit code 1, one package passed and one failed, two tests passed and two failed \(
+Expect: ^FAIL .*conformance/cli CLIBehaviors .* / four tests failed \(
 Clause: when a -json run of a failing and a passing package ends → closes the stream with a fail of gotest run carrying exit code 1, one package passed and one failed, two tests passed and two failed
+Clause: when a -json run of a method with one When and two Its ends, one It failing → four tests failed
 --- a/internal/gotestrunner/manifest.go
 +++ b/internal/gotestrunner/manifest.go
-@@ -41,7 +41,7 @@ func (r *runTally) count(pkg, test, action string) {
+@@ -50,7 +50,7 @@
  		}
  	}
  	if test != "" {
 -		r.tests.Add(action)
 +		r.tests.Add("pass")
- 		return
- 	}
- 	if _, ok := r.packages[pkg]; !ok {
+ 		if r.leaves.counts(pkg, test, action) {
+ 			r.behaviors.Add(action)
+ 		}

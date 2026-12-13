@@ -1,0 +1,19 @@
+Expect: ^FAIL .*conformance/cli CLIBehaviors .* / closes the stream counting one behavior passed and one failed \(
+Expect: ^FAIL .*conformance/cli CLIBehaviors .* / counts each It twice and no When, method or suite \(
+Expect: ^FAIL .*conformance/cli CLIBehaviors .* / both count 6 behaviors passed, 3 failed and 2 skipped \(
+Expect: ^FAIL .*conformance/cli CLIBehaviors .* / the -json run counts both subtests and the text run neither \(
+Clause: when a -json run of a method with one When and two Its ends, one It failing → closes the stream counting one behavior passed and one failed
+Clause: when a -json run of a method with one When and two Its is given -count=2 → counts each It twice and no When, method or suite
+Clause: when a text and a -json run of a package whose Its pass, fail and skip, and whose FailFast suite skips a method, end → both count 6 behaviors passed, 3 failed and 2 skipped
+Clause: when a text and a -json run of a suite whose method runs two passing subtests through t.T().Run end → the -json run counts both subtests and the text run neither
+--- a/internal/gotestrunner/manifest.go
++++ b/internal/gotestrunner/manifest.go
+@@ -51,7 +51,7 @@
+ 	}
+ 	if test != "" {
+ 		r.tests.Add(action)
+-		if r.leaves.counts(pkg, test, action) {
++		if r.leaves.counts(pkg, test, action) || true {
+ 			r.behaviors.Add(action)
+ 		}
+ 		return

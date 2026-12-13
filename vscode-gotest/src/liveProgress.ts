@@ -5,26 +5,89 @@
 import type { TestEvent } from "./outputParser.js";
 import type { RunPiece } from "./specStore.js";
 
-// Test events applied so far: run, pass and fail of every test, subtests
-// included, as the stream carried them.
+// The behaviors judged so far: the verdicts of tests that had no tests of
+// their own, of a test that failed while none of its own did, and of a fuzz
+// target, nothing under it.
 export interface Tally {
-  started: number;
   passed: number;
   failed: number;
+  skipped: number;
 }
 
-// countEvent adds one applied event to t. The package's own verdicts and the
-// CLI's run-level events are not a test's.
-export function countEvent(t: Tally, ev: TestEvent): void {
-  if (!ev.Test || ev.RunLevel === true) return;
-  if (ev.Action === "run") t.started++;
-  else if (ev.Action === "pass") t.passed++;
-  else if (ev.Action === "fail") t.failed++;
+// LeafCounter tells which test verdicts are behaviors, per package.
+export class LeafCounter {
+  private readonly packages = new Map<
+    string,
+    { parents: Set<string>; failedParents: Set<string> }
+  >();
+
+  // counts says whether ev is a behavior's verdict. A package's own verdict
+  // forgets its tests.
+  counts(ev: TestEvent): boolean {
+    const verdict =
+      ev.Action === "pass" || ev.Action === "fail" || ev.Action === "skip";
+    if (!verdict) return false;
+    if (!ev.Test) {
+      this.packages.delete(ev.Package);
+      return false;
+    }
+    const fuzz = fuzzTarget(ev.Test);
+    if (fuzz.fuzz) return !fuzz.under;
+    let p = this.packages.get(ev.Package);
+    if (!p) {
+      p = { parents: new Set(), failedParents: new Set() };
+      this.packages.set(ev.Package, p);
+    }
+    const counted =
+      !p.parents.has(ev.Test) ||
+      (ev.Action === "fail" && !p.failedParents.has(ev.Test));
+    // Every prefix: a subtest's own name may hold a slash.
+    for (const a of ancestorsOf(ev.Test)) {
+      p.parents.add(a);
+      if (ev.Action === "fail") p.failedParents.add(a);
+    }
+    // A name run again under -count starts clean.
+    p.parents.delete(ev.Test);
+    p.failedParents.delete(ev.Test);
+    return counted;
+  }
+}
+
+// fuzzTarget says whether test's top-level name is one go test takes for a
+// fuzz function, and whether test runs under it.
+export function fuzzTarget(test: string): { fuzz: boolean; under: boolean } {
+  const slash = test.indexOf("/");
+  const top = slash < 0 ? test : test.slice(0, slash);
+  return {
+    fuzz: /^Fuzz(?!\p{Ll})/u.test(top),
+    under: slash >= 0,
+  };
+}
+
+// countEvent adds one applied event to t and says whether it was a
+// behavior's verdict. The package's own verdicts and the CLI's run-level
+// events are not a test's.
+export function countEvent(
+  t: Tally,
+  leaves: LeafCounter,
+  ev: TestEvent,
+): boolean {
+  if (ev.RunLevel === true || !leaves.counts(ev)) return false;
+  addVerdict(t, ev.Action);
+  return true;
+}
+
+function addVerdict(t: Tally, action: string): void {
+  if (action === "pass") t.passed++;
+  else if (action === "fail") t.failed++;
+  else t.skipped++;
 }
 
 // What a run said so far of one package's tests, by go test name.
 export interface LivePackage {
   tests: Map<string, LiveTest>;
+  // The package's behaviors judged so far, as the run's tally counts them.
+  behaviors: Tally;
   // Tests that have tests of their own.
   parents: Set<string>;
   // Tests one of whose own tests failed.
@@ -49,18 +112,26 @@ function ancestorsOf(test: string): string[] {
   return out;
 }
 
-// noteLive adds one event to its package's tests.
+// noteLive adds one event to its package's tests; behavior says whether
+// countEvent counted it.
 export function noteLive(
   packages: Map<string, LivePackage>,
   ev: TestEvent,
+  behavior: boolean,
 ): void {
   if (ev.RunLevel === true || !ev.Package) return;
   let lp = packages.get(ev.Package);
   if (!lp) {
     if (ev.Action === "output" || ev.Action === "start") return;
-    lp = { tests: new Map(), parents: new Set(), failedParents: new Set() };
+    lp = {
+      tests: new Map(),
+      behaviors: { passed: 0, failed: 0, skipped: 0 },
+      parents: new Set(),
+      failedParents: new Set(),
+    };
     packages.set(ev.Package, lp);
   }
+  if (behavior) addVerdict(lp.behaviors, ev.Action);
   if (!ev.Test) {
     if (ev.Action === "pass" || ev.Action === "fail" || ev.Action === "skip")
       lp.done = ev.Action;
@@ -95,7 +166,8 @@ export function noteLive(
 
 // tallyText is a tally as the panel words it.
 export function tallyText(t: Tally): string {
-  return `${t.started} started · ${t.passed} passed · ${t.failed} failed`;
+  const text = `${t.passed} passed · ${t.failed} failed`;
+  return t.skipped > 0 ? `${text} · ${t.skipped} skipped` : text;
 }
 
 // elapsedText is a duration in ms as m:ss, or h:mm:ss from an hour on.
@@ -110,7 +182,8 @@ export function elapsedText(ms: number): string {
 // RunProgress is one test run in progress: one or more CLI invocations, one
 // after the other.
 export class RunProgress {
-  readonly tally: Tally = { started: 0, passed: 0, failed: 0 };
+  readonly tally: Tally = { passed: 0, failed: 0, skipped: 0 };
+  private readonly leaves = new LeafCounter();
   // Each package's tests as the run reported them so far.
   readonly packages = new Map<string, LivePackage>();
   readonly startedAt: number;
@@ -134,8 +207,7 @@ export class RunProgress {
   // note counts an event the run applied.
   note(ev: TestEvent): void {
     if (this.ended) return;
-    countEvent(this.tally, ev);
-    noteLive(this.packages, ev);
+    noteLive(this.packages, ev, countEvent(this.tally, this.leaves, ev));
     this.changed(this);
   }
 

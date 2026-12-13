@@ -54,6 +54,14 @@ vi.mock("vscode", () => {
 
 import { interpretSpecExit } from "./panel/specData.js";
 import { parseTestEvents } from "./outputParser.js";
+import {
+  LeafCounter,
+  countEvent,
+  noteLive,
+  type LivePackage,
+  type Tally,
+} from "./liveProgress.js";
+import { liveCounts } from "./panel/nowModel.js";
 import { DiscoveryCache, parseDiscoverOutput } from "./discovery.js";
 import { parseBenchReport } from "./benchReport.js";
 import { parseCoverProfile } from "./coverage.js";
@@ -101,7 +109,10 @@ interface LiveEvent {
   RunLevel?: boolean;
   // The run's own start and verdict carry these.
   Manifest?: { Args?: string[] };
-  Result?: { ExitCode: number };
+  Result?: {
+    ExitCode: number;
+    Behaviors?: { Passed: number; Failed: number; Skipped: number };
+  };
 }
 
 // A live `gotest -json` run, times and durations masked as "<d>".
@@ -687,6 +698,10 @@ const unrunPkg = "github.com/mvrahden/go-test/cmd/gotest/testdata/unrun/";
 describe("recorded live runs", () => {
   it("records exactly the stated runs", () => {
     expect(Object.keys(golden.live).sort()).toEqual([
+      "behaviors",
+      "count-2",
+      "exit",
+      "fuzz",
       "no-packages",
       "run-level",
       "verdicts",
@@ -828,6 +843,66 @@ describe("recorded live runs", () => {
       ).toEqual([]);
     });
   });
+});
+
+// The live runs that close their stream with a behavior count.
+const liveCounted = [
+  "verdicts",
+  "run-level",
+  "fuzz",
+  "behaviors",
+  "count-2",
+  "exit",
+];
+
+describe("the live count of a recorded run", () => {
+  for (const name of liveCounted) {
+    it(`equals the behaviors the ${name} run closes its stream with`, () => {
+      const recorded = golden.live[name].events;
+      const closing = recorded.at(-1)?.Result?.Behaviors;
+      const events = parseTestEvents(
+        recorded.map((e) => JSON.stringify(e)).join("\n"),
+      );
+      expect(closing).toBeDefined();
+      const tally: Tally = { passed: 0, failed: 0, skipped: 0 };
+      const leaves = new LeafCounter();
+      for (const ev of events) countEvent(tally, leaves, ev);
+      expect(tally).toEqual({
+        passed: closing!.Passed,
+        failed: closing!.Failed,
+        skipped: closing!.Skipped,
+      });
+    });
+  }
+});
+
+describe("the panel's live counts of a recorded run", () => {
+  for (const name of liveCounted) {
+    it(`sum to the behaviors the ${name} run closes its stream with`, () => {
+      const recorded = golden.live[name].events;
+      const closing = recorded.at(-1)?.Result?.Behaviors;
+      const tally: Tally = { passed: 0, failed: 0, skipped: 0 };
+      const leaves = new LeafCounter();
+      const packages = new Map<string, LivePackage>();
+      for (const ev of parseTestEvents(
+        recorded.map((e) => JSON.stringify(e)).join("\n"),
+      ))
+        noteLive(packages, ev, countEvent(tally, leaves, ev));
+      const sum = { passed: 0, failed: 0, skipped: 0 };
+      for (const lp of packages.values()) {
+        const n = liveCounts(lp);
+        sum.passed += n.passed;
+        sum.failed += n.failed;
+        sum.skipped += n.skipped;
+      }
+      expect(closing).toBeDefined();
+      expect(sum).toEqual({
+        passed: closing!.Passed,
+        failed: closing!.Failed,
+        skipped: closing!.Skipped,
+      });
+    });
+  }
 });
 
 const repoModule = "github.com/mvrahden/go-test";
@@ -1041,7 +1116,7 @@ describe("recorded outputs", () => {
       expect(recorded.exitCode).toBe(0);
       // A text run ends stderr with its closing line, and says nothing else.
       expect(recorded.stderr).toBe(
-        "gotest: PASS exit 0 | packages: 1 passed, 0 failed, 0 skipped\n",
+        "gotest: PASS exit 0 | tests: 17 passed, 0 failed, 0 skipped, 0 not run | packages: 1 passed, 0 failed, 0 skipped\n",
       );
       expect(recorded.profile?.[0]).toBe("mode: atomic");
     });
@@ -1262,7 +1337,9 @@ describe("recorded version", () => {
     // The Runs scope, --changed and --check-fresh are asked by this word.
     expect(caps?.commands).toContain(RUNS_COMMAND);
     expect(caps?.schemas.audit).toBe(AUDIT_SCHEMA);
-    expect(caps?.schemas.events).toBe(EVENTS_SCHEMA_INTERRUPTED);
+    expect(caps?.schemas.events).toBeGreaterThanOrEqual(
+      EVENTS_SCHEMA_INTERRUPTED,
+    );
     expect(Object.keys(out.document as object)).toEqual([
       "version",
       "goVersion",

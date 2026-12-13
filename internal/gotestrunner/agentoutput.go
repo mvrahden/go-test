@@ -14,8 +14,7 @@ import (
 // Closing is what a run's closing line says.
 type Closing struct {
 	ExitCode int
-	// Tests counts the test verdicts; nil for a run that does not see them,
-	// as a text run does not see a test that passed.
+	// Tests counts the behaviors; nil for a run that could not count them.
 	Tests *protocol.Tally
 	// NotRun counts the declared units the census found without a verdict;
 	// nil when it did not judge the run.
@@ -91,17 +90,22 @@ func joinCounts(counts []count) string {
 	return strings.Join(parts, ", ")
 }
 
-// ClosingOf is the closing line of a run that judged res and exited code:
-// the census books each unit it finds without a verdict as a failed test,
-// which the line counts as not run instead.
+// ClosingOf is the closing line of a run that judged res and exited code,
+// counting its behaviors, or with countTests the tests of a result that
+// holds no behaviors: the census books each unit it finds without a verdict
+// as a failed test, which the line counts as not run instead.
 func ClosingOf(res *protocol.RunResult, code int, countTests bool) Closing {
 	c := Closing{ExitCode: code}
 	if res == nil {
 		return c
 	}
 	c.NotRun, c.Vacuous, c.Packages = res.NotRun, res.Vacuous, res.Packages
-	if countTests && res.Tests != nil {
-		tests := *res.Tests
+	counted := res.Behaviors
+	if counted == nil && countTests {
+		counted = res.Tests
+	}
+	if counted != nil {
+		tests := *counted
 		if res.NotRun != nil {
 			tests.Failed = max(0, tests.Failed-*res.NotRun)
 		}

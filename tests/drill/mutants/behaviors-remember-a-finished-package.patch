@@ -1,0 +1,12 @@
+Expect: ^FAIL .*conformance/cli CLIBehaviors .* / counts the It and the method as two failed behaviors, the method not run \(
+Clause: when a -json run's suite process exits 0 inside a method after one of its Its failed → counts the It and the method as two failed behaviors, the method not run
+--- a/internal/gotestrunner/manifest.go
++++ b/internal/gotestrunner/manifest.go
+@@ -56,7 +56,6 @@
+ 		}
+ 		return
+ 	}
+-	r.leaves.packageDone(pkg)
+ 	if _, ok := r.packages[pkg]; !ok {
+ 		r.order = append(r.order, pkg)
+ 	}

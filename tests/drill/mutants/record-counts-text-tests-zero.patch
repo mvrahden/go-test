@@ -1,5 +1,5 @@
-Expect: ^FAIL .*conformance/cli CLIAgentOutput .* / its record holds no test counts \(
-Clause: when a text run of a failing package ends → its record holds no test counts
+Expect: ^FAIL .*conformance/cli CLIAgentOutput .* / its record holds the behaviors it counted and no test counts \(
+Clause: when a text run of a failing package ends → its record holds the behaviors it counted and no test counts
 --- a/internal/gotestrunner/runrecord.go
 +++ b/internal/gotestrunner/runrecord.go
 @@ -84,7 +84,7 @@

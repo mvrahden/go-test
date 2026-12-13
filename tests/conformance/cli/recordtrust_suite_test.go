@@ -145,7 +145,7 @@ func (s *CLIRecordTrustTestSuite) TestAfterAShortRun(t *gotest.T) {
 			gotest.Equal(it, 1, plain.Exit, "stderr: %s", plain.Stderr)
 			gotest.Equal(it, []string{"records/brief"}, ranOf(plain.Stdout, "records/brief"), "stdout: %s", plain.Stdout)
 			gotest.Contains(it, plain.Stderr, "gotest: --changed: 1"+otherMode)
-			gotest.Equal(it, "gotest: FAIL exit 1 | packages: 0 passed, 1 failed, 0 skipped | changed only: 1 ran, 0 unchanged", lastLine(plain.Stderr))
+			gotest.Equal(it, "gotest: FAIL exit 1 | tests: 0 passed, 1 failed, 0 skipped | packages: 0 passed, 1 failed, 0 skipped | changed only: 1 ran, 0 unchanged", lastLine(plain.Stderr))
 		})
 		w.It("a -short --changed run leaves it out", func(it *gotest.T) {
 			gotest.Equal(it, 0, short.Exit, "stderr: %s", short.Stderr)
@@ -212,7 +212,7 @@ func (s *CLIRecordTrustTestSuite) TestARunNarrowedByFocus(t *gotest.T) {
 		w.It("runs again the other package, whose failing test the focus kept from running, and exits 1", func(it *gotest.T) {
 			gotest.Equal(it, 1, changed.Exit, "stderr: %s", changed.Stderr)
 			gotest.Equal(it, []string{"records/bad", "records/good"}, ranOf(changed.Stdout, "records/bad", "records/good"), "stdout: %s", changed.Stdout)
-			gotest.Equal(it, "gotest: FAIL exit 1 | packages: 1 passed, 1 failed, 0 skipped | changed only: 2 ran, 0 unchanged", lastLine(changed.Stderr))
+			gotest.Equal(it, "gotest: FAIL exit 1 | tests: 1 passed, 2 failed, 0 skipped | packages: 1 passed, 1 failed, 0 skipped | changed only: 2 ran, 0 unchanged", lastLine(changed.Stderr))
 		})
 	})
 }
@@ -229,7 +229,7 @@ func (s *CLIRecordTrustTestSuite) TestAFailedRunGivenPackages(t *gotest.T) {
 		w.It("runs that package again and exits 1", func(it *gotest.T) {
 			gotest.Equal(it, 1, changed.Exit, "stderr: %s", changed.Stderr)
 			gotest.Contains(it, changed.Stdout, "FAIL\trecords/sound\t")
-			gotest.Equal(it, "gotest: FAIL exit 1 | packages: 1 passed, 1 failed, 0 skipped | changed only: 2 ran, 0 unchanged", lastLine(changed.Stderr))
+			gotest.Equal(it, "gotest: FAIL exit 1 | tests: 2 passed, 1 failed, 0 skipped | packages: 1 passed, 1 failed, 0 skipped | changed only: 2 ran, 0 unchanged", lastLine(changed.Stderr))
 		})
 	})
 }
@@ -260,7 +260,7 @@ func (s *CLIRecordTrustTestSuite) TestFlagsThatLeaveNothingToRun(t *gotest.T) {
 			gotest.Equal(it, 0, tr.run(it, "-count=0", "./bad/").Exit)
 			changed := tr.run(it, "--changed", "./bad/")
 			gotest.Equal(it, 1, changed.Exit, "stderr: %s", changed.Stderr)
-			gotest.Equal(it, "gotest: FAIL exit 1 | packages: 0 passed, 1 failed, 0 skipped | changed only: 1 ran, 0 unchanged", lastLine(changed.Stderr))
+			gotest.Equal(it, "gotest: FAIL exit 1 | tests: 0 passed, 2 failed, 0 skipped | packages: 0 passed, 1 failed, 0 skipped | changed only: 1 ran, 0 unchanged", lastLine(changed.Stderr))
 		})
 	})
 }
@@ -295,7 +295,7 @@ func (s *CLIRecordTrustTestSuite) TestAPassWithoutAnAssertionThatFailedACIRun(t 
 		})
 		w.It("--changed runs that package again, leaves the other out and exits 1", func(it *gotest.T) {
 			gotest.Equal(it, 1, changed.Exit, "stderr: %s", changed.Stderr)
-			gotest.Equal(it, "gotest: FAIL exit 1 | tests: 1 vacuous | packages: 1 passed, 0 failed, 0 skipped | changed only: 1 ran, 1 unchanged", lastLine(changed.Stderr))
+			gotest.Equal(it, "gotest: FAIL exit 1 | tests: 1 passed, 0 failed, 0 skipped, 0 not run, 1 vacuous | packages: 1 passed, 0 failed, 0 skipped | changed only: 1 ran, 1 unchanged", lastLine(changed.Stderr))
 		})
 	})
 }
@@ -312,11 +312,11 @@ func (s *CLIRecordTrustTestSuite) TestAPackageAFailedRunDidNotCount(t *gotest.T)
 		w.It("runs both again, leaves out the third that passed, and exits 2, naming the test that never ran", func(it *gotest.T) {
 			gotest.Equal(it, 2, first.Exit, "stderr: %s", first.Stderr)
 			gotest.Contains(it, first.Stderr, "FAIL: census: 1 declared test(s) never ran\n  records/nomrun TestNoMRunTestSuite/TestNeverRuns\n")
-			gotest.Equal(it, "gotest: FAIL exit 2 | tests: 1 not run | packages: 1 passed, 1 failed, 0 skipped | changed only: 2 ran, 1 unchanged", lastLine(first.Stderr))
+			gotest.Equal(it, "gotest: FAIL exit 2 | tests: 2 passed, 0 failed, 0 skipped, 1 not run | packages: 1 passed, 1 failed, 0 skipped | changed only: 2 ran, 1 unchanged", lastLine(first.Stderr))
 		})
 		w.It("a further --changed run runs that package alone and exits 2", func(it *gotest.T) {
 			gotest.Equal(it, 2, second.Exit, "stderr: %s", second.Stderr)
-			gotest.Equal(it, "gotest: FAIL exit 2 | tests: 1 not run | packages: 0 passed, 1 failed, 0 skipped | changed only: 1 ran, 2 unchanged", lastLine(second.Stderr))
+			gotest.Equal(it, "gotest: FAIL exit 2 | tests: 0 passed, 0 failed, 0 skipped, 1 not run | packages: 0 passed, 1 failed, 0 skipped | changed only: 1 ran, 2 unchanged", lastLine(second.Stderr))
 		})
 	})
 }
@@ -330,7 +330,7 @@ func (s *CLIRecordTrustTestSuite) TestATeardownFailureAlone(t *gotest.T) {
 		w.It("runs both packages of that run again and exits 1", func(it *gotest.T) {
 			gotest.Equal(it, 1, changed.Exit, "stderr: %s", changed.Stderr)
 			gotest.Contains(it, changed.Stderr, "shared fixture teardown")
-			gotest.Equal(it, "gotest: FAIL exit 1 | packages: 2 passed, 0 failed, 0 skipped | changed only: 2 ran, 0 unchanged", lastLine(changed.Stderr))
+			gotest.Equal(it, "gotest: FAIL exit 1 | tests: 2 passed, 0 failed, 0 skipped, 0 not run | packages: 2 passed, 0 failed, 0 skipped | changed only: 2 ran, 0 unchanged", lastLine(changed.Stderr))
 		})
 	})
 }
@@ -346,7 +346,7 @@ func (s *CLIRecordTrustTestSuite) TestATeardownFailureBesideAFailedTest(t *gotes
 		w.It("runs all three packages of that run again and exits 1 on the teardown", func(it *gotest.T) {
 			gotest.Equal(it, 1, changed.Exit, "stderr: %s", changed.Stderr)
 			gotest.Contains(it, changed.Stderr, "shared fixture teardown")
-			gotest.Equal(it, "gotest: FAIL exit 1 | packages: 3 passed, 0 failed, 0 skipped | changed only: 3 ran, 0 unchanged", lastLine(changed.Stderr))
+			gotest.Equal(it, "gotest: FAIL exit 1 | tests: 4 passed, 0 failed, 0 skipped, 0 not run | packages: 3 passed, 0 failed, 0 skipped | changed only: 3 ran, 0 unchanged", lastLine(changed.Stderr))
 		})
 	})
 }
@@ -360,7 +360,7 @@ func (s *CLIRecordTrustTestSuite) TestACoverageMinimumThatFailed(t *gotest.T) {
 		w.It("runs the package again and exits 1 on the minimum", func(it *gotest.T) {
 			gotest.Equal(it, 1, changed.Exit, "stderr: %s", changed.Stderr)
 			gotest.Contains(it, changed.Stderr, "FAIL: 50.0% coverage (minimum 90%)\n")
-			gotest.Equal(it, "gotest: FAIL exit 1 | packages: 1 passed, 0 failed, 0 skipped | changed only: 1 ran, 0 unchanged", lastLine(changed.Stderr))
+			gotest.Equal(it, "gotest: FAIL exit 1 | tests: 1 passed, 0 failed, 0 skipped, 0 not run | packages: 1 passed, 0 failed, 0 skipped | changed only: 1 ran, 0 unchanged", lastLine(changed.Stderr))
 		})
 	})
 }
@@ -466,7 +466,7 @@ func (s *CLIRecordTrustTestSuite) TestAFocusedRunBesideAPackageThatDeclaresNoTes
 			gotest.False(it, rec.of("records/plain").Narrowed)
 			gotest.Equal(it, 1, changed.Exit, "stderr: %s", changed.Stderr)
 			gotest.Equal(it, []string{"records/good", "records/bad"}, ranOf(changed.Stdout, "records/good", "records/bad", "records/plain"), "stdout: %s", changed.Stdout)
-			gotest.Equal(it, "gotest: FAIL exit 1 | packages: 1 passed, 1 failed, 0 skipped | changed only: 2 ran, 1 unchanged", lastLine(changed.Stderr))
+			gotest.Equal(it, "gotest: FAIL exit 1 | tests: 1 passed, 2 failed, 0 skipped | packages: 1 passed, 1 failed, 0 skipped | changed only: 2 ran, 1 unchanged", lastLine(changed.Stderr))
 		})
 	})
 }

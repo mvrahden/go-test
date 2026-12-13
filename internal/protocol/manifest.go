@@ -44,8 +44,8 @@ const InputHashField = "InputHash"
 const InterruptedField = "Interrupted"
 
 // EventsSchema numbers what gotest adds to go test's events; it grows when
-// a field is added. 1: InterruptedField.
-const EventsSchema = 1
+// a field is added. 1: InterruptedField. 2: RunResult.Behaviors.
+const EventsSchema = 2
 
 // RunResult is what a run judged: its exit code and the verdicts its stream
 // holds, the run's own package aside.
@@ -56,6 +56,10 @@ type RunResult struct {
 	// test verdicts.
 	Packages Tally  `json:"Packages"`
 	Tests    *Tally `json:"Tests,omitempty"`
+	// Behaviors counts the verdicts of the tests that had no tests of their
+	// own, and of a test that failed while none of its own did; nil where
+	// the run could not count them, as before v1.43.
+	Behaviors *Tally `json:"Behaviors,omitempty"`
 	// NotRun is how many declared units the census found without a verdict;
 	// absent when the census did not judge the run.
 	NotRun *int `json:"NotRun,omitempty"`

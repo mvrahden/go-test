@@ -68,11 +68,12 @@ type goTestEvent struct {
 	// verdict judged, on that verdict.
 	InputHash string `json:",omitempty"`
 	Result    *struct {
-		ExitCode int
-		Packages struct{ Passed, Failed, Skipped int }
-		Tests    struct{ Passed, Failed, Skipped int }
-		NotRun   *int `json:",omitempty"`
-		Vacuous  *int `json:",omitempty"`
+		ExitCode  int
+		Packages  struct{ Passed, Failed, Skipped int }
+		Tests     struct{ Passed, Failed, Skipped int }
+		Behaviors struct{ Passed, Failed, Skipped int }
+		NotRun    *int `json:",omitempty"`
+		Vacuous   *int `json:",omitempty"`
 	} `json:",omitempty"`
 }
 

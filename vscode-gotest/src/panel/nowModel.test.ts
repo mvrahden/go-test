@@ -13,6 +13,7 @@ import {
   nodeAt,
   packageTree,
   packagesIn,
+  liveCounts,
   searchFound,
   FOUND_LEAVES,
   shortNames,
@@ -35,6 +36,7 @@ import {
   type TreeNode,
 } from "./protocol.js";
 import { LiveRuns } from "../liveProgress.js";
+import type { TestEvent } from "../outputParser.js";
 import { clientHelpers } from "./client/helpers.js";
 import { renderNow } from "./client/renderNow.js";
 
@@ -826,6 +828,92 @@ describe("the Now summary", () => {
     );
     expect(m.context.live).toEqual(["Running"]);
     expect(m.failed).toBe(2);
+  });
+
+  it("counts a fuzz target in a running package once, by its own verdict", () => {
+    const live = new LiveRuns();
+    const run = live.start("run: 1 item");
+    const Z = "FuzzSTestSuite_FuzzF";
+    for (const [Action, Test] of [
+      ["pass", `${Z}/seed#0/it_a`],
+      ["pass", `${Z}/seed#0`],
+      ["fail", `${Z}/seed#1`],
+      ["fail", `${Z}/seed#2`],
+      ["run", `${Z}/seed#3`],
+      ["fail", Z],
+      ["pass", "Fuzzy/a"],
+      ["pass", "Fuzzy"],
+    ] as const)
+      run.note({ Time: "", Package: "example.com/m/run", Action, Test });
+    const row = rowsOf(
+      buildNowModel(
+        env(failing(), {
+          modulePaths: ["example.com/m"],
+          live: [{ line: "Running", packages: run.packages }],
+        }),
+      ),
+    ).find((r) => r.name === "run")!;
+    expect(row.counts).toBe("running · 1 failed · 1 passed");
+    expect(liveCounts(run.packages.get("example.com/m/run")!)).toEqual({
+      passed: 1,
+      failed: 1,
+      skipped: 0,
+      running: 0,
+    });
+  });
+
+  // liveRow is the row of example.com/m/run once a run noted events.
+  const liveRow = (events: [TestEvent["Action"], string?][]) => {
+    const run = new LiveRuns().start("run: 1 item");
+    for (const [Action, Test] of events)
+      run.note({ Time: "", Package: "example.com/m/run", Action, Test });
+    const row = rowsOf(
+      buildNowModel(
+        env(failing(), {
+          modulePaths: ["example.com/m"],
+          live: [{ line: "Running", packages: run.packages }],
+        }),
+      ),
+    ).find((r) => r.name === "run")!;
+    return { row, run };
+  };
+
+  it("counts a parent that failed while none of its own did beside them", () => {
+    const { row, run } = liveRow([
+      ["pass", "TestSTestSuite/TestA"],
+      ["fail", "TestSTestSuite"],
+      ["fail"],
+    ]);
+    expect([row.counts, row.tone]).toEqual([
+      "ran · 1 failed · 1 passed",
+      "fail",
+    ]);
+    expect(run.tally).toEqual({ passed: 1, failed: 1, skipped: 0 });
+  });
+
+  it("counts a test run again as often as it ran", () => {
+    const { row, run } = liveRow([
+      ["pass", "TestSTestSuite/TestA"],
+      ["pass", "TestSTestSuite"],
+      ["pass", "TestSTestSuite/TestA"],
+      ["pass", "TestSTestSuite"],
+    ]);
+    expect(row.counts).toBe("running · 2 passed");
+    expect(run.tally).toEqual({ passed: 2, failed: 0, skipped: 0 });
+  });
+
+  it("counts a parent skipped while a test of its own never ended", () => {
+    const { row, run } = liveRow([
+      ["run", "TestSTestSuite"],
+      ["run", "TestSTestSuite/TestA"],
+      ["skip", "TestSTestSuite"],
+    ]);
+    expect([row.counts, row.tone]).toEqual([
+      "running · 0 passed · 1 skipped",
+      "info",
+    ]);
+    expect(run.tally).toEqual({ passed: 0, failed: 0, skipped: 1 });
+    expect(liveCounts(run.packages.get("example.com/m/run")!).running).toBe(1);
   });
 
   it("stays within the message budget on a large document", () => {

@@ -415,18 +415,18 @@ The version subcommand SHALL exit 0 and print the version on stdout.
 - **THEN** prints one JSON document naming the version, the subcommands and the audit's schema
 
 ### Requirement: The event stream's schema
-`gotest version --json` SHALL name under `schemas` the schema of the go test -json stream as `events`, a number that grows when gotest adds a field to its events: 1 says a package verdict an interrupt cut off carries `Interrupted`. A tool reads it to learn what the stream marks before it starts a run.
+`gotest version --json` SHALL name under `schemas` the schema of the go test -json stream as `events`, a number that grows when gotest adds a field to its events: 1 says a package verdict an interrupt cut off carries `Interrupted`, 2 that the run's closing `Result` carries `Behaviors`. A tool reads it to learn what the stream marks before it starts a run.
 
 #### Scenario: Asking what the stream marks
 - **WHEN** the version subcommand is asked with --json what the stream marks
-- **THEN** names schema 1 of events in schemas
+- **THEN** names schema 2 of events in schemas
 
 ### Requirement: Every schema in the version
 `gotest version --json` SHALL name under `schemas`, beside the stream's `events`, every document gotest writes that carries a schema number, with that number: `audit`, the audit's document and record; `scenarios`, the scenarios document; `bench`, the report of bench --json; `benchBaseline`, a saved benchmark baseline. A tool reads them before it parses a document, and a document gotest starts to number is added here.
 
 #### Scenario: Asking which documents carry a schema
 - **WHEN** the version subcommand is asked with --json which documents carry a schema
-- **THEN** names audit, bench, benchBaseline and events in schemas with 1 and scenarios with 2, and no other
+- **THEN** names audit, bench and benchBaseline in schemas with 1, events and scenarios with 2, and no other
 
 ### Requirement: The setup budget's default in the help
 Every help text that lists --setup-timeout SHALL give its default as the fixtures' declared budgets, 30s until the first reports. The cases are the table in `tests/conformance/cli/help_suite_test.go`.
@@ -856,6 +856,51 @@ The `Result` of the stream's last event SHALL hold `Vacuous`, how many tests pas
 - **THEN** closes the stream with their count as Vacuous
 - **AND** a run whose tests reported no count closes it with no Vacuous
 
+### Requirement: The behaviors a run counts
+The `Result` of the stream's last event SHALL hold `Behaviors`, the verdicts of the tests that had no tests of their own and of each test that failed while none of its own did, a fuzz target by its own verdict and no input it replays, a test run again under -count once for each run, and each declared unit the census found without a verdict as one failed.
+
+#### Scenario: A failing It
+- **WHEN** a -json run of a method with one When and two Its ends, one It failing
+- **THEN** closes the stream counting one behavior passed and one failed
+- **AND** four tests failed
+
+#### Scenario: A method that fails after its Its
+- **WHEN** a -json run's method fails after its two Its passed
+- **THEN** counts the method as one failed behavior beside the two passed
+
+#### Scenario: A run given -count=2
+- **WHEN** a -json run of a method with one When and two Its is given -count=2
+- **THEN** counts each It twice and no When, method or suite
+
+#### Scenario: A method the census finds without a verdict
+- **WHEN** a -json run's suite process exits 0 inside a method after one of its Its failed
+- **THEN** counts the It and the method as two failed behaviors, the method not run
+
+#### Scenario: Fuzz targets that replay inputs
+- **WHEN** a -json run of a test beside two fuzz targets ends, one replaying four passing inputs, the other three of which two fail
+- **THEN** counts each target as one behavior, 2 passed and 1 failed
+- **AND** 12 tests passed and 3 failed
+
+### Requirement: The behaviors a text run counts
+A text run SHALL count the behaviors a -json run of its suites counts, from what its suite processes report, but for a subtest started through t.T().Run, which it does not count unless it failed. A suite process that says hello with a version below 3, or none, reports no skipped test, and a text run that holds one SHALL count no behaviors.
+
+#### Scenario: A text and a -json run of one suite
+- **WHEN** a text and a -json run of a package whose Its pass, fail and skip, and whose FailFast suite skips a method, end
+- **THEN** both count 6 behaviors passed, 3 failed and 2 skipped
+
+#### Scenario: Subtests started through t.T().Run
+- **WHEN** a text and a -json run of a suite whose method runs two passing subtests through t.T().Run end
+- **THEN** the -json run counts both subtests and the text run neither
+
+#### Scenario: A text and a -json run of fuzz targets
+- **WHEN** a text and a -json run of a test beside two fuzz targets end, one replaying four passing inputs, the other three of which two fail
+- **THEN** both count 2 behaviors passed and 1 failed
+
+#### Scenario: A suite process that says hello with version 2
+- **WHEN** a text run's suite process says hello with version 2
+- **THEN** records no behaviors
+- **AND** ends stderr with a closing line that counts no tests
+
 ### Requirement: The run a document renders
 spec and summary --format=json SHALL name the run they render in `run`, right after `version`: its `version`, `goVersion`, `args`, `commit`, `dirty`, `agent` and `exitCode`, as the run's events hold them, the exit code left out for a stream the run did not close. A document of a stream without the run's start SHALL hold no `run`.
 
@@ -929,17 +974,21 @@ A text run SHALL print for a coding agent when --agent is given, else when GOTES
 - **THEN** prints no ok line and ends stdout with the closing line
 
 ### Requirement: The closing line
-A text run that reaches its packages SHALL end with one line: `gotest:`; PASS for exit 0 with a test passed, or in a plain text run a package, EMPTY for exit 0 with none, else FAIL; `exit` and the code; under agent output the tests passed, failed, skipped and not run, else those not run if any; then those vacuous if any; the packages passed, failed and skipped; after an agent's failed run, `rerun:` and the command. It SHALL end stdout under agent output, else stderr before --debug's phases.
+A text run that reaches its packages SHALL end with one line: `gotest:`; PASS for exit 0 with a behavior passed, or a package if it counts none, EMPTY for exit 0 with none, else FAIL; `exit` and the code; the behaviors passed, failed, skipped and not run if it counts them, else those not run if any; then those vacuous if any; the packages passed, failed and skipped; after an agent's failed run, `rerun:` and the command. It SHALL end stdout under agent output, else stderr before --debug's phases.
 
 #### Scenario: A passing text run
 - **WHEN** a text run of a passing package ends
 - **THEN** prints on stdout go test's text alone
-- **AND** ends stderr with the closing line naming PASS, exit 0 and 1 package passed
+- **AND** ends stderr with the closing line naming PASS, exit 0, 1 test passed and 1 package passed
 
 #### Scenario: A run with vacuous passes
 - **WHEN** a run of a package with 5 tests that passed without an assertion ends
 - **THEN** a text run ends stderr with the closing line naming PASS, exit 0 and 5 tests vacuous
 - **AND** under agent output with --ci ends stdout with the closing line naming FAIL, exit 1 and 5 vacuous after the tests not run
+
+#### Scenario: The tests a closing line counts
+- **WHEN** a text run of a package whose Its pass, fail and skip, and whose FailFast suite skips a method, ends, under agent output and without
+- **THEN** both end with the closing line counting 6 tests passed, 3 failed and 2 skipped
 
 ### Requirement: The census in a text run
 A text run SHALL take the census of a -json run, under its rules: a function gotest generated that its suite process, exiting 0, neither reported on its channel nor closed with its result line, as under a TestMain that never calls m.Run or an -exec that never starts it, ran none of its declared units, and the run SHALL exit 2, naming each on stderr as -json does. No run's census SHALL judge a run given -count=0 or -h after -args, and a --failed run's SHALL judge only the units it reruns.
@@ -987,12 +1036,12 @@ A suite process whose runtime says hello with version 1 reports no function: it 
 - **THEN** passes with exit 0 and no census failure
 
 ### Requirement: A run's record
-A test run, a -json run, spec and summary SHALL record, when they run their packages, their manifest, their result and the units they failed in `runs/<key>/last.json` under the gotest cache, the key a hash of the working directory, replacing the record before it, but as a --changed run keeps it, and writing nothing into the module. A text run, which keeps no test verdicts, SHALL record no test counts rather than zeros.
+A test run, a -json run, spec and summary SHALL record, when they run their packages, their manifest, their result and the units they failed in `runs/<key>/last.json` under the gotest cache, the key a hash of the working directory, replacing the record before it, but as a --changed run keeps it, and writing nothing into the module. A text run, which keeps no test verdicts, SHALL record the behaviors it counts and no test counts, never zeros for counts it does not have.
 
 #### Scenario: The record of a failing run
 - **WHEN** a text run of a failing package ends
 - **THEN** its record names the failing method and exit code 1
-- **AND** its record holds no test counts
+- **AND** its record holds the behaviors it counted and no test counts
 - **AND** the module holds no file it did not hold before
 
 ### Requirement: Rerunning what failed
@@ -1249,7 +1298,7 @@ A recorded run that writes the go test -json stream without --events-file, a -js
 - **THEN** prints one document opening with version that lists both newest first, with manifest, result and failed units
 - **AND** counts the changed package of the first stale and every other package current
 - **AND** lists the packages each run judged, sorted, with their verdict and InputHash
-- **AND** gives the text runs no test counts
+- **AND** gives the text runs their behaviors and no test counts
 - **AND** names the directory the records are kept in, which holds a file for each
 - **AND** the text format prints one line for each, newest first
 
@@ -1281,11 +1330,15 @@ A command that reads a saved stream, summary, spec and scenarios given --input, 
 - **AND** runs --import keeps it as the run
 
 ### Requirement: The word of a listed run
-The text format of `gotest runs` SHALL print for each run the closing line's word: FAIL for a non-zero exit code, EMPTY for exit 0 with nothing passed, tests where the run counted them and packages otherwise, and PASS for any other.
+The text format of `gotest runs` SHALL print for each run the closing line's word: FAIL for a non-zero exit code, EMPTY for exit 0 with nothing passed, counting behaviors where the record holds them, else tests, else packages, and PASS for any other.
 
 #### Scenario: A run that ran nothing
 - **WHEN** gotest runs follows a --changed run that left every package out
 - **THEN** the text format prints EMPTY exit 0 for it and PASS exit 0 for the run before it
+
+#### Scenario: A record without behaviors
+- **WHEN** gotest runs lists a record that counts tests and no behaviors, as gotest before v1.43 wrote one, all its tests skipped
+- **THEN** the text format prints EMPTY exit 0 for it
 
 ### Requirement: An agent's hook events
 `gotest hook <event>` SHALL read a coding agent's hook event as JSON on stdin and never deny the agent a tool: it SHALL exit 0, writing nothing or one JSON object, for post-edit and pre-shell one whose hookSpecificOutput carries additionalContext and no permission decision, and SHALL exit 1, never 2, on an event it does not know.

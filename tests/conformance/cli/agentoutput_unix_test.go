@@ -32,13 +32,14 @@ func (s *CLIAgentOutputTestSuite) TestASuiteBinaryThatNeverRunsItsTests(t *gotes
 		})
 		w.It("the closing line counts 1 test not run", func(it *gotest.T) {
 			for sub, r := range gotest.Each(it, []struct {
-				Desc string
-				run  testkit.Run
+				Desc  string
+				run   testkit.Run
+				tests string
 			}{
-				{Desc: "a TestMain that never calls m.Run", run: noMRun},
-				{Desc: "-exec true", run: execTrue},
+				{Desc: "a TestMain that never calls m.Run", run: noMRun, tests: "0 passed, 0 failed, 0 skipped, 1 not run"},
+				{Desc: "-exec true", run: execTrue, tests: "1 not run"},
 			}) {
-				gotest.Equal(sub, "gotest: FAIL exit 2 | tests: 1 not run | packages: 0 passed, 1 failed, 0 skipped", lastLine(r.run.Stderr))
+				gotest.Equal(sub, "gotest: FAIL exit 2 | tests: "+r.tests+" | packages: 0 passed, 1 failed, 0 skipped", lastLine(r.run.Stderr))
 			}
 		})
 	})

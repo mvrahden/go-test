@@ -1,0 +1,15 @@
+Expect: ^FAIL .*conformance/cli CLIBehaviors .* / counts the method as one failed behavior beside the two passed \(
+Expect: ^FAIL .*conformance/cli CLIBehaviors .* / both count 6 behaviors passed, 3 failed and 2 skipped \(
+Clause: when a -json run's method fails after its two Its passed → counts the method as one failed behavior beside the two passed
+Clause: when a text and a -json run of a package whose Its pass, fail and skip, and whose FailFast suite skips a method, end → both count 6 behaviors passed, 3 failed and 2 skipped
+--- a/internal/gotestrunner/behaviors.go
++++ b/internal/gotestrunner/behaviors.go
+@@ -33,7 +33,7 @@
+ 		s = &behaviorSets{parents: map[string]bool{}, failedParents: map[string]bool{}}
+ 		c.pkgs[pkg] = s
+ 	}
+-	counted := !s.parents[test] || action == "fail" && !s.failedParents[test]
++	counted := !s.parents[test]
+ 	// Every prefix: a subtest's own name may hold a slash.
+ 	for i := strings.IndexByte(test, '/'); i > 0; i = nextSlash(test, i) {
+ 		s.parents[test[:i]] = true

@@ -111,6 +111,15 @@ func (c *OutputCollector) judged() (*protocol.RunResult, []protocol.FailedUnit) 
 	for _, m := range c.missing {
 		failed = append(failed, failedUnit(m.Pkg, m.Path))
 	}
+	if c.behaviors != nil && !c.noBehaviors {
+		// The census books the units it found without a verdict failed, as
+		// a -json run's stream does.
+		b := *c.behaviors
+		if c.notRun != nil {
+			b.Failed += *c.notRun
+		}
+		res.Behaviors = &b
+	}
 	return &res, narrowFailures(append(failed, c.vacuousUnits()...))
 }
 

@@ -36,8 +36,11 @@ export interface RunsEntry {
   result: {
     exitCode: number;
     packages: RunsTally;
-    // Absent for a run that kept no test counts (a text run).
+    // Every test verdict; absent for a text run.
     tests?: RunsTally;
+    // The tests that had no tests of their own; absent for a run that could
+    // not count them, and from a record an older CLI wrote.
+    behaviors?: RunsTally;
     notRun?: number;
     vacuous?: number;
   };
@@ -92,13 +95,16 @@ export function parseRunsDocument(stdout: string): RunsDocument | undefined {
       ? (r.packages as RunsEntry["packages"])
       : { total: 0, current: 0, stale: 0, unknown: 0 };
     const tests = isObj(e.result.tests) ? e.result.tests : undefined;
+    const behaviors = isObj(e.result.behaviors)
+      ? e.result.behaviors
+      : undefined;
     runs.push({
       ...e,
       manifest: {
         ...e.manifest,
         args: Array.isArray(e.manifest.args) ? e.manifest.args : [],
       },
-      result: { ...e.result, tests },
+      result: { ...e.result, tests, behaviors },
       failed,
       ran,
       packages,
@@ -277,10 +283,10 @@ export function runTitle(m: RunsManifest): string {
   return title;
 }
 
-// countsText words a record's tests; a record without counts says so, never
-// zero passed.
+// countsText words a record's behaviors, else the tests of an older record;
+// a record without counts says so, never zero passed.
 export function countsText(r: RunsEntry["result"]): string {
-  const t = r.tests;
+  const t = r.behaviors ?? r.tests;
   const pk = r.packages;
   if (
     !t ||

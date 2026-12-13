@@ -5,8 +5,8 @@ Clause: when a text run's suite process exits 0 from inside its last test → fa
 @@ -35,7 +35,7 @@
  
  // Version is the protocol version a hello line carries. From 2 on, done lines
- // follow.
--const Version = 2
+ // follow; from 3 on, the counts file of a text run names each skipped leaf.
+-const Version = 3
 +const Version = 1
  
  // MaxLine is the longest line in bytes, its newline included.

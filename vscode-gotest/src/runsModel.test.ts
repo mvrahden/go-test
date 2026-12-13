@@ -50,6 +50,25 @@ describe("parseRunsDocument", () => {
     expect(doc?.runs.map((r) => r.id)).toEqual([entry().id]);
   });
 
+  it("reads a run's behaviors, and drops behaviors that are no counts", () => {
+    const behaviors = { passed: 2, failed: 1, skipped: 0 };
+    const doc = parseRunsDocument(
+      JSON.stringify({
+        version: "v1",
+        dir: "/w",
+        runs: [
+          entry({ id: "counted", result: { ...entry().result, behaviors } }),
+          {
+            ...entry({ id: "bogus" }),
+            result: { ...entry().result, behaviors: 3 },
+          },
+        ],
+      }),
+    )!;
+    expect(doc.runs[0].result.behaviors).toEqual(behaviors);
+    expect(doc.runs[1].result.behaviors).toBeUndefined();
+  });
+
   it("reads the directory the records are kept in, absent from an older CLI", () => {
     const named = parseRunsDocument(
       JSON.stringify({
@@ -177,6 +196,19 @@ describe("how a record reads", () => {
 
   it("counts its tests, and says so when it kept none rather than zero passed", () => {
     expect(countsText(entry().result)).toBe("19 passed");
+    expect(
+      countsText({
+        ...entry().result,
+        behaviors: { passed: 7, failed: 1, skipped: 2 },
+      }),
+    ).toBe("7 passed · 1 failed · 2 skipped");
+    expect(
+      countsText({
+        exitCode: 0,
+        packages: { passed: 1, failed: 0, skipped: 0 },
+        behaviors: { passed: 3, failed: 0, skipped: 0 },
+      }),
+    ).toBe("3 passed");
     expect(
       countsText({
         exitCode: 1,

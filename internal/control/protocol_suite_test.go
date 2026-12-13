@@ -162,7 +162,7 @@ func (s *ProtocolTestSuite) TestFormat(t *gotest.T) {
 		line control.Line
 		want string
 	}{
-		{Desc: "a hello", line: control.Line{Kind: control.Hello, Version: control.Version, PID: 4242}, want: "hello 2 4242\n"},
+		{Desc: "a hello", line: control.Line{Kind: control.Hello, Version: control.Version, PID: 4242}, want: "hello 3 4242\n"},
 		{Desc: "a budget", line: control.Line{Kind: control.Budget, Duration: 5*time.Minute + 30*time.Second}, want: "budget 5m30s\n"},
 		{Desc: "a budget in microseconds, in ASCII", line: control.Line{Kind: control.Budget, Duration: 1500 * time.Nanosecond}, want: "budget 1.5us\n"},
 		{Desc: "a stopped", line: control.Line{Kind: control.Stopped, Reason: "runner-gone"}, want: "stopped runner-gone\n"},

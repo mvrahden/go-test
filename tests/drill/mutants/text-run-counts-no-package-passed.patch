@@ -1,5 +1,5 @@
-Expect: ^FAIL .*conformance/cli CLIAgentOutput .* / ends stderr with the closing line naming PASS, exit 0 and 1 package passed \(
-Clause: when a text run of a passing package ends → ends stderr with the closing line naming PASS, exit 0 and 1 package passed
+Expect: ^FAIL .*conformance/cli CLIAgentOutput .* / ends stderr with the closing line naming PASS, exit 0, 1 test passed and 1 package passed \(
+Clause: when a text run of a passing package ends → ends stderr with the closing line naming PASS, exit 0, 1 test passed and 1 package passed
 --- a/internal/gotestrunner/runrecord.go
 +++ b/internal/gotestrunner/runrecord.go
 @@ -105,7 +105,6 @@ func (c *OutputCollector) judged() (*protocol.RunResult, []protocol.FailedUnit)

@@ -35,11 +35,12 @@ type runEvent struct {
 		Agent     string
 	}
 	Result *struct {
-		ExitCode int
-		Packages struct{ Passed, Failed, Skipped int }
-		Tests    struct{ Passed, Failed, Skipped int }
-		NotRun   *int
-		Vacuous  *int
+		ExitCode  int
+		Packages  struct{ Passed, Failed, Skipped int }
+		Tests     struct{ Passed, Failed, Skipped int }
+		Behaviors *struct{ Passed, Failed, Skipped int }
+		NotRun    *int
+		Vacuous   *int
 	}
 }
 
@@ -200,7 +201,7 @@ func (s *CLIRunManifestTestSuite) TestARunUnderAnAgent(t *gotest.T) {
 				run, err := testkit.RunCLIWithEnv(sub.Context(), ".", inCache(sub.TempDir(), r.env...), "../testdata/passing/")
 				gotest.NoError(sub, err)
 				gotest.Equal(sub, 0, run.Exit, "stderr: %s", run.Stderr)
-				gotest.Equal(sub, "gotest: PASS exit 0 | tests: 2 passed, 0 failed, 0 skipped, 0 not run | packages: 1 passed, 0 failed, 0 skipped\n", run.Stdout)
+				gotest.Equal(sub, "gotest: PASS exit 0 | tests: 1 passed, 0 failed, 0 skipped, 0 not run | packages: 1 passed, 0 failed, 0 skipped\n", run.Stdout)
 				first, _, _ := strings.Cut(run.Stderr, "\n")
 				gotest.Regexp(sub, `^gotest: agent output on \(`+r.why+`\): `, first)
 			}

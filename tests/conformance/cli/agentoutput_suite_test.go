@@ -45,7 +45,7 @@ func (s *CLIAgentOutputTestSuite) TestAFailingRunUnderAnAgent(t *gotest.T) {
 			gotest.NotContains(it, run.Stdout, "testdata/passing")
 		})
 		w.It("ends stdout with the closing line naming FAIL, exit 1, the tests counted and the command that reruns the failures", func(it *gotest.T) {
-			gotest.Equal(it, "gotest: FAIL exit 1 | tests: 2 passed, 2 failed, 0 skipped | packages: 1 passed, 1 failed, 0 skipped | rerun: go run github.com/mvrahden/go-test/cmd/gotest --failed", lastLine(run.Stdout))
+			gotest.Equal(it, "gotest: FAIL exit 1 | tests: 1 passed, 1 failed, 0 skipped | packages: 1 passed, 1 failed, 0 skipped | rerun: go run github.com/mvrahden/go-test/cmd/gotest --failed", lastLine(run.Stdout))
 		})
 		w.It("says first on stderr that agent output is on under CLAUDECODE=1 and that GOTEST_AGENT=0 turns it off", func(it *gotest.T) {
 			first, _, _ := strings.Cut(run.Stderr, "\n")
@@ -89,7 +89,7 @@ func (s *CLIAgentOutputTestSuite) TestAgentOutputAskedFor(t *gotest.T) {
 				run, err := testkit.RunCLIWithEnv(sub.Context(), ".", inCache(sub.TempDir(), r.env...), r.args...)
 				gotest.NoError(sub, err)
 				gotest.Equal(sub, 0, run.Exit, "stderr: %s", run.Stderr)
-				gotest.Equal(sub, "gotest: PASS exit 0 | tests: 2 passed, 0 failed, 0 skipped, 0 not run | packages: 1 passed, 0 failed, 0 skipped\n", run.Stdout)
+				gotest.Equal(sub, "gotest: PASS exit 0 | tests: 1 passed, 0 failed, 0 skipped, 0 not run | packages: 1 passed, 0 failed, 0 skipped\n", run.Stdout)
 			}
 		})
 	})
@@ -104,8 +104,24 @@ func (s *CLIAgentOutputTestSuite) TestAPassingTextRun(t *gotest.T) {
 		w.It("prints on stdout go test's text alone", func(it *gotest.T) {
 			gotest.Regexp(it, `^ok  \t\S+/testdata/passing\t\d+\.\d{3}s\n$`, run.Stdout)
 		})
-		w.It("ends stderr with the closing line naming PASS, exit 0 and 1 package passed", func(it *gotest.T) {
-			gotest.Equal(it, "gotest: PASS exit 0 | packages: 1 passed, 0 failed, 0 skipped", lastLine(run.Stderr))
+		w.It("ends stderr with the closing line naming PASS, exit 0, 1 test passed and 1 package passed", func(it *gotest.T) {
+			gotest.Equal(it, "gotest: PASS exit 0 | tests: 1 passed, 0 failed, 0 skipped, 0 not run | packages: 1 passed, 0 failed, 0 skipped", lastLine(run.Stderr))
+		})
+	})
+}
+
+func (s *CLIAgentOutputTestSuite) TestTheTestsAClosingLineCounts(t *gotest.T) {
+	agent, err := testkit.RunCLIWithEnv(t.Context(), ".", inCache(t.TempDir(), "GOTEST_AGENT=1"), "../testdata/behaviorcount/")
+	gotest.NoError(t, err)
+	plain, err := testkit.RunCLIWithEnv(t.Context(), ".", inCache(t.TempDir(), "GOTEST_AGENT=0"), "../testdata/behaviorcount/")
+	gotest.NoError(t, err)
+
+	t.When("a text run of a package whose Its pass, fail and skip, and whose FailFast suite skips a method, ends, under agent output and without", func(w *gotest.T) {
+		w.It("both end with the closing line counting 6 tests passed, 3 failed and 2 skipped", func(it *gotest.T) {
+			gotest.Equal(it, 1, agent.Exit, "stderr: %s", agent.Stderr)
+			gotest.Regexp(it, `^gotest: FAIL exit 1 \| tests: 6 passed, 3 failed, 2 skipped \| packages: 0 passed, 1 failed, 0 skipped \| rerun: `, lastLine(agent.Stdout))
+			gotest.Equal(it, 1, plain.Exit, "stderr: %s", plain.Stderr)
+			gotest.Equal(it, "gotest: FAIL exit 1 | tests: 6 passed, 3 failed, 2 skipped | packages: 0 passed, 1 failed, 0 skipped", lastLine(plain.Stderr))
 		})
 	})
 }
@@ -170,14 +186,10 @@ func (s *CLIAgentOutputTestSuite) TestTheRecordOfAFailingRun(t *gotest.T) {
 			gotest.Equal(it, 1, rec.Result.ExitCode)
 			gotest.Equal(it, []struct{ Package, Test string }{{"recordmod/failing", "TestFailingTestSuite/TestFails"}}, rec.Failed)
 		})
-		w.It("its record holds no test counts", func(it *gotest.T) {
-			gotest.Len(it, records, 1)
-			data, err := os.ReadFile(records[0])
-			gotest.NoError(it, err)
-			var rec struct{ Result map[string]json.RawMessage }
-			gotest.NoError(it, json.Unmarshal(data, &rec))
-			gotest.Contains(it, rec.Result, "Packages")
-			gotest.NotContains(it, rec.Result, "Tests")
+		w.It("its record holds the behaviors it counted and no test counts", func(it *gotest.T) {
+			raw, behaviors := recordedResult(it, cache)
+			gotest.NotContains(it, raw, "Tests")
+			gotest.Equal(it, &tally{0, 1, 0}, behaviors)
 		})
 		w.It("the module holds no file it did not hold before", func(it *gotest.T) {
 			gotest.Equal(it, before, files(it, module))

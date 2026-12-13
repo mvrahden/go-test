@@ -32,7 +32,8 @@ var (
 
 // openCensus counts the assertions of tt until it ends, then reports them
 // as tt's attributes unless tt opened a subtest, was skipped or was voided.
-// by is the reason the test above declared, nil for none.
+// A skipped leaf is reported to the counts file alone. by is the reason the
+// test above declared, nil for none.
 func openCensus(tt *testing.T, by *string) *census {
 	c := &census{}
 	c.by.Store(by)
@@ -41,7 +42,11 @@ func openCensus(tt *testing.T, by *string) *census {
 	tt.Cleanup(func() {
 		censuses.Delete(tt)
 		openCensuses.Add(-1)
-		if c.nested.Load() || c.void.Load() || tt.Skipped() {
+		if c.nested.Load() || c.void.Load() {
+			return
+		}
+		if tt.Skipped() {
+			writeLine(tt, protocol.LeafCount{Skipped: tt.Name()})
 			return
 		}
 		by, n := c.by.Load(), c.n.Load()
@@ -97,13 +102,18 @@ func ranSubtests(tt *testing.T) bool {
 	return reflect.ValueOf(tt).Elem().FieldByIndex(subtestsField).FieldByName("v").Uint() != 0
 }
 
-// writeCount appends tt's count to countsFile, one line written whole; a test
-// that ran subtests is no leaf, and a failed write leaves the count unknown.
+// writeCount appends tt's count to countsFile.
 func writeCount(tt *testing.T, n int64, by bool) {
+	writeLine(tt, protocol.LeafCount{Test: tt.Name(), Assertions: n, AssertsBy: by, Failed: tt.Failed()})
+}
+
+// writeLine appends lc, tt's line, to countsFile, written whole; a test that
+// ran subtests is no leaf, and a failed write leaves the line unread.
+func writeLine(tt *testing.T, lc protocol.LeafCount) {
 	if countsFile == nil || ranSubtests(tt) {
 		return
 	}
-	line, _ := json.Marshal(protocol.LeafCount{Test: tt.Name(), Assertions: n, AssertsBy: by, Failed: tt.Failed()})
+	line, _ := json.Marshal(lc)
 	countsMu.Lock()
 	defer countsMu.Unlock()
 	_, _ = countsFile.Write(append(line, '\n'))

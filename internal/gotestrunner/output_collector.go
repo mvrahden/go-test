@@ -88,6 +88,10 @@ type OutputCollector struct {
 	// oldRuntime counts the test run's suite processes whose runtime says
 	// hello with version 1: it reports no function.
 	oldRuntime int
+	// behaviors counts a text run's behaviors as its suite processes
+	// reported them, once one did; noBehaviors marks a run that cannot.
+	behaviors   *protocol.Tally
+	noBehaviors bool
 }
 
 type pkgState struct {
@@ -266,7 +270,8 @@ func (c *OutputCollector) recordResultLocked(pkg string, idx int, r SuiteResult,
 
 	switch c.mode {
 	case RunBatchText:
-		c.assertions.observeCounts(pkg, r.Counts, r.Stdout)
+		leaves := c.assertions.observeCounts(pkg, r.Counts, r.Stdout)
+		c.countBehaviors(&r, &leaves)
 		c.flushReadyText()
 	case RunStreamJSON, RunCaptureJSON:
 		if census == nil {
@@ -453,7 +458,7 @@ func (c *OutputCollector) RecordGivenUp(pkg string, idx int, suite, reason strin
 		writeJSONLine(&w, map[string]any{"Time": now, "Action": "fail", "Package": pkg, "Test": suite, "Elapsed": 0})
 		_, _ = c.jsonWriterTo(census).Write(stampBlock(w.Bytes()))
 	}
-	c.recordResultLocked(pkg, idx, SuiteResult{Target: SuiteTarget{SuiteSpec: SuiteSpec{Package: pkg, SuiteName: suite}}, Stderr: []byte(reason + "\n"), ExitCode: 1}, census)
+	c.recordResultLocked(pkg, idx, SuiteResult{Target: SuiteTarget{SuiteSpec: SuiteSpec{Package: pkg, SuiteName: suite}}, Stderr: []byte(reason + "\n"), ExitCode: 1, booked: "fail"}, census)
 }
 
 // RecordStopped books a suite a stop kept from starting: skipped with the
@@ -462,7 +467,7 @@ func (c *OutputCollector) RecordStopped(pkg string, idx int, suite string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	skip := "--- SKIP: " + suite + " (0.00s)\n"
-	r := SuiteResult{Target: SuiteTarget{SuiteSpec: SuiteSpec{Package: pkg, SuiteName: suite}}, ExitCode: 1}
+	r := SuiteResult{Target: SuiteTarget{SuiteSpec: SuiteSpec{Package: pkg, SuiteName: suite}}, ExitCode: 1, booked: "skip"}
 	var census *suiteCensus
 	if c.mode == RunBatchText {
 		r.Stdout = []byte(skip + "    run stopping\n")

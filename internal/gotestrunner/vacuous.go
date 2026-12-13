@@ -125,35 +125,17 @@ func (x *assertionIndex) verdict(key assertionKey, action string) {
 	}
 }
 
-// observeCounts reads the protocol.LeafCount lines a text run's process of
-// pkg wrote, one per leaf that ended; a line cut short by the process's end
-// is no count. A leaf that panicked reported before testing failed it, so a
-// failure its stdout names and no line marks is the leaf's last run.
-func (x *assertionIndex) observeCounts(pkg string, data, stdout []byte) {
-	var leaves []protocol.LeafCount
-	unmarked := textFailedNames(stdout)
-	for line := range bytes.Lines(data) {
-		var lc protocol.LeafCount
-		if !bytes.HasSuffix(line, []byte("\n")) || json.Unmarshal(line, &lc) != nil || lc.Test == "" {
-			continue
-		}
+// observeCounts judges the leaves a text run's process of pkg reported, as
+// readTextLeaves reads them, and returns them.
+func (x *assertionIndex) observeCounts(pkg string, data, stdout []byte) textLeaves {
+	t := readTextLeaves(data, stdout)
+	for _, lc := range t.leaves {
 		x.counted = true
-		if lc.Failed {
-			unmarked[lc.Test]--
-		}
-		leaves = append(leaves, lc)
-	}
-	for i := len(leaves) - 1; i >= 0; i-- {
-		if lc := &leaves[i]; !lc.Failed && unmarked[lc.Test] > 0 {
-			lc.Failed = true
-			unmarked[lc.Test]--
-		}
-	}
-	for _, lc := range leaves {
 		if lc.Assertions == 0 && !lc.AssertsBy && !lc.Failed {
 			x.vacuous = append(x.vacuous, CensusCase{Pkg: pkg, Path: lc.Test})
 		}
 	}
+	return t
 }
 
 // textFailedNames counts the --- FAIL lines of a text run's stdout by test.

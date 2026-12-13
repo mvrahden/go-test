@@ -1,0 +1,15 @@
+Expect: ^FAIL .*conformance/cli CLIBehaviors .* / records no behaviors \(
+Expect: ^FAIL .*conformance/cli CLIBehaviors .* / ends stderr with a closing line that counts no tests \(
+Clause: when a text run's suite process says hello with version 2 → records no behaviors
+Clause: when a text run's suite process says hello with version 2 → ends stderr with a closing line that counts no tests
+--- a/internal/gotestrunner/behaviors.go
++++ b/internal/gotestrunner/behaviors.go
+@@ -187,7 +187,7 @@
+ 
+ // skipsSince is the hello version from which a suite process's counts file
+ // names its skipped leaves.
+-const skipsSince = 3
++const skipsSince = 2
+ 
+ // countBehaviors books the behaviors of r, a text run's suite, read from
+ // t. A run one of whose processes reports no skipped leaf counts none.
