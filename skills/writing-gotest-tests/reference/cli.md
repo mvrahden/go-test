@@ -8,9 +8,8 @@ invocation runs tests — there is NO `test` subcommand:
   `-json` (streams `go test -json` events incl. every subtest name; v1.42+
   the first and last event belong to the package `gotest run`, marked
   `RunLevel`: its start's `Manifest` names the CLI and Go versions, the
-  arguments, the commit and dirty flag and the agent (`AI_AGENT`, else
-  `claude-code` under `CLAUDECODE=1`, else, from v1.42.1, `codex` under
-  `CODEX_CI=1` or `CODEX_THREAD_ID`); its verdict's `Result` carries the
+  arguments, the commit and dirty flag and the agent (see "Agents gotest
+  recognises" below); its verdict's `Result` carries the
   exit code and the counts. `spec`/`summary --format=json` repeat them as
   `run`). A converter that counts packages drops `gotest run` by its name,
   never by `RunLevel`, which a failed shared fixture and a failed build
@@ -35,7 +34,7 @@ invocation runs tests — there is NO `test` subcommand:
   `FAIL` or `EMPTY` (exit 0, nothing passed), `exit <code>`, the counts,
   and how many passed without an assertion, if any, on stderr after go
   test's text. `--agent` (on by itself under
-  `AI_AGENT`, `CLAUDECODE=1` or, from v1.42.1, Codex; `--agent=false` or `GOTEST_AGENT=0` turns
+  an agent of the table below; `--agent=false` or `GOTEST_AGENT=0` turns
   it off) prints only what failed and puts the line last on stdout, with
   the tests counted and the `rerun:` command. A suite binary that ran
   none of its tests, under a `TestMain` that never calls `m.Run` or an
@@ -205,6 +204,27 @@ added to the total.
 `stop` and `force` lines on stdin, a first and a second Ctrl-C; the input's
 end is a stop. For a program driving gotest that cannot signal it (Windows);
 without the flag stdin is never read, and `--input=-` refuses it.
+
+## Agents gotest recognises
+
+The first variable of this table set as its row says names the agent: the
+manifest records it and a text run prints agent output. On v1.42.0 only
+`AI_AGENT` and `CLAUDECODE`; v1.42.1 adds Codex; v1.43 adds the rest and
+passes over an `AI_AGENT` that says no (before v1.43, `AI_AGENT=0` names
+the agent `0`).
+
+| Variable | Value | Agent |
+|---|---|---|
+| `AI_AGENT` | any but `0`, `false`, `no` or `off` | the value |
+| `CLAUDECODE` | `1` | `claude-code` |
+| `CODEX_CI` | `1` | `codex` |
+| `CODEX_THREAD_ID` | any | `codex` |
+| `GEMINI_CLI` | `1` | `gemini-cli` |
+| `COPILOT_CLI` | `1` | `copilot-cli` |
+| `COPILOT_AGENT` | `1` | `copilot` |
+| `OPENCODE` | `1` | `opencode` |
+| `CURSOR_AGENT` | any | `cursor` |
+| `CLINE_ACTIVE` | `true` | `cline` |
 
 ## Benchmarks — `gotest bench` (v1.29+)
 

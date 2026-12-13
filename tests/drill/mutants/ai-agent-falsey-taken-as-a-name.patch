@@ -1,0 +1,15 @@
+Expect: ^FAIL .*conformance/cli CLIRunManifest .* / names no agent, and a text run made so prints go test's text \(
+Expect: ^FAIL .*conformance/cli CLIRunManifest .* / names claude-code when CLAUDECODE=1 is set too \(
+Clause: when a -json run is made under AI_AGENT=0 → names no agent, and a text run made so prints go test's text
+Clause: when a -json run is made under AI_AGENT=0 → names claude-code when CLAUDECODE=1 is set too
+--- a/internal/agentenv/agentenv.go
++++ b/internal/agentenv/agentenv.go
+@@ -57,7 +57,7 @@
+ 		switch {
+ 		case v == "":
+ 		case r.Env == EnvAgent:
+-			if !Falsey(v) {
++			if v != "" {
+ 				return v, i
+ 			}
+ 		case r.Value == "" || v == r.Value:

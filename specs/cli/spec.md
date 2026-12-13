@@ -815,7 +815,7 @@ A -json run, and the run spec or summary renders, SHALL open its go test -json s
 - **THEN** names no commit and no dirty flag, and exits 0
 
 ### Requirement: The agent a run is made under
-A run's agent SHALL be the value of `AI_AGENT` when it is set; else `claude-code` under `CLAUDECODE=1`; else `codex` under `CODEX_CI=1` or a `CODEX_THREAD_ID` that is set, the variables Codex gives each command it runs; else none.
+A run's agent SHALL be named by the first row of the [agent table](../../README.md#agents-gotest-recognises) whose variable the run's environment sets to the row's value, or to any non-blank value where the row names none: by the row's agent, or by the variable's value for `AI_AGENT`. `AI_AGENT` set to `0`, `false`, `no` or `off`, in any case, SHALL match no row, and the table SHALL be read on past it. A run no row matches SHALL name no agent.
 
 #### Scenario: A run under an agent
 - **WHEN** a -json run is made under an agent
@@ -826,6 +826,15 @@ A run's agent SHALL be the value of `AI_AGENT` when it is set; else `claude-code
 - **WHEN** a -json run is made with no AI_AGENT under CODEX_CI=1, or with CODEX_THREAD_ID set
 - **THEN** names the agent codex
 - **AND** a text run made so prints agent output and says on stderr which variable turned it on
+
+#### Scenario: A run under any agent the table names records that name
+- **WHEN** a -json run is made with no AI_AGENT under a row of the agent table alone
+- **THEN** names the agent that row names
+
+#### Scenario: A falsey AI_AGENT
+- **WHEN** a -json run is made under AI_AGENT=0
+- **THEN** names no agent, and a text run made so prints go test's text
+- **AND** names claude-code when CLAUDECODE=1 is set too
 
 ### Requirement: What a run says it judged
 The stream's last event SHALL be the verdict of `gotest run`, `pass` for exit code 0 and `fail` for any other, whose `Result` holds `ExitCode`; `Packages`, the other packages by their last verdict; `Tests`, every test verdict, subtests included; and `NotRun`, the declared units the census found without a verdict, only when the census judged the run. A stopped run SHALL close its stream so too.
@@ -1306,7 +1315,7 @@ In a git checkout of a module that uses gotest, `gotest hook stop` SHALL audit t
 - **THEN** exits 0 and writes nothing
 
 ### Requirement: Lint findings after an agent's edit
-After an agent edits a `_test.go` file in a module that is gotest or requires it, `gotest hook post-edit` SHALL lint the file's package and return what lint reports as additional context. It SHALL write nothing for a package lint finds clean, for a file that is not a test file, outside such a module, and when the lint does not finish within a minute.
+After an agent edits `_test.go` files in a module that is gotest or requires it, named by `tool_input.file_path` or by the Add File, Update File and Move to lines of a Codex patch in `tool_input.command`, `gotest hook post-edit` SHALL lint each file's package once and return what lint reports as one additional context. It SHALL write nothing for packages lint finds clean, for a file that is not a test file, outside such a module, and when the lint does not finish within a minute.
 
 #### Scenario: An edited test file with a lint finding
 - **WHEN** an agent edits a test file whose package has a lint finding, in a module that requires gotest
@@ -1315,6 +1324,14 @@ After an agent edits a `_test.go` file in a module that is gotest or requires it
 #### Scenario: An edit lint has nothing to say about
 - **WHEN** an agent edits a clean test file, a file that is not a test, or a test file in a module without gotest
 - **THEN** exits 0 and writes nothing
+
+#### Scenario: A Codex patch that edits a test file with a lint finding
+- **WHEN** an agent's apply_patch edits a test file whose package has a lint finding, in a module that requires gotest
+- **THEN** exits 0 with the finding as additional context and no permission decision
+
+#### Scenario: A Codex patch across two packages
+- **WHEN** an agent's apply_patch edits test files of two packages that each have a lint finding
+- **THEN** exits 0 with one note that holds the findings of both packages
 
 ### Requirement: A note before go test skips the suites
 Before an agent's shell command runs `go test`, after environment assignments, `env` or a `cd` included, over packages that declare gotest suites in a module that uses gotest, `gotest hook pre-shell` SHALL add a note that go test does not run them, with the command line rewritten to run `go tool gotest` where go.mod declares the tool, else `gotest`. It SHALL write nothing for go test over packages without suites, under -c, -n, -o or -fuzz, outside such a module, and for any other command.
@@ -1326,3 +1343,26 @@ Before an agent's shell command runs `go test`, after environment assignments, `
 #### Scenario: A command that runs no suite
 - **WHEN** an agent is about to run go test over packages with only stdlib tests, or a command other than go test
 - **THEN** exits 0 and writes nothing
+
+### Requirement: A note before a bare gotest
+Before an agent's shell command runs a bare `gotest`, first in a simple command after environment assignments, in a module whose go.mod declares the gotest tool, the plugin's hook wrapper SHALL add a note that this runs the `gotest` on PATH, not the version go.mod pins, and to run `go tool gotest` instead: in the shape `gotest hook pre-shell` answers in, joined before that answer's note when it gives one. It SHALL add none for `go tool gotest`, a gotest named by its path, or another module.
+
+#### Scenario: A bare gotest in a module that pins the tool
+- **WHEN** an agent is about to run a bare gotest in a module whose go.mod declares the gotest tool
+- **THEN** the wrapper exits 0 with a note that the gotest on PATH runs, not the version go.mod pins, and to run go tool gotest instead, and no permission decision
+- **AND** joins the note before the note of gotest hook pre-shell when that gives one
+
+#### Scenario: A gotest the note is not about
+- **WHEN** an agent is about to run go tool gotest, a gotest by its path, or a bare gotest in a module whose go.mod does not declare the tool
+- **THEN** the wrapper exits 0 and writes nothing
+
+### Requirement: The plugin's hooks on Windows
+Each hook of the plugin SHALL also name a `commandWindows`, the command Codex runs on Windows in place of `command`, that runs the PowerShell wrapper `hooks/gotest-hook.ps1` with the same event through `powershell -NoProfile -ExecutionPolicy Bypass -File`, which needs no `sh`. The PowerShell wrapper SHALL answer each event as the sh wrapper does, under Windows PowerShell 5.1 and PowerShell 7.
+
+#### Scenario: The hooks file
+- **WHEN** the plugin's hooks file is read
+- **THEN** each hook runs the PowerShell wrapper with its own event on Windows
+
+#### Scenario: The PowerShell wrapper
+- **WHEN** the PowerShell wrapper and the sh wrapper are handed the same event
+- **THEN** both write the same answer and start the same gotest

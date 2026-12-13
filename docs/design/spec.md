@@ -1621,7 +1621,7 @@ User-facing:
 | Variable | Effect |
 |---|---|
 | `GOTEST_CI` | CI mode: on for `1`, `t`, `T`, `true`, `TRUE` and `True`, off for `0`, `f`, `F`, `false`, `FALSE` and `False`; any other value is refused with exit 2 ([Switch values that are no boolean](../../specs/assertions/spec.md#requirement-switch-values-that-are-no-boolean)); unset, the standard `CI` variable turns it on |
-| `GOTEST_AGENT` | A text run's agent output, off for the same values as `GOTEST_CI` and on for any other; unset, a detected agent (`AI_AGENT`, `CLAUDECODE=1`, Codex's `CODEX_CI=1` or `CODEX_THREAD_ID`) turns it on, and `--agent` wins over it |
+| `GOTEST_AGENT` | A text run's agent output, off for the same values as `GOTEST_CI` and on for any other; unset, an agent the README's [agent table](../../README.md#agents-gotest-recognises) detects turns it on, and `--agent` wins over it |
 | `GOTEST_LIVE` | A `-json` run's live event stream, on for any value but those that turn `GOTEST_CI` off; unset, off; `--live` wins over it, and no other run reads it ([A live event stream](../../specs/cli/spec.md#requirement-a-live-event-stream)) |
 | `GOTEST_CACHE_DIR` | Cache location for test binaries and each working directory's last run record (default `os.UserCacheDir()/gotest`; a run evicts the binaries of a gone checkout, those unused for 7 days, then the least recently used above 5 GiB) |
 | `GOTEST_EXCLUSIVE_LOCK` | `0` lets the run's exclusive scopes overlap another run's; any other value or unset, runs of one module take turns at them through lock files under the cache's `exclusive/` directory ([Exclusive across runs](../../specs/lifecycle/spec.md#requirement-exclusive-across-runs)) |

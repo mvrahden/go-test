@@ -653,6 +653,9 @@ shards of one run do not add up to every mutant exactly once.
 | `agent-variable-ignored` | the agent is never read from `AI_AGENT` | CLI conformance: a run under `AI_AGENT=my-agent` names claude-code |
 | `agent-named-without-a-variable` | the agent is named whenever `CLAUDECODE` is not `0`, set or not | CLI conformance: a run with no agent variable names claude-code |
 | `codex-thread-id-ignored` | the agent is never read from `CODEX_THREAD_ID` | CLI conformance: a run with `CODEX_THREAD_ID` set names no agent and prints no agent output |
+| `agent-any-value-read-as-one` | a row of the agent table that takes any value takes only `1` | CLI conformance: a run under `CURSOR_AGENT=any` or `CODEX_THREAD_ID=thread-1` names no agent |
+| `ai-agent-falsey-taken-as-a-name` | `AI_AGENT=0` names the agent `0` | CLI conformance: a run under `AI_AGENT=0` names an agent and prints agent output |
+| `ai-agent-falsey-ends-detection` | `AI_AGENT=0` stops the table from being read on | CLI conformance: a run under `AI_AGENT=0` and `CLAUDECODE=1` names no agent |
 | `run-tally-counts-every-test-passed` | the run's close counts every test verdict as a pass | CLI conformance: the closing event of a failing run counts no failed test |
 | `run-close-forgets-the-census` | the census's judgement never reaches the run's close | CLI conformance: a passing run's closing event carries no count of units not run |
 | `run-close-claims-a-census` | the run's close counts units not run when the census did not judge | CLI conformance: the closing event of a -run narrowed run carries NotRun |
@@ -1129,6 +1132,12 @@ shards of one run do not add up to every mutant exactly once.
 | `test-variants-built-for-export-data` | the package loader asks for types in its listing with tests, so go list builds every test variant and test main | pkgload: the load with tests asks for types |
 | `run-books-a-cached-result` | a suite that ran before is booked passed without running again | cli conformance: a package run twice runs its tests again and marks nothing cached |
 | `hook-unknown-event-exits-0` | `gotest hook` answers an event it does not know with exit 0 | cli conformance: an unknown hook event exits 1 and names the events |
+| `post-edit-ignores-the-patch-path` | post-edit reads no file from a Codex `apply_patch` in `tool_input.command` | CLI conformance: a Codex patch that edits test files with lint findings gets no note |
+| `plugin-hook-bare-gotest-unnoted` | the sh wrapper never notes a bare `gotest` | CLI conformance: a bare gotest in a module that pins the tool gets no note |
+| `plugin-hook-notes-any-module` | the sh wrapper notes a bare `gotest` whatever go.mod declares | CLI conformance: a bare gotest in a module without the tool line gets a note |
+| `plugin-hook-note-replaces-the-answer` | the sh wrapper's note replaces the answer of `gotest hook pre-shell` | CLI conformance: the CLI's own note is gone from the answer |
+| `plugin-hooks-windows-event-swapped` | the stop hook's `commandWindows` hands the PowerShell wrapper the pre-shell event | CLI conformance: the hooks file's Stop hook runs another event on Windows |
+| `plugin-hook-powershell-bare-gotest-unnoted` | the PowerShell wrapper never notes a bare `gotest` | CLI conformance: the PowerShell wrapper answers a bare gotest unlike the sh wrapper (needs pwsh) |
 | `hook-stop-audits-against-head` | `gotest hook stop` audits against HEAD where origin names a default branch | cli conformance: the stop reason does not name the merge base with origin/main |
 | `hook-stop-lists-information` | `gotest hook stop` lists a changed body among the weakenings | cli conformance: the stop reason names the changed `TestMultiplies` |
 | `hook-stop-reports-again` | `gotest hook stop` forgets what it reported | cli conformance: the second end of the turn blocks again |

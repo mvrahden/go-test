@@ -125,7 +125,7 @@ Flags (gotest — use --double-dash):
   --skip-group=<name>     Leave the suites of this ExclusiveGroup out (repeatable)
   --agent                 Print for a coding agent: what failed, then the verdict
                           as stdout's last line; on under a detected agent
-                          (AI_AGENT, CLAUDECODE=1, or Codex), off with
+                          (AI_AGENT, Claude Code, Codex, ...), off with
                           --agent=false or GOTEST_AGENT=0
   --failed                Rerun only what failed in the last run in this directory
   --changed               Run only the packages changed or failed since the last run
@@ -226,7 +226,7 @@ Flags:
   --skip-group=<name>     Leave the suites of this ExclusiveGroup out (repeatable)
   --agent                 Print for a coding agent: what failed, then the verdict
                           as stdout's last line; on under a detected agent
-                          (AI_AGENT, CLAUDECODE=1, or Codex), off with
+                          (AI_AGENT, Claude Code, Codex, ...), off with
                           --agent=false or GOTEST_AGENT=0
   --failed                Rerun only what failed in the last run in this directory
   --changed               Run only the packages changed or failed since the last run

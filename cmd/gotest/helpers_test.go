@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/mvrahden/go-test/internal/agentenv"
 	"github.com/mvrahden/go-test/internal/testkit"
 	"github.com/mvrahden/go-test/pkg/gotest"
 	"github.com/mvrahden/go-test/tests/gotestcli"
@@ -43,8 +44,10 @@ func cliEnviron() []string {
 	for _, kv := range os.Environ() {
 		name, _, _ := strings.Cut(kv, "=")
 		switch name {
-		case "CI", "GOTEST_CI", "GOTEST_UPDATE_SNAPSHOTS", "GITHUB_ACTIONS", "GITHUB_STEP_SUMMARY", "GITHUB_WORKSPACE",
-			"AI_AGENT", "CLAUDECODE", "CODEX_CI", "CODEX_THREAD_ID", "GOTEST_AGENT":
+		case "CI", "GOTEST_CI", "GOTEST_UPDATE_SNAPSHOTS", "GITHUB_ACTIONS", "GITHUB_STEP_SUMMARY", "GITHUB_WORKSPACE", "GOTEST_AGENT":
+			continue
+		}
+		if slices.Contains(agentenv.Names(), name) {
 			continue
 		}
 		// Windows spells these in any case.

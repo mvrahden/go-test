@@ -51,8 +51,11 @@ func compileGroup(ctx context.Context, group []string, overlayFlag string, build
 	var stderr bytes.Buffer
 	done := make(chan error, 1)
 	go func() {
-		defer logSlowBuild(os.Stderr, what, slowBuildThreshold())()
-		done <- goTestC(ctx, args, env, log, &stderr)
+		built := logSlowBuild(os.Stderr, what, slowBuildThreshold())
+		err := goTestC(ctx, args, env, log, &stderr)
+		// Said before the result is handed on: after it, the caller may be gone.
+		built()
+		done <- err
 	}()
 
 	var safe bool

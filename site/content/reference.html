@@ -692,7 +692,7 @@ percentage = covered / total</div>
           <tr><td><code>gotest clean ./...</code></td><td>Remove orphaned generated files.</td></tr>
           <tr><td><code>gotest refactor toggle-focus &lt;file&gt; &lt;id&gt;</code></td><td>Toggle <code>F_</code>/<code>X_</code> prefixes programmatically.</td></tr>
           <tr><td><code>gotest skill install</code></td><td>Install the coding-agent skill shipped with this version (v1.35.0+); <code>--dir</code> picks the skills directory.</td></tr>
-          <tr><td><code>gotest hook &lt;event&gt;</code></td><td>Answer a coding agent&#39;s hook event read on stdin: lint findings after a test file is edited (<code>post-edit</code>), the gotest command before a <code>go test</code> that would skip the suites (<code>pre-shell</code>), and at the end of a turn the weakenings <code>gotest audit</code> finds, once each (<code>stop</code>). The Claude Code plugin wires it.</td></tr>
+          <tr><td><code>gotest hook &lt;event&gt;</code></td><td>Answer a coding agent&#39;s hook event read on stdin: lint findings after test files are edited, by a file edit or a Codex patch (<code>post-edit</code>), the gotest command before a <code>go test</code> that would skip the suites (<code>pre-shell</code>), and at the end of a turn the weakenings <code>gotest audit</code> finds, once each (<code>stop</code>). The plugin wires it for Claude Code and Codex.</td></tr>
           <tr><td><code>gotest prepare ./...</code></td><td>Start shared fixtures for debugging; blocks until SIGTERM.</td></tr>
           <tr><td><code>gotest version</code></td><td>Print version information.</td></tr>
           <tr><td><code>gotest help [subcommand]</code></td><td>General or subcommand-specific help.</td></tr>

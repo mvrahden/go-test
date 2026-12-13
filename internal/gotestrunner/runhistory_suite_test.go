@@ -179,7 +179,9 @@ func (s *RunHistoryTestSuite) TestWaitingForTheRecordLock(t *gotest.T) {
 	t.It("takes a free lock without a word", func(it *gotest.T) {
 		cache, _, _ := recordLockOf(it)
 		w := new(waitNote)
-		unlock, err := gotestrunner.ExportLockRuns(context.Background(), w, 10*time.Millisecond, cache, "/work")
+		// The product's quiet: a free lock taken on a loaded runner can take
+		// longer than 10ms, and that would be said.
+		unlock, err := gotestrunner.ExportLockRuns(context.Background(), w, 2*time.Second, cache, "/work")
 		gotest.NoError(it, err)
 		unlock()
 		gotest.Empty(it, w.String())
