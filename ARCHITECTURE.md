@@ -1182,6 +1182,10 @@ suite's real exit status: once the suite has exited, it ends the
 converter's input with the result that status gives, so a crash fails the
 package by its status
 ([A crash is the package's failure](specs/lifecycle/spec.md#requirement-a-crash-is-the-packages-failure)).
+The runner keeps what the suite writes and feeds the converter from what it
+kept, on a goroutine of its own, so the reading of the suite's output never
+waits for the converter
+([A converter slow to read](specs/lifecycle/spec.md#requirement-a-converter-slow-to-read)).
 
 `-test.paniconexit0` is what `go test` passes too: an `os.Exit(0)` during a
 test panics and fails the suite instead of ending the process with a pass.

@@ -59,6 +59,11 @@ func converterCmd(ctx context.Context, pkg, dir string) *exec.Cmd {
 // converterGrace bounds the wait for a converter once its input has ended.
 const converterGrace = 5 * time.Second
 
+// converterFeedBound bounds how long a converter may take to read what the
+// suite wrote, counted from the end of the suite's output; a variable so
+// tests can shorten it.
+var converterFeedBound = time.Minute
+
 // reconvertBound bounds a conversion of a whole stream after the suite ended.
 const reconvertBound = time.Minute
 
@@ -69,26 +74,36 @@ var converterStarted = func(*os.Process) {}
 // relay turns a suite's output into test2json events beside the suite: the
 // suite writes stdout and stderr to the relay as one stream, which it keeps
 // and hands on to a converter of its own, so nothing aimed at the suite ever
-// reaches the converter. A converter that ends early is replaced once the
-// suite has ended, by a fresh one over the whole stream.
+// reaches the converter. The converter is fed apart from the keeping, so one
+// slow to read never holds up the reading of the suite's output. A converter
+// that ends early is replaced once the suite has ended, by a fresh one over
+// the whole stream.
 type relay struct {
 	pkg, suite, dir string
 	events, stderr  *bytes.Buffer
 	// live relays the events as the converter writes them; nil for none.
 	live *liveSuite
 
-	// raw is written only by the suite's output copier, and read once the
-	// suite's output is drained.
+	// raw is written only by the suite's output copier, under mu, and read
+	// by the feeder and once the suite's output is drained.
 	raw bytes.Buffer
+
+	mu    sync.Mutex
+	more  *sync.Cond    // raw grew, or the input ended
+	fed   int           // how much of raw the feeder has taken
+	ended bool          // the input is whole: raw, then tail
+	tail  []byte        // what follows raw
+	fedUp chan struct{} // closed once the feeder is done
 
 	cmd      *exec.Cmd // nil when the converter did not start
 	stdin    io.WriteCloser
 	exited   chan struct{} // closed once the converter has been waited for
 	waitErr  error
 	startErr error
-	writeErr error
-	early    bool // the converter exited before its input ended
-	timedOut bool // it had not exited converterGrace after its input ended
+	writeErr error // the feeder's; read once it is done
+	early    bool  // the converter exited before its input ended
+	stalled  bool  // it had not taken its input converterFeedBound after it ended
+	timedOut bool  // it had not exited converterGrace after taking its input
 }
 
 // startRelay starts a converter for target that writes its events to events,
@@ -97,6 +112,7 @@ type relay struct {
 // which finish converts.
 func startRelay(target SuiteTarget, events, stderr *bytes.Buffer, live *liveSuite) *relay { //nolint:gocritic // hugeParam: as startSuite
 	r := &relay{pkg: target.Package, suite: target.SuiteName, dir: target.Dir, events: events, stderr: stderr, live: live}
+	r.more = sync.NewCond(&r.mu)
 	cmd := converterCmd(context.Background(), r.pkg, r.dir)
 	cmd.Stdout, cmd.Stderr = io.Writer(events), stderr
 	if live != nil {
@@ -111,24 +127,52 @@ func startRelay(target SuiteTarget, events, stderr *bytes.Buffer, live *liveSuit
 		return r
 	}
 	converterStarted(cmd.Process)
-	r.cmd, r.stdin, r.exited = cmd, stdin, make(chan struct{})
+	r.cmd, r.stdin, r.exited, r.fedUp = cmd, stdin, make(chan struct{}), make(chan struct{})
 	go func() {
 		r.waitErr = cmd.Wait()
 		close(r.exited)
 	}()
+	go r.feed()
 	return r
 }
 
-// Write keeps p and hands it to the converter. The suite's output is never
-// refused: a converter that took no more is handed nothing after.
+// Write keeps p for the feeder and never waits for the converter. The
+// suite's output is never refused.
 func (r *relay) Write(p []byte) (int, error) {
+	r.mu.Lock()
 	r.raw.Write(p)
-	if r.cmd != nil && r.writeErr == nil {
-		if _, err := r.stdin.Write(p); err != nil {
-			r.writeErr = err
+	r.mu.Unlock()
+	r.more.Signal()
+	return len(p), nil
+}
+
+// feed hands the converter what Write kept, as it comes, then the tail and
+// the end of its input. A write the converter refuses ends it.
+func (r *relay) feed() {
+	defer close(r.fedUp)
+	defer func() { _ = r.stdin.Close() }()
+	for {
+		r.mu.Lock()
+		for r.fed == r.raw.Len() && !r.ended {
+			r.more.Wait()
+		}
+		// Bytes once kept never change, so they are written unlocked.
+		chunk, last := r.raw.Bytes()[r.fed:], r.ended
+		r.fed = r.raw.Len()
+		if last {
+			chunk = append(chunk[:len(chunk):len(chunk)], r.tail...)
+		}
+		r.mu.Unlock()
+		if len(chunk) > 0 {
+			if _, err := r.stdin.Write(chunk); err != nil {
+				r.writeErr = err
+				return
+			}
+		}
+		if last {
+			return
 		}
 	}
-	return len(p), nil
 }
 
 // finish ends the relay once the suite has exited with status and its output
@@ -165,8 +209,9 @@ func (r *relay) finish(status int) error {
 // discard ends the converter of a suite that never started.
 func (r *relay) discard() { r.end(nil) }
 
-// end hands the converter tail and ends its input, then waits for it,
-// converterGrace at most before it is killed.
+// end ends the converter's input after tail, then waits for the converter:
+// converterFeedBound at most to take what is left, and converterGrace at
+// most to exit after, before it is killed.
 func (r *relay) end(tail []byte) {
 	if r.cmd == nil {
 		return
@@ -176,21 +221,32 @@ func (r *relay) end(tail []byte) {
 		r.early = true
 	default:
 	}
-	if len(tail) > 0 && !r.early && r.writeErr == nil {
-		if _, err := r.stdin.Write(tail); err != nil {
-			r.writeErr = err
-		}
-	}
-	_ = r.stdin.Close()
-	timer := time.NewTimer(converterGrace)
-	defer timer.Stop()
+	r.mu.Lock()
+	r.ended, r.tail = true, tail
+	r.mu.Unlock()
+	r.more.Signal()
+	bound := time.NewTimer(converterFeedBound)
+	defer bound.Stop()
 	select {
 	case <-r.exited:
-	case <-timer.C:
-		r.timedOut = true
-		_ = r.cmd.Process.Kill()
-		<-r.exited
+	case <-bound.C:
+		r.stalled = true
+	case <-r.fedUp:
+		grace := time.NewTimer(converterGrace)
+		defer grace.Stop()
+		select {
+		case <-r.exited:
+		case <-grace.C:
+			r.timedOut = true
+		}
 	}
+	if r.stalled || r.timedOut {
+		_ = r.cmd.Process.Kill()
+	}
+	<-r.exited
+	// A feeder still writing, to a pipe something else holds open, ends here.
+	_ = r.stdin.Close()
+	<-r.fedUp
 }
 
 // endedEarly says how the converter ended before it had converted the whole
@@ -199,6 +255,8 @@ func (r *relay) endedEarly() string {
 	switch {
 	case r.startErr != nil:
 		return "it did not start: " + r.startErr.Error()
+	case r.stalled:
+		return fmt.Sprintf("it had not taken the suite's output %s after it ended, and was killed", converterFeedBound)
 	case r.timedOut:
 		return fmt.Sprintf("it had not exited %s after its input ended, and was killed", converterGrace)
 	case r.waitErr != nil:

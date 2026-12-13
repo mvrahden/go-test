@@ -1,0 +1,21 @@
+Expect: ^FAIL .*conformance/lifecycle .* / converts the suite's output once, every verdict in the stream \(
+Clause: when the converter reads nothing until 7s after a suite that wrote 120 KiB has exited → converts the suite's output once, every verdict in the stream
+Clause: when the converter reads nothing until 7s after a suite that wrote 120 KiB has exited → says nothing of the suite on stderr
+--- a/internal/gotestrunner/relay.go
++++ b/internal/gotestrunner/relay.go
+@@ -162,13 +162,14 @@
+ 		if last {
+ 			chunk = append(chunk[:len(chunk):len(chunk)], r.tail...)
+ 		}
+-		r.mu.Unlock()
+ 		if len(chunk) > 0 {
+ 			if _, err := r.stdin.Write(chunk); err != nil {
+ 				r.writeErr = err
++				r.mu.Unlock()
+ 				return
+ 			}
+ 		}
++		r.mu.Unlock()
+ 		if last {
+ 			return
+ 		}

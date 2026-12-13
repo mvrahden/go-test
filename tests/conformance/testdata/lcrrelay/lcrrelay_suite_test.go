@@ -54,13 +54,18 @@ type WaitTestSuite struct{}
 
 func (s *WaitTestSuite) TestWaits(t *gotest.T) {
 	mark("running")
+	awaitRelease()
+	t.T().Log("released")
+}
+
+// awaitRelease waits for the release file, a minute at most.
+func awaitRelease() {
 	release := filepath.Join(os.Getenv("GOTEST_CANARY_DIR"), "release")
 	for deadline := time.Now().Add(time.Minute); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
 		if _, err := os.Stat(release); err == nil {
-			break
+			return
 		}
 	}
-	t.T().Log("released")
 }
 
 func (s *WaitTestSuite) TestAfter(t *gotest.T) {
@@ -71,6 +76,21 @@ func (s *WaitTestSuite) TestRows(t *gotest.T) {
 	for range gotest.Each(t, []struct{ Name string }{{Name: "first"}, {Name: "second"}}) {
 	}
 }
+
+// FloodTestSuite's first method waits for the release file, then logs
+// 120 KiB, 1000 lines, and marks that it did; the method after it passes.
+type FloodTestSuite struct{}
+
+func (s *FloodTestSuite) TestFloods(t *gotest.T) {
+	mark("running")
+	awaitRelease()
+	for i := range 1000 {
+		t.T().Logf("%04d %080d", i, 0)
+	}
+	mark("flooded")
+}
+
+func (s *FloodTestSuite) TestAfter(t *gotest.T) {}
 
 // PauseTestSuite's first method holds for 2s unless its context ends
 // first; the method after it passes.
