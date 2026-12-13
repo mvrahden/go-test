@@ -31,8 +31,13 @@ func RenderText(w io.Writer, d *Document, v Verdict) {
 	for _, p := range d.Unstated {
 		fmt.Fprintf(w, "%-10s %s:%d  %s\n", ClassUnstated, p.File, p.Line, strings.Join(p.Path, " / "))
 	}
-	if n := len(d.Incomplete); n > 0 {
-		fmt.Fprintf(w, "incomplete %d methods declare behaviors source cannot list; a scenario they state reads as unbound (--format=json names them)\n", n)
+	// The note matters only beside a scenario it could explain.
+	if n := IncompleteMethods(d.Incomplete); n > 0 && d.Summary.Statuses[StatusUnbound] > 0 {
+		methods := "methods name"
+		if n == 1 {
+			methods = "method names"
+		}
+		fmt.Fprintf(w, "incomplete %d test %s behaviors only while running, where reading the source cannot find them; a scenario tested there reads as unbound (--format=json lists them)\n", n, methods)
 	}
 	for _, pkg := range d.Unreadable {
 		fmt.Fprintf(w, "unreadable %s\n", pkg)

@@ -169,15 +169,30 @@ function subOf(doc: ScenariosDocument): string {
   return "Judged by the newest verdicts of the Now tab.";
 }
 
+// incompleteMethods counts the methods the CLI's notes name: a method has a
+// note for each place the source cannot read, each "Suite.Method:
+// file:line:col: why", and suites of one name in two files are two methods.
+export function incompleteMethods(notes: string[]): number {
+  const seen = new Set<string>();
+  for (const note of notes) {
+    const m = /^(.*?): (.*?):/.exec(note);
+    seen.add(m ? `${m[1]}\0${m[2]}` : note);
+  }
+  return seen.size;
+}
+
 function noticeOf(doc: ScenariosDocument): string | undefined {
   const parts: string[] = [];
   if (doc.unreadable.length > 0)
     parts.push(
       `${plural(doc.unreadable.length, "package")} could not be read: ${doc.unreadable.join(", ")}.`,
     );
-  if (doc.incomplete.length > 0)
+  // The note matters only beside a scenario it could explain.
+  const methods = incompleteMethods(doc.incomplete);
+  const unbound = doc.summary.statuses.unbound ?? 0;
+  if (methods > 0 && unbound > 0)
     parts.push(
-      `${plural(doc.incomplete.length, "method")} declare behaviors source cannot list; a scenario they state reads as unbound.`,
+      `${plural(unbound, "unbound scenario")} may still have a test: ${methods === 1 ? "1 test method names" : `${methods} test methods name`} behaviors only while running, and scenarios are matched to tests by reading the source. Write a behavior's name as plain text, and a table's rows out, to have it matched.`,
     );
   return parts.length > 0 ? parts.join(" ") : undefined;
 }

@@ -3,6 +3,7 @@ package gotestscenarios
 import (
 	"encoding/json"
 	"io"
+	"strings"
 
 	"github.com/mvrahden/go-test/internal/about"
 	"github.com/mvrahden/go-test/internal/gotestspec"
@@ -54,6 +55,22 @@ type Document struct {
 	Incomplete []string `json:"incomplete"`
 	// Unreadable names the packages that could not be read.
 	Unreadable []string `json:"unreadable"`
+}
+
+// IncompleteMethods counts the methods the notes name. A method has one note
+// for each place the source cannot read, each "Suite.Method: file:line:col:
+// why"; suites of one name in two files are two methods.
+func IncompleteMethods(notes []string) int {
+	seen := map[string]bool{}
+	for _, note := range notes {
+		key := note
+		if method, rest, ok := strings.Cut(note, ": "); ok {
+			file, _, _ := strings.Cut(rest, ":")
+			key = method + "\x00" + file
+		}
+		seen[key] = true
+	}
+	return len(seen)
 }
 
 // Run is the run a stream names in its manifest.

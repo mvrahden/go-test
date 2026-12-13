@@ -60,6 +60,29 @@ function docOf(scenarios: Scenario[]): ScenariosDocument {
 describe("buildScenariosTab", () => {
   const tab = buildScenariosTab(recorded, all);
 
+  it("notes the test methods source cannot read, each once, only beside an unbound scenario", () => {
+    const incomplete = [
+      "CartTestSuite.TestRows: shop/cart_suite_test.go:12:3: Each over entries that are not a literal table",
+      "CartTestSuite.TestRows: shop/cart_suite_test.go:19:4: It description is not a string literal",
+      "CartTestSuite.TestRows: stock/cart_suite_test.go:7:3: It description is not a string literal",
+    ];
+    expect(buildScenariosTab({ ...recorded, incomplete }, all).notice).toBe(
+      "4 unbound scenarios may still have a test: 2 test methods name behaviors only while running, and scenarios are matched to tests by reading the source. Write a behavior's name as plain text, and a table's rows out, to have it matched.",
+    );
+    expect(
+      buildScenariosTab(
+        { ...recorded, incomplete: incomplete.slice(0, 2) },
+        all,
+      ).notice,
+    ).toContain(": 1 test method names behaviors only while running,");
+    const bound = docOf(
+      recorded.scenarios.filter((s) => s.status !== "unbound"),
+    );
+    expect(
+      buildScenariosTab({ ...bound, incomplete }, all).notice,
+    ).toBeUndefined();
+  });
+
   it("counts each status on a chip, failing first", () => {
     expect(tab.chips.map((c) => [c.status, c.count])).toEqual([
       ["failing", 2],
