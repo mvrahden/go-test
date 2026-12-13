@@ -8,14 +8,15 @@ import (
 	"github.com/mvrahden/go-test/pkg/gotest"
 )
 
-// BudgetTestSuite holds until it is stopped. With its 1s SetupTimeout and
-// its fixture's 1s Timeout it reports a teardown budget of 32s.
+// BudgetTestSuite holds until it is stopped: its methods have no deadline.
+// With its 1s SetupTimeout and its fixture's 1s Timeout it reports a
+// teardown budget of 32s, 3.2s under GOTEST_TIMEOUT_SCALE=0.1.
 type BudgetTestSuite struct {
 	Budget *BudgetFixture
 }
 
 func (s *BudgetTestSuite) SuiteConfig() gotest.SuiteConfig {
-	return gotest.SuiteConfig{SetupTimeout: time.Second}
+	return gotest.SuiteConfig{Timeout: gotest.NoDeadline, SetupTimeout: time.Second}
 }
 
 func (s *BudgetTestSuite) TestHolds(t *gotest.T) {

@@ -48,3 +48,14 @@ func (s *CanaryBudgetsTestSuite) TestAStoppedSuiteWithinItsBudgetEndsOnItsOwn(t 
 		t.Errorf("stopbudget: the suite was killed before its teardown budget was spent (the run ended %s after the stop, markers %v):\n%s", took, markers, out)
 	}
 }
+
+// Under GOTEST_TIMEOUT_SCALE=0.1 a stopped suite whose fixture and setup
+// declare 1s reports 3.2s, the scaled 30s headroom included, and is killed
+// before its 20s linger ends.
+func (s *CanaryBudgetsTestSuite) TestTheScaleReachesTheSuiteHeadroom(t *gotest.T) {
+	t.AssertsBy(rawCheck)
+	took, _, out, markers := s.budgetStopped(t, "GOTEST_TIMEOUT_SCALE=0.1", "STOPBUDGET_LINGER=20s")
+	if slices.Contains(markers, "lingered") || took < 3*time.Second || took > 15*time.Second {
+		t.Errorf("stopbudget: the suite was not killed at its scaled 3.2s teardown budget (the run ended %s after the stop, markers %v):\n%s", took, markers, out)
+	}
+}

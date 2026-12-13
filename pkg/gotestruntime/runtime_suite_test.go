@@ -860,8 +860,8 @@ func (s *RuntimeTestSuite) TestBudget_AdvertisedCorrectly(t *gotest.T) {
 
 	mustEqual(t, 0, exitCode)
 
-	// Budget = longest dependency path (2m root + 1m child) + max suite setup (30s) + 30s
-	expected := (2*time.Minute + 1*time.Minute + 30*time.Second + 30*time.Second).String()
+	// Budget = longest dependency path (2m root + 1m child) + max suite setup (30s) + the scaled 30s
+	expected := (2*time.Minute + 1*time.Minute + 30*time.Second + gotestruntime.ScaleDuration(30*time.Second)).String()
 	mustEqual(t, expected, gotestruntime.ExportBudget().String())
 }
 
@@ -891,8 +891,8 @@ func (s *RuntimeTestSuite) TestBudget_NoDeadlineIsNotZeroBudget(t *gotest.T) {
 	})
 	mustEqual(t, 0, exitCode)
 
-	// Each unbounded stage falls back to the 2m default floor: 2m + 2m + 30s + 30s.
-	expected := (2*time.Minute + 2*time.Minute + 30*time.Second + 30*time.Second).String()
+	// Each unbounded stage falls back to the 2m default floor: 2m + 2m + 30s + the scaled 30s.
+	expected := (2*time.Minute + 2*time.Minute + 30*time.Second + gotestruntime.ScaleDuration(30*time.Second)).String()
 	mustEqual(t, expected, gotestruntime.ExportBudget().String())
 }
 
@@ -939,8 +939,8 @@ func (s *RuntimeTestSuite) TestBudget_MultipleRootsUsesMax(t *gotest.T) {
 
 	mustEqual(t, 0, exitCode)
 
-	// Max tree path: max(1m, 3m+2m) = 5m; + 45s suite + 30s headroom
-	expected := (5*time.Minute + 45*time.Second + 30*time.Second).String()
+	// Max tree path: max(1m, 3m+2m) = 5m; + 45s suite + the scaled 30s headroom
+	expected := (5*time.Minute + 45*time.Second + gotestruntime.ScaleDuration(30*time.Second)).String()
 	mustEqual(t, expected, gotestruntime.ExportBudget().String())
 }
 
