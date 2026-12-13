@@ -994,6 +994,14 @@ What v1.42.1 changes:
 
 ## v1.43
 
+**A v1.43 CLI needs gotest v1.43.0 or newer in `go.mod`.** It refuses,
+before any test runs and with exit 2, a module that resolves gotest below
+v1.43.0, and names the `go get -tool` command that moves the pin; the
+VS Code extension refuses a CLI below v1.43.0 with the same command. A
+`go get -tool` pin moves the CLI and the runtime together, so only a CLI
+from elsewhere meets it: a binary on `PATH`, the Action's `version` input,
+the editor.
+
 What v1.43 changes:
 
 1. **The counts are behaviors** — the closing line's `tests:`, `gotest

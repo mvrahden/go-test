@@ -148,10 +148,10 @@ beforeAll(() => {
     { cwd: repoRoot, encoding: "utf-8" },
   );
   expect(built.status, `go build failed: ${built.stderr}`).toBe(0);
-  currentCli = wrapper("gotest-current", "v1.42.0", real, "real");
-  oldCli = wrapper("gotest-old", "v1.42.0", real);
+  currentCli = wrapper("gotest-current", "v1.43.0", real, "real");
+  oldCli = wrapper("gotest-old", "v1.43.0", real);
   // A build between releases of a tree that has audit.
-  const pre = "v1.42.1-0.20261201120000-abcdef123456";
+  const pre = "v1.43.1-0.20261214120000-abcdef123456";
   preCli = wrapper(
     "gotest-pre",
     pre,
@@ -482,7 +482,7 @@ describe.skipIf(sh)("the Change scope", () => {
     const v = s.view();
     expect(v.state).toMatchObject({
       kind: "oldCli",
-      version: "v1.42.0",
+      version: "v1.43.0",
       floor: "v1.42.0",
       canUpgrade: false,
     });

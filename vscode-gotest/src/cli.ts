@@ -22,6 +22,10 @@ export { resolveGoBinary } from "./goBinary.js";
 
 const execFileAsync = promisify(execFile);
 const DEFAULT_MODULE_PATH = "github.com/mvrahden/go-test/cmd/gotest";
+// v1.43.0 is the release whose runtime names each skipped test, which a
+// text run's behavior count reads, and whose CLI counts behaviors and keeps
+// a run's stream, so the CLI's runtime floor moved there and this floor
+// with it.
 // v1.42.0 is the release whose runtime counts assertions and reports what
 // a suite process ran, and whose CLI records runs and audits a change, so
 // the CLI's runtime floor moved there and this floor with it.
@@ -43,7 +47,7 @@ const DEFAULT_MODULE_PATH = "github.com/mvrahden/go-test/cmd/gotest";
 // that older versions do not have. Never below the CLI's
 // gotestgen.MinRuntimeVersion (a Go test guards the order): a CLI the
 // extension accepts must enforce a runtime floor no newer than itself.
-export const MIN_CLI_VERSION = "v1.42.0";
+export const MIN_CLI_VERSION = "v1.43.0";
 
 // The Change scope reads `gotest audit`, which v1.42.0 brings. Whether a
 // CLI has it is asked of the CLI (`version --json`); this is the version
@@ -58,7 +62,8 @@ export const RUNS_COMMAND = "runs";
 
 // The Scenarios tab reads schema 2 of `gotest scenarios --format=json`, the
 // one that can mark a scenario stale; this is the release the upgrade advice
-// names. Whether a CLI writes it is asked of the CLI.
+// names. Whether a CLI writes it is asked of the CLI. The extension's floor
+// is the same release, so a released CLI always writes it.
 export const SCENARIOS_CLI_VERSION = "v1.43.0";
 export const SCENARIOS_COMMAND = "scenarios";
 
