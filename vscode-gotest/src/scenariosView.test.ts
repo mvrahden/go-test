@@ -67,7 +67,7 @@ describe("buildScenariosTab", () => {
       "CartTestSuite.TestRows: stock/cart_suite_test.go:7:3: It description is not a string literal",
     ];
     expect(buildScenariosTab({ ...recorded, incomplete }, all).notice).toBe(
-      "4 unbound scenarios may still have a test: 2 test methods name behaviors only while running, and scenarios are matched to tests by reading the source. Write a behavior's name as plain text, and a table's rows out, to have it matched.",
+      "4 scenarios without a test may still have one: 2 test methods name behaviors only while running, and scenarios are matched to tests by reading the source. Write a behavior's name as plain text, and a table's rows out, to have it matched.",
     );
     expect(
       buildScenariosTab(
@@ -95,10 +95,10 @@ describe("buildScenariosTab", () => {
     ]);
     expect(tab.chips.map((c) => c.label)).toEqual([
       "Failing",
-      "Ambiguous",
-      "Unbound",
-      "Stale",
-      "Vacuous",
+      "Unclear match",
+      "No test",
+      "Out of date",
+      "No assertion",
       "Not run",
       "Verified",
     ]);
@@ -110,8 +110,9 @@ describe("buildScenariosTab", () => {
       scenario({ status: "unbound", line: 20 }),
     ]);
     expect(buildScenariosTab(doc, all).chips.at(-1)).toEqual({
+      tip: "Matched to a test; no run has judged it yet.",
       status: "bound",
-      label: "Bound",
+      label: "Has a test",
       count: 1,
     });
   });
@@ -134,7 +135,9 @@ describe("buildScenariosTab", () => {
       "ambiguous",
       "unbound",
     ]);
-    expect(tab.moreCards).toContain("3 more unbound");
+    expect(tab.moreCards).toBe(
+      "And 3 more (no test). Use the filters above to list them.",
+    );
   });
 
   it("lays a card's clauses out with their places, toned by their own status", () => {
@@ -231,7 +234,7 @@ describe("buildScenariosTab", () => {
   it("counts a capability's scenarios by their own status, and its requirements", () => {
     const checkout = tab.capabilities.find((c) => c.key === "checkout")!;
     expect(checkout.counts).toBe(
-      "2 failing · 1 vacuous · 2 not run · 1 verified",
+      "2 failing · 1 no assertion · 2 not run · 1 verified",
     );
     expect(checkout.tone).toBe("fail");
     expect(checkout.requirements).toBe(

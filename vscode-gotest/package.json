@@ -127,7 +127,7 @@
       },
       {
         "command": "gotest.openEventsFile",
-        "title": "Go Test: Open Events File…"
+        "title": "Go Test: Open Saved Test Results (go test -json)…"
       },
       {
         "command": "gotest.startWatch",
@@ -339,7 +339,7 @@
           "type": "number",
           "default": 60,
           "scope": "resource",
-          "description": "Seconds to wait for debug preparation (overlay generation + shared fixture setup) before timing out"
+          "description": "Seconds to wait while a debug session is prepared (generating the test code and starting shared fixtures) before giving up"
         },
         "gotest.buildTags": {
           "type": "string",
@@ -357,7 +357,7 @@
           "type": "boolean",
           "default": true,
           "scope": "resource",
-          "description": "Show each test's result as it happens: test runs, coverage runs and Run Changed have the CLI stream every suite's events live (GOTEST_LIVE=1) instead of when the suite's process ends"
+          "description": "Show each test's result as it happens, in test runs, coverage runs and Run Changed Packages. When off, a suite's results appear together once the suite has finished"
         },
         "gotest.coverTestOnlyPackages": {
           "type": "boolean",
@@ -413,7 +413,7 @@
           "default": 360,
           "minimum": 10,
           "scope": "resource",
-          "description": "Seconds a cancelled run gets to tear down after its stop, before the CLI is sent force, which releases the fixtures at once, and is killed five seconds later. Must outlast the CLI's own shutdown budget (5m30s), which covers container fixture teardown"
+          "description": "Seconds a cancelled run gets to clean up (AfterAll, fixtures, containers) before it is force-stopped. Keep it above 330: gotest itself allows a stopped run 5m30s to clean up"
         }
       }
     },

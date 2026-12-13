@@ -62,15 +62,15 @@ export function renderChange(h: Helpers) {
       ? `<div class="dim">${esc(ev.text)}${ev.action ? " " + button(ev.action.label, ev.action.act, { scope: "change" }) : ""}${ev.picks
           .map(
             (p) =>
-              ` <span class="pick${p.missing ? " t-warn" : ""}"${p.missing ? ` title="Its events file is gone; the audit does not get it"` : ""}>${esc(p.label)}${button("×", "dropEvidence", { key: p.id, scope: "change" }, "act", ` aria-label="Stop using ${esc(p.label)} as evidence"`)}</span>`,
+              ` <span class="pick${p.missing ? " t-warn" : ""}"${p.missing ? ` data-tip="This run's saved results were deleted, so it is not used"` : ""}>${esc(p.label)}${button("×", "dropEvidence", { key: p.id, scope: "change" }, "act", ` aria-label="Stop using ${esc(p.label)} as evidence"`)}</span>`,
           )
           .join("")}</div>`
       : "";
     const busy =
       m.busy === "run"
-        ? `<div class="live-line" role="status"><span class="dot" aria-hidden="true"></span>Auditing with a run… ${button("Stop", "cancel", { scope: "change" }, "btn small danger")}</div>`
+        ? `<div class="live-line" role="status"><span class="dot" aria-hidden="true"></span>Testing this change… ${button("Stop", "cancel", { scope: "change" }, "btn small danger")}</div>`
         : m.busy
-          ? `<div class="dim" role="status">Auditing…</div>`
+          ? `<div class="dim" role="status">Comparing…</div>`
           : "";
     return `<div class="ctx-top">${head}${base}${h.picker(m.folders, "change")}${m.exit ? `<span class="t-warn">${esc(m.exit)}</span>` : ""}</div>${evidence}${busy}`;
   };
@@ -82,7 +82,7 @@ export function renderChange(h: Helpers) {
       parts.push(`<div class="notice" role="status">${esc(m.notice)}</div>`);
     if (m.error) {
       parts.push(
-        `<div class="notice warn" role="alert">The audit failed.<pre class="row-out">${esc(m.error)}</pre></div>`,
+        `<div class="notice warn" role="alert">The comparison failed.<pre class="row-out">${esc(m.error)}</pre></div>`,
       );
       return parts.join("");
     }
@@ -148,11 +148,11 @@ export function renderChange(h: Helpers) {
       );
       if (l.noCoverage)
         rows.push(
-          `<div class="line-row note"><span class="dim">${esc(l.noCoverage)}</span>${button("Run what changed", "auditRun", { scope: "change" })}</div>`,
+          `<div class="line-row note"><span class="dim">${esc(l.noCoverage)}</span>${button("Test this change", "auditRun", { scope: "change" })}</div>`,
         );
       if (l.note)
         rows.push(
-          `<div class="line-row note"><span class="dim">${esc(l.note)}</span>${l.head ? "" : button("Run what changed", "auditRun", { scope: "change" })}</div>`,
+          `<div class="line-row note"><span class="dim">${esc(l.note)}</span>${l.head ? "" : button("Test this change", "auditRun", { scope: "change" })}</div>`,
         );
       parts.push(
         `<div class="section-head">${h.section("Changed lines no test ran")}${l.head ? `<span class="t-warn">${esc(l.head)}</span>` : ""}</div><div class="list">${rows.join("")}</div><p class="dim footnote">Per-file percentages and line gutters stay in VS Code's Test Coverage view.</p>`,

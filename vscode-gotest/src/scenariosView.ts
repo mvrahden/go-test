@@ -26,19 +26,30 @@ export interface ScenariosFilter {
   query: string;
 }
 
-// The chips' order: what needs a look first.
-const CHIP_ORDER: readonly [ScenarioStatus, string][] = [
-  ["failing", "Failing"],
-  ["ambiguous", "Ambiguous"],
-  ["unbound", "Unbound"],
-  ["stale", "Stale"],
-  ["vacuous", "Vacuous"],
-  ["not-run", "Not run"],
-  ["verified", "Verified"],
-  ["bound", "Bound"],
+// The filters' order: what needs a look first. Each status has the CLI's
+// name, the words the tab shows for it, and what they mean.
+const CHIP_ORDER: readonly [ScenarioStatus, string, string][] = [
+  ["failing", "Failing", "A test of the scenario failed."],
+  [
+    "ambiguous",
+    "Unclear match",
+    "A clause matches more than one test, or one test matches several clauses.",
+  ],
+  ["unbound", "No test", "No test's wording matches the scenario."],
+  [
+    "stale",
+    "Out of date",
+    "The files its tests read changed since the run that judged it.",
+  ],
+  ["vacuous", "No assertion", "Its test passed without running an assertion."],
+  ["not-run", "Not run", "It has a test, which the run did not reach."],
+  ["verified", "Verified", "Every clause has a test, and each passed."],
+  ["bound", "Has a test", "Matched to a test; no run has judged it yet."],
 ];
 
-const WORDS: Record<string, string> = { "not-run": "not run" };
+const WORDS: Record<string, string> = Object.fromEntries(
+  CHIP_ORDER.map(([status, label]) => [status, label.toLowerCase()]),
+);
 
 const CARD_KINDS: readonly ScenarioCard["kind"][] = [
   "failing",
@@ -156,17 +167,17 @@ function headlineOf(doc: ScenariosDocument): string {
   const n = doc.summary.scenarios;
   const attention = attentionOf(doc);
   if (attention > 0)
-    return `${attention} of ${plural(n, "scenario")} failing or ambiguous`;
+    return `${attention} of ${plural(n, "scenario")} failing or matched unclearly`;
   if ((st.unbound ?? 0) > 0)
-    return `${st.unbound} of ${plural(n, "scenario")} unbound`;
+    return `${st.unbound} of ${plural(n, "scenario")} ${st.unbound === 1 ? "has" : "have"} no test`;
   if ((st.verified ?? 0) === n) return `All ${plural(n, "scenario")} verified`;
   return `${plural(n, "scenario")}, none failing`;
 }
 
 function subOf(doc: ScenariosDocument): string {
   if (doc.evidence === "none")
-    return "Judged from source alone: run the tests for verdicts.";
-  return "Judged by the newest verdicts of the Now tab.";
+    return "Matched to tests by reading the source. Run the tests to see which hold.";
+  return "Judged by the newest results in the Now tab.";
 }
 
 // incompleteMethods counts the methods the CLI's notes name: a method has a
@@ -192,7 +203,7 @@ function noticeOf(doc: ScenariosDocument): string | undefined {
   const unbound = doc.summary.statuses.unbound ?? 0;
   if (methods > 0 && unbound > 0)
     parts.push(
-      `${plural(unbound, "unbound scenario")} may still have a test: ${methods === 1 ? "1 test method names" : `${methods} test methods name`} behaviors only while running, and scenarios are matched to tests by reading the source. Write a behavior's name as plain text, and a table's rows out, to have it matched.`,
+      `${plural(unbound, "scenario")} without a test may still have one: ${methods === 1 ? "1 test method names" : `${methods} test methods name`} behaviors only while running, and scenarios are matched to tests by reading the source. Write a behavior's name as plain text, and a table's rows out, to have it matched.`,
     );
   return parts.length > 0 ? parts.join(" ") : undefined;
 }
@@ -217,7 +228,8 @@ export function buildScenariosTab(
   opts: ScenariosFilter,
 ): ScenariosTab {
   const st = doc.summary.statuses;
-  const chips: ScenarioChip[] = CHIP_ORDER.map(([status, label]) => ({
+  const chips: ScenarioChip[] = CHIP_ORDER.map(([status, label, tip]) => ({
+    tip,
     status,
     label,
     count: st[status] ?? 0,
@@ -231,7 +243,8 @@ export function buildScenariosTab(
     const of = shown.filter((s) => s.status === kind);
     const room = Math.max(0, CARD_LIMIT - cards.length);
     cards.push(...of.slice(0, room).map((s) => cardOf(s, kind)));
-    if (of.length > room) left.push(`${of.length - room} more ${kind}`);
+    if (of.length > room)
+      left.push(`${of.length - room} more (${WORDS[kind] ?? kind})`);
   }
 
   const byCap = new Map<string, Scenario[]>();
@@ -278,7 +291,7 @@ export function buildScenariosTab(
     cards,
     moreCards:
       left.length > 0
-        ? `And ${left.join(", ")}; the chips narrow the list to them.`
+        ? `And ${left.join(", ")}. Use the filters above to list them.`
         : undefined,
     capabilities,
     total: `${plural(doc.summary.scenarios, "scenario")} in ${plural(allCaps, "capability", "capabilities")}`,
@@ -384,7 +397,7 @@ export function scenariosTabOf(
     case "older":
       return page({
         title: `The Scenarios tab needs gotest ${inputs.floor}`,
-        text: `${s.version ? `This folder's CLI is ${s.version}. ` : ""}It reads gotest scenarios with stale marks, which ${inputs.floor} brings; the rest of the extension works as before. ${inputs.advice}`,
+        text: `${s.version ? `This folder's CLI is ${s.version}. ` : ""}The tab needs a gotest that can tell when a scenario's result is out of date, which ${inputs.floor} brings. The other tabs work as before. ${inputs.advice}`,
         action: inputs.canUpgrade
           ? { act: "upgrade", label: "Upgrade…" }
           : undefined,
@@ -392,7 +405,7 @@ export function scenariosTabOf(
     case "newer":
       return page({
         title: "Update the extension",
-        text: `This folder's CLI${s.version ? " " + s.version : ""} writes a scenarios document newer than this extension reads.`,
+        text: `This folder's gotest${s.version ? " " + s.version : ""} is newer than this extension understands. Update the extension to see its scenarios.`,
       });
     case "error":
       return {

@@ -286,7 +286,7 @@ export function countsText(r: RunsEntry["result"]): string {
     !t ||
     (t.passed + t.failed + t.skipped === 0 && pk.passed + pk.failed > 0)
   )
-    return "no test counts kept";
+    return "test counts not recorded";
   const parts = [`${num(t.passed)} passed`];
   if (t.failed > 0) parts.push(`${num(t.failed)} failed`);
   if (t.skipped > 0) parts.push(`${num(t.skipped)} skipped`);
@@ -308,12 +308,18 @@ export function freshText(p: RunsEntry["packages"]): {
 } {
   if (p.total === 0) return { text: "no packages", tone: "none" };
   if (p.stale > 0)
-    return { text: `${p.stale} of ${pkgs(p.total)} stale`, tone: "warn" };
+    return {
+      text: `${p.stale} of ${pkgs(p.total)} changed since`,
+      tone: "warn",
+    };
   if (p.current === p.total)
-    return { text: `${pkgs(p.total)}, current`, tone: "pass" };
+    return { text: `${pkgs(p.total)}, up to date`, tone: "pass" };
   if (p.unknown === p.total)
-    return { text: `${pkgs(p.total)}, freshness unknown`, tone: "none" };
-  return { text: `${p.unknown} of ${pkgs(p.total)} unknown`, tone: "none" };
+    return { text: `${pkgs(p.total)}, cannot be checked`, tone: "none" };
+  return {
+    text: `${p.unknown} of ${pkgs(p.total)} cannot be checked`,
+    tone: "none",
+  };
 }
 
 // judgesText is the CLI's count of a record's packages against the tree.
@@ -385,7 +391,10 @@ export function flakyHint(
     if (!failedIt) passed++;
   }
   if (n === 0) return undefined;
-  const runs = `${n} other run${n === 1 ? "" : "s"} on this same tree`;
-  if (passed > 0) return `Passed in ${passed} of ${runs}. Likely flaky.`;
-  return n === 1 ? `Failed in the ${runs} too.` : `Failed in all ${runs} too.`;
+  const runs = `${n} other run${n === 1 ? "" : "s"} of the same files`;
+  if (passed > 0)
+    return `Its method passed in ${passed} of ${runs}. Likely flaky.`;
+  return n === 1
+    ? `Its method failed in the ${runs} too.`
+    : `Its method failed in all ${runs} too.`;
 }

@@ -135,9 +135,9 @@ export function panelApp(env: AppEnv) {
   // --- header ---
 
   const PRIMARY: Record<Tab, string> = {
-    now: "Run changed",
-    change: "Run what changed",
-    scenarios: "Verify",
+    now: "Run changed packages",
+    change: "Test this change",
+    scenarios: "Run scenario tests",
     runs: "Import a CI run",
   };
 
@@ -151,17 +151,17 @@ export function panelApp(env: AppEnv) {
       ["clearResults", "Clear results"],
     ],
     change: [
-      ["changeRefresh", "Audit again from source"],
+      ["changeRefresh", "Compare again, without a test run"],
       ["chooseBase", "Compare with another base…"],
-      ["cancel", "Stop the audit"],
+      ["cancel", "Stop comparing"],
     ],
     scenarios: [
       ["runTests", "Run all tests"],
-      ["runChanged", "Run changed"],
+      ["runChanged", "Run changed packages"],
     ],
     runs: [
-      ["runsRefresh", "List the records again"],
-      ["runChanged", "Run changed"],
+      ["runsRefresh", "Refresh the list"],
+      ["runChanged", "Run changed packages"],
     ],
   };
 
@@ -181,7 +181,10 @@ export function panelApp(env: AppEnv) {
     const sn = st.badges.scenarios ?? 0;
     if (sb) {
       sb.textContent = sn > 0 ? String(sn) : "";
-      sb.setAttribute("aria-label", sn > 0 ? `${sn} failing or ambiguous` : "");
+      sb.setAttribute(
+        "aria-label",
+        sn > 0 ? `${sn} failing or matched unclearly` : "",
+      );
     }
     if (nb) {
       nb.textContent = st.badges.now > 0 ? String(st.badges.now) : "";
@@ -600,7 +603,9 @@ export function panelApp(env: AppEnv) {
 
   // runsNow are the test runs on their way; a watch or a fuzz is not one.
   const runsNow = (): any[] =>
-    st.running.filter((r: any) => String(r.label).startsWith("run:"));
+    st.running.filter((r: any) =>
+      ["run", "run --changed", "coverage"].includes(r.kind),
+    );
 
   // A run on its way shows on Scenarios too: its verdicts land when it
   // ends. It has its own element, so its ticks redraw nothing else.

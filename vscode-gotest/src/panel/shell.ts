@@ -79,7 +79,7 @@ ${CSS}
     <div id="now-all" class="block">
       <div class="all-head">
         <h2 class="eyebrow">All behaviors</h2><span id="now-total" class="dim"></span><span class="grow"></span>
-        <label for="search" class="sr">Search behaviors</label><input id="search" type="search" placeholder="Search opens what it finds" autocomplete="off">
+        <label for="search" class="sr">Search behaviors</label><input id="search" type="search" placeholder="Search behaviors" autocomplete="off">
       </div>
       <div class="all-tools">
         <span class="dim" id="level-label">Open the whole list to</span>
@@ -286,8 +286,11 @@ details.ti[open] > summary .chev { transform: rotate(90deg); }
 /* A row is as tall with its actions as without: they add nothing to its line. */
 .ractions .ibtn { margin: -3px 0; }
 /* An icon says what it does: its label beneath it, as a tooltip the webview draws itself. */
-.ibtn::after { content: attr(aria-label); position: absolute; top: calc(100% + 4px); right: 0; z-index: 40; max-width: min(60vw, 420px); padding: 3px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: normal; border: 1px solid var(--vscode-editorHoverWidget-border, var(--vscode-panel-border)); border-radius: 3px; background: var(--vscode-editorHoverWidget-background, var(--vscode-editorWidget-background)); color: var(--vscode-editorHoverWidget-foreground, var(--vscode-foreground)); box-shadow: 0 2px 8px var(--vscode-widget-shadow); opacity: 0; visibility: hidden; pointer-events: none; }
-.ibtn:hover::after, .ibtn:focus-visible::after { opacity: 1; visibility: visible; transition: opacity 0.1s 0.4s, visibility 0s 0.4s; }
+.chip[data-tip], .pick[data-tip] { position: relative; }
+.chip[data-tip]::after, .pick[data-tip]::after { content: attr(data-tip); left: 0; right: auto; width: max-content; white-space: normal; text-align: left; }
+.ibtn::after { content: attr(aria-label); right: 0; white-space: nowrap; }
+.ibtn::after, .chip[data-tip]::after, .pick[data-tip]::after { position: absolute; top: calc(100% + 4px); z-index: 40; max-width: min(60vw, 420px); padding: 3px 8px; overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: normal; border: 1px solid var(--vscode-editorHoverWidget-border, var(--vscode-panel-border)); border-radius: 3px; background: var(--vscode-editorHoverWidget-background, var(--vscode-editorWidget-background)); color: var(--vscode-editorHoverWidget-foreground, var(--vscode-foreground)); box-shadow: 0 2px 8px var(--vscode-widget-shadow); opacity: 0; visibility: hidden; pointer-events: none; }
+.ibtn:hover::after, .ibtn:focus-visible::after, .chip[data-tip]:hover::after, .chip[data-tip]:focus-visible::after, .pick[data-tip]:hover::after { opacity: 1; visibility: visible; transition: opacity 0.1s 0.4s, visibility 0s 0.4s; }
 .ibtn:hover { background: var(--vscode-toolbar-hoverBackground, var(--vscode-list-hoverBackground)); }
 /* the package and its open suite stay at the top while their rows scroll */
 .ti.k-pkg[aria-expanded="true"] > .tr, .ti.pin.is-open > .tr { position: sticky; top: 0; z-index: 3; }

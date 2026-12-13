@@ -349,7 +349,7 @@ export class BenchRunner {
     const gate = outcome.report.gate;
     if (gate?.breached) {
       vscode.window.showWarningMessage(
-        `Bench gate breached: ${gate.worstKey} +${gate.worstPct.toFixed(1)}% exceeds ${gate.thresholdPct}%.`,
+        `Benchmark limit exceeded: ${gate.worstKey} is ${gate.worstPct.toFixed(1)}% worse than its baseline (limit ${gate.thresholdPct}%).`,
       );
     } else {
       vscode.window.showInformationMessage(

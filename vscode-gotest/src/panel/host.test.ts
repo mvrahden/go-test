@@ -75,7 +75,7 @@ vi.mock("node:child_process", async () => {
 
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
-import { PanelHost } from "./host.js";
+import { PanelHost, sessionLabel } from "./host.js";
 import { COALESCE_MS } from "./poster.js";
 import { parseScenariosDocument } from "../scenariosModel.js";
 import type { ScenariosState } from "../scenariosScope.js";
@@ -668,7 +668,8 @@ describe("the panel's host", () => {
     >[];
     expect(running.length).toBeGreaterThanOrEqual(3);
     expect(running.at(-1)!.items[0]).toMatchObject({
-      label: "fuzz: m/a FuzzX",
+      kind: "fuzz",
+      label: "Fuzzing: m/a FuzzX",
       elapsed: "0:03",
       stopping: false,
     });
@@ -688,8 +689,8 @@ describe("the panel's host", () => {
       { type: "running" }
     >;
     expect(last.items.map((i) => [i.label, i.counts, i.stopping])).toEqual([
-      ["fuzz: m/a FuzzX", undefined, true],
-      ["run: 3 items", "12 started · 10 passed · 1 failed", false],
+      ["Fuzzing: m/a FuzzX", undefined, true],
+      ["Tests: 3 items", "12 started · 10 passed · 1 failed", false],
     ]);
   });
 
@@ -789,7 +790,9 @@ describe("the panel's Scenarios tab", () => {
     expect(fake.webview.html).toContain('id="tab-btn-scenarios"');
     expect(fake.webview.html).not.toMatch(/id="tab-btn-scenarios"[^>]* hidden/);
     expect(scope.ensure).toHaveBeenCalled();
-    expect(model().headline).toBe("5 of 18 scenarios failing or ambiguous");
+    expect(model().headline).toBe(
+      "5 of 18 scenarios failing or matched unclearly",
+    );
     expect(model().canVerify).toBe(true);
     expect(ofType(fake, "badges").at(-1)).toMatchObject({ scenarios: 5 });
   });
@@ -920,5 +923,35 @@ describe("the panel's Scenarios tab", () => {
       "file",
       "/ws/specs/cart/spec.md",
     );
+  });
+});
+
+describe("sessionLabel", () => {
+  it("names each kind of session in words, and one it does not know by its kind", () => {
+    expect(
+      [
+        ["run", "3 items"],
+        ["run --changed", "changed packages"],
+        ["coverage", "m/a"],
+        ["watch", "./..."],
+        ["bench", "m/a"],
+        ["fuzz", "m/a FuzzX"],
+        ["prepare", "/w/a"],
+        ["audit", "against main"],
+        ["audit --run", "against main"],
+        ["other", "x"],
+      ].map(([kind, target]) => sessionLabel(kind, target)),
+    ).toEqual([
+      "Tests: 3 items",
+      "Tests of changed packages",
+      "Tests with coverage: m/a",
+      "Watching: ./...",
+      "Benchmarks: m/a",
+      "Fuzzing: m/a FuzzX",
+      "Preparing to debug: /w/a",
+      "Comparing tests against main",
+      "Comparing tests, with a test run, against main",
+      "other: x",
+    ]);
   });
 });

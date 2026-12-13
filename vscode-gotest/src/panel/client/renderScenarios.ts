@@ -24,13 +24,13 @@ export function renderScenarios(h: Helpers) {
   // A status as a word, as the Now tab shows a verdict.
   const WORD: Record<string, string> = {
     failing: "FAILING",
-    ambiguous: "ambiguous",
-    unbound: "unbound",
-    stale: "stale",
-    vacuous: "vacuous",
+    ambiguous: "unclear match",
+    unbound: "no test",
+    stale: "out of date",
+    vacuous: "no assertion",
     "not-run": "not run",
     verified: "verified",
-    bound: "bound",
+    bound: "has a test",
   };
   const TONE: Record<string, string> = {
     failing: "fail",
@@ -43,8 +43,8 @@ export function renderScenarios(h: Helpers) {
 
   const KIND: Record<ScenarioCard["kind"], string> = {
     failing: "FAILING",
-    ambiguous: "AMBIGUOUS",
-    unbound: "UNBOUND",
+    ambiguous: "UNCLEAR MATCH",
+    unbound: "NO TEST",
   };
 
   // A clause's mark: its tone as a glyph, and as a word for a reader. A
@@ -114,7 +114,7 @@ export function renderScenarios(h: Helpers) {
       : `<div class="chips" role="group" aria-label="Show only">${m.chips
           .map((c) => {
             const on = pressed.includes(c.status);
-            return `<button type="button" class="chip c-${c.status}${on ? " on" : ""}" data-act="scenarioChip" data-status="${c.status}" aria-pressed="${on}"${c.count === 0 && !on ? " disabled" : ""}>${esc(c.label)} <strong>${c.count.toLocaleString("en-US")}</strong></button>`;
+            return `<button type="button" class="chip c-${c.status}${on ? " on" : ""}" data-act="scenarioChip" data-status="${c.status}" aria-pressed="${on}"${c.tip ? ` data-tip="${esc(c.tip)}"` : ""}${c.count === 0 && !on ? " disabled" : ""}>${esc(c.label)} <strong>${c.count.toLocaleString("en-US")}</strong></button>`;
           })
           .join("")}</div>`;
 
@@ -155,11 +155,11 @@ export function renderScenarios(h: Helpers) {
     }
     if (got.rows.length === 0)
       parts.push(
-        `<div class="ti-note lv-2 dim">No scenario of it shows under the chips.</div>`,
+        `<div class="ti-note lv-2 dim">None of its scenarios match the selected filters.</div>`,
       );
     if (got.more)
       parts.push(
-        `<div class="ti-note lv-2 dim">${got.more.toLocaleString("en-US")} more ${got.more === 1 ? "scenario" : "scenarios"}; the chips narrow the list.</div>`,
+        `<div class="ti-note lv-2 dim">${got.more.toLocaleString("en-US")} more ${got.more === 1 ? "scenario" : "scenarios"}. Use the filters above to narrow the list.</div>`,
       );
     return parts.join("");
   };
@@ -210,7 +210,7 @@ export function renderScenarios(h: Helpers) {
       `<div class="section-head">${h.section("Capabilities")}<span class="dim">${esc(m.total)}</span></div>${
         m.capabilities.length > 0
           ? `<div class="list tree">${m.capabilities.map((c) => capability(c, ui)).join("")}</div>`
-          : `<div class="dim">No scenario shows under the chips.</div>`
+          : `<div class="dim">No scenario matches the selected filters.</div>`
       }`,
     );
     return parts.join("");

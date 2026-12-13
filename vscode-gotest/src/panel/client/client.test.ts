@@ -102,7 +102,7 @@ function nowModel(over: Partial<NowModel> = {}): NowModel {
     context: {
       branch: "main",
       commit: "abc",
-      fresh: { text: "verdicts match this tree", tone: "pass" },
+      fresh: { text: "results are up to date with your files", tone: "pass" },
     },
     chips: [
       { status: "fail", label: "Failed", count: 1 },
@@ -138,9 +138,9 @@ const changeTab = (over: Partial<ChangeTab> = {}): ChangeTab => ({
   head: "feat/x",
   base: "main",
   evidence: {
-    text: "Nothing is proven yet: no kept run matches this tree.",
+    text: "Nothing here has been tested yet: no recorded run matches your current files.",
     picks: [],
-    action: { act: "auditRun", label: "Run what changed" },
+    action: { act: "auditRun", label: "Test this change" },
   },
   headline: "2 changes need your decision",
   sub: "1 more is routine.",
@@ -246,6 +246,24 @@ describe("the Now markup", () => {
   });
 
   it("presses the chips the user chose, and words status in text as well as color", () => {
+    // A filter whose word needs it says what it means on hover.
+    expect(
+      NOW.chips(
+        nowModel({
+          chips: [
+            {
+              status: "stale",
+              label: "Out of date",
+              tip: "Results from <before>.",
+              count: 2,
+            },
+          ],
+        }),
+        [],
+      ),
+    ).toContain(
+      'aria-pressed="false" data-tip="Results from &lt;before&gt;.">Out of date <strong>2</strong>',
+    );
     const html = NOW.chips(nowModel(), ["fail"]);
     expect(html).toContain(
       'data-status="fail" aria-pressed="true">Failed <strong>1</strong>',
@@ -366,10 +384,14 @@ describe("the Change markup", () => {
       has: { change: true, scenarios: true, runs: true },
     });
     expect(page).toContain(".ibtn::after { content: attr(aria-label);");
+    // A filter says what its status means the same way.
+    expect(page).toContain(
+      ".chip[data-tip]::after, .pick[data-tip]::after { content: attr(data-tip);",
+    );
     // Actions that end a row lie over it: shown, they take no room from its text.
     expect(page).toContain(".ractions.kb:last-child { position: absolute;");
     expect(page).toMatch(
-      /\.ibtn:hover::after, \.ibtn:focus-visible::after \{ opacity: 1;/,
+      /\.ibtn:hover::after, \.ibtn:focus-visible::after, \.chip\[data-tip\]:hover::after, \.chip\[data-tip\]:focus-visible::after, \.pick\[data-tip\]:hover::after \{ opacity: 1;/,
     );
   });
 
@@ -412,9 +434,9 @@ describe("the Change markup", () => {
 
   it("says which evidence is in use, or that nothing is proven yet with a run to prove it", () => {
     const ctx = CHANGE.context(changeTab());
-    expect(ctx).toContain("Nothing is proven yet");
+    expect(ctx).toContain("Nothing here has been tested yet");
     expect(ctx).toContain(
-      'data-act="auditRun" data-scope="change">Run what changed',
+      'data-act="auditRun" data-scope="change">Test this change',
     );
     expect(ctx).toContain("compared with");
     const stopping = CHANGE.context(changeTab({ busy: "run" }));
@@ -449,12 +471,12 @@ describe("the Runs markup", () => {
       "Passed",
       "2 packages, current",
       "Open results",
-      "Use as evidence",
+      "Use in Change",
       ">Command<",
     ])
       expect(html).toContain(s);
     expect(RUNS.card(card({ evidence: "auto" }), ui)).toContain(
-      "Evidence in use (newest current run)",
+      "Used in Change (newest up-to-date run)",
     );
     expect(RUNS.card(card({ canOpen: false }), ui)).not.toContain(
       "Open results",
@@ -476,12 +498,20 @@ describe("the Runs markup", () => {
 
   it("puts each run in progress on top with its counts and a Stop", () => {
     const html = RUNS.running([
-      { id: 7, label: "fuzz: m/a FuzzX", elapsed: "0:42", stopping: false },
+      {
+        id: 7,
+        kind: "fuzz",
+        label: "Fuzzing: m/a FuzzX",
+        elapsed: "0:42",
+        stopping: false,
+      },
     ]);
     expect(html).toContain("Running now");
     expect(html).toContain('data-act="stopSession" data-session="7"');
     expect(
-      RUNS.running([{ id: 7, label: "x", elapsed: "0:01", stopping: true }]),
+      RUNS.running([
+        { id: 7, kind: "run", label: "x", elapsed: "0:01", stopping: true },
+      ]),
     ).toContain("Stopping…");
   });
 
@@ -507,13 +537,15 @@ describe("the Scenarios markup", () => {
 
   it("opens on the headline, then the chips with their counts, pressed ones marked", () => {
     const html = SCEN.body(scenariosTab(), ["failing"], ui());
-    expect(html).toContain("<h1>5 of 18 scenarios failing or ambiguous</h1>");
+    expect(html).toContain(
+      "<h1>5 of 18 scenarios failing or matched unclearly</h1>",
+    );
     expect(html.indexOf("<h1>")).toBeLessThan(html.indexOf('class="chip'));
     expect(html).toContain(
-      'data-act="scenarioChip" data-status="failing" aria-pressed="true">Failing <strong>2</strong>',
+      'data-act="scenarioChip" data-status="failing" aria-pressed="true" data-tip="A test of the scenario failed.">Failing <strong>2</strong>',
     );
     expect(html).toContain(
-      'data-status="verified" aria-pressed="false">Verified <strong>6</strong>',
+      'data-status="verified" aria-pressed="false" data-tip="Every clause has a test, and each passed.">Verified <strong>6</strong>',
     );
   });
 
@@ -549,7 +581,7 @@ describe("the Scenarios markup", () => {
         `class="ibtn" data-act="scenariosAct" data-op="${op}" data-key="${first.key}" data-clause="1" aria-label="${words}">`,
       );
     expect(SCEN.body(m, [], ui())).toContain(
-      "And 3 more unbound; the chips narrow the list to them.",
+      "And 3 more (no test). Use the filters above to list them.",
     );
   });
 
@@ -768,7 +800,7 @@ describe("the webview's app", () => {
     expect(dom.el("change-body").innerHTML).toContain(
       "2 changes need your decision",
     );
-    expect(dom.el("primary").textContent).toBe("Run what changed");
+    expect(dom.el("primary").textContent).toBe("Test this change");
     expect(dom.posted).toEqual([{ type: "tab", tab: "change" }]);
     expect(dom.state()!.tab).toBe("change");
   });
@@ -778,7 +810,9 @@ describe("the webview's app", () => {
     a.receive({ type: "now", model: nowModel() });
     a.receive({ type: "busy", tab: "now", busy: true });
     expect(dom.el("updating").hidden).toBe(false);
-    expect(dom.el("now-ctx").innerHTML).toContain("verdicts match this tree");
+    expect(dom.el("now-ctx").innerHTML).toContain(
+      "results are up to date with your files",
+    );
     a.receive({ type: "busy", tab: "now", busy: false });
     expect(dom.el("updating").hidden).toBe(true);
   });
@@ -793,12 +827,12 @@ describe("the webview's app", () => {
     expect(dom.el("badge-now").textContent).toBe("");
   });
 
-  it("puts the scenarios failing or ambiguous on the Scenarios label, and nothing at zero", () => {
+  it("puts the scenarios failing or matched unclearly on the Scenarios label, and nothing at zero", () => {
     const { dom, a } = app();
     a.receive({ type: "badges", now: 0, change: 0, scenarios: 5 });
     expect(dom.el("badge-scenarios").textContent).toBe("5");
     expect(dom.el("badge-scenarios").getAttribute("aria-label")).toBe(
-      "5 failing or ambiguous",
+      "5 failing or matched unclearly",
     );
     a.receive({ type: "badges", now: 0, change: 0, scenarios: 0 });
     expect(dom.el("badge-scenarios").textContent).toBe("");
@@ -808,7 +842,7 @@ describe("the webview's app", () => {
     const { dom, a } = app(null, { tab: "scenarios" });
     a.receive({ type: "scenarios", model: scenariosTab() });
     expect(dom.el("tab-scenarios").hidden).toBe(false);
-    expect(dom.el("primary").textContent).toBe("Verify");
+    expect(dom.el("primary").textContent).toBe("Run scenario tests");
     expect(dom.el("primary").disabled).toBe(false);
     dom.posted.length = 0;
     click(a, button({ act: "primary" }));
@@ -823,8 +857,9 @@ describe("the webview's app", () => {
   it("shows a run on its way on the Scenarios tab, Verify off until it ends; a watch is no run", () => {
     const { dom, a } = app(null, { tab: "scenarios" });
     a.receive({ type: "scenarios", model: scenariosTab() });
-    const item = (label: string) => ({
+    const item = (label: string, kind: string) => ({
       id: 7,
+      kind,
       label,
       elapsed: "0:03",
       stopping: false,
@@ -833,16 +868,21 @@ describe("the webview's app", () => {
     // user opened nor the folder picker.
     dom.el("scenarios-body").innerHTML = "the rows as they stood";
     dom.el("scenarios-ctx").innerHTML = "the picker as it stood";
-    a.receive({ type: "running", items: [item("run: 2 items")] });
+    a.receive({ type: "running", items: [item("Tests: 2 items", "run")] });
     expect(dom.el("primary").disabled).toBe(true);
     const block = dom.el("scenarios-running");
-    expect(block.innerHTML).toContain("run: 2 items");
+    expect(block.innerHTML).toContain("Tests: 2 items");
     expect(block.innerHTML).toContain('data-act="stopSession"');
     expect(dom.el("scenarios-body").innerHTML).toBe("the rows as they stood");
     expect(dom.el("scenarios-ctx").innerHTML).toBe("the picker as it stood");
-    a.receive({ type: "running", items: [item("watch: ./...")] });
+    a.receive({ type: "running", items: [item("Watching: ./...", "watch")] });
     expect(dom.el("primary").disabled).toBe(false);
     expect(block.innerHTML).not.toContain("Running now");
+    // A run of the changed packages and a coverage run are test runs too.
+    for (const kind of ["run --changed", "coverage"]) {
+      a.receive({ type: "running", items: [item("a run", kind)] });
+      expect(dom.el("primary").disabled).toBe(true);
+    }
     a.receive({ type: "running", items: [] });
     expect(dom.el("primary").disabled).toBe(false);
   });
@@ -1557,11 +1597,17 @@ describe("the webview's app", () => {
     a.receive({
       type: "running",
       items: [
-        { id: 1, label: "run: 3 items", elapsed: "0:03", stopping: false },
+        {
+          id: 1,
+          kind: "run",
+          label: "Tests: 3 items",
+          elapsed: "0:03",
+          stopping: false,
+        },
       ],
     });
     expect(dom.el("tab-runs").hidden).toBe(false);
-    expect(dom.el("runs-running").innerHTML).toContain("run: 3 items");
+    expect(dom.el("runs-running").innerHTML).toContain("Tests: 3 items");
   });
 
   it("draws what it kept at once after a reload, before the host answers", () => {
@@ -1569,7 +1615,9 @@ describe("the webview's app", () => {
     first.a.receive({ type: "now", model: nowModel() });
     const kept = first.dom.state();
     const { dom } = app(kept);
-    expect(dom.el("now-ctx").innerHTML).toContain("verdicts match this tree");
+    expect(dom.el("now-ctx").innerHTML).toContain(
+      "results are up to date with your files",
+    );
   });
 });
 
@@ -1659,16 +1707,20 @@ describe("the panel's document", () => {
     });
     dom.send({
       type: "running",
-      items: [{ id: 1, label: "x", elapsed: "0:01", stopping: false }],
+      items: [
+        { id: 1, kind: "run", label: "x", elapsed: "0:01", stopping: false },
+      ],
     });
     dom.send({ type: "scenarios", model: scenariosTab() });
     dom.send({ type: "tab", tab: "change" });
     dom.send({ type: "tab", tab: "scenarios" });
     expect(dom.el("scenarios-body").innerHTML).toContain(
-      "5 of 18 scenarios failing or ambiguous",
+      "5 of 18 scenarios failing or matched unclearly",
     );
     dom.send({ type: "tab", tab: "runs" });
-    expect(dom.el("now-ctx").innerHTML).toContain("verdicts match this tree");
+    expect(dom.el("now-ctx").innerHTML).toContain(
+      "results are up to date with your files",
+    );
     expect(dom.el("change-body").innerHTML).toContain(
       "2 changes need your decision",
     );

@@ -167,9 +167,9 @@ export function lastRunText(
   let text = `Last run${when}, ${who}.`;
   const c = run?.changed;
   if (c?.noRecord)
-    text += ` No earlier record, so all ${countNoun(c.ran, "package")} ran.`;
+    text += ` No earlier run is recorded, so all ${countNoun(c.ran, "package")} ran.`;
   else if (c)
-    text += ` Run changed ran ${countNoun(c.ran, "package")} and left out ${c.unchanged} unchanged.`;
+    text += ` Only changed packages ran: ${countNoun(c.ran, "package")}, with ${c.unchanged} unchanged left out.`;
   if (run && run.exitCode === undefined) text += " It did not finish.";
   return text;
 }
@@ -406,7 +406,7 @@ export function buildNowModel(env: NowEnv): NowModel {
         kind: "stale",
         pkg: p.path,
         where: walk.short,
-        name: `${countNoun(p.stats?.behaviors ?? 0, "verdict")} from before its inputs changed`,
+        name: `${countNoun(p.stats?.behaviors ?? 0, "result")} from before this package's files changed`,
         id: p.path,
         pos: [],
       });
@@ -440,7 +440,9 @@ export function buildNowModel(env: NowEnv): NowModel {
             where,
             name: n.display,
             message: [
-              ["Passed without an assertion, and declares no other means."],
+              [
+                "Passed without running an assertion. Add one, or say how it checks with t.AssertsBy.",
+              ],
             ],
             loc: sourceOf(n, p.dir),
             id: ctx.id,
@@ -466,11 +468,11 @@ export function buildNowModel(env: NowEnv): NowModel {
         at !== undefined ? `last run ${formatRanAt(at, env.now)}` : undefined,
       stale: stale || undefined,
       note: stale
-        ? "stale"
+        ? "out of date"
         : env.neverRan(p.path)
           ? "declared, not run yet"
           : fresh === "unknown"
-            ? "freshness unknown"
+            ? "may be out of date"
             : undefined,
     };
     if (filtering) row.matches = matchCount(p, "", env.filters, stale);
@@ -527,8 +529,18 @@ export function buildNowModel(env: NowEnv): NowModel {
   const chips: Chip[] = stats
     ? [
         { status: "fail", label: "Failed", count: failed },
-        { status: "stale", label: "Stale", count: staleBehaviors },
-        { status: "vacuous", label: "Vacuous", count: stats.vacuous ?? 0 },
+        {
+          status: "stale",
+          label: "Out of date",
+          tip: "Results from before the package's files changed.",
+          count: staleBehaviors,
+        },
+        {
+          status: "vacuous",
+          label: "No assertion",
+          tip: "Tests that passed without running an assertion.",
+          count: stats.vacuous ?? 0,
+        },
         { status: "none", label: "Not run", count: stats.notRun ?? 0 },
         ...(stats.skipped > 0
           ? [
@@ -559,7 +571,7 @@ export function buildNowModel(env: NowEnv): NowModel {
       !doc && livePkgs.size === 0
         ? {
             title: "Nothing has run yet",
-            text: "Run the tests, or Run changed to run only what changed since the last record. Every suite, method and behavior then shows here with its newest verdict.",
+            text: "Run the tests, or Run changed packages to run only what changed since the last run. Every suite, method and behavior then shows here with its newest verdict.",
           }
         : undefined,
     error: env.error,
@@ -584,7 +596,7 @@ export function buildNowModel(env: NowEnv): NowModel {
     cards,
     moreCards:
       more.length > 0
-        ? `And ${more.join(", ")}; the chips narrow the rows to them.`
+        ? `And ${more.join(", ")}. Use the filters above to list them.`
         : undefined,
     noSuites:
       noSuites.length > 0
@@ -850,7 +862,7 @@ function moreTotals(s: NonNullable<SpecData["stats"]>): string[] {
   if ((s.benchmarks ?? 0) > 0)
     parts.push(countNoun(s.benchmarks!, "benchmark"));
   if ((s.assertsBy ?? 0) > 0)
-    parts.push(`${num(s.assertsBy!)} asserting by other means`);
+    parts.push(`${num(s.assertsBy!)} checked by other means (AssertsBy)`);
   if ((s.excluded ?? 0) > 0) parts.push(`${s.excluded} excluded`);
   return parts;
 }
@@ -865,15 +877,15 @@ export function freshLine(
   if (stale) return { text: stale, tone: "warn" };
   const judged = paths.filter((p) => freshnessOf(p) === "current").length;
   if (judged > 0 && judged === paths.length)
-    return { text: "verdicts match this tree", tone: "pass" };
+    return { text: "results are up to date with your files", tone: "pass" };
   if (judged > 0)
     return {
-      text: `verdicts match this tree where an input hash says so (${judged} of ${paths.length} packages)`,
+      text: `results are up to date for ${judged} of ${paths.length} packages; the rest cannot be checked`,
       tone: "pass",
     };
   if (paths.some((p) => freshnessOf(p) === "unknown"))
     return {
-      text: "freshness unknown: the run stamped no input hashes",
+      text: "cannot tell whether these results are up to date: run again to be sure",
       tone: "none",
     };
   return undefined;
@@ -899,7 +911,7 @@ function tagsOf(n: SpecNode, twins: boolean): TreeNode["tags"] {
       text: `FUZZ · ${countNoun(n.children.length, "seed")}`,
       tone: "info",
     });
-  if (n.external && twins) tags.push({ text: "EXT." });
+  if (n.external && twins) tags.push({ text: "EXTERNAL PKG" });
   if (n.runs && n.run) tags.push({ text: `RUN ${n.run} OF ${n.runs}` });
   if (n.focused) tags.push({ text: "FOCUSED", tone: "warn" });
   else if (n.excluded || n.status === "skip")
@@ -908,10 +920,15 @@ function tagsOf(n: SpecNode, twins: boolean): TreeNode["tags"] {
       tone: "warn",
     });
   if (n.incomplete)
-    tags.push({ text: "INCOMPLETE: behaviors known only at run time" });
+    tags.push({
+      text: "MORE AT RUN TIME: some behaviors are named only while running",
+    });
   if (n.children.length === 0) {
     if (n.vacuous)
-      tags.push({ text: "VACUOUS: passed without an assertion", tone: "warn" });
+      tags.push({
+        text: "NO ASSERTION: passed without running one",
+        tone: "warn",
+      });
     else if (n.assertsBy) tags.push({ text: `ASSERTS BY: ${n.assertsBy}` });
     else if (n.assertions !== undefined)
       tags.push({ text: countNoun(n.assertions, "assertion") });

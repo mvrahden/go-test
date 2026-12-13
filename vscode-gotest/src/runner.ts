@@ -135,7 +135,7 @@ export class TestRunner {
         : items.length === 1
           ? items[0].id
           : `${items.length} items`;
-      progress = liveRuns.start(`${kind}: ${target}`);
+      progress = liveRuns.start(target);
       session = sessions.add({
         kind,
         folder: folders[0] ?? "",

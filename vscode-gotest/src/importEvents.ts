@@ -87,7 +87,7 @@ export async function openEventsFile(
   let events = testEvents(text);
   if (events.length === 0) {
     vscode.window.showWarningMessage(
-      `gotest: ${path.basename(file)} holds no go test events.`,
+      `gotest: ${path.basename(file)} holds no test results. It should be the output of go test -json or gotest -json.`,
     );
     return undefined;
   }
@@ -137,7 +137,7 @@ export async function openEventsFile(
     const shown = missing.slice(0, 5).join(", ");
     const more = missing.length > 5 ? ` and ${missing.length - 5} more` : "";
     vscode.window.showInformationMessage(
-      `gotest: ${label} names ${missing.length} package(s) this workspace does not hold: ${shown}${more}.`,
+      `gotest: ${missing.length} package(s) in ${label} are not in this workspace, so their results show in the panel only: ${shown}${more}.`,
     );
   }
   run.end();
@@ -214,7 +214,7 @@ async function pickFile(
   }
   const picked = await vscode.window.showOpenDialog({
     canSelectMany: false,
-    openLabel: "Open Events File",
+    openLabel: "Open Test Results",
     filters: {
       "go test -json streams": ["jsonl", "json", "ndjson", "log", "txt"],
       "All files": ["*"],

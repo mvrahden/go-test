@@ -64,5 +64,5 @@ export function staleHeadline(
   }
   if (stale === 0) return undefined;
   const noun = judged === 1 ? "package" : "packages";
-  return `${stale} of ${judged} ${noun} stale: their inputs changed since the run`;
+  return `${stale} of ${judged} ${noun} out of date: their files changed since the run`;
 }

@@ -83,7 +83,7 @@ export const AUDIT_STOPPED_EXIT = 130;
 
 // The notice over the document of an audit whose run was stopped.
 export const STOPPED_NOTICE =
-  "The run was stopped: this audit judged what it reached; the rest reads as not run.";
+  "The run was stopped. Tests it did not reach show as not run.";
 
 // interpretAuditExit reads a finished audit. A document on stdout stands
 // whatever the exit code: 2 still writes one for a package it could not

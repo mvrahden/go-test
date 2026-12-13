@@ -177,6 +177,31 @@ export function parseStoredState(state: unknown): {
 }
 
 // currentBranch names the checked-out branch, undefined when detached.
+// sessionLabel names a CLI session in words: what it does, then to what.
+export function sessionLabel(kind: string, target: string): string {
+  switch (kind) {
+    case "run":
+      return `Tests: ${target}`;
+    case "run --changed":
+      return "Tests of changed packages";
+    case "coverage":
+      return `Tests with coverage: ${target}`;
+    case "watch":
+      return `Watching: ${target}`;
+    case "bench":
+      return `Benchmarks: ${target}`;
+    case "fuzz":
+      return `Fuzzing: ${target}`;
+    case "prepare":
+      return `Preparing to debug: ${target}`;
+    case "audit":
+      return `Comparing tests ${target}`;
+    case "audit --run":
+      return `Comparing tests, with a test run, ${target}`;
+  }
+  return `${kind}: ${target}`;
+}
+
 function currentBranch(dir: string): Promise<string | undefined> {
   return new Promise((resolve) =>
     execFile(
@@ -803,7 +828,7 @@ export class PanelHost implements vscode.Disposable {
       live: this.liveShown().map((r) => ({
         line: r.active
           ? `Running ${r.label} · ${elapsedText(Date.now() - r.startedAt)} · ${tallyText(r.tally)}`
-          : `Ran ${r.label} · ${tallyText(r.tally)} · rendering`,
+          : `Finished ${r.label} · ${tallyText(r.tally)} · updating the list`,
         packages: r.packages,
       })),
       filters: this.filters,
@@ -1701,7 +1726,8 @@ export class PanelHost implements vscode.Disposable {
     const now = Date.now();
     return this.sessionList.list().map((s) => ({
       id: s.id,
-      label: `${s.kind}: ${s.target}`,
+      kind: s.kind,
+      label: sessionLabel(s.kind, s.target),
       elapsed: elapsedText(now - s.startedAt),
       counts: s.progress ? tallyText(s.progress.tally) : undefined,
       stopping: s.stopping,

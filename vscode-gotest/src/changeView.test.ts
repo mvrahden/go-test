@@ -13,6 +13,7 @@ import {
   hasReason,
   ROUTINE,
   type ChangeView,
+  markWords,
 } from "./changeView.js";
 import { buildChangeModel, type AuditDocument } from "./auditModel.js";
 import { interpretAuditExit } from "./changeScope.js";
@@ -131,7 +132,9 @@ describe("the Change tab", () => {
   it("opens on how many changes need a decision, and what else the audit found", () => {
     const t = buildChangeTab(view());
     expect(t.headline).toBe("2 changes need your decision");
-    expect(t.sub).toBe("1 behaviors added, 1 removed, 0 changed.");
+    expect(t.sub).toBe(
+      "Each weakens a test or has no passing result. Fix it, or accept it. 1 behaviors added, 1 removed, 0 changed.",
+    );
     expect(t.head).toBe("feat/x");
     expect(t.base).toBe("merge-base with origin/main (aaaa1111)");
     expect(t.openCount).toBe(2);
@@ -149,7 +152,7 @@ describe("the Change tab", () => {
     expect(t.decisions).toEqual([
       {
         key: "f-budget",
-        kind: "Budget",
+        kind: "Timeout",
         tone: "warn",
         what: "Cart",
         fact: "Timeout 10s → Timeout 1m0s",
@@ -160,7 +163,7 @@ describe("the Change tab", () => {
       },
       {
         key: "f-removed",
-        kind: "Removed",
+        kind: "Test removed",
         tone: "fail",
         what: "Cart › Remove",
         fact: "gone",
@@ -181,7 +184,7 @@ describe("the Change tab", () => {
       view({ state: docState(doc({ findings: [budget, ...many] })) }),
     );
     expect(t.shown).toBe(6);
-    expect(t.moreText).toBe("4 more: 4 removed");
+    expect(t.moreText).toBe("4 more: 4 removed tests");
   });
 
   it("offers Diff only where the editor can open the file, and Open for an evidence row", () => {
@@ -258,7 +261,9 @@ describe("the Change tab", () => {
       ["suppression-info", 1, ["s-info"], 1],
     ]);
     expect(t.decisions.map((d) => d.key)).toEqual(["f-budget", "s-bare"]);
-    expect(t.sub).toMatch(/^3 more are routine and grouped below\./);
+    expect(t.sub).toMatch(
+      /^Each weakens a test or has no passing result\. Fix it, or accept it\. 3 more are routine and grouped below\./,
+    );
     expect(t.lists).toEqual([
       { title: "Information", items: ["snapshot  shop/cart_test.go:4 abc"] },
     ]);
@@ -277,9 +282,9 @@ describe("the Change tab", () => {
 
   it("says which evidence is in use, the newest current run when none is chosen, or that nothing is proven", () => {
     expect(buildChangeTab(view()).evidence).toEqual({
-      text: "Nothing is proven yet: no kept run matches this tree.",
+      text: "Nothing here has been tested yet: no recorded run matches your current files.",
       picks: [],
-      action: { act: "auditRun", label: "Run what changed" },
+      action: { act: "auditRun", label: "Test this change" },
     });
     const current = doc({
       streams: [{ file: "/e.jsonl", side: "head", run: null, current: true }],
@@ -298,9 +303,9 @@ describe("the Change tab", () => {
       }),
     );
     expect(auto.evidence).toEqual({
-      text: "Proven by the editor run of 08:38, which matches this tree.",
+      text: "Tested by the editor run of 08:38, which matches your current files.",
       picks: [],
-      action: { act: "evidence", label: "Change evidence" },
+      action: { act: "evidence", label: "Choose other runs…" },
     });
     const chosen = buildChangeTab(
       view({
@@ -328,7 +333,7 @@ describe("the Change tab", () => {
       }),
     );
     expect(chosen.evidence!.text).toBe(
-      "Proven by the run of 09:10 by Claude Code, partly from before the tree changed (/old.jsonl: another commit).",
+      "Tested by the run of 09:10 by Claude Code, partly from before your files changed (/old.jsonl: another commit).",
     );
     expect(chosen.evidence!.picks).toEqual([
       { id: "r1", label: "the run of 09:10 by Claude Code", missing: false },
@@ -344,7 +349,7 @@ describe("the Change tab", () => {
       }),
     );
     expect(ran.evidence!.text).toBe(
-      "Proven by this audit's run, which matches this tree.",
+      "Tested by this tab's run, which matches your current files.",
     );
   });
 
@@ -397,7 +402,7 @@ describe("the Change tab", () => {
     const t = buildChangeTab(view({ state: docState(d, 2) }));
     expect(t.exit).toBe("exit 2");
     expect(t.lists).toEqual([
-      { title: "Not compared", items: ["./broken: does not compile"] },
+      { title: "Could not be compared", items: ["./broken: does not compile"] },
     ]);
     const stopped = buildChangeTab(
       view({ state: { ...docState(d, 130), stopped: true } }),
@@ -455,7 +460,9 @@ describe("the Change tab", () => {
     expect(l.note).toBeUndefined();
     const none = buildChangeTab(view()).lines!;
     expect(none.head).toBeUndefined();
-    expect(none.note).toMatch(/^No coverage profile is in use/);
+    expect(none.note).toMatch(
+      /^Changed lines are not checked: the run in use recorded no coverage/,
+    );
     const clean = buildChangeTab(
       view({
         state: docState(
@@ -489,7 +496,7 @@ describe("the Change tab", () => {
       }),
     );
     expect(t.evidence!.text).toBe(
-      "Proven by the editor run of 08:38, which matches this tree; its coverage is used too.",
+      "Tested by the editor run of 08:38, which matches your current files; its coverage is used too.",
     );
   });
 
@@ -584,5 +591,15 @@ describe("interpretAuditExit", () => {
       ok: false,
       message: "gotest audit exited with code 2",
     });
+  });
+});
+
+describe("markWords", () => {
+  it("reads the CLI's mark in words: the assertions of a pass, no assertion, and a * as out of date", () => {
+    expect(markWords("pass 3")).toBe("passed, 3 assertions");
+    expect(markWords("pass 1*")).toBe("passed, 1 assertion (out of date)");
+    expect(markWords("vacuous")).toBe("no assertion");
+    expect(markWords("FAIL*")).toBe("FAIL (out of date)");
+    expect(markWords("partly run")).toBe("partly run");
   });
 });

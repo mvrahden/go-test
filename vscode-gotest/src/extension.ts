@@ -378,7 +378,7 @@ export function activate(context: vscode.ExtensionContext): void {
       if (upgrade) offerCliUpgrade(upgrade);
       else
         void vscode.window.showInformationMessage(
-          `Run changed needs gotest ${RUNS_CLI_VERSION}, whose run records say what changed since the last run. Run: go get -tool ${cliPackagePath(folder)}@${RUNS_CLI_VERSION}`,
+          `Run changed packages needs gotest ${RUNS_CLI_VERSION}, which records what each run read. Run: go get -tool ${cliPackagePath(folder)}@${RUNS_CLI_VERSION}`,
         );
     }
     if (ok.length === 0) return;

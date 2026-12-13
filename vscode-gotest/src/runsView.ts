@@ -43,10 +43,10 @@ export interface RunsView {
 }
 
 export const RUNS_EMPTY_TEXT =
-  "Every gotest run of this folder leaves a record, whether it was started from a terminal, by an agent or from this editor; none is kept yet. Run the tests, or import the events file of a run made elsewhere, such as a CI run you downloaded.";
+  "Every gotest run of this folder leaves a record, whether it was started from a terminal, by an agent or from this editor; none is recorded yet. Run the tests, or import the saved results (go test -json output) of a run made elsewhere, such as a CI run you downloaded.";
 
 export const RUNS_KEPT =
-  "The newest 50 records are kept, none longer than 30 days.";
+  "The newest 50 runs are kept, none longer than 30 days.";
 
 function cardOf(view: RunsView, r: RunsEntry): RunCard {
   const at = new Date(r.recorded);
@@ -123,10 +123,12 @@ function headline(view: RunsView, head: RunsEntry[]): string {
   });
   const verdict = (r: RunsEntry) =>
     r.result.exitCode === 0 ? "passed" : "failed";
-  if (whole) return `One run covers this whole tree, and it ${verdict(whole)}`;
+  if (whole)
+    return `One run covers all your current files, and it ${verdict(whole)}`;
   const current = head.filter(isCurrent);
-  if (current.length === 0) return "No run matches this tree any more";
-  return `${current.length} ${current.length === 1 ? "run matches" : "runs match"} this tree; the newest ${verdict(current[0])}`;
+  if (current.length === 0)
+    return "No recorded run matches your current files any more";
+  return `${current.length} ${current.length === 1 ? "run matches" : "runs match"} your current files; the newest ${verdict(current[0])}`;
 }
 
 // failedRunsTab is the tab when its model could not be built.
@@ -158,7 +160,7 @@ export function buildRunsTab(view: RunsView): RunsTab {
         ...base,
         empty: {
           title: `The Runs tab needs gotest ${s.floor}`,
-          text: `${s.version ? `This folder's CLI is ${s.version}. ` : ""}It reads gotest runs, which ${s.floor} brings, as do Run changed and the stale marks of the Now tab; the rest of the extension works as before. ${s.advice}`,
+          text: `${s.version ? `This folder's CLI is ${s.version}. ` : ""}The tab needs gotest's run records, which ${s.floor} brings, along with Run changed packages and the out-of-date marks of the Now tab. Everything else works as before. ${s.advice}`,
           action: s.canUpgrade
             ? { act: "upgrade", label: "Upgrade…" }
             : undefined,
@@ -184,7 +186,7 @@ export function buildRunsTab(view: RunsView): RunsTab {
     ...base,
     headline: headline(view, ofHead),
     sub: head
-      ? `Records for ${head}. A run counts for this tree while the files it read are unchanged.`
+      ? `Runs of commit ${head}. A run stays up to date while the files it read are unchanged.`
       : undefined,
     cards: cardsOf(view, ofHead),
     earlier: cardsOf(view, earlier),

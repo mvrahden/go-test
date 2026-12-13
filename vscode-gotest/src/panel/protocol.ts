@@ -32,6 +32,8 @@ export const FILTER_STATUSES: readonly FilterStatus[] = [
 ];
 
 export interface Chip {
+  // What the status means, shown on hover.
+  tip?: string;
   status: FilterStatus;
   label: string;
   count: number;
@@ -278,6 +280,8 @@ export interface RunsTab {
 
 // A chip of the Scenarios tab: a status, and how many scenarios have it.
 export type ScenarioChip = {
+  // What the status means, shown on hover.
+  tip?: string;
   status: ScenarioStatus;
   label: string;
   count: number;
@@ -346,6 +350,8 @@ export interface ScenarioRow {
 
 export interface RunningItem {
   id: number;
+  // The session's kind, as the CLI names what it runs.
+  kind: string;
   label: string;
   elapsed: string;
   counts?: string;

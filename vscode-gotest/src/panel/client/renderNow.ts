@@ -66,14 +66,14 @@ export function renderNow(h: Helpers) {
     m.chips
       .map((c) => {
         const on = pressed.includes(c.status);
-        return `<button type="button" class="chip c-${c.status}${on ? " on" : ""}" data-act="chip" data-status="${c.status}" aria-pressed="${on}">${esc(c.label)} <strong>${c.count.toLocaleString("en-US")}</strong></button>`;
+        return `<button type="button" class="chip c-${c.status}${on ? " on" : ""}" data-act="chip" data-status="${c.status}" aria-pressed="${on}"${c.tip ? ` data-tip="${esc(c.tip)}"` : ""}>${esc(c.label)} <strong>${c.count.toLocaleString("en-US")}</strong></button>`;
       })
       .join("");
 
   const KIND: Record<Card["kind"], string> = {
     failed: "FAILED",
-    stale: "STALE",
-    vacuous: "VACUOUS",
+    stale: "OUT OF DATE",
+    vacuous: "NO ASSERTION",
   };
 
   const card = (c: Card, st: CardState): string => {
@@ -95,7 +95,7 @@ export function renderNow(h: Helpers) {
         ? button("Open test", "goTo", { file: c.loc.file, line: c.loc.line })
         : "",
       c.pos && !c.live
-        ? button("Reveal in list", "reveal", {
+        ? button("Show in list", "reveal", {
             pkg: c.pkg,
             pos: c.pos.join("."),
           })
@@ -136,7 +136,7 @@ export function renderNow(h: Helpers) {
     if (parts.length === 0) return "";
     const nothing =
       m.cards.length === 0
-        ? `<div class="dim">Nothing failed, nothing is stale or vacuous.</div>`
+        ? `<div class="dim">Nothing failed, nothing is out of date, and every test asserts.</div>`
         : "";
     return `${h.section("Needs attention")}${nothing}${parts.join("")}`;
   };
