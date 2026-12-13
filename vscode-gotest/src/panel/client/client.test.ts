@@ -366,6 +366,8 @@ describe("the Change markup", () => {
       has: { change: true, scenarios: true, runs: true },
     });
     expect(page).toContain(".ibtn::after { content: attr(aria-label);");
+    // Actions that end a row lie over it: shown, they take no room from its text.
+    expect(page).toContain(".ractions.kb:last-child { position: absolute;");
     expect(page).toMatch(
       /\.ibtn:hover::after, \.ibtn:focus-visible::after \{ opacity: 1;/,
     );

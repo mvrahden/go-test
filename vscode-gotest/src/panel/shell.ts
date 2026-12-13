@@ -276,6 +276,12 @@ details.ti[open] > summary .chev { transform: rotate(90deg); }
 /* Outside the tree and its keys a row's actions stay in the tab order: out of the flow until wanted. */
 .ractions.kb { display: inline-flex; }
 .tr:not(:hover):not(:focus-within) > .ractions.kb, .clause:not(:hover):not(:focus-within) > .ractions.kb { position: absolute; opacity: 0; pointer-events: none; }
+/* Actions that end a row lie over its end, on the row's own colour, so showing them never rewraps its text. */
+.ti > .tr, .clause { position: relative; }
+.ractions.kb:last-child { position: absolute; top: 1px; right: 12px; height: 24px; align-items: center; padding-left: 4px; background: linear-gradient(var(--vscode-list-hoverBackground), var(--vscode-list-hoverBackground)), var(--vscode-editor-background); }
+.ractions.kb:last-child::before { content: ""; position: absolute; top: 0; bottom: 0; right: 100%; width: 24px; background: inherit; -webkit-mask-image: linear-gradient(to right, transparent, #000); mask-image: linear-gradient(to right, transparent, #000); pointer-events: none; }
+.clause > .ractions.kb:last-child { top: 0; right: 0; background: var(--vscode-editor-background); }
+.ti.k-leaf.s-fail > .tr > .ractions.kb:last-child { background: color-mix(in srgb, var(--vscode-testing-iconFailed) 10%, var(--vscode-editor-background)); }
 .ibtn { position: relative; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; padding: 0; background: none; border: 0; border-radius: 4px; color: inherit; }
 /* A row is as tall with its actions as without: they add nothing to its line. */
 .ractions .ibtn { margin: -3px 0; }
