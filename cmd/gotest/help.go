@@ -5,8 +5,17 @@ import (
 	"os"
 
 	"github.com/mvrahden/go-test/internal/about"
+	"github.com/mvrahden/go-test/internal/gotestrunner"
 	"github.com/mvrahden/go-test/internal/lint"
 )
+
+// ciFlag is the --ci entry of every help that lists the flag.
+const ciFlag = "  --ci                    CI mode: fail on F_, on a pass with no assertion; snapshots read-only\n"
+
+// setupTimeoutFlag is the --setup-timeout entry, its default the runner's.
+var setupTimeoutFlag = `  --setup-timeout=<dur>   Total budget for shared fixture setup (default: the fixtures' declared
+                          budgets, ` + gotestrunner.SetupReportFloor.String() + ` until the first reports; 0 to disable)
+`
 
 func containsHelpFlag(args []string) bool {
 	for _, a := range args {
@@ -103,8 +112,7 @@ Subcommands:
 Run "gotest help <subcommand>" for subcommand-specific help.
 
 Flags (gotest — use --double-dash):
-  --ci                    CI mode: fail on F_, on a pass with no assertion; snapshots read-only
-  --debug                 Keep the work dir and print it; end with the time
+`+ciFlag+`  --debug                 Keep the work dir and print it; end with the time
                           each phase took; a later run removes it after 7 days
   --spec                  Render spec view instead of default output
   --update-snapshots      Regenerate snapshot files
@@ -114,9 +122,7 @@ Flags (gotest — use --double-dash):
                           to file as it happens
   --live                  With -json, write each suite's events as its process
                           writes them, not when it ends (GOTEST_LIVE=1 too)
-  --setup-timeout=<dur>   Total budget for shared fixture setup (default: the fixtures' declared
-                          budgets, 30s until the first reports; 0 to disable)
-  --timeout=<dur>         Global pipeline deadline (default: 15m, 0 to disable)
+`+setupTimeoutFlag+`  --timeout=<dur>         Global pipeline deadline (default: 15m, 0 to disable)
   --parallel=<n>          Total concurrent test method budget (default: 2×GOMAXPROCS,
                           halved under -race/-msan/-asan)
   --compile-parallel=<n>  Concurrent compilations (default: NumCPU, halved under
@@ -203,8 +209,7 @@ in a process of its own. Test binaries are kept between runs, so a package
 that did not change is not linked again.
 
 Flags:
-  --ci                    CI mode: fail on F_, on a pass with no assertion; snapshots read-only
-  --debug                 Keep the work dir and print it; end with the time
+` + ciFlag + `  --debug                 Keep the work dir and print it; end with the time
                           each phase took; a later run removes it after 7 days
   --spec                  Render spec view instead of default output
   --update-snapshots      Regenerate snapshot files
@@ -215,9 +220,7 @@ Flags:
                           to file as it happens
   --live                  With -json, write each suite's events as its process
                           writes them, not when it ends (GOTEST_LIVE=1 too)
-  --setup-timeout=<dur>   Total budget for shared fixture setup (default: the fixtures' declared
-                          budgets, 30s until the first reports; 0 to disable)
-  --timeout=<dur>         Global pipeline deadline (default: 15m, 0 to disable)
+` + setupTimeoutFlag + `  --timeout=<dur>         Global pipeline deadline (default: 15m, 0 to disable)
   --parallel=<n>          Total concurrent test method budget (default: 2×GOMAXPROCS,
                           halved under -race/-msan/-asan)
   --compile-parallel=<n>  Concurrent compilations (default: NumCPU, halved under
@@ -343,15 +346,12 @@ Flags:
                           those of what is shown. Exit 2 when nothing is there.
                           Not with --static
   --no-color              Disable ANSI color codes
-  --ci                    CI mode: fail on F_, on a pass with no assertion; snapshots read-only
-  --debug                 Keep the work dir and print it; a later run
+` + ciFlag + `  --debug                 Keep the work dir and print it; a later run
                           removes it after 7 days
   --update-snapshots      Regenerate snapshot files
   --no-cache              Disable the test binary cache
   --min=<pct>             Fail if coverage < pct% (0-100)
-  --setup-timeout=<dur>   Total budget for shared fixture setup (default: the fixtures' declared
-                          budgets, 30s until the first reports; 0 to disable)
-  --timeout=<dur>         Global pipeline deadline (default: 15m, 0 to disable)
+` + setupTimeoutFlag + `  --timeout=<dur>         Global pipeline deadline (default: 15m, 0 to disable)
   --parallel=<n>          Total concurrent test method budget (default: 2×GOMAXPROCS,
                           halved under -race/-msan/-asan)
   --compile-parallel=<n>  Concurrent compilations (default: NumCPU, halved under
@@ -423,15 +423,12 @@ Flags:
                           (auto-detected via $GITHUB_ACTIONS)
   --coverage=<file>       Include coverage from profile in summary output
   --badge=<file>          Write a coverage badge SVG (enables -coverprofile)
-  --ci                    CI mode: fail on F_, on a pass with no assertion; snapshots read-only
-  --debug                 Keep the work dir and print it; a later run
+` + ciFlag + `  --debug                 Keep the work dir and print it; a later run
                           removes it after 7 days
   --update-snapshots      Regenerate snapshot files
   --no-cache              Disable the test binary cache
   --min=<pct>             Fail if coverage < pct% (0-100)
-  --setup-timeout=<dur>   Total budget for shared fixture setup (default: the fixtures' declared
-                          budgets, 30s until the first reports; 0 to disable)
-  --timeout=<dur>         Global pipeline deadline (default: 15m, 0 to disable)
+` + setupTimeoutFlag + `  --timeout=<dur>         Global pipeline deadline (default: 15m, 0 to disable)
   --parallel=<n>          Total concurrent test method budget (default: 2×GOMAXPROCS,
                           halved under -race/-msan/-asan)
   --compile-parallel=<n>  Concurrent compilations (default: NumCPU, halved under
@@ -471,17 +468,14 @@ keeps watching: the first package written there runs.
 
 Flags:
   --debounce=<dur>        Re-run delay after change (default: 200ms)
-  --ci                    CI mode: fail on F_, on a pass with no assertion; snapshots read-only
-  --debug                 Keep the work dir and print it; a later run
+` + ciFlag + `  --debug                 Keep the work dir and print it; a later run
                           removes it after 7 days
   --spec                  Render spec view after each run
   --bench                 Benchmark mode: re-run benchmarks on change, with the
                           ns/op delta against the previous run
   --update-snapshots      Regenerate snapshot files
   --no-cache              Disable the test binary cache
-  --setup-timeout=<dur>   Total budget for shared fixture setup (default: the fixtures' declared
-                          budgets, 30s until the first reports; 0 to disable)
-  --timeout=<dur>         Global pipeline deadline (default: 15m, 0 to disable)
+` + setupTimeoutFlag + `  --timeout=<dur>         Global pipeline deadline (default: 15m, 0 to disable)
   --parallel=<n>          Total concurrent test method budget (default: 2×GOMAXPROCS,
                           halved under -race/-msan/-asan)
   --compile-parallel=<n>  Concurrent compilations (default: NumCPU, halved under
@@ -519,9 +513,7 @@ Flags:
   --debug                 Keep the work dir and print it; a later run
                           removes it after 7 days
   --no-cache              Disable the test binary cache
-  --setup-timeout=<dur>   Total budget for shared fixture setup (default: the fixtures' declared
-                          budgets, 30s until the first reports; 0 to disable)
-  --timeout=<dur>         Global pipeline deadline (default: 15m, 0 to disable)
+` + setupTimeoutFlag + `  --timeout=<dur>         Global pipeline deadline (default: 15m, 0 to disable)
   --save=<path>           Save this run's results as a JSON baseline (forces
                            capture mode; the spec view is still rendered so
                            results remain visible). A bare --save= saves to
@@ -1157,7 +1149,7 @@ at a go.mod boundary. CLI flags override config values.
 
 Fields:
   tags: <string>            Build tags, comma-separated (e.g., "integration,e2e")
-  setup-timeout: <duration> Total budget for all shared fixture setup (default: the fixtures' declared budgets, 30s until the first reports; 0 to disable)
+  setup-timeout: <duration> Total budget for all shared fixture setup (default: the fixtures' declared budgets, ` + gotestrunner.SetupReportFloor.String() + ` until the first reports; 0 to disable)
   timeout: <duration>       Global pipeline deadline (default: 15m, 0 to disable)
                             gotest fuzz ignores timeout and setup-timeout: --for is its clock.
   min-coverage: <int>       Minimum coverage percentage, 0-100

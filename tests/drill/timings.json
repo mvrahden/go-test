@@ -853,6 +853,5 @@
   "version-json-without-schema": 3.5,
   "waiting-test-named-by-the-timeout": 21.4,
   "watch-ends-before-fixture-aftereach": 7.7,
-  "watch-help-names-the-old-setup-default": 4.2,
   "wide-caret-narrow": 4.3
 }

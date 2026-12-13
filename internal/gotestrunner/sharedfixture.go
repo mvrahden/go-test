@@ -29,11 +29,13 @@ func (e *SetupTimeoutError) Error() string {
 	return fmt.Sprintf("shared fixture setup timed out after %v", e.After)
 }
 
-// setupReportFloor is how long the wait for shared fixtures lasts, before the
+// SetupReportFloor is how long the wait for shared fixtures lasts, before the
 // scale, until the process has reported a single fixture's budget: the
-// process starting and deriving its first SharedFixtureConfig. Variable for
-// the runner's own tests.
-var setupReportFloor = 30 * time.Second
+// process starting and deriving its first SharedFixtureConfig.
+const SetupReportFloor = 30 * time.Second
+
+// setupReportFloor is [SetupReportFloor], variable for the runner's own tests.
+var setupReportFloor = SetupReportFloor
 
 // unreportedTeardownBudget is how long a process whose setup follows the
 // fixtures' budgets gets to exit before it reports a teardown budget, before

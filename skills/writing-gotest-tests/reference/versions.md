@@ -745,29 +745,6 @@ What v1.41 changes:
    line under it. The exit code is the same; only a script that matches
    the text sees it.
 
-## v1.43
-
-What v1.43 changes:
-
-1. **A scenario can be stale** — `gotest scenarios --input=<file>
-   --check-fresh` marks `stale` a bound scenario whose behaviors sit in a
-   package changed since the stream's run, and `--fail-on=stale` gates on
-   it
-   ([evidence older than the tree](https://github.com/mvrahden/go-test/blob/main/specs/scenarios/spec.md#requirement-evidence-older-than-the-tree)).
-   The scenarios document is schema 2 (`version --json` names it): a
-   reader of schema 1 meets a status it does not know. Below v1.43
-   `scenarios` refuses `--check-fresh`.
-2. **A run keeps its stream** — a `-json`, agent-output, `spec` or
-   `summary` run given no `--events-file` keeps its event stream,
-   gzip-compressed, beside its run record, and `gotest runs` names it as
-   the run's `eventsFile`; only the newest records keep theirs
-   ([the kept stream](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-a-runs-stream-kept-beside-its-record)).
-   Every reader of a saved stream (`--input`, `--evidence`, `runs
-   --import`) takes the gzipped file as it is
-   ([reading it](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-reading-a-kept-stream)).
-   Below v1.43 only `--events-file` saves a stream, and a gzipped stream
-   is not read.
-
 ## v1.42
 
 **A v1.42 CLI needs gotest v1.42.0 or newer in `go.mod`.** It refuses,
@@ -1038,3 +1015,29 @@ What v1.43 changes:
    a `-json` run and the extension alike, however many seeds and corpus
    files replay under it
    ([the behaviors a run counts](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-the-behaviors-a-run-counts)).
+4. **A scenario can be stale** — `gotest scenarios --input=<file>
+   --check-fresh` marks `stale` a bound scenario whose behaviors sit in a
+   package changed since the stream's run, and `--fail-on=stale` gates on
+   it
+   ([evidence older than the tree](https://github.com/mvrahden/go-test/blob/main/specs/scenarios/spec.md#requirement-evidence-older-than-the-tree)).
+   The scenarios document is schema 2 (`version --json` names it): a
+   reader of schema 1 meets a status it does not know. Below v1.43
+   `scenarios` refuses `--check-fresh`.
+5. **A run keeps its stream** — a `-json`, agent-output, `spec` or
+   `summary` run given no `--events-file` keeps its event stream,
+   gzip-compressed, beside its run record, and `gotest runs` names it as
+   the run's `eventsFile`; only the newest records keep theirs
+   ([the kept stream](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-a-runs-stream-kept-beside-its-record)).
+   Every reader of a saved stream (`--input`, `--evidence`, `runs
+   --import`) takes the gzipped file as it is
+   ([reading it](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-reading-a-kept-stream)).
+   Below v1.43 only `--events-file` saves a stream, and a gzipped stream
+   is not read.
+6. **More agents are detected** — a run reads the agents it knows from
+   one table: beside Claude Code and Codex it names Gemini CLI, Copilot
+   CLI, the Copilot coding agent, opencode, Cursor and Cline, records
+   that agent and prints agent output under it
+   ([the agent](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-the-agent-a-run-is-made-under)).
+   `AI_AGENT` set to a word that says no (`0`, `false`, `no`, `off`) is
+   passed over; below v1.43 it named an agent of that name and turned
+   agent output on. `GOTEST_AGENT=0` keeps go test's text.
