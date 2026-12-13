@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import * as path from "node:path";
-import { readFile } from "node:fs/promises";
+import { readStream } from "./streamFile.js";
 import type { GoTestController } from "./testController.js";
 import type { DiscoveryCache } from "./discovery.js";
 import type { PanelHost } from "./panel/host.js";
@@ -78,7 +78,7 @@ export async function openEventsFile(
 
   let text: string;
   try {
-    text = await readFile(file, "utf-8");
+    text = await readStream(file);
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
     vscode.window.showErrorMessage(`gotest: cannot read ${file}: ${message}`);

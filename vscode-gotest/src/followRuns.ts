@@ -2,11 +2,11 @@
 // terminal, by an agent or in another window, so the panel shows the newest
 // verdicts whoever asked for them. The runs this window started reach the
 // panel as they end and are left out here.
-import { readFile, stat } from "node:fs/promises";
+import { readStream, StreamTooLarge } from "./streamFile.js";
 import { commandParts, type RunsEntry } from "./runsModel.js";
 import type { RunPiece } from "./specStore.js";
 
-// A stream larger than this is not read into the panel.
+// A stream larger than this, unpacked, is not read into the panel.
 export const FOLLOW_MAX_BYTES = 64 * 1024 * 1024;
 
 export interface FollowDeps {
@@ -80,12 +80,12 @@ export async function piecesOf(
     const file = r.eventsFile;
     if (!file) continue;
     try {
-      if ((await stat(file)).size > maxBytes) {
+      pieces.push(pieceOf(r, await readStream(file, maxBytes), folder));
+    } catch (err: unknown) {
+      if (err instanceof StreamTooLarge) {
         log.info(`[runs] ${file} is too large to show in the panel`);
         continue;
       }
-      pieces.push(pieceOf(r, await readFile(file, "utf-8"), folder));
-    } catch (err: unknown) {
       log.debug(
         `[runs] ${file}: ${err instanceof Error ? err.message : String(err)}`,
       );

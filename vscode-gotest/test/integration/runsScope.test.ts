@@ -302,7 +302,7 @@ describe.skipIf(sh)("run records", () => {
     }
   });
 
-  it("a run made in a terminal that saved its stream reaches the Now tab by itself", async () => {
+  it("a -json run made in a terminal reaches the Now tab by itself, from the stream its record keeps", async () => {
     const log = createRecordingChannel().channel;
     const panel = new PanelHost(log as never, cache);
     const s = new RunsScope({
@@ -337,16 +337,10 @@ describe.skipIf(sh)("run records", () => {
       const outside = /Last run[^<]*(from a terminal|by agent )/;
       expect(await html()).not.toMatch(outside);
 
-      const ran = spawnSync(
-        currentCli,
-        [
-          `--events-file=${path.join(tmp, "terminal.jsonl")}`,
-          "--agent=false",
-          "-json",
-          "./...",
-        ],
-        { cwd: mod, encoding: "utf-8" },
-      );
+      const ran = spawnSync(currentCli, ["--agent=false", "-json", "./..."], {
+        cwd: mod,
+        encoding: "utf-8",
+      });
       expect(ran.status, ran.stderr).toBe(0);
       await vi.waitFor(async () => expect(await html()).toMatch(outside), {
         timeout: 30_000,

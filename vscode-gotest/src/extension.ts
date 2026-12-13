@@ -36,10 +36,10 @@ import { RunsScope } from "./runsScope.js";
 import { ScenariosScope } from "./scenariosScope.js";
 import { registerAuditTool } from "./auditTool.js";
 import { EvidenceSelection } from "./evidence.js";
-import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { piecesOf, recordsToFollow } from "./followRuns.js";
 import { HeadWatches } from "./headWatch.js";
+import { readStream } from "./streamFile.js";
 import type { RunsEntry } from "./runsModel.js";
 import { BASE_SCHEME, parseBaseQuery, showFile } from "./git.js";
 import { WatchManager } from "./watch.js";
@@ -222,7 +222,7 @@ export function activate(context: vscode.ExtensionContext): void {
     folders: () => active.list(),
     evidence,
     openStream: async (id, label, folder, file) => {
-      const stream = await readFile(file, "utf-8");
+      const stream = await readStream(file);
       await panelHost.openStream(id, label, { stream, folder }, "now");
     },
     runChanged: async (folder) => {

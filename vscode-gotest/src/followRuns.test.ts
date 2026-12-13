@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
+import { gzipSync } from "node:zlib";
 import {
   pieceOf,
   piecesOf,
@@ -187,6 +188,9 @@ describe("piecesOf", () => {
         debug: (m: string) => said.push(m),
       };
       const large = file("large.jsonl", "x".repeat(40));
+      // A stream the CLI kept is gzipped.
+      const kept = path.join(dir, "kept.jsonl.gz");
+      writeFileSync(kept, gzipSync("kept\n"));
       const gone = path.join(dir, "gone.jsonl");
       const pieces = await piecesOf(
         [
@@ -194,6 +198,7 @@ describe("piecesOf", () => {
           record("large", 2, { eventsFile: large }),
           record("gone", 3, { eventsFile: gone }),
           record("b", 4, { eventsFile: file("b.jsonl", "second\n") }),
+          record("kept", 5, { eventsFile: kept }),
         ],
         "/ws",
         log,
@@ -202,6 +207,7 @@ describe("piecesOf", () => {
       expect(pieces.map((p) => [p.stream, p.folder, p.at])).toEqual([
         ["first\n", "/ws", at(1)],
         ["second\n", "/ws", at(4)],
+        ["kept\n", "/ws", at(5)],
       ]);
       expect(said).toHaveLength(2);
       expect(said[0]).toBe(`[runs] ${large} is too large to show in the panel`);
