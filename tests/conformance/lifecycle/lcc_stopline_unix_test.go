@@ -119,6 +119,61 @@ func (s *StopLineTestSuite) TestAScaledTeardownBudget(t *gotest.T) {
 	})
 }
 
+// stoppedAt runs the CLI over pkg with env, interrupts it once marker is
+// marked, and returns what the run left and how long it took to end after
+// the interrupt. A run still going within after it is killed.
+func (s *StopLineTestSuite) stoppedAt(t *gotest.T, pkg, marker string, within time.Duration, env ...string) (testkit.Run, time.Duration) {
+	markerDir := t.TempDir()
+	cmd := commandOf(s.cli, "-json", pkg)
+	cmd.Env = testkit.ChildEnv(markerDir, env...)
+	cmd.Stdout, cmd.Stderr = new(strings.Builder), new(strings.Builder)
+	cmd.WaitDelay = 15 * time.Second
+	tree, err := testkit.StartCLI(cmd)
+	gotest.NoError(t, err)
+	awaitMarker(t, cmd, tree, markerDir, marker)
+	began := time.Now()
+	signalled(t, cmd, tree, testkit.Interrupt(cmd, tree))
+	run := ended(cmd, tree, markerDir, within)
+	return run, time.Since(began)
+}
+
+func (s *StopLineTestSuite) TestAStopDuringAFrozenSetup(t *gotest.T) {
+	run, took := s.stoppedAt(t, "../testdata/stopbudget/", "setting up", 40*time.Second,
+		"GOTEST_TIMEOUT_SCALE=0.1", "STOPBUDGET_SETUP=freeze", "STOPBUDGET_TIMEOUT=20s")
+	t.When("GOTEST_TIMEOUT_SCALE is 0.1 and the runner stops a suite with a 5.1s teardown budget during a fixture setup that never ends, its process frozen", func(w *gotest.T) {
+		w.It("kills the suite once its budget has passed, not after the 5m30s fallback", func(it *gotest.T) {
+			gotest.Equal(it, 130, run.Exit, "stderr: %s", run.Stderr)
+			gotest.GreaterOrEqual(it, took, 5*time.Second)
+			gotest.Less(it, took, 25*time.Second, "stderr: %s", run.Stderr)
+		})
+	})
+}
+
+func (s *StopLineTestSuite) TestAStopDuringASetupThatIgnoresItsContext(t *gotest.T) {
+	run, took := s.stoppedAt(t, "../testdata/stopbudget/", "setting up", 40*time.Second,
+		"GOTEST_TIMEOUT_SCALE=0.1", "STOPBUDGET_SETUP=60s", "STOPBUDGET_TIMEOUT=20s")
+	t.When("GOTEST_TIMEOUT_SCALE is 0.1 and the runner stops a suite with a 5.1s teardown budget during a fixture setup that ignores its context for 60s", func(w *gotest.T) {
+		w.It("the suite stops waiting for the setup within that budget, saying the run did not stop within its budget", func(it *gotest.T) {
+			// Without the budget the suite waits 2m for the setup.
+			gotest.Contains(it, run.Stdout+run.Stderr, "the run did not stop within its budget")
+			gotest.Equal(it, 130, run.Exit, "stderr: %s", run.Stderr)
+			gotest.Less(it, took, 25*time.Second)
+		})
+	})
+}
+
+func (s *StopLineTestSuite) TestASharedBudgetReportedAfterTheStop(t *gotest.T) {
+	run, took := s.stoppedAt(t, "../testdata/lcsgrace/", "setting up", 60*time.Second, "GOTEST_TIMEOUT_SCALE=0.2")
+	t.When("GOTEST_TIMEOUT_SCALE is 0.2 and the run is stopped during a shared fixture's 1.5s setup, after which its process reports an 8s teardown budget and freezes", func(w *gotest.T) {
+		w.It("kills the process once that budget has passed from its report, not after the 24s fallback", func(it *gotest.T) {
+			gotest.Contains(it, run.Markers, "frozen", "markers: %v", run.Markers)
+			gotest.Contains(it, run.Stderr, "shared fixture teardown was force-killed")
+			gotest.GreaterOrEqual(it, took, 8*time.Second)
+			gotest.Less(it, took, 18*time.Second)
+		})
+	})
+}
+
 func (s *StopLineTestSuite) TestTheChannelStaysWithTheSuite(t *gotest.T) {
 	markerDir := t.TempDir()
 	cmd := commandOf(s.cli, "-json", "../testdata/channel/")

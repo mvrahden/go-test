@@ -1,0 +1,14 @@
+Expect: ^FAIL .*conformance/lifecycle .* / kills the process once that budget has passed from its report, not after the 24s fallback \(
+Clause: when GOTEST_TIMEOUT_SCALE is 0.2 and the run is stopped during a shared fixture's 1.5s setup, after which its process reports an 8s teardown budget and freezes → kills the process once that budget has passed from its report, not after the 24s fallback
+--- a/internal/gotestrunner/grace.go
++++ b/internal/gotestrunner/grace.go
+@@ -81,7 +81,8 @@
+ 		case <-done:
+ 			timer.Stop()
+ 			return false, end.Sub(g.began)
+-		case <-changed:
++		case <-(chan struct{})(nil):
++			_ = changed
+ 			timer.Stop()
+ 		case <-timer.C:
+ 			select {

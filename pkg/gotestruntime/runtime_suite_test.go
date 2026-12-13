@@ -865,6 +865,46 @@ func (s *RuntimeTestSuite) TestBudget_AdvertisedCorrectly(t *gotest.T) {
 	mustEqual(t, expected, gotestruntime.ExportBudget().String())
 }
 
+func (s *RuntimeTestSuite) TestBudget_RecordedBeforeTheSetup(t *gotest.T) {
+	gotestruntime.ExportForgetBudgets()
+
+	// A stop during the setup reads the budget recorded by then.
+	var during time.Duration
+	dag, err := gotestruntime.SetupFixtureDAG(context.Background(), gotestruntime.MainConfig{
+		Fixtures: []*gotestruntime.FixtureNode{{
+			Name:   "Root",
+			Config: gotest.FixtureConfig{Timeout: 2 * time.Minute},
+			Init:   func() {},
+			BeforeAll: func(ctx context.Context) error {
+				during = gotestruntime.ExportBudget()
+				return nil
+			},
+		}},
+		MaxSuiteSetupTimeout: 30 * time.Second,
+	})
+	mustEqual(t, nil, err)
+	dag.Teardown()
+
+	expected := (2*time.Minute + 30*time.Second + gotestruntime.ScaleDuration(30*time.Second)).String()
+	mustEqual(t, expected, during.String())
+}
+
+func (s *RuntimeTestSuite) TestBudget_NoneForARefusedSetup(t *gotest.T) {
+	gotestruntime.ExportForgetBudgets()
+	t.Setenv("GOTEST_SHARED_STATE_FILE", "")
+
+	_, err := gotestruntime.SetupFixtureDAG(context.Background(), gotestruntime.MainConfig{
+		Fixtures: []*gotestruntime.FixtureNode{{
+			Name:        "SharedFixture",
+			SharedState: &gotestruntime.SharedStateNode{StateKey: "pkg.SharedFixture"},
+		}},
+		MaxSuiteSetupTimeout: 30 * time.Second,
+	})
+	var refused *gotestruntime.RunnerRequiredError
+	mustTrue(t, errors.As(err, &refused), "err: %v", err)
+	mustEqual(t, time.Duration(0), gotestruntime.ExportBudget())
+}
+
 func (s *RuntimeTestSuite) TestBudget_NoDeadlineIsNotZeroBudget(t *gotest.T) {
 	gotestruntime.ExportForgetBudgets()
 

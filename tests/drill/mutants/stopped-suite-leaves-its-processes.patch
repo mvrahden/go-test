@@ -4,8 +4,8 @@ Clause: when the run is interrupted while a holding method has started a process
 Clause: when the run is interrupted while a holding method has started a process of its own → interrupts it before killing it
 --- a/internal/gotestrunner/managed_process.go
 +++ b/internal/gotestrunner/managed_process.go
-@@ -344,7 +344,7 @@
- func (p *ManagedProcess) RequestStop() error {
+@@ -378,7 +378,7 @@
+ 	p.stopGrace()
  	if p.config.Link != nil && p.awaitHello() && p.config.Link.Stop() == nil {
  		// The rest of the tree is ended once the root has exited.
 -		p.Stopped()

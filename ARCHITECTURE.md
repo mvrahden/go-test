@@ -972,10 +972,12 @@ still run — never speculatively.
 │     Default: 10m, injected when the run passes none                    │
 │                                                                        │
 │  Teardown Budget (per suite subprocess)                                │
-│  └─ Sent as a `budget` line on the control channel after fixture setup │
+│  └─ Sent as a `budget` line on the control channel as fixture setup    │
+│     begins, so it bounds a stop during the setup too                   │
 │     = max(fixture tree path timeout) + max(suite setup timeout) + 30s  │
 │     the 30s multiplied by GOTEST_TIMEOUT_SCALE                         │
-│     Used by RunSingleSuite on context cancellation before SIGKILL      │
+│     Used by RunSingleSuite on context cancellation before SIGKILL;     │
+│     a line read after the stop moves the kill (see the grace below)    │
 │                                                                        │
 │  GracefulShutdownDelay (hardcoded: 5m30s)                              │
 │  └─ Fallback until the first budget line; the runner keeps the         │
@@ -1013,11 +1015,10 @@ still run — never speculatively.
                                  ┌───────────┘
                                  │
                                  ▼
-                          largest budget line
-                          (or use 5m30s default)
-                                 │
-                                 ▼
-                          time.After(budget)
+                          grace from the stop:
+                          largest budget line,
+                          re-armed by a longer one
+                          (5m30s until the first)
                                  │
                           still running?
                                  │
@@ -1095,7 +1096,10 @@ signalled. On Windows, `Release` also kills what the root left running.
 
 - `GraceFixed` — wait a fixed duration after the interrupt.
 - `GraceBudget` — wait the largest teardown budget the suite sent on its
-  control channel, 5m30s until the first.
+  control channel, 5m30s until the first. The grace runs from the stop, or
+  from a line read after it, and each longer line re-arms it; the shared
+  fixture process's teardown wait follows its `_done` and acknowledgement
+  budgets through the same `grace` ([A teardown budget reported during the stop](specs/lifecycle/spec.md#requirement-a-teardown-budget-reported-during-the-stop)).
 - `GraceKill` — skip the interrupt and kill immediately.
 
 ---
@@ -1650,7 +1654,7 @@ It is why the project's rule is "never call `t.T().Helper()` with gotest asserti
 6. **Budget-based teardown**: Each suite subprocess computes its own teardown
    budget (max fixture timeout + max suite setup timeout + 30s headroom, all
    scaled by `GOTEST_TIMEOUT_SCALE`) and sends it as a `budget` line on its
-   control channel. The runner keeps the largest before deciding when to
+   control channel as its fixtures' setup begins. The runner keeps the largest before deciding when to
    escalate from the stop to SIGKILL.
 
 7. **No coverage interception needed**: Fixture setup no longer uses

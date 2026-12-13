@@ -448,6 +448,24 @@ The runner's first stop SHALL reach a suite process as a line on the control cha
 - **WHEN** the last suite of a process under the runner ends
 - **THEN** leaves no goroutine reading the channel for a leak check in TestMain to find
 
+### Requirement: A teardown budget reported during the stop
+A stopped suite process or shared fixture process SHALL be killed once the teardown budget it last reported has passed, timed from the stop, or from its report when that came after the stop; until it reports one, the fallback stands. A budget reported while the runner waits SHALL move that end, earlier or later; the same budget again SHALL give no more time.
+
+#### Scenario: A shared fixture process that reports its budget after the stop
+- **WHEN** GOTEST_TIMEOUT_SCALE is 0.2 and the run is stopped during a shared fixture's 1.5s setup, after which its process reports an 8s teardown budget and freezes
+- **THEN** kills the process once that budget has passed from its report, not after the 24s fallback
+
+### Requirement: A suite's teardown budget comes before its fixtures
+A suite process SHALL report its teardown budget as its fixtures' setup begins, so a stop during that setup is bounded by it: the runner SHALL kill the process once the budget has passed from the stop, and the process SHALL stop waiting for a setup that ignores its context within the budget, saying the run did not stop within it.
+
+#### Scenario: A suite stopped during a fixture setup that never ends
+- **WHEN** GOTEST_TIMEOUT_SCALE is 0.1 and the runner stops a suite with a 5.1s teardown budget during a fixture setup that never ends, its process frozen
+- **THEN** kills the suite once its budget has passed, not after the 5m30s fallback
+
+#### Scenario: A suite stopped during a fixture setup that ignores its context
+- **WHEN** GOTEST_TIMEOUT_SCALE is 0.1 and the runner stops a suite with a 5.1s teardown budget during a fixture setup that ignores its context for 60s
+- **THEN** the suite stops waiting for the setup within that budget, saying the run did not stop within its budget
+
 ### Requirement: A suite under a CLI older than its runtime
 A suite process that a gotest CLI older than v1.38 started, one that names a teardown budget file or a stop file and passes no channel, SHALL fail each suite's tests as they start, before BeforeAll, saying that the runtime, at the version the build names, is newer than the CLI running it and that go tool gotest runs the CLI the module pins.
 

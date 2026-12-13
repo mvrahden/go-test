@@ -1,0 +1,27 @@
+Expect: stopbudget: the suite frozen in its setup was not killed at its 5.1s teardown budget
+Expect: stopbudget: the suite did not stop waiting for its hung setup within its 5.1s teardown budget
+Judge: ./tests/canary CanaryBudgetsTestSuite/TestAStopDuringAFrozenSetupIsBoundedByTheBudget CanaryBudgetsTestSuite/TestAStopDuringAHungSetupEndsWithinTheBudget
+Clause: when GOTEST_TIMEOUT_SCALE is 0.1 and the runner stops a suite with a 5.1s teardown budget during a fixture setup that never ends, its process frozen → kills the suite once its budget has passed, not after the 5m30s fallback
+Clause: when GOTEST_TIMEOUT_SCALE is 0.1 and the runner stops a suite with a 5.1s teardown budget during a fixture setup that ignores its context for 60s → the suite stops waiting for the setup within that budget, saying the run did not stop within its budget
+--- a/pkg/gotestruntime/runtime.go
++++ b/pkg/gotestruntime/runtime.go
+@@ -481,10 +481,6 @@
+ 		}
+ 	}
+ 
+-	// Reported before the setup: a stop during it is bounded by the budget
+-	// on both sides, not by the fallbacks.
+-	reportBudget(cfg)
+-
+ 	if len(cfg.Fixtures) > 0 {
+ 		if err := setupDAG(ctx, cfg.Fixtures, sharedState, tracker); err != nil {
+ 			_, _ = teardownDAG(cfg.Fixtures, tracker)
+@@ -492,6 +488,8 @@
+ 		}
+ 	}
+ 
++	reportBudget(cfg)
++
+ 	dag := &FixtureDAG{cfg: cfg, tracker: tracker}
+ 	if up != nil {
+ 		up(dag)
