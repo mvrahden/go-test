@@ -6,24 +6,34 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { SpawnScript, FakeChild } from "../scriptedSpawn.test-support.js";
 
-const { script, children, panels, editor, cli } = vi.hoisted(() => ({
-  script: { once: [], always: undefined, calls: [] } as SpawnScript,
-  children: [] as FakeChild[],
-  panels: [] as unknown[],
-  editor: {
-    showTextDocument: vi.fn(async (..._a: unknown[]) => undefined),
-    openExternal: vi.fn(async (..._a: unknown[]) => true),
-  },
-  cli: {
-    pinnedBelow: vi.fn(async (..._a: unknown[]): Promise<unknown> => undefined),
-    offerCliUpgrade: vi.fn((..._a: unknown[]) => false),
-  },
-}));
+const { script, children, panels, editor, cli, config, runs } = vi.hoisted(
+  () => ({
+    script: { once: [], always: undefined, calls: [] } as SpawnScript,
+    children: [] as FakeChild[],
+    panels: [] as unknown[],
+    editor: {
+      showTextDocument: vi.fn(async (..._a: unknown[]) => undefined),
+      openExternal: vi.fn(async (..._a: unknown[]) => true),
+    },
+    cli: {
+      pinnedBelow: vi.fn(
+        async (..._a: unknown[]): Promise<unknown> => undefined,
+      ),
+      offerCliUpgrade: vi.fn((..._a: unknown[]) => false),
+    },
+    // Settings by "section.key"; unset reads as undefined.
+    config: {} as Record<string, unknown>,
+    // Whether a folder holds run records, for the freshness check.
+    runs: { recorded: false },
+  }),
+);
 
 vi.mock("vscode", () => ({
   workspace: {
     workspaceFolders: [{ uri: { fsPath: "/ws" } }],
-    getConfiguration: () => ({ get: () => undefined }),
+    getConfiguration: (section?: string) => ({
+      get: (key: string) => config[section ? `${section}.${key}` : key],
+    }),
   },
   Uri: {
     file: (p: string) => ({ fsPath: p }),
@@ -46,8 +56,11 @@ vi.mock("vscode", () => ({
 }));
 
 vi.mock("../cli.js", () => ({
-  buildCliCommand: vi.fn(async () => ({ bin: "gotest", args: ["spec"] })),
-  hasRuns: async () => false,
+  buildCliCommand: vi.fn(async (args?: string[]) => ({
+    bin: "gotest",
+    args: args ?? ["spec"],
+  })),
+  hasRuns: async () => runs.recorded,
   offerCliUpgrade: cli.offerCliUpgrade,
   pinnedBelow: cli.pinnedBelow,
   cliPackagePath: () => "github.com/mvrahden/go-test/cmd/gotest",
@@ -923,6 +936,355 @@ describe("the panel's Scenarios tab", () => {
       "file",
       "/ws/specs/cart/spec.md",
     );
+  });
+});
+
+describe("the panel's tabs, kept current while it is on show", () => {
+  // Scopes that record what they are told; busy is set by the test.
+  function scopes() {
+    const busy = {
+      change: false as false | "static" | "run",
+      runs: false,
+      scenarios: false,
+    };
+    const change = {
+      view: vi.fn(() => ({
+        state: { kind: "idle" },
+        busy: busy.change,
+        folders: [],
+        evidence: [],
+      })),
+      ensure: vi.fn(),
+      runFinished: vi.fn(),
+      evidenceMoved: vi.fn(async () => {}),
+      select: vi.fn(),
+      act: vi.fn(async () => {}),
+      dispose: vi.fn(),
+    };
+    const runs = {
+      folder: "/ws" as string | undefined,
+      view: vi.fn(() => ({
+        state: { kind: "idle" },
+        busy: busy.runs,
+        folders: [],
+        now: new Date(0),
+        exists: () => true,
+        chosen: () => false,
+      })),
+      ensure: vi.fn(),
+      invalidate: vi.fn(),
+      follow: vi.fn(),
+      select: vi.fn(),
+      act: vi.fn(async (_m: unknown) => {}),
+      doc: vi.fn(() => undefined),
+      listed: vi.fn(async () => undefined),
+      dispose: vi.fn(),
+    };
+    const scenarios = {
+      folder: "/ws",
+      view: vi.fn(() => ({
+        folder: "/ws",
+        state: { kind: "none", text: "" },
+        busy: busy.scenarios,
+      })),
+      ensure: vi.fn(),
+      invalidate: vi.fn(),
+      refresh: vi.fn(),
+      select: vi.fn(),
+      packagesToVerify: vi.fn(() => []),
+      dispose: vi.fn(),
+    };
+    return { busy, change, runs, scenarios };
+  }
+
+  async function open(visible = true, tab = "now") {
+    const fake = fakePanel(visible);
+    panels.push(fake);
+    const live = new LiveRuns();
+    const panel = new PanelHost(
+      channel,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      live,
+      new Sessions(),
+    );
+    const s = scopes();
+    panel.setChangeScope(s.change as never);
+    panel.setRunsScope(s.runs as never);
+    panel.setScenariosScope(s.scenarios as never);
+    await panel.show();
+    fake.send!({ type: "ready", tab, search: "", filters: [] });
+    await vi.advanceTimersByTimeAsync(COALESCE_MS);
+    return { panel, fake, live, ...s };
+  }
+
+  const piece = (folder = "/ws", pkg = "m/a", at = Date.now()) => ({
+    stream:
+      JSON.stringify({
+        Package: pkg,
+        Time: "2026-11-25T10:00:00Z",
+        Action: "fail",
+      }) + "\n",
+    folder,
+    at,
+  });
+
+  const nowOf = (fake: FakePanel) =>
+    (ofType(fake, "now").at(-1) as Extract<HostMessage, { type: "now" }>).model;
+
+  const seen = async (fake: FakePanel) => {
+    fake.visible = true;
+    fake.seen!({ webviewPanel: { visible: true } });
+    await vi.advanceTimersByTimeAsync(COALESCE_MS);
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+    children.length = 0;
+    panels.length = 0;
+    script.once = [];
+    script.calls = [];
+    script.always = { stdout: [specDoc("m/a", 1)], code: 1 };
+    for (const k of Object.keys(config)) delete config[k];
+    runs.recorded = false;
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("tells Change and Runs of a finished run as on show whenever the panel is, whichever tab is selected", async () => {
+    const shown = await open(true, "now");
+    await shown.panel.refresh(piece());
+    expect(shown.change.runFinished).toHaveBeenCalledWith(["/ws"], true);
+    expect(shown.runs.invalidate).toHaveBeenCalledWith(["/ws"], true);
+    const hidden = await open(false, "now");
+    await hidden.panel.refresh(piece());
+    expect(hidden.change.runFinished).toHaveBeenCalledWith(["/ws"], false);
+    expect(hidden.runs.invalidate).toHaveBeenCalledWith(["/ws"], false);
+  });
+
+  it("merges and renders a run read from its record as an editor run, without asking Runs to list again", async () => {
+    const { panel, fake, change, runs, scenarios } = await open();
+    const spawned = children.length;
+    await panel.refresh(piece(), { listed: true });
+    expect(children.length).toBe(spawned + 1);
+    await vi.advanceTimersByTimeAsync(COALESCE_MS);
+    expect(nowOf(fake).cards.map((c) => [c.kind, c.name])).toEqual([
+      ["failed", "a"],
+    ]);
+    expect(change.runFinished).toHaveBeenCalledWith(["/ws"], true);
+    expect(scenarios.invalidate).toHaveBeenCalledWith("run");
+    expect(runs.invalidate).not.toHaveBeenCalled();
+  });
+
+  it("drops a freshness check begun before a run was merged: its child is stopped and its verdict not shown", async () => {
+    runs.recorded = true;
+    const { panel, fake } = await open();
+    await panel.refresh(piece());
+    // The check the render asks for judges m/a out of date, and waits.
+    script.once = [
+      {
+        stdout: [
+          JSON.stringify({ packages: [{ path: "m/a", freshness: "stale" }] }),
+        ],
+        neverExits: true,
+      },
+    ];
+    await vi.waitFor(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+      expect(script.calls!.at(-1)!.args).toContain("--render-only");
+    });
+    const check = children.at(-1)!;
+    const killed = vi.spyOn(check, "kill");
+    // A run read with the list not redrawn: no newer check follows it.
+    config["gotest.panel.autoRefresh"] = false;
+    await panel.refresh(piece(), { listed: true });
+    expect(killed).toHaveBeenCalledWith("SIGTERM");
+    // Were it still counted, its answer would land now.
+    check.stdout.end();
+    check.stderr.end();
+    await vi.advanceTimersByTimeAsync(COALESCE_MS);
+    expect(nowOf(fake).context.fresh).toBeUndefined();
+    expect(firstRow(nowOf(fake)).stale).toBeFalsy();
+  });
+
+  it("tells Runs and Change of a burst of edits once it settles, each once and with every folder edited", async () => {
+    const { panel, change, runs } = await open();
+    panel.sourceChanged("/ws");
+    await vi.advanceTimersByTimeAsync(500);
+    panel.sourceChanged("/other");
+    await vi.advanceTimersByTimeAsync(500);
+    expect(runs.invalidate).not.toHaveBeenCalled();
+    expect(change.runFinished).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(250);
+    expect(runs.invalidate.mock.calls).toEqual([[["/ws", "/other"], true]]);
+    expect(change.runFinished.mock.calls).toEqual([[["/ws", "/other"], true]]);
+    const hidden = await open(false);
+    hidden.panel.sourceChanged("/ws");
+    await vi.advanceTimersByTimeAsync(750);
+    expect(hidden.runs.invalidate.mock.calls).toEqual([[["/ws"], false]]);
+    expect(hidden.change.runFinished.mock.calls).toEqual([[["/ws"], false]]);
+  });
+
+  it("answers a moved HEAD: Scenarios read again, Runs and Change told as of an edit, and Now drawn again for a folder it shows", async () => {
+    const { panel, change, runs, scenarios } = await open();
+    await panel.refresh(piece());
+    vi.clearAllMocks();
+    const spawned = children.length;
+    panel.treeMoved("/other");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(children.length).toBe(spawned);
+    panel.treeMoved("/ws");
+    expect(scenarios.invalidate).toHaveBeenCalledWith("file");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(children.length).toBe(spawned + 1);
+    expect(runs.invalidate).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(750);
+    expect(runs.invalidate.mock.calls).toEqual([[["/other", "/ws"], true]]);
+    expect(change.runFinished.mock.calls).toEqual([[["/other", "/ws"], true]]);
+  });
+
+  it("follows the folders anew when they change, and has every tab fetch while the panel is on show", async () => {
+    const { panel, fake, change, runs, scenarios } = await open(true, "runs");
+    // Not before the kept runs are read: the records are judged by them.
+    panel.foldersChanged();
+    expect(runs.follow).not.toHaveBeenCalled();
+    await panel.load();
+    expect(runs.follow).toHaveBeenCalledOnce();
+    vi.clearAllMocks();
+    panel.foldersChanged();
+    await vi.advanceTimersByTimeAsync(COALESCE_MS);
+    expect(runs.follow).toHaveBeenCalledOnce();
+    for (const s of [change, runs, scenarios])
+      expect(s.ensure).toHaveBeenCalledOnce();
+    expect(ofType(fake, "runs")).toHaveLength(1);
+    expect(ofType(fake, "badges")).toHaveLength(1);
+    const hidden = await open(false);
+    await hidden.panel.load();
+    vi.clearAllMocks();
+    hidden.panel.foldersChanged();
+    expect(hidden.runs.follow).toHaveBeenCalledOnce();
+    for (const s of [hidden.change, hidden.runs, hidden.scenarios])
+      expect(s.ensure).not.toHaveBeenCalled();
+  });
+
+  it("tells a panel seen again, and a page loaded again, each tab's latest busy state, so Updating… cannot stick", async () => {
+    const { panel, fake, busy } = await open(false);
+    busy.runs = true;
+    panel.runsChanged();
+    busy.runs = false;
+    panel.runsChanged();
+    busy.change = "static";
+    panel.changeChanged();
+    expect(fake.webview.postMessage).not.toHaveBeenCalled();
+    await seen(fake);
+    const told = () =>
+      (ofType(fake, "busy") as Extract<HostMessage, { type: "busy" }>[])
+        .filter((m) => m.tab !== "now")
+        .map((m) => [m.tab, m.busy]);
+    expect(told()).toEqual([
+      ["runs", false],
+      ["change", true],
+    ]);
+    fake.webview.postMessage.mockClear();
+    fake.send!({ type: "ready", tab: "now", search: "", filters: [] });
+    expect(told()).toEqual([
+      ["runs", false],
+      ["change", true],
+    ]);
+  });
+
+  it("has every tab fetch when the panel is seen and when its page is ready, and only the tab switched to on a switch", async () => {
+    const { fake, change, runs, scenarios } = await open(false);
+    for (const s of [change, runs, scenarios])
+      expect(s.ensure).toHaveBeenCalled();
+    vi.clearAllMocks();
+    await seen(fake);
+    for (const s of [change, runs, scenarios])
+      expect(s.ensure).toHaveBeenCalledOnce();
+    vi.clearAllMocks();
+    fake.send!({ type: "tab", tab: "runs" });
+    expect(runs.ensure).toHaveBeenCalledOnce();
+    expect(change.ensure).not.toHaveBeenCalled();
+    expect(scenarios.ensure).not.toHaveBeenCalled();
+  });
+
+  it("tells Change its evidence moved when the runs change, as on show whenever the panel is", async () => {
+    const shown = await open(true, "now");
+    shown.panel.runsChanged();
+    expect(shown.change.evidenceMoved).toHaveBeenCalledWith(true);
+    const hidden = await open(false);
+    hidden.panel.runsChanged();
+    expect(hidden.change.evidenceMoved).toHaveBeenCalledWith(false);
+  });
+
+  it("refreshes the Scenarios scope when the page asks", async () => {
+    const { fake, scenarios } = await open(true, "scenarios");
+    fake.send!({ type: "scenariosRefresh" });
+    expect(scenarios.refresh).toHaveBeenCalledOnce();
+  });
+
+  it("stays on Runs when opening a run opens nothing, and moves to Now when it opens the run", async () => {
+    const { panel, fake, runs } = await open(true, "runs");
+    fake.webview.postMessage.mockClear();
+    fake.send!({ type: "runs", act: "open", id: "r1" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(runs.act).toHaveBeenCalledWith(
+      expect.objectContaining({ act: "open" }),
+    );
+    panel.runsChanged();
+    await vi.advanceTimersByTimeAsync(COALESCE_MS);
+    expect(ofType(fake, "runs")).toHaveLength(1);
+    expect(ofType(fake, "tab")).toEqual([]);
+    runs.act.mockImplementation(() =>
+      panel.openStream("ci", "CI run", piece()),
+    );
+    fake.webview.postMessage.mockClear();
+    fake.send!({ type: "runs", act: "open", id: "r1" });
+    await vi.advanceTimersByTimeAsync(COALESCE_MS);
+    expect(ofType(fake, "tab")).toEqual([{ type: "tab", tab: "now" }]);
+    fake.webview.postMessage.mockClear();
+    panel.runsChanged();
+    await vi.advanceTimersByTimeAsync(COALESCE_MS);
+    expect(ofType(fake, "runs")).toEqual([]);
+    expect(ofType(fake, "now")).toHaveLength(1);
+  });
+
+  it("words a finished run's live line by whether the list redraws itself", async () => {
+    for (const [auto, tail] of [
+      [true, "updating the list"],
+      [false, "Refresh to see it in the list"],
+    ] as const) {
+      config["gotest.panel.autoRefresh"] = auto;
+      const { fake, live } = await open();
+      const run = live.start("run: m/a");
+      run.note(JSON.parse(line({ Action: "run", Test: "TestSTestSuite" })));
+      run.end();
+      await vi.advanceTimersByTimeAsync(COALESCE_MS);
+      expect(nowOf(fake).context.live?.[0]).toMatch(
+        new RegExp(`^Finished run: m/a · .* · ${tail}$`),
+      );
+    }
+  });
+
+  it("says the panel is on show on any tab, and when each folder's newest kept run ended", async () => {
+    const { panel, fake } = await open(true, "now");
+    expect(panel.panelVisible()).toBe(true);
+    fake.send!({ type: "tab", tab: "change" });
+    expect(panel.panelVisible()).toBe(true);
+    fake.visible = false;
+    expect(panel.panelVisible()).toBe(false);
+    expect(panel.newestKept("/ws")).toBeUndefined();
+    await panel.refresh([
+      piece("/ws", "m/a", 1000),
+      piece("/ws", "m/c", 3000),
+      piece("/other", "m/b", 5000),
+    ]);
+    expect(panel.newestKept("/ws")).toBe(3000);
+    expect(panel.newestKept("/other")).toBe(5000);
   });
 });
 

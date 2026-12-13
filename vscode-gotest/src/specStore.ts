@@ -197,6 +197,15 @@ export class SpecStore {
     return this.records.get(pkg)?.ranAt;
   }
 
+  // newestRanAt is when the newest run kept of a folder finished.
+  newestRanAt(folder: string): number | undefined {
+    let newest: number | undefined;
+    for (const r of this.records.values())
+      if (r.folder === folder && r.ranAt !== undefined)
+        newest = Math.max(newest ?? 0, r.ranAt);
+    return newest;
+  }
+
   // folderOf is the folder whose CLI renders a package.
   folderOf(pkg: string): string | undefined {
     return this.records.get(pkg)?.folder;

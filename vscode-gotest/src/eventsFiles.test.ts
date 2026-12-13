@@ -16,6 +16,7 @@ import {
   coverFileFor,
   coverProfileFor,
   setEventsDir,
+  startedHere,
 } from "./eventsFiles.js";
 
 let dir = "";
@@ -33,6 +34,17 @@ describe("events files", () => {
     expect(path.dirname(a)).toBe(path.join(dir, "events"));
     expect(a < b).toBe(true);
     expect(nextEventsFile()).not.toBe(nextEventsFile());
+  });
+
+  it("knows the files it named for this window's runs and no other", () => {
+    dir = mkdtempSync(path.join(tmpdir(), "gotest-ev-"));
+    setEventsDir(dir);
+    const mine = nextEventsFile()!;
+    expect(startedHere(mine)).toBe(true);
+    expect(
+      startedHere(path.join(dir, "2026-01-01T00-00-00-000Z-0a0b0c0d.jsonl")),
+    ).toBe(false);
+    expect(startedHere(mine + ".cover.out")).toBe(false);
   });
 
   it("names none without a directory", () => {

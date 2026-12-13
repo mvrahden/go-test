@@ -114,6 +114,7 @@ export type ScenariosSource = Pick<
   | "view"
   | "ensure"
   | "invalidate"
+  | "refresh"
   | "packagesToVerify"
   | "dispose"
 >;
@@ -293,6 +294,13 @@ export class PanelHost implements vscode.Disposable {
   private readonly freshness = new Map<string, Map<string, Freshness>>();
   private readonly freshPending = new Set<string>();
   private freshTimer: ReturnType<typeof setTimeout> | undefined;
+  // Folders whose files changed, told to Runs and Change once a burst ends.
+  private readonly edited = new Set<string>();
+  private editedTimer: ReturnType<typeof setTimeout> | undefined;
+  // Whether the runs a previous session kept were read.
+  private restored = false;
+  // Which tabs are at work, as last told, so a panel seen again is told.
+  private readonly busyTabs = new Map<Tab, boolean>();
   private readonly freshChecks = new Map<
     string,
     { child?: ManagedChild; gen: number }
@@ -367,13 +375,9 @@ export class PanelHost implements vscode.Disposable {
   // and Now its flaky hints, so they are told too.
   runsChanged(): void {
     this.poster.mark("runs", "change", "now");
+    void this.change?.evidenceMoved(this.isVisible());
     const f = this.runsScope?.folder;
     this.busy("runs", !!f && this.runsScope!.view().busy);
-  }
-
-  // runsShowing is whether the Runs tab is on show.
-  runsShowing(): boolean {
-    return this.isVisible() && this.tab === "runs";
   }
 
   setScenariosScope(s: ScenariosSource): void {
@@ -387,9 +391,32 @@ export class PanelHost implements vscode.Disposable {
     this.busy("scenarios", !!this.scenarios?.view().busy);
   }
 
-  // scenariosVisible says whether the Scenarios tab is on show.
-  scenariosVisible(): boolean {
-    return this.isVisible() && this.tab === "scenarios";
+  // panelVisible says whether the panel is on show: its tabs' counts are,
+  // whichever tab is.
+  panelVisible(): boolean {
+    return this.isVisible();
+  }
+
+  // newestKept is when the newest run the Now tab keeps of a folder ended.
+  newestKept(folder: string): number | undefined {
+    return this.runs.newestRanAt(folder);
+  }
+
+  // treeMoved answers a checkout or a commit: the branch, the base and
+  // what the records say of the tree may all have changed.
+  treeMoved(folder: string): void {
+    this.scenarios?.invalidate("file");
+    this.noteEdited(folder);
+    if (!this.renderFolders().includes(folder)) return;
+    this.stale = true;
+    if (this.isVisible() && this.autoRefresh()) void this.render();
+  }
+
+  // foldersChanged answers a folder that began or stopped using gotest.
+  foldersChanged(): void {
+    if (this.restored) this.runsScope?.follow();
+    if (this.isVisible()) this.ensureScopes();
+    this.poster.mark("change", "scenarios", "runs", "badges");
   }
 
   // keptStream is a folder's runs as the Now tab keeps them.
@@ -415,6 +442,14 @@ export class PanelHost implements vscode.Disposable {
     if (this.tab === "change") this.change?.ensure();
     else if (this.tab === "runs") this.runsScope?.ensure();
     else if (this.tab === "scenarios") this.scenarios?.ensure();
+  }
+
+  // ensureScopes has every tab fetch what it lacks or what went out of
+  // date while the panel was hidden: each shows a count on its label.
+  private ensureScopes(): void {
+    this.change?.ensure();
+    this.runsScope?.ensure();
+    this.scenarios?.ensure();
   }
 
   private isVisible(): boolean {
@@ -459,10 +494,16 @@ export class PanelHost implements vscode.Disposable {
   // load restores the runs a previous session kept. A run merged before the
   // file was read wins: the store refuses to load over newer memory.
   async load(): Promise<void> {
-    const stored = await this.persisted.read();
-    if (!stored) return;
-    this.runs.restore(stored);
-    this.stale = true;
+    try {
+      const stored = await this.persisted.read();
+      if (!stored) return;
+      this.runs.restore(stored);
+      this.stale = true;
+    } finally {
+      // The records are read against the runs kept: not before these.
+      this.restored = true;
+      this.runsScope?.follow();
+    }
   }
 
   flush(): Promise<void> {
@@ -586,7 +627,8 @@ export class PanelHost implements vscode.Disposable {
     this.panel!.onDidChangeViewState?.(
       (e) => {
         if (!e.webviewPanel.visible) return;
-        this.ensureScope();
+        this.ensureScopes();
+        this.tellBusy();
         this.checkFreshSoon([], 0);
         if (this.stale && this.autoRefresh()) void this.render();
         this.sessionsChanged();
@@ -618,7 +660,14 @@ export class PanelHost implements vscode.Disposable {
   }
 
   private busy(tab: Tab, busy: boolean): void {
+    this.busyTabs.set(tab, busy);
     this.post({ type: "busy", tab, busy });
+  }
+
+  // tellBusy repeats which tabs are at work: a hidden panel was not told.
+  private tellBusy(): void {
+    for (const [tab, busy] of this.busyTabs)
+      this.post({ type: "busy", tab, busy });
   }
 
   // build is a channel's message, built when it is posted.
@@ -828,7 +877,7 @@ export class PanelHost implements vscode.Disposable {
       live: this.liveShown().map((r) => ({
         line: r.active
           ? `Running ${r.label} · ${elapsedText(Date.now() - r.startedAt)} · ${tallyText(r.tally)}`
-          : `Finished ${r.label} · ${tallyText(r.tally)} · updating the list`,
+          : `Finished ${r.label} · ${tallyText(r.tally)} · ${this.autoRefresh() ? "updating the list" : "Refresh to see it in the list"}`,
         packages: r.packages,
       })),
       filters: this.filters,
@@ -978,6 +1027,8 @@ export class PanelHost implements vscode.Disposable {
         this.setScenarioFilters(msg.scenarioFilters);
         this.sent.clear();
         this.poster.mark(this.tab, "badges");
+        this.ensureScopes();
+        this.tellBusy();
         this.tabShown();
         if (this.revealing)
           this.post({
@@ -1085,8 +1136,10 @@ export class PanelHost implements vscode.Disposable {
         void this.change?.act(msg);
         return;
       case "runs":
-        if (msg.act === "open") this.tab = "now";
         void this.runsScope?.act(msg);
+        return;
+      case "scenariosRefresh":
+        this.scenarios?.refresh();
         return;
       case "scenariosOpen": {
         const v = this.scenarios?.view();
@@ -1183,20 +1236,26 @@ export class PanelHost implements vscode.Disposable {
 
   // refresh folds finished runs into what the panel keeps and renders the
   // result: every package seen, each test with its newest verdict.
-  async refresh(pieces: RunPiece | RunPiece[]): Promise<void> {
+  // A run read from its record ({ listed: true }) needs no new listing.
+  async refresh(
+    pieces: RunPiece | RunPiece[],
+    from: { listed?: boolean } = {},
+  ): Promise<void> {
     const list = Array.isArray(pieces) ? pieces : [pieces];
     // What a run just judged is the tree's until the CLI says otherwise.
     const own = this.freshness.get("");
     for (const piece of list)
       for (const pkg of this.runs.merge(piece)) own?.delete(pkg);
-    this.change?.runFinished(
-      list.map((p) => p.folder),
-      this.isVisible() && this.tab === "change",
-    );
-    this.runsScope?.invalidate(
-      list.map((p) => p.folder),
-      this.runsShowing(),
-    );
+    const folders = list.map((p) => p.folder);
+    // A check begun on the runs as they were no longer speaks for them.
+    for (const folder of folders) {
+      const check = this.freshChecks.get(folder);
+      if (!check) continue;
+      void check.child?.terminate("prompt");
+      this.freshChecks.delete(folder);
+    }
+    this.change?.runFinished(folders, this.isVisible());
+    if (!from.listed) this.runsScope?.invalidate(folders, this.isVisible());
     this.scenarios?.invalidate("run");
     this.persist();
     // The newest change is what the tab shows.
@@ -1227,9 +1286,24 @@ export class PanelHost implements vscode.Disposable {
   // sourceChanged asks again, once a burst of edits settles, whether the
   // verdicts on show still belong to the folder's tree.
   sourceChanged(folder: string): void {
-    this.runsScope?.invalidate([folder], false);
+    this.noteEdited(folder);
     if (!this.renderFolders().includes(folder)) return;
     this.checkFreshSoon([folder], FRESH_DEBOUNCE_MS);
+  }
+
+  // noteEdited tells Runs and Change, once a burst of changes settles, that
+  // a folder's tree moved: what the records say of it and what it did to
+  // the tests are read again, at once while the panel is on show.
+  private noteEdited(folder: string): void {
+    this.edited.add(folder);
+    clearTimeout(this.editedTimer);
+    this.editedTimer = setTimeout(() => {
+      this.editedTimer = undefined;
+      const folders = Array.from(this.edited);
+      this.edited.clear();
+      this.runsScope?.invalidate(folders, this.isVisible());
+      this.change?.runFinished(folders, this.isVisible());
+    }, FRESH_DEBOUNCE_MS);
   }
 
   // checkFreshSoon gathers folders and checks them after delay, while the
@@ -1631,6 +1705,7 @@ export class PanelHost implements vscode.Disposable {
     this.poster.dispose();
     this.stopRunningTick();
     clearTimeout(this.freshTimer);
+    clearTimeout(this.editedTimer);
     for (const c of this.freshChecks.values())
       void c.child?.terminate("prompt");
     this.change?.dispose();

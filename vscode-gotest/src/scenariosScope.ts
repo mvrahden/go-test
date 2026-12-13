@@ -22,7 +22,7 @@ export interface ScenariosScopeDeps {
   // The folder's kept stream, as the Now tab composes it.
   stream(folder: string): string | undefined;
   runRunning(folder: string): boolean;
-  // Whether the tab is on show: only then does a change ask the CLI.
+  // Whether the panel is on show: only then does a change ask the CLI.
   visible(): boolean;
   onChanged(): void;
   log?: vscode.LogOutputChannel;
@@ -122,7 +122,7 @@ export class ScenariosScope implements vscode.Disposable {
   // invalidate marks folders out of date: after a run ends ("run"), or when
   // a file changes ("file", with its path when known). A folder without
   // spec files waits for a spec.md or .gotest.yml. The shown folder is asked
-  // again once the changes settle, if the tab is on show.
+  // again once the changes settle, if the panel is on show.
   invalidate(reason: "run" | "file", file?: string): void {
     if (this.disposed) return;
     const spec = !!file && SPEC_FILES.has(path.basename(file));
@@ -137,6 +137,14 @@ export class ScenariosScope implements vscode.Disposable {
       this.timer = undefined;
       this.settled();
     }, SCENARIOS_DEBOUNCE_MS);
+  }
+
+  // refresh asks for the shown folder again, whatever is known of it.
+  refresh(): void {
+    const folder = this.folder;
+    if (!folder || this.disposed) return;
+    this.stateOf(folder).dirty = true;
+    this.askWhenIdle(folder);
   }
 
   private settled(): void {

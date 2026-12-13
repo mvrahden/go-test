@@ -111,7 +111,18 @@ A status bar item shows active watcher count and lets you stop all watchers with
 - **Scenarios** — which written scenarios hold on the working tree. Primary: **Run scenario tests**
 - **Runs** — the folder's run records, and what runs now. Primary: **Import a CI run**
 
-A tab's label carries a count when it needs attention: Now the failures, Change the open decisions, Scenarios those failing or matched unclearly. Switching tabs is immediate: each tab shows what it last had, with a small *Updating…* mark while the extension fetches newer. The panel reopens on the tab it was left on, with the packages that were open, the search and the scroll of each tab. Its page is set once; after that the extension sends each tab small updates, a package's rows only when it is opened and a test's whole output only when asked, and nothing while the panel is hidden.
+A tab's label carries a count when it needs attention: Now the failures, Change the open decisions, Scenarios those failing or matched unclearly.
+
+Every tab follows what happens to the folder, whichever tab is on show:
+
+- **A run from this editor** — Now takes its verdicts as it ends; Change, Scenarios and Runs read again
+- **A run from a terminal, an agent or another window** — the extension watches the folder's run records from the start, so Runs lists it as it is written and Change takes it when it is the newest that matches the files. Now, and Scenarios with it, take its verdicts in when the run saved its stream (`--events-file`, as another window's runs do), merged as an editor run's are: a run narrowed with `-run` replaces the tests it reports and leaves the package's others. A run that saved no stream, or one over 64 MB, is listed in Runs only. On opening a folder, the records newer than the newest run Now keeps are taken in; with nothing kept, none
+- **Edits** — once a burst of changes to Go files, `go.mod`/`go.work` or testdata settles, Now marks what went out of date, Change compares again, Scenarios asks again and Runs reads what its records say of the files now
+- **A branch switched, a commit made** — the branch on show, the base and the records' commit are read again
+- **A run chosen or dropped in Runs**, or a newer run that matches the files — Change compares again with it
+- **By hand** — each tab has a refresh under **More actions**
+
+While the panel is hidden nothing is fetched; what changed meanwhile is fetched when it is seen again. Switching tabs is immediate: each tab shows what it last had, with a small *Updating…* mark while the extension fetches newer. The panel reopens on the tab it was left on, with the packages that were open, the search and the scroll of each tab. Its page is set once; after that the extension sends each tab small updates, a package's rows only when it is opened and a test's whole output only when asked, and nothing while the panel is hidden.
 
 The tabs share their parts. A row that opens has an arrow at its left and opens at a click anywhere on it, whether it is a package in Now, a capability in Scenarios or a line such as *3 accepted* in Change; an open package or capability stays at the top while its rows scroll. A row's actions are icons at its right end, shown while it is hovered or focused, each named in its tooltip. A card's actions are words: a button for what runs something, links for what goes somewhere.
 
@@ -166,7 +177,7 @@ The scenarios a repository writes in `specs/` or `openspec/specs/`, bound to its
 - **Open test** — on a clause, a scenario's row or a card, opens the file where the behavior is declared, at its line
 - **Show in Now** — on a clause, a scenario's row or a card, reveals the behavior's row in the Now tab, as **Go Test: Show in Panel** does, through the Test Explorer item discovery holds at that line; a place discovery does not know opens the file at the line instead
 - **Run scenario tests** — runs the packages that hold a bound behavior, the way **Run all tests** runs, so the verdicts land in Now and Scenarios alike. While a run is on its way the tab shows it, with **Stop**, as the Runs tab does, and the button stays off until it ends. It is also off while nothing is bound
-- **When it asks again** — after a run ends, and once a burst of edits to Go files, `go.mod`, testdata, a `spec.md` or `.gotest.yml` settles, while the tab is on show; never while a run is in progress. A folder without spec files says so with a link to how scenarios are written, and is asked again only when a `spec.md` or `.gotest.yml` changes
+- **When it asks again** — after a run ends, whoever made it, and once a burst of edits to Go files, `go.mod`, testdata, a `spec.md` or `.gotest.yml` settles, while the panel is on show; never while a run from this editor is in progress. **Refresh** under More actions asks at once. A folder without spec files says so with a link to how scenarios are written, and is asked again only when a `spec.md` or `.gotest.yml` changes
 - **An older CLI** — one without `scenarios`, or whose document cannot mark a scenario stale, gets the `go get` that upgrades to v1.43.0, with **Upgrade** when `go.mod` pins the CLI; one that writes a newer schema asks for a newer extension
 - The opened capabilities, the filters and the scroll are kept across a reload
 
@@ -177,7 +188,7 @@ The scenarios a repository writes in `specs/` or `openspec/specs/`, bound to its
 - **On a card** — **Open results** shows the run's events file in Now, **Use in Change** takes it for the Change tab (*Used in Change* marks the run it uses), **Command** reveals the command line
 - **Earlier commits** — the records of other commits, folded
 - **Import a CI run** — picks an events file (a CI run you downloaded) and keeps its run among the folder's records (`gotest runs --import`)
-- Every gotest run leaves a record, from a terminal, an agent or this editor alike; the editor's own runs save their stream with `--events-file` under the extension's storage, so they can be opened and used as evidence too. The CLI keeps the newest 50, none longer than 30 days
+- Every gotest run leaves a record, from a terminal, an agent or this editor alike, and the list follows them as they are written; the editor's own runs save their stream with `--events-file` under the extension's storage, so they can be opened and used as evidence too. The CLI keeps the newest 50, none longer than 30 days
 
 ### Language model tool
 

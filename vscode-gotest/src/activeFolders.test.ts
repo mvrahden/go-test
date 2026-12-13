@@ -56,6 +56,28 @@ describe("ActiveFolders", () => {
     expect(active.size).toBe(0);
   });
 
+  it("tells its listeners when a folder begins or stops using gotest, and not when nothing changed", async () => {
+    const active = new ActiveFolders();
+    const seen: boolean[] = [];
+    active.onChange(() => seen.push(active.has(dir)));
+    let others = 0;
+    active.onChange(() => others++);
+    writeFileSync(path.join(dir, "go.mod"), PLAIN);
+    await active.refresh(dir);
+    expect(seen).toEqual([]);
+
+    writeFileSync(path.join(dir, "go.mod"), REQUIRING);
+    await active.refresh(dir);
+    expect(seen).toEqual([true]);
+    await active.refresh(dir);
+    expect(seen).toEqual([true]);
+
+    writeFileSync(path.join(dir, "go.mod"), PLAIN);
+    await active.refresh(dir);
+    expect(seen).toEqual([true, false]);
+    expect(others).toBe(2);
+  });
+
   it("reads a go.work's use modules instead of the folder's go.mod", async () => {
     const active = new ActiveFolders();
     writeFileSync(path.join(dir, "go.mod"), PLAIN);

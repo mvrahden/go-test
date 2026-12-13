@@ -9,6 +9,12 @@ import { ensureGitExclude } from "./gitExclude.js";
 // ActiveFolders knows which workspace folders use gotest.
 export class ActiveFolders {
   private readonly active = new Set<string>();
+  private readonly listeners: (() => void)[] = [];
+
+  // onChange tells when a folder began or stopped using gotest.
+  onChange(fn: () => void): void {
+    this.listeners.push(fn);
+  }
 
   has(folder: string): boolean {
     return this.active.has(folder);
@@ -30,12 +36,10 @@ export class ActiveFolders {
     const uses = await folderUsesGotest(folder, cliPackagePath(folder));
     const was = this.active.has(folder);
     if (uses === was) return "unchanged";
-    if (uses) {
-      this.active.add(folder);
-      return "activated";
-    }
-    this.active.delete(folder);
-    return "deactivated";
+    if (uses) this.active.add(folder);
+    else this.active.delete(folder);
+    for (const fn of this.listeners) fn();
+    return uses ? "activated" : "deactivated";
   }
 }
 

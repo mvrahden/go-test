@@ -67,12 +67,17 @@ describe("RunsScope watching the run records", () => {
   let tmp: string;
   let shown: string;
   let hidden: string;
-  let showing: boolean;
+  let folders: string[];
+  let told: [string, string[] | undefined][];
   let scope: RunsScope | undefined;
   const fake = fakeWatch();
   const history = (f: string) => path.join(f, "cache", "history");
 
-  const document = (folder: string, withHistory: boolean) => {
+  const document = (
+    folder: string,
+    withHistory: boolean,
+    ids: string[] = [],
+  ) => {
     const file = path.join(tmp, `${path.basename(folder)}.json`);
     writeFileSync(
       file,
@@ -80,7 +85,14 @@ describe("RunsScope watching the run records", () => {
         version: "v1",
         ...(withHistory ? { historyDir: history(folder) } : {}),
         dir: folder,
-        runs: [],
+        runs: ids.map((id) => ({
+          id,
+          recorded: "2026-12-13T10:00:00Z",
+          manifest: { args: [] },
+          result: { exitCode: 0, packages: {} },
+          failed: [],
+          packages: { total: 0, current: 0, stale: 0, unknown: 0 },
+        })),
       }),
     );
     cli.docs.set(folder, file);
@@ -94,16 +106,18 @@ describe("RunsScope watching the run records", () => {
     hidden = path.join(tmp, "hidden");
     mkdirSync(shown);
     mkdirSync(hidden);
-    showing = true;
+    folders = [shown, hidden];
+    told = [];
     cli.listed.clear();
     fake.open.clear();
     scope = new RunsScope({
       log,
-      folders: () => [shown, hidden],
+      folders: () => folders,
       evidence,
       openStream: async () => {},
       changed: () => {},
-      showing: () => showing,
+      listed: (folder, _doc, fresh) =>
+        told.push([folder, fresh?.map((r) => r.id)]),
       watch: { watch: fake.watch, exists: () => true, debounceMs: 5 },
     });
   });
@@ -126,29 +140,43 @@ describe("RunsScope watching the run records", () => {
     expect(fake.open.size).toBe(1);
   });
 
-  it("only marks a folder not on show stale", async () => {
+  it("lists a folder not on show too once a record is written there: the other tabs follow it", async () => {
     document(shown, true);
     document(hidden, true);
     await scope!.refresh(hidden);
     expect(listed(hidden)).toBe(1);
     fake.open.get(history(hidden))!("a.json");
-    await new Promise((r) => setTimeout(r, 50));
-    expect(listed(hidden)).toBe(1);
-    // It is listed again when asked for.
+    await vi.waitFor(() => expect(listed(hidden)).toBe(2));
     await scope!.listed(hidden);
-    expect(listed(hidden)).toBe(2);
   });
 
-  it("marks the shown folder stale while the Runs tab is not on show", async () => {
-    document(shown, true);
+  it("tells each listing which records it found that the one before lacked, and nothing of the first", async () => {
+    document(shown, true, ["a"]);
     await scope!.refresh(shown);
-    showing = false;
-    fake.open.get(history(shown))!("a.json");
-    await new Promise((r) => setTimeout(r, 50));
-    expect(listed(shown)).toBe(1);
-    scope!.ensure();
-    await vi.waitFor(() => expect(listed(shown)).toBe(2));
+    expect(told).toEqual([[shown, undefined]]);
+    document(shown, true, ["b", "a"]);
+    fake.open.get(history(shown))!("b.json");
+    await vi.waitFor(() => expect(told).toHaveLength(2));
+    expect(told[1]).toEqual([shown, ["b"]]);
     await scope!.listed(shown);
+  });
+
+  it("follows every folder from the start, and lets go of one that left", async () => {
+    document(shown, true);
+    document(hidden, true);
+    scope!.follow();
+    await vi.waitFor(() =>
+      expect([...fake.open.keys()].sort()).toEqual(
+        [history(hidden), history(shown)].sort(),
+      ),
+    );
+    await scope!.listed(shown);
+    await scope!.listed(hidden);
+    folders = [shown];
+    scope!.follow();
+    expect([...fake.open.keys()]).toEqual([history(shown)]);
+    // Following again lists nothing anew.
+    expect(listed(shown)).toBe(1);
   });
 
   it("watches nothing when the CLI names no history directory", async () => {

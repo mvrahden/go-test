@@ -1395,6 +1395,29 @@ describe("the webview's app", () => {
     expect(dom.posted).toEqual([{ type: "runTests" }]);
   });
 
+  it("offers Refresh in the Scenarios tab's More actions, after a separator, and asks the host for it", () => {
+    const { dom, a } = app(null, { tab: "scenarios" });
+    click(a, button({ act: "menu" }));
+    const menu = dom.el("menu").innerHTML;
+    const items = [...menu.matchAll(/data-item="([^"]+)">([^<]+)</g)].map(
+      (m) => [m[1], m[2]],
+    );
+    expect(items).toEqual([
+      ["runTests", "Run all tests"],
+      ["runChanged", "Run changed packages"],
+      ["scenariosRefresh", "Refresh"],
+    ]);
+    expect(menu.indexOf('role="separator"')).toBeGreaterThan(
+      menu.indexOf("Run changed packages"),
+    );
+    expect(menu.indexOf('role="separator"')).toBeLessThan(
+      menu.indexOf("scenariosRefresh"),
+    );
+    dom.posted.length = 0;
+    click(a, button({ act: "menuItem", item: "scenariosRefresh" }));
+    expect(dom.posted).toEqual([{ type: "scenariosRefresh" }]);
+  });
+
   it("sends a card's Rerun and Debug with the row's item, package and place", () => {
     const { dom, a } = app();
     const tree = new FakeEl("div");

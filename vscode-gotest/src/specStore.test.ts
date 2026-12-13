@@ -608,4 +608,29 @@ describe("when a package last ran", () => {
     bad.restore(stored);
     expect(bad.size).toBe(0);
   });
+
+  it("gives a folder's newest run as the latest time among its packages, and no other folder's", () => {
+    const store = new SpecStore();
+    expect(store.newestRanAt("/ws")).toBeUndefined();
+    // A kept package whose run carried no time.
+    store.merge({
+      stream: stream(...test("example.com/bare", "TestBare", "pass")),
+      folder: "/bare",
+    });
+    expect(store.newestRanAt("/bare")).toBeUndefined();
+    // The newest is not the one merged last.
+    store.merge({ stream: whole, folder: "/ws", at: 3000 });
+    store.merge({
+      stream: stream(...test(checkout, "TestCheckout", "pass")),
+      folder: "/ws",
+      at: 2000,
+    });
+    store.merge({
+      stream: stream(...test("example.com/other", "TestOther", "pass")),
+      folder: "/other",
+      at: 9000,
+    });
+    expect(store.newestRanAt("/ws")).toBe(3000);
+    expect(store.newestRanAt("/other")).toBe(9000);
+  });
 });
