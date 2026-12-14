@@ -1,9 +1,5 @@
 # gotest
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/mvrahden/go-test/main/site/static/gopher.png" alt="gotest gopher" width="360" />
-</p>
-
 [![Tests](https://github.com/mvrahden/go-test/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/mvrahden/go-test/actions/workflows/test.yml?query=branch%3Amain)
 [![Quality](https://github.com/mvrahden/go-test/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/mvrahden/go-test/actions/workflows/quality.yml?query=branch%3Amain)
 [![Coverage](https://raw.githubusercontent.com/mvrahden/go-test/ci/badges/coverage.svg)](https://github.com/mvrahden/go-test/actions/workflows/test.yml?query=branch%3Amain)
@@ -11,17 +7,38 @@
 [![Go 1.26+](https://img.shields.io/badge/Go-1.26%2B-00ADD8?logo=go)](https://go.dev/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Specification-driven test suites for Go with isolation and parallelism as first-class citizens.
+**Go test suites you can trust as your code changes.**
 
-Write test suites as Go structs.
-`gotest` generates the test functions that hand them to its runtime, and runs each suite in a process of its own.
-The compiler, the `testing` package and the output are `go test`'s; the runner is `gotest`.
-What you read back is a behavioral specification.
+Write suites as Go structs. Run each in its own process. See which behaviors ran, which passed without an assertion, and which checks disappeared in a change.
 
-The code your tests link imports only the standard library. Suites are found and registered by code generation, never by reflection.
+## Try a change that still passes
+
+A cart test checks that an apple and a loaf of bread cost $4.50 together. Delete the assertion and the test still passes. Would you spot it in review?
+
+From a checkout of this repository, with Go 1.26+, Git and a POSIX shell, run
+
+```sh
+sh examples/cart/review.sh
+```
+
+The [demo](examples/cart/README.md) runs in a disposable local clone. It prints the specification, makes two edits and audits the result. Here are excerpts from the run.
+
+```text
+when adding multiple different items
+  ✓ counts all unique items
+  ✓ sums the total across items
+
+tests: 20 passed, 0 failed, 0 skipped, 0 not run, 1 vacuous
+weakenings: 1
+```
+
+One test now makes zero assertions. The other still checks the line total, but accepts any nonnegative price. The audit flags the missing check and lists the second edit as changed. **You still need to review what the assertion means.** Use `--ci` on a suite run to reject passes without assertions.
+
+[Write your first suite](#getting-started) · [Preview a testify migration](#migrate-from-testifysuite) · [Check the adoption costs](#what-it-costs)
 
 ## Contents
 
+- [Try a change that still passes](#try-a-change-that-still-passes)
 - [Why gotest?](#why-gotest)
 - [How It Works](#how-it-works)
 - [What It Costs](#what-it-costs)
@@ -45,21 +62,11 @@ The code your tests link imports only the standard library. Suites are found and
 
 ## Why gotest?
 
-Go's `testing` package gives you `func TestX(t *testing.T)` and nothing more.
-Setup/teardown logic is copy-pasted or buried in `TestMain`.
-As test suites grow, organization becomes a discipline problem rather than a tooling one.
+- **Describe behavior.** Group examples with `When` and `It`. [Render a run](#specification) as a readable specification for a code review or an agent.
+- **Run in isolation.** Suites can run concurrently without sharing package variables. [Shared fixtures](examples/sharedfixture/README.md) let several suites start one expensive service per run. Give each suite its own data inside that service.
+- **Review what changed.** Run `go tool gotest audit --base=HEAD --run` on local edits to gotest suites. Compare removed or excluded tests and assertion counts with the last commit. The audit covers suites only, including changes made by [coding agents](#coding-agents).
 
-**testify/suite** solves organization but adds runtime reflection, interface dispatch, and a `suite.Run(t, new(MySuite))` ceremony in every file.
-Test output is standard — but the mechanism behind it isn't.
-
-**gotest** takes a different approach:
-
-- **Specification-driven.** BDD vocabulary (`When`/`It`) structures tests as readable behavioral contracts. `gotest spec` renders them as documentation — in the terminal, as markdown, or as structured JSON. Always in sync, never stale.
-- **Isolated by default.** Each suite runs in its own process, so suites share no memory, no package-level state and no `init` side effects. Within a suite the methods share one struct value: `BeforeEach` gives each method fresh state, and a field one method writes is there for the next unless a hook resets it.
-- **Parallel on two levels.** Suites run in parallel automatically, as separate processes. Methods run in parallel when the suite opts in, and each then gets its own state from a `BeforeEach` that returns it. The generator refuses a parallel suite whose `BeforeEach` returns nothing; it cannot see a method that writes a suite field, so run parallel suites under `-race`.
-
-Under the hood, `gotest` generates one `func Test<Suite>(t *testing.T)` per suite: a table of the suite's hooks and methods, handed to the `pkg/gotestruntime` library, which runs each method as a subtest, keeps setup and teardown in order and holds the timeouts.
-Generated files never touch your source tree: they reach the compiler through a build overlay and are removed after the run.
+Start with one package where setup is getting complicated or changes are hard to review. In a mixed module, keep `go test ./...` for ordinary tests and add `go tool gotest ./...` for suites. If you only need assertions, [use the library directly](#step-1-use-the-library-in-the-tests-you-have).
 
 gotest's own behavioral promises are stated once in [`specs/`](specs/README.md), each scenario bound to a test; this README explains them and links there.
 
@@ -92,14 +99,21 @@ gotest puts a generator and a runner in front of `go test`. That buys the lifecy
 
 ## Install
 
-Add gotest to your module as a Go tool. Its version and its Go toolchain then follow your `go.mod`:
+For a new module on Go 1.26+, add the CLI as a Go tool. This pins the CLI and runtime together in `go.mod`.
 
 ```bash
 go get -tool github.com/mvrahden/go-test/cmd/gotest@latest
-go tool gotest ./...
 ```
 
-`go get -tool` pins the CLI and the `pkg/gotest` runtime to the same release, and `go tool` rebuilds the CLI with your module's Go. Upgrading is the same command again. What each release changed is in its [GitHub release](https://github.com/mvrahden/go-test/releases). One caution for both: `@latest` raises your module's `go` line when the newest release needs a newer Go (`go get` prints `upgraded go …`). To keep your Go version, name the newest release whose go line fits instead; `go list -m -f '{{.GoVersion}}' github.com/mvrahden/go-test@<version>` prints a release's. In a module that already requires gotest, name that version in place of `@latest` to declare the tool without moving the pin. Avoid a global `go install` binary: it drifts from `go.mod` on both axes. A CLI built with an older Go than the module's go line, or pinned below the oldest runtime it generates for, refuses to run and names the version your module selects; one drifted the other way still runs, unless it predates v1.38 and the runtime does not: then each suite fails as it starts, naming the runtime's version and the fix ([A suite under a CLI older than its runtime](specs/lifecycle/spec.md#requirement-a-suite-under-a-cli-older-than-its-runtime)).
+[Write a suite](#step-2-write-a-suite), then run `go tool gotest ./...`. The VS Code extension and GitHub Action can use the same pin.
+
+### Compatibility and upgrades
+
+For an existing module, check its pin with `go list -m github.com/mvrahden/go-test`. Use that version in place of `@latest` when adding the tool. A global CLI can drift from your runtime.
+
+Review [release notes](https://github.com/mvrahden/go-test/releases) and [version differences](skills/writing-gotest-tests/reference/versions.md) before upgrading. Minor releases can introduce stricter checks or change reported counts. For example, v1.43 counts behaviors in the summary and requires a runtime of at least v1.43.0. Check scripts that consume results as well as tests.
+
+`@latest` can raise your module's Go version. Check a candidate with `go list -m -f '{{.GoVersion}}' github.com/mvrahden/go-test@<version>`. Try the upgrade on a branch, run both commands below and review the module diff before merging. See [runtime compatibility](specs/lifecycle/spec.md#requirement-a-suite-under-a-cli-older-than-its-runtime) if versions disagree.
 
 The examples below write `gotest` for brevity; with the tool directive, read `go tool gotest`. The VS Code extension and the GitHub action run the same CLI your `go.mod` selects.
 
@@ -1089,6 +1103,18 @@ gotest scaffold ./pkg/user.UserService
 ```
 
 ### Migrate from testify/suite
+
+After [installing](#install), start from a clean branch. Substitute a package you know well for `./pkg/user`. Preview the diff, then apply it and check both kinds of tests.
+
+```sh
+go tool gotest migrate --dry-run ./pkg/user
+go tool gotest migrate ./pkg/user
+git diff
+go test ./pkg/user
+go tool gotest ./pkg/user
+```
+
+Resolve any `TODO(gotest-migrate)` comments before expanding to the whole module.
 
 ```bash
 gotest migrate ./...

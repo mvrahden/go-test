@@ -9,7 +9,9 @@ aliases: ["/reference.html"]
   <div class="page">
     <header class="page-header">
       <h1>Reference</h1>
-      <p>The mental model behind gotest. Learn the conventions once — the rest follows.</p>
+      <p>Write suites as Go structs, run each in its own process and review changes to their checks.</p>
+      <p><a href="../blog/review-a-passing-change/">Try the audit demo</a> · <a href="https://github.com/mvrahden/go-test#install">Install on Go 1.26+</a> · <a href="https://github.com/mvrahden/go-test#what-it-costs">Adoption costs</a> · <a href="https://github.com/mvrahden/go-test#coding-agents">Coding agents</a></p>
+      <p>Commands below use <code>gotest</code> as shorthand for <code>go tool gotest</code>. Run ordinary tests separately with <code>go test ./...</code>.</p>
     </header>
 
     <div class="toc">
@@ -953,7 +955,7 @@ FAIL  pkg/bar TestProcessOrder / concurrent writes (1.2s)
 
       <h3>Version resolution</h3>
       <p>By default (<code>version: gomod</code>), the action runs the gotest your project's <code>go.mod</code> selects: <code>go&nbsp;tool</code> when the tool is declared there, <code>go&nbsp;run</code> otherwise. This keeps the CLI version in sync with the library you already depend on — no version drift between CI and local development.</p>
-      <p>Set <code>version: latest</code> or a specific tag (e.g. <code>v1.2.0</code>) to install a standalone binary via <code>go install</code> instead. This is useful when your project doesn't depend on go-test as a library.</p>
+      <p>Prefer the module pin. If you need a standalone CLI, set <code>version</code> to the matching release tag (for example <code>v1.43.0</code>).</p>
 
       <div class="callout">
         To use the <code>gomod</code> default, ensure gotest is in your <code>go.mod</code>: declare it as a tool with <code>go get -tool github.com/mvrahden/go-test/cmd/gotest@&lt;version&gt;</code>, naming a release whose go line your module takes (a bare or <code>@latest</code> <code>go get</code> can raise your module's go line).

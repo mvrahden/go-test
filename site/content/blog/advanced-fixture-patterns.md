@@ -9,7 +9,7 @@ cta_text: "Compose your first fixture DAG."
 
 A single fixture gets you started: start a thing, stop a thing, point your tests at it. Real projects need more. Fixtures that compose into dependency graphs, containers that survive flaky startup, per-test isolation that keeps parallel tests from stepping on each other, and configuration that adapts to each environment. These are the patterns that emerge when fixtures grow beyond a single struct with two hooks.
 
-If you are new to gotest fixtures, [Test Fixtures in Go]({{< ref "/blog/test-fixtures-in-go" >}}) covers the fundamentals: struct types with lifecycle hooks, automatic dependency resolution, DAG-based ordering. [Sharing Test Fixtures Across Go Packages]({{< ref "/blog/shared-fixtures" >}}) covers cross-package sharing through JSON state transfer and subprocess lifecycle management. This post assumes you have built your first fixture.
+If you are new to gotest fixtures, [Test Fixtures in Go]({{< ref "/blog/test-fixtures-in-go" >}}) covers the fundamentals: struct types with lifecycle hooks, automatic dependency resolution, DAG-based ordering. [Sharing Test Fixtures Across Go Packages]({{< ref "/blog/shared-fixtures" >}}) covers cross-package sharing through JSON state transfer and subprocess lifecycle management.
 
 ## Fixture composition
 

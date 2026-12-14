@@ -9,9 +9,7 @@ cta_text: "Try shared fixtures in your next project."
 
 `go test` compiles each package into a separate test binary and runs it as a separate OS process. That design buys you isolation, and it makes one thing structurally difficult: sharing a fixture *across* packages. A Postgres container that `pkg/user`, `pkg/order`, and `pkg/billing` all need. A Redis instance that three packages query. A schema migration that should run once for the entire test run, not once per package. Sharing any of these means crossing process boundaries.
 
-None of the mainstream Go testing frameworks ships a built-in answer for it. gotest does, through a mechanism called shared fixtures.
-
-A [previous post]({{< ref "/blog/test-fixtures-in-go" >}}) covered fixture patterns within a single package: global variables, helper functions, `sync.Once` wrappers, and gotest's DAG-based package fixtures. All of those work within one test binary, one process. This post is about the harder problem: crossing that boundary.
+Try the [ledger example](https://github.com/mvrahden/go-test/tree/main/examples/sharedfixture) from a checkout with `go run ./cmd/gotest spec ./examples/sharedfixture/...`. The accounts and transfers packages share one HTTP server. Each gets its own client. Compare that lifetime with a [package fixture]({{< ref "/blog/test-fixtures-in-go" >}}), which each suite sets up separately.
 
 ## Why this is hard
 
@@ -45,7 +43,7 @@ This works. The database is shared. But the fixture lifecycle lives outside of G
 
 ### Per-package duplication
 
-Each package starts its own container. This is simple and isolated, but expensive. If five packages each start a Postgres container, you're spending 15–30 seconds on container startup alone. In CI, this adds up.
+Five packages that each start Postgres incur five container startups. The wall time depends on how much they overlap and whether they compete for the same resources.
 
 ```go {title="pkg/user/testmain_test.go"}
 func TestMain(m *testing.M) {

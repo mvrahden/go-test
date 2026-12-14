@@ -1,4 +1,4 @@
 ---
 title: "Blog"
-description: "Articles on Go testing patterns, test suite design, and specification-driven development. From the makers of gotest."
+description: "Practical Go testing guides on suite design, process isolation, shared fixtures and reviewing changes to tests."
 ---

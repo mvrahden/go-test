@@ -159,4 +159,4 @@ Step four is the point of the whole exercise. The pull request that fixes the bu
 
 ## Further reading
 
-For why a struct-typed target's corpus arrives as separate leaves — and why seeds do not — see [Fuzzing Go Structs]({{< ref "/blog/fuzzing-go-structs" >}}). For the CI wiring around this, including summaries and annotations, see [Go Tests in GitHub Actions]({{< ref "/blog/gotest-in-ci" >}}). The commands, flags and exit codes are in the [Fuzzing reference](/reference/#fuzzing).
+For why a struct-typed target's corpus arrives as separate leaves — and why seeds do not — see [Fuzzing Go Structs]({{< ref "/blog/fuzzing-go-structs" >}}). For the CI wiring around this, including summaries and annotations, see [Go Tests in GitHub Actions]({{< ref "/blog/gotest-in-ci" >}}). The commands, flags and exit codes are in the [Fuzzing reference](../../reference/#fuzzing).

@@ -1,4 +1,4 @@
 ---
 title: "gotest"
-description: "A go test code generator: struct-based suites, lifecycle hooks, BDD structure, spec output for AI workflows. No reflection in discovery, a stdlib-only runtime."
+description: "Write Go suites as structs, run each in its own process, and review which checks a change removed."
 ---

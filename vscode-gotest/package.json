@@ -1,7 +1,7 @@
 {
   "name": "gotest",
   "displayName": "Go - Test Suites",
-  "description": "Specification-driven test suites for Go — a panel of verdicts, changes and runs, Test Explorer, coverage, and debug integration",
+  "description": "Run and debug gotest suites, review changed checks and trace failing scenarios to Go tests in VS Code",
   "version": "0.1.0",
   "publisher": "mvrahden",
   "license": "MIT",

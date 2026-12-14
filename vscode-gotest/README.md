@@ -1,36 +1,28 @@
 # Go - Test Suites
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/mvrahden/go-test/main/site/static/gopher.png" alt="gotest gopher" width="360" />
-</p>
+Run and debug [gotest](https://github.com/mvrahden/go-test) suites in VS Code. See which behaviors failed, what a branch changed and whether the results match your current files.
 
-Specification-driven test suites for Go.
+## Review a change
 
-[gotest](https://github.com/mvrahden/go-test) generates standard `go test` code from struct-based suites — BDD organization, lifecycle hooks, and structured output. No reflection, no runtime deps.
-This extension brings that into VS Code: run, debug, watch, and verify your suites without leaving the editor.
+Open **Change** to compare your branch with its base. Inspect removed tests, changed assertion counts and relaxed timeouts. Use **Test this change** to get fresh results. Read the diff for changes to the meaning of an assertion.
 
-## Why this extension?
+![Change panel with a removed cart test and a changed time budget](static/change.png)
 
-Test Explorer shows your suites as **Package > Suite > Method > Subtest** — not a flat list of functions.
-Run or debug at any level. Coverage gutters track implementation progress. Watch mode streams results as you code.
+For projects with OpenSpec scenarios, **Scenarios** connects written expectations to suite results. Jump from a failed clause to its test or specification.
 
-The **panel** shows what needs attention now, what your change did to the tests, and every run on record — with each suite, method and behavior a click away, go-to-source navigation, and clipboard export. Your tests become documentation regenerated from every run.
+![Scenarios panel showing a failed payment example](static/scenarios.png)
 
-**AI-assisted workflows** — Paste specs into AI conversations as context. The clean exports feed well into LLM toolchains. You define what the system should do — the tests verify.
+*Both screenshots show the extension webview with sample data.*
 
-- **The panel** — Now, Change and Runs: the failures to look at first, the decisions a change needs, and the runs that prove it, with the full behavior tree a click away.
-- **Suite-aware Test Explorer** — Navigate tests as Package > Suite > Method > Subtest, not a flat list of functions.
-- **Coverage gutters** — Track implementation progress with native VS Code coverage integration, per-statement highlighting, and persistent results across sessions.
-- **One-click Run and Debug** — CodeLens buttons above every suite and method. Debug with Delve, breakpoints included.
-- **Watch mode** — Continuous verification on file changes with streaming results and a status bar indicator.
-- **Focus/Exclude management** — Toggle `F_`/`X_` prefixes via Quick Fix actions. Diagnostic warnings prevent focused tests from reaching CI.
-- **Scaffold generation** — Generate test suite skeletons from types and files via code actions or the command palette.
+Use **Now** for current failures and **Runs** for earlier results. Test Explorer, CodeLens, coverage and watch mode let you investigate a failure without leaving the editor.
+
+New to suites? [Try a passing change that loses a check](https://github.com/mvrahden/go-test/tree/main/examples/cart) before adding gotest to your module. Continue running ordinary Go tests with the Go extension or `go test`.
 
 ## Getting started
 
 ### Prerequisites
 
-- **Go** (1.25+)
+- **Go** (1.26+)
 - **VS Code** (1.123+)
 - **[Delve](https://github.com/go-delve/delve)** (for debugging only)
 

@@ -55,6 +55,8 @@ If you would rather install it once for all projects, the agents with a plugin s
 
 A plugin carries the newest skill rather than the one for your pin: plugins install from the repository's main branch, and the VS Code extension bundles the skill of its release. The skill's version notes keep that safe for older pins, but `skill install` is the exact match.
 
-## What it does not replace
+## Review the patch
+
+Before the agent commits, run `go tool gotest audit --base=HEAD --run`. Check the removed behaviors and reduced assertion counts against the request. Ask which incorrect output each revised assertion would reject. The [cart example]({{< ref "/blog/review-a-passing-change" >}}) shows how a looser comparison can keep the same assertion count.
 
 The skill makes an agent write the right shape of test far more often; it does not make review optional. The mechanical rules are also enforced where they can be: `go tool gotest lint` flags `t.T().Helper()` and `t.T().Cleanup()` in suite methods, a `BeforeAll` without an `AfterAll`, boolean checks that have a specific assertion, and more, and `lint -fix` rewrites the findings that have a safe fix. Run both, and let the linter catch what the agent still gets wrong.

@@ -19,7 +19,7 @@ howto:
       text: "Let CI mode (auto-enabled via the CI environment variable, or explicitly with --ci) fail the build when a committed F_ prefix would silently skip tests."
 ---
 
-Running gotest locally is straightforward. Making it work well in CI — with clear failure output, PR annotations, coverage enforcement, and safety guards — takes a bit of setup. This post covers the official GitHub Action, the `summary` command, coverage thresholds, and the CI mode that catches debugging artifacts before they reach your main branch.
+A passing job can miss an entire suite if it runs only `go test`. In a mixed module, keep that step and add the gotest Action for suites.
 
 If you haven't written a gotest suite yet, start with [Your First Go Test Suite in 10 Minutes]({{< ref "/blog/zero-to-suite" >}}) and come back — everything here builds on that workflow.
 
@@ -148,7 +148,7 @@ go 1.26
 tool github.com/mvrahden/go-test/cmd/gotest
 ```
 
-A tag (`version: v1.2.0`) installs that release as a standalone binary instead; name the version your `go.mod` requires, because a binary that drifts from it is refused.
+For a standalone CLI, set `version` to your module’s release tag, for example `version: v1.43.0`. Keep the CLI and runtime together when upgrading.
 
 ## CI mode and the focus-prefix guard
 

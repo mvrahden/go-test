@@ -12,7 +12,7 @@ A test file with 10 test functions is easy to hold in your head. At 50, you're s
 
 Go's testing package is deliberately simple. No annotations, no test classes, no dependency injection: just functions that start with `Test` and a `*testing.T`. This simplicity is one of Go's genuine strengths. But it creates a gap that every growing project eventually falls into.
 
-This post walks through the progression most Go projects follow as their test suites grow: flat functions, table-driven tests, subtests, and suites. Each solves a real problem. Each leaves something on the table. Understanding that progression makes it easier to see where your own project sits, and what it might need next.
+When the same setup appears in several table tests, decide who owns that state and when to reset it.
 
 ## Flat functions: where everyone starts
 
@@ -290,6 +290,6 @@ Every Go project moves through a progression:
 1. **Subtests.** Add hierarchy, but no lifecycle.
 1. **Suites.** Add lifecycle, grouping, and isolation.
 
-The question at step 4 is how you get suites. Runtime reflection (testify/suite) works and is battle-tested. Compile-time code generation (gotest) gives you the same organizational benefits with type safety, no reflection, and BDD structure, at the cost of a code generation step.
+The question at step 4 is how you get suites. Runtime reflection (testify/suite) works and is battle-tested. Compile-time code generation (gotest) gives you the same organizational benefits with typed method calls and BDD structure, at the cost of a code generation step.
 
 Neither is universally right. But if you've been writing Go tests long enough to feel the limits of flat functions and subtests, it's worth understanding the trade-offs. The test structure you choose is the one you'll read, debug, and maintain for the life of the project.

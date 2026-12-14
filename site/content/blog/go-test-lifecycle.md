@@ -18,7 +18,7 @@ faq:
 
 Every test framework has setup and teardown. The interesting question is not *whether* they exist, but what guarantees the lifecycle gives you. Can `AfterAll` run if `BeforeAll` panics? Does `AfterEach` still execute on `t.Fatal`? Where do fixture hooks fit relative to suite hooks? If you have ever guessed at these answers while debugging a leaked database connection, this post is for you.
 
-Other posts in this series cover [fixture patterns]({{< ref "/blog/test-fixtures-in-go" >}}) and [getting started with suites]({{< ref "/blog/zero-to-suite" >}}). This post is different. It maps the full lifecycle from the inside out, so you build the correct mental model once and stop guessing.
+Trace one run from fixture setup through the final teardown. Pay attention to what survives between two methods.
 
 ## The four suite lifecycle hooks
 

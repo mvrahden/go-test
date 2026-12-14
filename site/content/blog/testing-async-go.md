@@ -7,7 +7,7 @@ keywords: ["go test async", "go eventually assertion", "time.sleep in tests flak
 cta_text: "Replace time.Sleep with Eventually in your next test."
 ---
 
-Most Go code that tests async behavior uses `time.Sleep`. It's slow, flaky, or both. The real problem is that sleeping conflates two separate concerns: how long to wait and how often to check. This post shows how to separate them with `Eventually` and `Consistently`, and why that separation makes async tests both faster and more reliable.
+A fixed sleep makes a fast response wait and a slow response fail. With `Eventually` and `Consistently`, choose the deadline separately from how often you check.
 
 ## The sleep problem
 

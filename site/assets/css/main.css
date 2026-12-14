@@ -148,13 +148,6 @@ footer a:hover { color: var(--cyan); }
   padding: 5rem 1.5rem 3rem;
   text-align: center;
 }
-.hero-gopher {
-  display: block;
-  max-width: 360px;
-  width: 100%;
-  height: auto;
-  margin: 0 auto 1.5rem;
-}
 .hero h1 {
   font-family: var(--font-mono);
   font-size: 3.5rem;
@@ -170,7 +163,7 @@ footer a:hover { color: var(--cyan); }
 }
 .hero .bridge {
   font-size: 1rem;
-  color: var(--text-dimmed);
+  color: var(--text-secondary);
   max-width: 540px;
   margin: 0 auto 1.5rem;
 }
@@ -193,6 +186,11 @@ footer a:hover { color: var(--cyan); }
   color: var(--text-secondary);
   white-space: nowrap;
 }
+
+.pill:first-child { color: white; background: #006d88; border-color: #006d88; }
+.pill:hover { text-decoration: underline; }
+.hero .install-cmd { margin: 0.6rem 0 1rem; }
+.hero .install-cmd code { white-space: normal; overflow-wrap: anywhere; text-align: left; }
 
 /* Install command */
 .install-cmd {

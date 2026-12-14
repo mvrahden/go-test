@@ -10,8 +10,8 @@ enableGitInfo = true
   lastmod = ['lastmod', ':git', 'date']
 
 [params]
-  description = 'Specification-Driven Test Suites for Go'
-  tagline = 'A go test code generator. Struct-based suites with lifecycle hooks, BDD structure, and spec output for AI-assisted workflows. Zero reflection, zero runtime deps.'
+  description = 'Go test suites you can trust as your code changes.'
+  tagline = 'Write Go suites as structs, run each in its own process, and review which checks a change removed.'
   gaID = 'G-7WHJ67Z1J0'
   repoURL = 'https://github.com/mvrahden/go-test'
   ogImage = 'gopher.png'

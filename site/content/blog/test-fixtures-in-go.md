@@ -10,7 +10,7 @@ aliases: ["/blog/test-fixtures-in-go.html"]
 
 Most Go projects eventually need shared test infrastructure: a database connection, a message queue, a container that takes seconds to start. The stdlib doesn't have a built-in answer for this. So every team invents its own fixture pattern, and most of those patterns quietly break the day you add `t.Parallel()` or a second package that needs the same Postgres.
 
-This post looks at the common approaches, where each one breaks down, and what a fixture system needs to handle the cases that real projects run into.
+The first decision is who should close the resource when a test fails.
 
 ## The fixture lifecycle problem
 

@@ -8,7 +8,7 @@ keywords: ["bdd golang", "go bdd framework", "ginkgo alternative", "behavior dri
 
 BDD — Behavior-Driven Development — is one of the most misunderstood ideas in testing. Most developers encounter it as syntax: `describe`, `context`, `it`. They learn the keywords, use them in a few test files, and assume they are doing BDD. But BDD is not syntax. It is a communication practice. And Go's type system makes it possible to do BDD without the ceremony that other languages require.
 
-This is not a tutorial on `When` and `It` — that is covered in [Readable Go Tests with BDD-Style Subtests]({{< ref "/blog/readable-tests-with-bdd" >}}). This post is about the idea behind BDD, why most implementations of it carry unnecessary weight, and how Go's type system maps to BDD concepts in a way that is unique among programming languages.
+For the Go syntax, see [Readable Go Tests with BDD-Style Subtests]({{< ref "/blog/readable-tests-with-bdd" >}}).
 
 ## BDD is about communication, not keywords
 
@@ -221,7 +221,7 @@ OrderService — 3 passed <span class="t-time">(12ms)</span>
 
 This is not a testing report. It is a specification document — generated from tests that are also the implementation verification. The tests and the spec are the same artifact. A new team member reads this output and knows what the system does. A product manager reads it and confirms the feature coverage. This is what North meant by BDD: the tests *are* the specification. For how to export this output as markdown and treat it as a real documentation artifact, see [Go Tests as Living Documentation]({{< ref "/blog/tests-as-documentation" >}}).
 
-And because the structure comes from Go types and methods, it is not fragile. Rename a struct and the spec updates. Add a method and a new capability appears. Delete a `When` block and the context disappears from the spec. The specification cannot drift from the implementation because they are the same code.
+Delete a `When` block and its context disappears from the next report. Review the [changes to the suites]({{< ref "/blog/review-a-passing-change" >}}) to decide whether the requirement still applies.
 
 ## BDD vs. "BDD-flavored testing"
 
