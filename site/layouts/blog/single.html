@@ -1,7 +1,12 @@
 {{ define "main" }}
-<main class="wrap reading">
+{{ $guide := eq .Params.desk "Guides" }}
+<main class="wrap reading{{ if not $guide }} essay{{ end }}">
   <header>
-    <a class="label" href="{{ "blog/" | relURL }}">← Go testing notes / {{ .Params.topic }}</a>
+    {{ if $guide }}
+    <a class="label" href="{{ "guides/" | relURL }}">← Guides / {{ .Params.topic }}</a>
+    {{ else }}
+    <a class="label" href="{{ "blog/" | relURL }}">← Go Testing Journal / {{ .Params.desk }}</a>
+    {{ end }}
     <h1>{{ .Title | markdownify }}</h1>
     <div class="meta">
       <a href="{{ .Site.Params.authorURL }}" rel="author">{{ .Site.Params.author }}</a>

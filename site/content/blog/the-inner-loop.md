@@ -2,6 +2,7 @@
 title: "Rerun fewer Go tests while editing"
 date: 2026-07-15
 description: "Use gotest watch, focus prefixes and behavior reports to rerun fewer Go suites while editing."
+desk: "Guides"
 topic: "Tools and migration"
 tags: ["Workflow"]
 keywords: ["go test watch mode", "gotest watch", "go focused tests", "fast go test feedback"]

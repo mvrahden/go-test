@@ -2,6 +2,7 @@
 title: "Review changed tests in VS Code"
 date: 2026-07-23
 description: "Review changed Go suites, debug failures and follow written scenarios to their tests in the gotest VS Code panel."
+desk: "Guides"
 topic: "Change review"
 tags: ["Tooling"]
 keywords: ["go test vscode extension", "vscode go test explorer", "gotest vscode"]

@@ -1,9 +1,10 @@
 <nav class="mast wrap" aria-label="Main">
   <a class="brand" href="{{ .Site.Home.RelPermalink }}">
-    <img src="{{ "mark.svg" | relURL }}" width="36" height="36" alt="">gotest
+    <img src="{{ "mark.svg" | relURL }}" width="41" height="41" alt="">gotest
   </a>
   <a href="{{ "start/" | relURL }}" {{ if eq .Layout "guide" }}aria-current="page"{{ end }}>Start here</a>
+  <a href="{{ "guides/" | relURL }}" {{ if or (eq .Layout "guides") (eq .Params.desk "Guides") }}aria-current="page"{{ end }}>Guides</a>
   <a href="{{ "reference/" | relURL }}" {{ if eq .Title "Reference" }}aria-current="page"{{ end }}>Reference</a>
-  <a href="{{ "blog/" | relURL }}" {{ if eq .Section "blog" }}aria-current="page"{{ end }}>Blog</a>
+  <a href="{{ "blog/" | relURL }}" {{ if and (eq .Section "blog") (ne .Params.desk "Guides") }}aria-current="page"{{ end }}>Journal</a>
   <a class="repo" href="{{ .Site.Params.repoURL }}">GitHub ↗</a>
 </nav>

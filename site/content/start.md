@@ -4,7 +4,7 @@ description: "Try a gotest suite, add the module tool, preview a testify migrati
 layout: guide
 ---
 
-Pick one package with repetitive setup, a shared service or tests that are hard to review. Try the workflow on a branch before converting the rest of the module.
+Choose a path. [Try the examples](#try-it-without-changing-your-project) in a disposable checkout, [install the tool](#install-in-your-own-module) in a module, or [write a first suite]({{< ref "/blog/zero-to-suite" >}}) in a new project.
 
 ## Try it without changing your project
 

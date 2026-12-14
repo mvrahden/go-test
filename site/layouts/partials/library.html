@@ -1,0 +1,13 @@
+  <form hidden role="search" class="filters">
+    <label>{{ .label }}
+      <select><option value="">All</option>
+        {{ range .pages.GroupByParam .group }}<option>{{ .Key }}</option>{{ end }}
+      </select>
+    </label>
+    <label>Search articles <input type="search" placeholder="Search by title or subject" /></label>
+    <output aria-live="polite"></output>
+  </form>
+  <div class="posts">
+    {{ range .pages.ByDate.Reverse }}{{ partial "post-entry.html" . }}{{ end }}
+  </div>
+  <p id="empty" hidden>No matches. Try a broader search or clear the filter.</p>

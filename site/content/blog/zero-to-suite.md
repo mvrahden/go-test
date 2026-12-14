@@ -2,6 +2,7 @@
 title: "Your first Go suite, from setup to a behavior report"
 date: 2026-07-12
 description: "Go test suite tutorial: from an empty module to a running gotest suite with lifecycle hooks, BDD structure, and readable spec output — in 10 minutes."
+desk: "Guides"
 topic: "Writing tests"
 tags: ["Tutorial"]
 keywords: ["go test suite tutorial", "gotest getting started", "go testing framework", "go bdd tutorial"]

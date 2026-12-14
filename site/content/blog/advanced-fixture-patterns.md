@@ -2,6 +2,7 @@
 title: "Compose fixtures and isolate their data"
 date: 2026-07-20
 description: "Go test fixture patterns at scale: composition, container-backed fixtures, per-test isolation, thread-safe state, and per-environment configuration."
+desk: "Guides"
 topic: "Setup and isolation"
 tags: ["Deep Dive"]
 keywords: ["go test fixtures", "testcontainers go", "go fixture composition", "go test per-test isolation"]

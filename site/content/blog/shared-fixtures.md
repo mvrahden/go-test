@@ -2,6 +2,7 @@
 title: "Sharing Test Fixtures Across Go Packages"
 date: 2026-07-19
 description: "Trace a ledger server across two Go packages. Share the server process, keep suite clients independent and separate the accounts they change."
+desk: "Engineering"
 topic: "Setup and isolation"
 tags: ["Deep Dive"]
 keywords: ["share database across go test packages", "go testmain fixture", "go shared test fixtures", "go test process boundary"]

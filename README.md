@@ -7,15 +7,25 @@
 [![Go 1.26+](https://img.shields.io/badge/Go-1.26%2B-00ADD8?logo=go)](https://go.dev/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**gotest is a Go test framework for running suites in isolation and reviewing changes to what they check.**
+**Write Go tests that read like specs.** gotest turns Go structs into test suites, runs each suite in its own process and helps you review which checks a change removed.
 
-Write suites as Go structs. Each gets its own process. Suites in different packages can share a service, and reviewers can compare the tests on a branch with the ones it started from.
+[Interactive tour](https://mvrahden.github.io/go-test/#tour) · [First suite](#step-2-write-a-suite) · [Guides](docs/README.md) · [Reference](https://mvrahden.github.io/go-test/reference/) · [VS Code](vscode-gotest/README.md)
 
-[Start here](docs/README.md) · [API](https://pkg.go.dev/github.com/mvrahden/go-test/pkg/gotest) · [Reference](https://mvrahden.github.io/go-test/reference/) · [VS Code](vscode-gotest/README.md)
+In the [ledger example](examples/sharedfixture/README.md), two packages share a server. Each suite has its own client. The transfer test names the two sides of the operation, so a failed run tells you which balance to inspect.
+
+```text
+Transfers
+  Move
+    when the source holds enough
+      ✓ takes the amount from the source
+      ✓ gives it to the target
+    when the source holds too little
+      ✓ returns ErrInsufficient
+```
 
 ## Try a change that still passes
 
-**20 tests passed. One lost its only assertion.** In the [cart example](examples/cart/README.md), two edits leave the suite green. The first deletes the price check. The second would let a customer take two apples home for free.
+**20 tests passed. One lost its only assertion.** In the [cart example](examples/cart/README.md), two edits leave the suite green. The first deletes the price check. The second accepts a price of zero for two apples.
 
 ```diff
 - gotest.Equal(t, 4.50, c.cart.Total())

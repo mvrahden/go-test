@@ -2,6 +2,7 @@
 title: "When is a separate Go test runner worth it?"
 date: 2026-07-05
 description: "When to add a suite runner to Go tests, how shared fixtures work, and what you give up when you adopt gotest."
+desk: "Inside gotest"
 topic: "Tools and migration"
 tags: ["Philosophy"]
 keywords: ["go test suite", "go testing package", "testify suite alternative", "go test setup and teardown", "go test framework"]

@@ -1,5 +1,6 @@
-<article class="entry" data-topic="{{ .Params.topic }}">
-  <p class="label">{{ .Params.topic }}</p>
+{{ $category := cond (eq .Params.desk "Guides") .Params.topic .Params.desk }}
+<article class="entry" data-keywords="{{ with .Params.keywords }}{{ delimit . " " }}{{ end }}" data-topic="{{ $category }}">
+  <p class="label">{{ $category }}</p>
   <div>
     <h2><a href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a></h2>
     <p>{{ .Description }}</p>

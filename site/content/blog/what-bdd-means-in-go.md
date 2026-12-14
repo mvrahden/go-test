@@ -2,6 +2,7 @@
 title: "What should a behavior name tell you?"
 date: 2026-07-13
 description: "Read a money transfer test as a reviewer. Which two promises does it make, and what happens to the balances after a rejection?"
+desk: "Engineering"
 topic: "Writing tests"
 tags: ["Philosophy"]
 keywords: ["bdd golang", "go bdd framework", "ginkgo alternative", "behavior driven development go"]

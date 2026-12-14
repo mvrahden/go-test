@@ -2,6 +2,7 @@
 title: "Testing Async Code in Go Without time.Sleep"
 date: 2026-07-16
 description: "Go async tests without time.Sleep: Eventually and Consistently separate how long to wait from how often to check, so tests stay fast and stop flaking."
+desk: "Engineering"
 topic: "Writing tests"
 tags: ["Patterns"]
 keywords: ["go test async", "go eventually assertion", "time.sleep in tests flaky", "go polling test"]

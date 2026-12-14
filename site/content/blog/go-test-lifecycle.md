@@ -2,6 +2,7 @@
 title: "Which setup runs before each Go test?"
 date: 2026-07-14
 description: "Go test setup and teardown, in order: suite hooks, fixture hooks, cleanup guarantees, and retries — the full gotest lifecycle from BeforeAll to AfterAll."
+desk: "Inside gotest"
 topic: "Setup and isolation"
 tags: ["Patterns"]
 keywords: ["go test setup teardown", "go test lifecycle", "beforeeach aftereach go", "go test cleanup order"]

@@ -3,39 +3,41 @@
 <main>
   <section class="wrap hero">
     <div>
-      <p class="label">Go test framework</p>
-      <h1>20 tests passed.<br><em>One lost its only assertion.</em></h1>
-      <p class="intro">gotest runs each Go suite in its own process. Use <code>gotest audit</code> to compare revisions and see which checks disappeared, even on a passing run.</p>
+      <p class="label">gotest / Go test framework</p>
+      <h1>Write Go tests that <em>read like specs.</em></h1>
+      <p class="intro">Group behaviors in Go structs. Run each suite in its own process. See which checks disappeared when the code changed.</p>
       <div class="actions">
-        <a class="button" href="{{ "blog/review-a-passing-change/" | relURL }}">Run the example ↗</a>
-        <a href="{{ "start/" | relURL }}">Write a suite →</a>
+        <a class="button" href="{{ "start/" | relURL }}">Get started →</a>
+        <a href="#tradeoffs">Is it a fit?</a>
       </div>
+      <p class="caption">Go 1.26+ · MIT · No global install</p>
     </div>
-    <div class="sample">
-      <div class="window">
-        <div class="file"><b>±</b> cart/suite_test.go <small>2 edits</small></div>
-        <div class="switch" hidden>
-          <button type="button" aria-pressed="true" aria-controls="removed">Removed assertion</button>
-          <button type="button" aria-pressed="false" aria-controls="relaxed">Looser comparison</button>
-        </div>
-        <div id="removed">
-          <pre>t.It("sums the total across items",<br>    func(t *gotest.T) {<br><del>−     gotest.Equal(t, 4.50, c.cart.Total())</del>    })</pre>
-          <div class="readout"><span>✓ 20 passed</span><strong>! 1 vacuous</strong></div>
-          <p>Assertion count <b>1 → 0</b>. The test still runs, but it no longer checks the price. A run with <code>--ci</code> fails here.</p>
-        </div>
-        <div id="relaxed">
-          <pre>total := c.cart.Total()<br><del>− gotest.Equal(t, 3.00, total)</del><ins>+ gotest.GreaterOrEqual(t, total, 0.0)</ins></pre>
-          <div class="readout"><span>✓ 20 passed</span><strong>Changed</strong></div>
-          <p>Assertion count <b>1 → 1</b>. The audit lists this edit as changed. A reviewer has to notice that the new check accepts a free cart.</p>
-        </div>
-      </div>
-      <p class="caption">Two edits in one run · Simplified excerpts from the <a href="{{ $repo }}/blob/main/examples/cart/review.sh">cart demo</a></p>
-    </div>
+    {{ partial "tour.html" . }}
   </section>
   <section class="band">
     <div class="wrap split">
       <div>
-        <p class="label">Shared fixtures</p>
+        <p class="label">01 / Read a run</p>
+        <h2>Which part of the transfer failed?</h2>
+        <p>Moving money makes two promises. A good test tells you whether the debit failed or the credit went missing. Write the operation once and name each check with <code>It</code>.</p>
+        <a href="{{ "blog/what-bdd-means-in-go/" | relURL }}">Read the transfer test →</a>
+      </div>
+      <div class="window">
+        <div class="file">go tool gotest spec · ledger excerpt</div>
+        <pre>Transfers
+  Move
+    when the source holds enough
+      <span>✓ takes the amount from the source</span>
+      <span>✓ gives it to the target</span>
+    when the source holds too little
+      <span>✓ returns ErrInsufficient</span></pre>
+      </div>
+    </div>
+  </section>
+  <section>
+    <div class="wrap split">
+      <div>
+        <p class="label">02 / Shared fixtures</p>
         <h2>One server.<br>Two Go packages.</h2>
         <p>Accounts and transfers need the same ledger. Start the server once, pass its address to both suites and let each process create its own client.</p>
         <p>Package variables stay separate. The ledger still holds shared data, so each suite needs its own accounts.</p>
@@ -57,62 +59,64 @@
       </figure>
     </div>
   </section>
-  <section class="wrap split">
-    <div>
-      <p class="label">From Go source to a run</p>
-      <h2>Write the behavior once.</h2>
-      <p>Group methods on a Go struct. The generator reads your source and hands the methods to Go’s testing package. The runner gives each suite its own process.</p>
-      <p>Use <code>go tool gotest spec</code> to read the results in the same words you used in the test.</p>
-      <a href="{{ "blog/zero-to-suite/" | relURL }}">Build a suite from scratch →</a>
-    </div>
-    <div class="window">
-      <div class="file">pricing_suite_test.go</div>
-      <pre><span>type</span> PricingTestSuite struct {
-    Shop *CatalogFixture
-}
-
-<span>func</span> (s *PricingTestSuite) TestLookupPrice(t *gotest.T) {
-    t.It("returns the catalog price", func(it *gotest.T) {
-        gotest.Equal(it, 1.50, s.Shop.Catalog["Apple"])
-    })
-}</pre>
-      <div class="file">go tool gotest spec</div>
-      <pre>Pricing
-  LookupPrice
-    <span>✓ returns the catalog price</span></pre>
-    </div>
-  </section>
-  <section class="band">
+  <section class="review">
     <div class="wrap split">
       <div>
-        <p class="label">Adoption</p>
-        <h2>Start with one package.</h2>
-        <p>Go 1.26+ · MIT · The runtime depends only on Go’s standard library and gotest itself.</p>
-        <p>Keep <code>go test ./...</code> for ordinary tests. Add <code>go tool gotest ./...</code> for suites. The audit sees suites only. Selected suites run every time, even on an unchanged build.</p>
-        <a href="{{ $repo }}#what-it-costs">Read the trade-offs →</a>
+        <p class="label">03 / Change review</p>
+        <h2>20 tests passed. One lost its only assertion.</h2>
+        <p>Delete the price check and the cart test still runs. <code>gotest audit</code> flags the missing assertion. Loosen the comparison and it lists the edit as changed. Only a reviewer can decide whether a free cart is acceptable.</p>
+        <a href="{{ "blog/review-a-passing-change/" | relURL }}">Run the experiment →</a>
       </div>
-      <div class="paths">
-        <a href="{{ "start/" | relURL }}">Install the module tool <span>→</span></a>
-        <a href="{{ "blog/testify-migration-guide/" | relURL }}">Preview a testify migration <span>→</span></a>
-        <a href="{{ "blog/teach-your-coding-agent-gotest/" | relURL }}">Review an agent’s patch <span>→</span></a>
-        <a href="{{ "blog/your-editor-knows-your-tests/" | relURL }}">Inspect a run in VS Code <span>→</span></a>
-        <a href="{{ $repo }}/blob/main/docs/github-action.md">Add the GitHub Action <span>→</span></a>
+      <div class="window">
+        <div class="file">cart/suite_test.go · two edits</div>
+        <pre><del>− gotest.Equal(t, 4.50, c.cart.Total())</del>
+<del>− gotest.Equal(t, 3.00, c.cart.Total())</del><ins>+ gotest.GreaterOrEqual(t, c.cart.Total(), 0.0)</ins></pre>
+        <div class="readout"><span>✓ 20 passed</span><strong>! 1 vacuous</strong></div>
       </div>
     </div>
+  </section>
+  <section class="wrap split">
+    <div>
+      <p class="label">04 / In the editor and CI</p>
+      <h2>Review the tests an agent changed.</h2>
+      <p>Give your agent the skill for your pinned version. Open the diff in VS Code, rerun affected tests and bring the comparison into the pull request.</p>
+      <a href="{{ "blog/teach-your-coding-agent-gotest/" | relURL }}">Set up a coding agent →</a>
+    </div>
+    <div class="paths">
+      <a href="{{ "blog/your-editor-knows-your-tests/" | relURL }}">Inspect a branch in VS Code <span>→</span></a>
+      <a href="{{ $repo }}/blob/main/docs/github-action.md">Add an audit to GitHub Actions <span>→</span></a>
+      <a href="{{ $repo }}#scenarios-from-openspec">Connect tests to written scenarios <span>→</span></a>
+    </div>
+  </section>
+  <section class="band" id="tradeoffs">
+    <div class="wrap split">
+      <div>
+        <p class="label">05 / Adoption</p>
+        <h2>Try one package first.</h2>
+        <p>Start where setup gets repeated or test changes are hard to review. Try an unchanged run, a failing test and a typical edit before migrating more.</p>
+        <div class="actions"><a class="button" href="{{ "start/" | relURL }}">Start here →</a>
+        <a href="{{ "blog/testify-migration-guide/" | relURL }}">Preview a migration</a></div>
+      </div>
+      <div class="faq">
+        <details open><summary>Can I keep ordinary Go tests?</summary><p>Yes. Keep <code>go test ./...</code> and add <code>go tool gotest ./...</code> for suites. The audit sees gotest suites only.</p></details>
+        <details><summary>What does the runner cost?</summary><p>Each selected suite starts a process, including its own package initialization. Builds can be cached. Selected suites always run. <a href="{{ $repo }}#what-it-costs">All trade-offs</a></p></details>
+        <details><summary>How do I inspect what runs?</summary><p>Use <code>go tool gotest generate ./...</code> to read the generated Go entry points, then <code>go tool gotest clean ./...</code> to remove them. <a href="{{ $repo }}/blob/main/ARCHITECTURE.md">Read the architecture</a></p></details>
+        <details><summary>What changes when I upgrade?</summary><p>Minor releases can tighten checks or raise the Go requirement. Keep the tool and runtime on the same pin. <a href="{{ $repo }}#compatibility-and-upgrades">Check compatibility</a></p></details>
+      </div>
+    </div>
+  </section>
+  <section class="wrap split">
+    <div>
+      <p class="label">Inside gotest</p>
+      <h2>How do you test a test runner?</h2>
+      <p>Follow a written requirement to its conformance suite. Then see how deliberate changes to the runner check whether the tests catch regressions.</p>
+      <a href="{{ $repo }}/tree/main/tests/conformance">Conformance tests ↗</a> · <a href="{{ $repo }}/tree/main/tests/drill">Mutation drills ↗</a>
+    </div>
+    <img class="lab" src="{{ "gopher.png" | relURL }}" width="1024" height="572" loading="lazy" alt="The gotest gopher runs the test lab">
   </section>
 </main>
 {{ end }}
 {{ define "scripts" }}
-<script>
-  const picker = document.querySelector('.switch');
-  function selectExample(selected) {
-    for (const button of picker.children) {
-      button.setAttribute('aria-pressed', button === selected);
-      document.getElementById(button.getAttribute('aria-controls')).hidden = button !== selected;
-    }
-  }
-  for (const button of picker.children) button.onclick = () => selectExample(button);
-  selectExample(picker.firstElementChild);
-  picker.hidden = false;
-</script>
+{{ $tour := resources.Get "js/tour.js" | minify | fingerprint }}
+<script src="{{ $tour.RelPermalink }}"></script>
 {{ end }}

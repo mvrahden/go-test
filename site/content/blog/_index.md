@@ -1,4 +1,4 @@
 ---
-title: "Go testing notes"
-description: "Practical Go testing guides on suite design, process isolation, shared fixtures and reviewing changes to tests."
+title: "Go Testing Journal"
+description: "Research on how Go projects test, engineering case studies and a look inside the gotest runner."
 ---

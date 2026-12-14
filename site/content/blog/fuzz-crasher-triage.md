@@ -2,6 +2,7 @@
 title: "From Crasher to Regression Test: Triaging Go Fuzz Failures"
 date: 2026-09-20
 description: "A Go fuzz session found something. What the corpus file is, how to re-run it, why an unverified re-run proves nothing, and how to promote it to a seed."
+desk: "Engineering"
 topic: "Performance and fuzzing"
 tags: ["Workflow"]
 keywords: ["go fuzz crasher", "reproduce go fuzz failure", "go fuzz testdata corpus", "go fuzz regression test"]

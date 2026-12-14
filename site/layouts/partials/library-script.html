@@ -1,0 +1,21 @@
+<script>
+  const filters = document.querySelector('.filters');
+  const posts = document.querySelectorAll('.posts article');
+  const search = filters.querySelector('input');
+  const topic = filters.querySelector('select');
+  function filterPosts() {
+    const query = search.value.toLowerCase().trim();
+    let count = 0;
+    for (const post of posts) {
+      post.hidden = (topic.value && topic.value !== post.dataset.topic) ||
+        !(post.textContent + ' ' + post.dataset.keywords).toLowerCase().includes(query);
+      if (!post.hidden) count++;
+    }
+    filters.querySelector('output').textContent = count + (count === 1 ? ' article' : ' articles');
+    document.getElementById('empty').hidden = count !== 0;
+  }
+  filters.onsubmit = event => event.preventDefault();
+  filters.oninput = filterPosts;
+  filters.hidden = false;
+  filterPosts();
+</script>

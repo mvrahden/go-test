@@ -1,0 +1,15 @@
+{{ define "main" }}
+<main class="wrap journal">
+  <header class="journal-head">
+    <h1>Guides</h1>
+    <a href="{{ "reference/" | relURL }}">Search the API and flags →</a>
+  </header>
+  <div class="guide-links">
+    <a href="{{ "start/" | relURL }}">Evaluate gotest <span>→</span></a>
+    <a href="{{ "blog/zero-to-suite/" | relURL }}">Write your first suite <span>→</span></a>
+    <a href="{{ "blog/testify-migration-guide/" | relURL }}">Migrate from testify <span>→</span></a>
+  </div>
+  {{ partial "library.html" (dict "pages" (where .Site.RegularPages "Params.desk" "Guides") "group" "topic" "label" "Topic") }}
+</main>
+{{ end }}
+{{ define "scripts" }}{{ partial "library-script.html" . }}{{ end }}

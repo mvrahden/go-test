@@ -1,13 +1,13 @@
 {{ define "main" }}
 <main class="wrap journal">
   <header class="journal-head">
-    <h1>Go testing notes</h1>
+    <div><p class="label">Research · Engineering · Inside gotest</p><h1>Go Testing Journal</h1></div>
     <a href="{{ "blog/feed.xml" | relURL }}">RSS ↗</a>
   </header>
   {{ with .Site.GetPage "/blog/how-go-actually-tests" }}
   <a class="lead-story" href="{{ .RelPermalink }}">
     <div>
-      <p class="label">Featured research / {{ .ReadingTime }} min</p>
+      <p class="label">Field study / {{ .ReadingTime }} min</p>
       <h2>How Go actually tests</h2>
       <p>We parsed 720,118 test functions. How often do they call <code>t.Parallel()</code>, sleep or start containers? Read the findings and reproduce the count.</p>
       <strong>Read the study →</strong>
@@ -21,41 +21,8 @@
     </figure>
   </a>
   {{ end }}
-  <form hidden role="search" class="filters">
-    <label>Browse by topic
-      <select><option value="">All topics</option>
-        {{ range .Pages.GroupByParam "topic" }}<option>{{ .Key }}</option>{{ end }}
-      </select>
-    </label>
-    <label>Search articles <input type="search" placeholder="Fixtures, audit, CI…" /></label>
-    <output aria-live="polite"></output>
-  </form>
-  <div class="posts">
-    {{ range .Pages.ByDate.Reverse }}{{ partial "post-entry.html" . }}{{ end }}
-  </div>
-  <p id="empty" hidden>No matches. Try a broader search or choose all topics.</p>
+  <div class="shelf"><h2>Latest writing</h2><a href="{{ "guides/" | relURL }}">Looking for a tutorial? Browse guides →</a></div>
+  {{ partial "library.html" (dict "pages" (where .Pages "Params.desk" "ne" "Guides") "group" "desk" "label" "Section") }}
 </main>
 {{ end }}
-{{ define "scripts" }}
-<script>
-  const filters = document.querySelector('.filters');
-  const posts = document.querySelectorAll('.posts article');
-  const search = filters.querySelector('input');
-  const topic = filters.querySelector('select');
-  function filterPosts() {
-    const query = search.value.toLowerCase().trim();
-    let count = 0;
-    for (const post of posts) {
-      post.hidden = (topic.value && topic.value !== post.dataset.topic) ||
-        !post.textContent.toLowerCase().includes(query);
-      if (!post.hidden) count++;
-    }
-    filters.querySelector('output').textContent = count + (count === 1 ? ' article' : ' articles');
-    document.getElementById('empty').hidden = count !== 0;
-  }
-  filters.onsubmit = event => event.preventDefault();
-  filters.oninput = filterPosts;
-  filters.hidden = false;
-  filterPosts();
-</script>
-{{ end }}
+{{ define "scripts" }}{{ partial "library-script.html" . }}{{ end }}

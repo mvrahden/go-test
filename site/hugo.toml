@@ -10,7 +10,7 @@ enableGitInfo = true
   lastmod = ['lastmod', ':git', 'date']
 
 [params]
-  description = 'Isolated Go suites and test change review'
+  description = 'Write Go tests that read like specs'
   tagline = 'Run Go suites in separate processes, share expensive fixtures and spot missing checks in a passing change.'
   gaID = 'G-7WHJ67Z1J0'
   repoURL = 'https://github.com/mvrahden/go-test'

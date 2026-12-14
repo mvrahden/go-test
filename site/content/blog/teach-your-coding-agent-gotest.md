@@ -2,6 +2,7 @@
 title: "Teach Your Coding Agent gotest"
 date: 2026-10-17
 description: "Coding agents write Go tests from stdlib and testify habits. The writing-gotest-tests skill teaches them gotest's rules, matched to your pinned version."
+desk: "Guides"
 topic: "Change review"
 tags: ["Tooling"]
 keywords: ["gotest agent skill", "claude code go tests", "copilot go test suites", "agent skills go"]

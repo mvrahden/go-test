@@ -2,6 +2,7 @@
 title: "How a Go struct becomes a runnable test"
 date: 2026-07-09
 description: "Most Go test frameworks use reflection to find suites at runtime. gotest uses AST-based code generation with overlay filesystem injection instead."
+desk: "Inside gotest"
 topic: "Tools and migration"
 tags: ["Internals"]
 keywords: ["go code generation testing", "reflection vs code generation go", "go ast test discovery", "go test overlay flag", "go generate tests"]
