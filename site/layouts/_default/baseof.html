@@ -6,6 +6,10 @@
   {{ partial "nav.html" . }}
   <div id="content">{{ block "main" . }}{{ end }}</div>
   {{ partial "footer.html" . }}
+  {{ if or .IsHome (eq .Layout "guide") }}
+    {{ $copy := resources.Get "js/copy.js" | minify | fingerprint }}
+    <script src="{{ $copy.RelPermalink }}"></script>
+  {{ end }}
   {{ block "scripts" . }}{{ end }}
 </body>
 </html>

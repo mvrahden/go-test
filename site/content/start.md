@@ -4,7 +4,61 @@ description: "Try a gotest suite, add the module tool, preview a testify migrati
 layout: guide
 ---
 
-Choose a path. [Try the examples](#try-it-without-changing-your-project) in a disposable checkout, [install the tool](#install-in-your-own-module) in a module, or [write a first suite]({{< ref "/blog/zero-to-suite" >}}) in a new project.
+Run a suite in a fresh directory with Go 1.26+. If you have an existing project, [check your module first](#install-in-your-own-module).
+
+## 1. Create a module
+
+```sh
+mkdir gotest-demo
+cd gotest-demo
+go mod init example.com/gotest-demo
+go get -tool github.com/mvrahden/go-test/cmd/gotest@latest
+```
+
+## 2. Add a suite
+
+Save this as **settings_test.go**. The test checks what happens when the value itself contains an equals sign.
+
+```go
+package settings
+
+import (
+    "strings"
+
+    "github.com/mvrahden/go-test/pkg/gotest"
+)
+
+type SettingsTestSuite struct{}
+
+func (s *SettingsTestSuite) TestParse(t *gotest.T) {
+    t.When("the value contains an equals sign", func(w *gotest.T) {
+        key, value, _ := strings.Cut("query=a=b", "=")
+
+        w.It("reads the key", func(it *gotest.T) {
+            gotest.Equal(it, "query", key)
+        })
+        w.It("keeps the complete value", func(it *gotest.T) {
+            gotest.Equal(it, "a=b", value)
+        })
+    })
+}
+```
+
+## 3. Read the result
+
+```sh
+go tool gotest spec ./...
+```
+
+Look for these two behaviors in the report.
+
+```text
+when the value contains an equals sign
+  ✓ reads the key
+  ✓ keeps the complete value
+```
+
+Change the expected value from `"a=b"` to `"a"` and run the same command. Only the second behavior should fail. Restore the expectation before continuing.
 
 ## Try it without changing your project
 
@@ -30,7 +84,7 @@ go tool gotest version
 
 Review the module diff. The tool directive pins the CLI and runtime together. If your module already requires gotest, keep its version in place of `@latest` to avoid an unintended upgrade. Check [compatibility](https://github.com/mvrahden/go-test#compatibility-and-upgrades) before changing that pin.
 
-## Choose a first test
+## Adopt it in an existing project
 
 - **New suite.** [Build a small counter]({{< ref "/blog/zero-to-suite" >}}) with fresh state for each method.
 - **Existing testify suite.** Run `go tool gotest migrate --dry-run ./pkg/user` with your own package path. [Review the conversion]({{< ref "/blog/testify-migration-guide" >}}) before writing files.

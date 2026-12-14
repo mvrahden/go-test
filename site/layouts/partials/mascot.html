@@ -1,0 +1,28 @@
+{{ $gopher := resources.Get "images/gopher.png" }}
+{{ $small := $gopher.Resize "540x webp q86" }}
+{{ $large := $gopher.Resize "1024x webp q89" }}
+<div class="mascot" aria-hidden="true">
+  <svg class="orbit" viewBox="0 0 600 540" fill="none">
+    <defs>
+      <linearGradient id="arc"><stop stop-color="#4d8bff"/><stop offset=".46" stop-color="#5a8bff" stop-opacity=".05"/><stop offset="1" stop-color="#8f6dfc"/></linearGradient>
+      <path id="spark" d="M0 -12Q1 -1 11 0Q1 1 0 12Q-1 1 -11 0Q-1 -1 0 -12" fill="currentColor"/>
+    </defs>
+    <g stroke="url(#arc)" opacity=".6">
+      <ellipse cx="300" cy="274" rx="310" ry="138" transform="rotate(-27 300 274)"/>
+      <ellipse cx="300" cy="269" rx="280" ry="203" transform="rotate(32 300 269)" stroke-dasharray="4 7"/>
+      <circle cx="300" cy="270" r="248" opacity=".45"/>
+    </g>
+    <g fill="#5797ff">
+      <circle cx="61" cy="341" r="3"/><circle cx="136" cy="99" r="3"/><circle cx="543" cy="328" r="2"/><circle cx="491" cy="46" r="2"/>
+      <circle cx="108" cy="470" r="2"/><circle cx="586" cy="234" r="2"/><circle cx="315" cy="521" r="2"/>
+    </g>
+    <use href="#spark" transform="translate(83 120)" color="#6eeaff"/>
+    <use href="#spark" transform="translate(492 86) scale(.8)" color="#cbafff"/>
+    <use href="#spark" transform="translate(574 312) scale(1.2)" color="#8b9bff"/>
+    <use href="#spark" transform="translate(68 415) scale(.65)" color="#9adfff"/>
+    <use href="#spark" transform="translate(385 495) scale(.6)" color="#64c8ff"/>
+  </svg>
+  <img src="{{ $large.RelPermalink }}" srcset="{{ $small.RelPermalink }} 540w, {{ $large.RelPermalink }} 1024w" sizes="(max-width:760px) 65vw, (max-width:1300px) 36vw, 468px" width="{{ $large.Width }}" height="{{ $large.Height }}" fetchpriority="high" alt="">
+  <span class="float left">&lt;/&gt;</span><span class="float right">{ }</span>
+  <span class="float pass"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="9" fill="#63efc4"/><path d="M6 10l3 3 5-6" stroke="#092529" stroke-width="2"/></svg>20 passed</span>
+</div>

@@ -1,20 +1,49 @@
 {{ define "main" }}
 {{ $repo := .Site.Params.repoURL }}
 <main>
-  <section class="wrap hero">
-    <div>
-      <p class="label">gotest / Go test framework</p>
-      <h1>Write Go tests that <em>read like specs.</em></h1>
-      <p class="intro">Group behaviors in Go structs. Run each suite in its own process. See which checks disappeared when the code changed.</p>
-      <div class="actions">
-        <a class="button" href="{{ "start/" | relURL }}">Get started →</a>
-        <a href="#tradeoffs">Is it a fit?</a>
+  <div class="sky">
+    <section class="wrap hero">
+      <div class="pitch">
+        <a class="release" href="{{ $repo }}/releases"><span>Go 1.26+</span> Open-source test framework <b>↗</b></a>
+        <h1>Go tests that<br><em>read like specs.</em></h1>
+        <p class="intro">Write suites as Go structs and run each in its own process. Spot missing checks in a pull request, even when every test passes.</p>
+        <div class="actions">
+          <a class="button" href="{{ "start/" | relURL }}">Get started <span>→</span></a>
+          <a class="secondary" href="#tour"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 2l9 6-9 6z" stroke-linejoin="round"/></svg>Try the demo</a>
+        </div>
+        <div class="install">
+          <code>go get -tool github.com/mvrahden/go-test/cmd/gotest@latest</code>
+          <button type="button" aria-label="Copy install command" title="Copy install command" hidden>
+            <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="7" y="7" width="10" height="11" rx="2"/><path d="M13 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h1"/></svg>
+          </button>
+          <output role="status"></output>
+        </div>
+        <small>New module · <a href="{{ $repo }}#compatibility-and-upgrades">Already using gotest?</a></small>
       </div>
-      <p class="caption">Go 1.26+ · MIT · No global install</p>
+      {{ partial "mascot.html" . }}
+    </section>
+    <div class="wrap benefits">
+      <a href="#behavior">
+        <svg viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M1 4l2 2 3-4M1 11l2 2 3-4M1 18l2 2 3-4"/></svg>
+        <div><h2>Readable results</h2><p>See exactly which behavior failed.</p></div>
+      </a>
+      <a href="#isolation">
+        <svg viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M8 4l9 5"/></svg>
+        <div><h2>Isolated suites</h2><p>Share a server. Keep state local.</p></div>
+      </a>
+      <a href="#audit">
+        <svg viewBox="0 0 24 24"><path d="M12 2l9 4v5c0 5-4 9-9 11-5-2-9-6-9-11V6zM8 12l3 3 5-6"/></svg>
+        <div><h2>Test audits</h2><p>Find missing checks in a diff.</p></div>
+      </a>
     </div>
+  </div>
+  <section class="wrap playground" id="playground">
+    <p class="label">Interactive demo</p>
+    <h2>Break a test. See what changes.</h2>
+    <p>Change the cart quantity, run the example, then explore isolation and review.</p>
     {{ partial "tour.html" . }}
   </section>
-  <section class="band">
+  <section class="band" id="behavior">
     <div class="wrap split">
       <div>
         <p class="label">01 / Read a run</p>
@@ -34,7 +63,7 @@
       </div>
     </div>
   </section>
-  <section>
+  <section id="isolation">
     <div class="wrap split">
       <div>
         <p class="label">02 / Shared fixtures</p>
@@ -59,7 +88,7 @@
       </figure>
     </div>
   </section>
-  <section class="review">
+  <section class="review" id="audit">
     <div class="wrap split">
       <div>
         <p class="label">03 / Change review</p>
@@ -112,7 +141,11 @@
       <p>Follow a written requirement to its conformance suite. Then see how deliberate changes to the runner check whether the tests catch regressions.</p>
       <a href="{{ $repo }}/tree/main/tests/conformance">Conformance tests ↗</a> · <a href="{{ $repo }}/tree/main/tests/drill">Mutation drills ↗</a>
     </div>
-    <img class="lab" src="{{ "gopher.png" | relURL }}" width="1024" height="572" loading="lazy" alt="The gotest gopher runs the test lab">
+    <div class="paths">
+      <a href="{{ $repo }}/blob/main/ARCHITECTURE.md">Read the architecture <span>↗</span></a>
+      <a href="{{ "blog/how-go-actually-tests/" | relURL }}">Explore the Go testing study <span>→</span></a>
+      <a href="{{ "start/" | relURL }}">Try gotest in your project <span>→</span></a>
+    </div>
   </section>
 </main>
 {{ end }}
