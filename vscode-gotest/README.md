@@ -1,10 +1,14 @@
-# Go - Test Suites
+# gotest for VS Code
 
-Run and debug [gotest](https://github.com/mvrahden/go-test) suites in VS Code. See which behaviors failed, what a branch changed and whether the results match your current files.
+Run and debug [gotest](https://github.com/mvrahden/go-test) suites and inspect changes to the tests themselves. The extension follows the CLI version pinned by your Go module.
+
+[Install and run](#getting-started) · [Panel guide](#the-panel) · [Commands](#commands) · [Settings](#settings)
 
 ## Review a change
 
-Open **Change** to compare your branch with its base. Inspect removed tests, changed assertion counts and relaxed timeouts. Use **Test this change** to get fresh results. Read the diff for changes to the meaning of an assertion.
+A branch removes a cart test and extends a timeout. The remaining tests pass. Use **Go Test: Show Panel (Change)** to compare the branch with its base, open the removed test in **Diff** and check whether another test covers the same behavior.
+
+Choose **Test this change** if the last run predates your edits. A changed assertion count can flag a missing check. Read the diff to see whether a new comparison also accepts invalid values.
 
 ![Change panel with a removed cart test and a changed time budget](static/change.png)
 

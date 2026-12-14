@@ -1,10 +1,10 @@
 ---
-title: "Your First Go Test Suite in 10 Minutes: A gotest Tutorial"
+title: "Your first Go suite, from setup to a behavior report"
 date: 2026-07-12
 description: "Go test suite tutorial: from an empty module to a running gotest suite with lifecycle hooks, BDD structure, and readable spec output — in 10 minutes."
+topic: "Writing tests"
 tags: ["Tutorial"]
 keywords: ["go test suite tutorial", "gotest getting started", "go testing framework", "go bdd tutorial"]
-cta_text: "Scaffold your first suite today."
 howto:
   name: "Write your first gotest suite"
   steps:

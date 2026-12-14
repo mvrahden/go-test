@@ -1,15 +1,17 @@
 # The GitHub Action
 
-Use the official action for CI pipelines with failure summaries, inline PR annotations, and coverage reporting:
+In a module with ordinary tests and gotest suites, keep both steps. After checkout and Go setup, run the ordinary tests with Go and the suites with the Action. Enable the audit to review changes on pull requests.
 
 ```yaml
+- run: go test ./...
 - uses: mvrahden/go-test@v1
   with:
     packages: ./...
     race: true
-    coverage: true
-    min-coverage: 80
+    audit: auto
 ```
+
+Start in reporting mode. Compare the [audit](#audit-and-attestation) with a diff you know before choosing which findings to fail on. Projects with written OpenSpec requirements can also [report scenarios](#scenarios). For thresholds and coverage reporting see the [inputs](#inputs).
 
 By default (`version: gomod`), the action builds the `gotest` your `go.mod` selects once per job and runs that binary — no version drift between CI and local development. Without a declared tool it resolves the CLI's dependencies in a copy of `go.mod`, so the checkout's `go.sum` stays as committed, and it notes the `go get -tool` line that declares it. Set `version: latest` or a specific tag to install a standalone binary instead.
 

@@ -8,7 +8,8 @@ trap 'rm -rf "$tmp"' EXIT
 trap 'exit 1' HUP INT TERM
 git clone --quiet --no-local --depth=1 "$root" "$tmp/demo"
 cd "$tmp/demo"
-export GOTEST_AGENT=0
+# Show the local warning even when the caller has CI set.
+export GOTEST_AGENT=0 GOTEST_CI=0
 go run ./cmd/gotest spec ./examples/cart/
 file=examples/cart/suite_test.go
 echo 'Removing the check on the total and relaxing the check on the line total'

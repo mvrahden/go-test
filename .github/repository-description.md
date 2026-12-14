@@ -1,5 +1,5 @@
 # GitHub About
 
-Go test suites you can trust as your code changes. Run each suite in its own process, share fixtures and spot missing checks in review.
+Go testing framework with one process per suite, shared fixtures across packages and an audit that spots missing checks in passing tests.
 
 Website — https://mvrahden.github.io/go-test/

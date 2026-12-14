@@ -1,10 +1,8 @@
-<article class="post-entry">
-  <div class="post-entry-meta">
-    <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "January 2, 2006" }}</time>
-    <span>&middot;</span>
-    <span>{{ .ReadingTime }} min read</span>
-    {{ range .GetTerms "tags" }}<a class="tag" href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>{{ end }}
+<article class="entry" data-topic="{{ .Params.topic }}">
+  <p class="label">{{ .Params.topic }}</p>
+  <div>
+    <h2><a href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a></h2>
+    <p>{{ .Description }}</p>
   </div>
-  <h2><a href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a></h2>
-  <p class="excerpt">{{ .Description }}</p>
+  <small>{{ .ReadingTime }} min <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "02 Jan 2006" }}</time></small>
 </article>

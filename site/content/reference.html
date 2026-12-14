@@ -1,20 +1,25 @@
 ---
-title: "gotest Reference — Naming Conventions, Lifecycle, Assertions & More"
+title: "Reference"
 description: "Technical reference for gotest: naming conventions, suite lifecycle, fixture model, type-safe assertions, coverage, and CLI commands for Go test suites."
 keywords: "go test lifecycle hooks, go bdd naming conventions, go test assertions, go coverage calculation, go test suite reference, gotest"
-layout: "single"
+layout: "reference"
 aliases: ["/reference.html"]
 ---
 
   <div class="page">
     <header class="page-header">
+      <p class="label">Developer docs</p>
       <h1>Reference</h1>
-      <p>Write suites as Go structs, run each in its own process and review changes to their checks.</p>
-      <p><a href="../blog/review-a-passing-change/">Try the audit demo</a> · <a href="https://github.com/mvrahden/go-test#install">Install on Go 1.26+</a> · <a href="https://github.com/mvrahden/go-test#what-it-costs">Adoption costs</a> · <a href="https://github.com/mvrahden/go-test#coding-agents">Coding agents</a></p>
-      <p>Commands below use <code>gotest</code> as shorthand for <code>go tool gotest</code>. Run ordinary tests separately with <code>go test ./...</code>.</p>
+      <p>Find a flag, assertion or lifecycle hook. The examples shorten <code>go tool gotest</code> to <code>gotest</code>.</p>
+      <p><a href="../start/">Start a suite</a> · <a href="../blog/review-a-passing-change/">Audit a change</a> · <a href="https://github.com/mvrahden/go-test#compatibility-and-upgrades">Check compatibility</a> · <a href="https://pkg.go.dev/github.com/mvrahden/go-test/pkg/gotest">Go API ↗</a></p>
     </header>
 
-    <div class="toc">
+    <aside class="toc">
+      <div id="finder" hidden>
+        <label for="lookup">Find an entry</label>
+        <input id="lookup" type="search" placeholder="Equal, --ci, BeforeAll…" />
+        <div id="matches" aria-live="polite"></div>
+      </div>
       <div class="toc-title">Contents</div>
       <ol>
         <li><a href="#conceptual-model">Conceptual Model</a> <span class="toc-desc">— how Go constructs map to spec concepts</span></li>
@@ -31,8 +36,9 @@ aliases: ["/reference.html"]
         <li><a href="#linter">Linter</a> <span class="toc-desc">— rule tiers, suppression, exit codes</span></li>
         <li><a href="#ci-integration">CI Integration</a> <span class="toc-desc">— summary output, GitHub Action, PR annotations</span></li>
       </ol>
-    </div>
+    </aside>
 
+    <div class="ref-content">
     <!-- 1. Conceptual Model -->
     <section class="ref-section" id="conceptual-model">
       <h2>Conceptual Model</h2>
@@ -971,4 +977,5 @@ FAIL  pkg/bar TestProcessOrder / concurrent writes (1.2s)
         <pre>go test -json ./... | gotest summary --input=-</pre>
       </div>
     </section>
+  </div>
   </div>

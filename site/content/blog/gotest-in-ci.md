@@ -1,11 +1,11 @@
 ---
-title: "Go Tests in GitHub Actions: The gotest CI Setup Guide"
+title: "Run Go tests and gotest suites in GitHub Actions"
 date: 2026-07-22
 lastmod: 2026-09-20
 description: "Run Go tests in GitHub Actions with the gotest action: failure-focused summaries, inline PR annotations, coverage thresholds, and the focus-prefix guard."
+topic: "Change review"
 tags: ["CI"]
 keywords: ["go test github actions", "go ci coverage threshold", "go test pr annotations", "gotest github action"]
-cta_text: "Set up gotest in your CI pipeline today."
 howto:
   name: "Set up gotest in GitHub Actions"
   steps:

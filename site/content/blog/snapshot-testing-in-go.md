@@ -2,9 +2,9 @@
 title: "Snapshot Testing in Go"
 date: 2026-07-17
 description: "Snapshot testing in Go without boilerplate: gotest.MatchSnapshot stores golden files, diffs on mismatch, works in parallel tests, and is read-only in CI."
+topic: "Writing tests"
 tags: ["Patterns"]
 keywords: ["snapshot testing go", "golden files go", "go test golden file", "gotest matchsnapshot"]
-cta_text: "Try snapshot testing in your Go project."
 ---
 
 Some test assertions are about structure, not specific values. JSON API responses, rendered HTML, error messages, log output — things where the exact expected value is long, tedious to maintain by hand, and changes often enough to be annoying. Snapshot testing solves this by storing the expected output in a file and comparing against it on subsequent runs.

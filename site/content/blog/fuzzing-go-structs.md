@@ -2,9 +2,9 @@
 title: "Fuzzing Go Structs: Past the Fifteen Types the Engine Accepts"
 date: 2026-09-18
 description: "Go's fuzzing engine takes fifteen primitive types, none of them a struct. How gotest fans a struct into engine arguments and keeps seeds readable."
+topic: "Performance and fuzzing"
 tags: ["Deep Dive"]
 keywords: ["go fuzzing struct", "go fuzz complex types", "structure aware fuzzing go", "go test fuzz struct input"]
-cta_text: "Fuzz your own types with gotest."
 ---
 
 Go's fuzzing engine accepts fifteen argument types: `string`, `[]byte`, `bool`, `int` and `uint` with their sized forms, and the two floats. That list is the entire contract of `f.Fuzz`. Your domain types are not on it.

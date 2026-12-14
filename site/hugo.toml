@@ -10,8 +10,8 @@ enableGitInfo = true
   lastmod = ['lastmod', ':git', 'date']
 
 [params]
-  description = 'Go test suites you can trust as your code changes.'
-  tagline = 'Write Go suites as structs, run each in its own process, and review which checks a change removed.'
+  description = 'Isolated Go suites and test change review'
+  tagline = 'Run Go suites in separate processes, share expensive fixtures and spot missing checks in a passing change.'
   gaID = 'G-7WHJ67Z1J0'
   repoURL = 'https://github.com/mvrahden/go-test'
   ogImage = 'gopher.png'

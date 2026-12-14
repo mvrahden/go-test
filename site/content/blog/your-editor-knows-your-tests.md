@@ -1,11 +1,10 @@
 ---
-title: "gotest VS Code Extension: Suite-Aware Go Testing"
+title: "Review changed tests in VS Code"
 date: 2026-07-23
 description: "Review changed Go suites, debug failures and follow written scenarios to their tests in the gotest VS Code panel."
+topic: "Change review"
 tags: ["Tooling"]
 keywords: ["go test vscode extension", "vscode go test explorer", "gotest vscode"]
-cta_text: "Install the gotest VS Code extension."
-cta_command: "code --install-extension mvrahden.gotest"
 ---
 
 A branch removes a cart test and extends a timeout. The remaining tests pass. Before approving, you want to open the removed test, check why the timeout changed and find out whether the results even cover the latest edit.

@@ -2,9 +2,9 @@
 title: "Failing a Pull Request on a Go Benchmark Regression"
 date: 2026-09-16
 description: "Turn Go benchmarks into a CI gate: save a baseline, compare a branch against it, and fail the build when a regression is statistically real."
+topic: "Performance and fuzzing"
 tags: ["Performance"]
 keywords: ["go benchmark regression ci", "benchmark gate pull request go", "continuous benchmarking go", "benchstat alternative"]
-cta_text: "Put a benchmark gate on your next pull request."
 ---
 
 Most Go repositories have benchmarks. Far fewer have an answer to the question a reviewer actually asks: *is this pull request slower than main?*

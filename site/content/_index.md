@@ -1,4 +1,4 @@
 ---
 title: "gotest"
-description: "Write Go suites as structs, run each in its own process, and review which checks a change removed."
+description: "Run Go suites in separate processes, share expensive fixtures and spot missing checks in a passing change."
 ---

@@ -19,7 +19,7 @@
   <meta name="twitter:description" content="{{ with .Description }}{{ . }}{{ else }}{{ .Site.Params.tagline }}{{ end }}">
   <meta name="twitter:image" content="{{ $ogImage }}">
 
-  <link rel="icon" type="image/png" href="{{ "logo.png" | absURL }}">
+  <link rel="icon" type="image/svg+xml" href="{{ "mark.svg" | relURL }}">
   <link rel="canonical" href="{{ .Permalink }}">
   {{ with .OutputFormats.Get "RSS" }}<link rel="alternate" type="application/rss+xml" title="{{ $.Site.Title }} Blog" href="{{ .Permalink }}">{{ else }}<link rel="alternate" type="application/rss+xml" title="{{ .Site.Title }} Blog" href="{{ "blog/feed.xml" | absURL }}">{{ end }}
 
@@ -108,6 +108,7 @@
   </script>
   {{ end }}
 
+  {{ if hugo.IsProduction }}
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id={{ .Site.Params.gaID }}"></script>
   <script>
@@ -117,5 +118,6 @@
     gtag('config', '{{ .Site.Params.gaID }}');
   </script>
 
+  {{ end }}
   {{ $css := resources.Get "css/main.css" | minify | fingerprint }}
   <link rel="stylesheet" href="{{ $css.RelPermalink }}">

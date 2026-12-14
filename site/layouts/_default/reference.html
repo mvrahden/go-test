@@ -1,0 +1,33 @@
+{{ define "main" }}<main>{{ .Content }}</main>{{ end }}
+{{ define "scripts" }}
+<script>
+  const lookup = document.getElementById('lookup');
+  const results = document.getElementById('matches');
+  const entries = Array.from(document.querySelectorAll('.ref-section h3, .ref-section tbody tr'), node => {
+    const section = node.closest('section');
+    const title = (node.cells ? node.cells[0] : node).textContent.trim();
+    const context = section.querySelector('h2').textContent;
+    return {node, title, context, key: title.split('(')[0].toLowerCase()};
+  });
+  document.getElementById('finder').hidden = false;
+  lookup.oninput = () => {
+    const query = lookup.value.trim().toLowerCase();
+    results.replaceChildren();
+    if (!query) return;
+    const matches = entries.filter(row => row.key.includes(query))
+      .sort((a,b) => a.key.indexOf(query) - b.key.indexOf(query) || a.key.length - b.key.length);
+    results.textContent = matches.length > 10 ? 'First 10 of ' + matches.length :
+      matches.length ? '' : 'No matching entries';
+    for (const {node,title,context} of matches.slice(0,10)) {
+      const button = document.createElement('button');
+      button.textContent = title + ' · ' + context;
+      button.onclick = () => {
+        node.tabIndex = -1;
+        node.focus({preventScroll: true});
+        node.scrollIntoView({block: 'center'});
+      };
+      results.append(button);
+    }
+  };
+</script>
+{{ end }}

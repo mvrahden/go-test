@@ -1,17 +1,13 @@
 ---
-title: "Go Tests as Living Documentation: The Spec View"
+title: "Share the results of a Go test run as Markdown"
 date: 2026-07-18
 description: "Read a Go suite as a behavior report. Export the results in Markdown or JSON and share the revision that produced them."
+topic: "Change review"
 tags: ["Workflow"]
 keywords: ["tests as documentation", "go living documentation", "go test markdown output", "gotest spec"]
-cta_text: "Generate your first spec from your existing tests."
 ---
 
-Documentation drifts. A README written six months ago describes code that no longer exists. An architecture doc from last quarter names services that have been renamed. Wiki pages go stale the moment they are published.
-
-A run records what passed at one revision. Even a passing test can have an outdated name or a missing assertion.
-
-A useful report names the behavior and identifies the run it came from. Keep that context when you paste a [behavior tree]({{< ref "/blog/readable-tests-with-bdd" >}}) into a pull request.
+A reviewer asks what happened to the checkout behavior after a refactor. A Markdown report can answer that question if you keep the revision, the run and its scope together.
 
 ## From test output to specification
 
@@ -133,55 +129,13 @@ The stream carries a verdict for every package the pattern matched, including th
 
 This separation is powerful: run tests on one machine, generate documentation on another. Save test output as a CI artifact, then render specs from it in a post-processing step. The spec generation is fast because it doesn't compile or execute any code — it just transforms JSON into a structured view.
 
-## Embedding specs in project documentation
+## Send the report with a change
 
-Once you can generate a markdown spec, you can embed it anywhere.
+Attach the Markdown file to the CI run that produced its input. Include the commit and the package selection. Label focused runs so reviewers know which packages they are seeing.
 
-### In your README
+For a change review, compare suite definitions with `go tool gotest audit --base=HEAD --run` before committing. A textual diff of two reports also includes timings and ordering. The audit identifies removed behaviors and changes in assertion count directly.
 
-```makefile {title="Makefile"}
-spec:
-	gotest spec ./... --format=md --output=docs/BEHAVIOR.md
-```
-
-Add this to a Makefile or pre-commit hook. The spec file stays in sync with the tests automatically.
-
-### In CI as a build artifact
-
-```yaml {title=".github/workflows/ci.yml"}
-- name: Generate behavior spec
-  run: gotest spec ./... --format=md --output=behavior-spec.md
-- uses: actions/upload-artifact@v4
-  with:
-    name: behavior-spec
-    path: behavior-spec.md
-```
-
-Every CI run produces a behavior spec as a downloadable artifact. When a build breaks, the spec shows which behaviors failed — not just which test functions.
-
-### In pull request descriptions
-
-```sh
-# Diff the spec to show what behaviors changed
-gotest spec ./... --format=md --output=new-spec.md
-diff old-spec.md new-spec.md
-```
-
-When a PR adds or changes tests, the spec diff shows exactly which behaviors were added, modified, or removed — in plain English. "Added: UserService / Create / email is duplicate / returns ErrDuplicate" is a more useful PR description than a list of changed files.
-
-## The specification as a contract
-
-When tests follow the BDD structure — suite as subject, method as capability, `When` as context, `It` as behavior — the spec output is more than a report. It is a behavioral contract. ([BDD in Go]({{< ref "/blog/what-bdd-means-in-go" >}}) explores why this structure maps so naturally onto Go's type system.)
-
-- **For developers:** the spec lists every behavior the system promises. Adding a feature means adding a behavior. Changing a behavior is visible in the spec diff.
-- **For reviewers:** the spec in a PR shows what changed at the behavior level, not just the code level. "Added: UserService / Create / email is duplicate / returns ErrDuplicate" is easier to review than reading test code.
-- **For product:** the markdown spec is a living requirements document. If a requirement isn't in the spec, it isn't tested. If it's tested, it's in the spec.
-
-The report uses the labels in the tests. Check those labels against the assertions whenever the requirement changes.
-
-## Structured output for language models
-
-The JSON format from `gotest spec --format=json` contains the full behavioral tree of your project. Feeding this to an LLM gives it a structured understanding of what the system does — not how it's implemented, but what it promises. "UserService / Create / email is valid / creates the user" communicates the system's contract without requiring the model to parse implementation details. This is more compact and more reliable than feeding raw source code.
+If a teammate or coding agent needs the report as data, send the JSON and its revision. A selected run shows only the behaviors it covers.
 
 ## Tests that don't document themselves
 

@@ -2,10 +2,9 @@
 title: "Teach Your Coding Agent gotest"
 date: 2026-10-17
 description: "Coding agents write Go tests from stdlib and testify habits. The writing-gotest-tests skill teaches them gotest's rules, matched to your pinned version."
+topic: "Change review"
 tags: ["Tooling"]
 keywords: ["gotest agent skill", "claude code go tests", "copilot go test suites", "agent skills go"]
-cta_text: "Install the skill that matches your gotest version."
-cta_command: "go tool gotest skill install"
 ---
 
 Ask a coding agent to add a test to a gotest suite and it will usually write a good stdlib test. That is the problem. It cleans up with `defer` inside a suite method, waits for a goroutine with `time.Sleep`, skips a database suite with `t.T().Skip()` from `BeforeAll`, and checks equality with `gotest.True(t, got == want)`. Then it runs `go test ./...`, sees green, and reports success, although `go test` never ran a single suite.

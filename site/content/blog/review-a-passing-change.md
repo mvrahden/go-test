@@ -1,10 +1,9 @@
 ---
 title: "Two weaker Go tests, twenty passes"
 date: 2026-12-14
-description: "Remove a price check, loosen another, and run gotest audit. See which change it flags and which one still needs a reviewer."
+description: "Remove a cart price check, loosen another, and run gotest audit. See which change it flags and which one still needs a reviewer."
+topic: "Change review"
 tags: ["Review", "CI"]
-cta_text: "Try the demo from the repository root."
-cta_command: "sh examples/cart/review.sh"
 ---
 
 An apple costs $1.50. A loaf of bread costs $3. After a refactor, the cart still has a passing test named “sums the total across items.” Open the diff and the entire body of that check is gone.

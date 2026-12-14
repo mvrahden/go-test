@@ -1,11 +1,11 @@
 ---
-title: "Why Your Go Tests Are Slow (and What to Do About It)"
+title: "Where does your Go suite spend its time?"
 date: 2026-07-11
 lastmod: 2026-09-20
 description: "Most slow Go test suites aren't slow because of slow tests. Sequential execution, redundant setup, and shared state are what prevent parallelism."
+topic: "Setup and isolation"
 tags: ["Performance"]
 keywords: ["why are my go tests slow", "speed up go tests", "go test parallelism", "go test t.parallel", "go test slow"]
-cta_text: "Run your slowest suites as parallel processes."
 faq:
   - q: "Why are my Go tests slow even though each test is fast?"
     a: "Usually it is structure, not the tests. Every test in a package runs in one process, sequentially by default, so the longest single-package run sets your ceiling no matter how many CPU cores you have."

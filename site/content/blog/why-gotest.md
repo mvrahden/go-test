@@ -1,10 +1,10 @@
 ---
-title: "Why Go's testing Package Needs a Suite Layer"
+title: "When is a separate Go test runner worth it?"
 date: 2026-07-05
 description: "When to add a suite runner to Go tests, how shared fixtures work, and what you give up when you adopt gotest."
+topic: "Tools and migration"
 tags: ["Philosophy"]
 keywords: ["go test suite", "go testing package", "testify suite alternative", "go test setup and teardown", "go test framework"]
-cta_text: "See it in action — build your first gotest suite in 10 minutes."
 aliases: ["/blog/why-gotest.html"]
 ---
 

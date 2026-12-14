@@ -2,9 +2,9 @@
 title: "Contract Testing Go Interfaces with Generic Test Suites"
 date: 2026-07-21
 description: "Go interface contract testing with generics: define the contract in one test suite, instantiate it for every implementation, and catch drift as it happens."
+topic: "Writing tests"
 tags: ["Patterns"]
 keywords: ["go interface contract testing", "go generics test suite", "go test multiple implementations"]
-cta_text: "Turn your interfaces into verified contracts."
 ---
 
 Go interfaces define contracts. An `io.Reader` promises `Read(p []byte) (n int, err error)`. A `Storage` interface promises `Get`, `Put`, `Delete`. But who verifies that every implementation actually honors the contract? Usually, each implementation has its own tests, written independently, checking slightly different things. The contract drifts.

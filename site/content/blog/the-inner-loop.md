@@ -1,10 +1,10 @@
 ---
-title: "Go Test Watch Mode and Focused Tests: The Inner Loop"
+title: "Rerun fewer Go tests while editing"
 date: 2026-07-15
 description: "Use gotest watch, focus prefixes and behavior reports to rerun fewer Go suites while editing."
+topic: "Tools and migration"
 tags: ["Workflow"]
 keywords: ["go test watch mode", "gotest watch", "go focused tests", "fast go test feedback"]
-cta_text: "Compress your inner loop with watch mode."
 ---
 
 When you edit one method, which packages need another run?

@@ -2,7 +2,7 @@
 
 ## Review a passing change
 
-From the repository root, run `sh examples/cart/review.sh` with Go 1.26+, Git and a POSIX shell. The script clones your local HEAD into a temporary directory, runs the CLI from that tree and removes the clone on exit. Uncommitted edits stay out of the demo. Go may need to download build dependencies.
+From the repository root, run `sh examples/cart/review.sh` with Go 1.26+, Git and a POSIX shell. The script clones your local HEAD into a temporary directory, runs the CLI from that tree and removes the clone on exit. Uncommitted edits stay out of the demo. The script disables automatic CI and agent output in the clone so you can see the passing run and its warning. Go may need to download build dependencies.
 
 1. Find **sums the total across items** in the specification. An apple costs $1.50 and bread costs $3.
 2. Read the diff. One edit deletes the $4.50 check. Another replaces an exact $3 line total with a check that accepts zero.

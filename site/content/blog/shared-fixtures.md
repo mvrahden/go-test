@@ -1,67 +1,50 @@
 ---
 title: "Sharing Test Fixtures Across Go Packages"
 date: 2026-07-19
-description: "go test runs each package in a separate OS process. How do you share a database container across packages? gotest's SharedFixture model solves it."
+description: "Trace a ledger server across two Go packages. Share the server process, keep suite clients independent and separate the accounts they change."
+topic: "Setup and isolation"
 tags: ["Deep Dive"]
 keywords: ["share database across go test packages", "go testmain fixture", "go shared test fixtures", "go test process boundary"]
-cta_text: "Try shared fixtures in your next project."
 ---
 
-`go test` compiles each package into a separate test binary and runs it as a separate OS process. That design buys you isolation, and it makes one thing structurally difficult: sharing a fixture *across* packages. A Postgres container that `pkg/user`, `pkg/order`, and `pkg/billing` all need. A Redis instance that three packages query. A schema migration that should run once for the entire test run, not once per package. Sharing any of these means crossing process boundaries.
+The accounts package opens an account with 500 units. The transfers package moves 200 units from one account to another. Both suites need a working ledger. Should each start a server?
 
-Try the [ledger example](https://github.com/mvrahden/go-test/tree/main/examples/sharedfixture) from a checkout with `go run ./cmd/gotest spec ./examples/sharedfixture/...`. The accounts and transfers packages share one HTTP server. Each gets its own client. Compare that lifetime with a [package fixture]({{< ref "/blog/test-fixtures-in-go" >}}), which each suite sets up separately.
+## Run one ledger across two packages
 
-## Why this is hard
+From a [gotest checkout](https://github.com/mvrahden/go-test) with Go 1.26+, run
 
-The process-per-package model is not a quirk of the implementation — it is a deliberate design choice that gives you process-level isolation between packages.
-
-The consequence: there is no shared memory between `pkg/user` and `pkg/order`. They are different binaries, different processes, different address spaces. A `*sql.DB` created in one package cannot be passed to another. A `sync.Once` in one process cannot coordinate with a `sync.Once` in another.
-
-This means every cross-package fixture approach in the stdlib has the same fundamental problem:
-
-- **`TestMain`** runs once per package, not once per test run. Five packages that need Postgres means five separate setup attempts.
-- **`sync.Once`** is a per-process primitive. It cannot cross process boundaries.
-- **Helper packages** like `testutil.GetDB()` get imported by each package independently. Each one initializes its own connection in its own process.
-
-## What teams do today
-
-Without a built-in solution, most teams fall back to one of two patterns:
-
-### External orchestration
-
-A Makefile, docker-compose file, or CI script starts the database before `go test` runs. The DSN is passed through an environment variable. Each package's `TestMain` connects independently.
-
-```make {title="Makefile"}
-test:
-	docker compose up -d postgres
-	sleep 3
-	TEST_DB_URL=postgres://localhost:5432/testdb go test ./...
-	docker compose down
+```sh
+go run ./cmd/gotest spec ./examples/sharedfixture/...
 ```
 
-This works. The database is shared. But the fixture lifecycle lives outside of Go, in shell scripts and YAML files. The test code cannot express "I need a Postgres instance" as a dependency; it can only assume one already exists. And the `sleep 3` is a reminder that coordination across processes is fundamentally a timing problem when you solve it with scripts.
+The example needs only a loopback port. Look for these lines in the report.
 
-### Per-package duplication
+```text
+TheLedgerIsShared
+  ✓ runs in the fixture process, not in this suite's
+…
+2 suites, 5 behaviors: 5 passed
+```
 
-Five packages that each start Postgres incur five container startups. The wall time depends on how much they overlap and whether they compete for the same resources.
+Here is the useful part of [the fixture](https://github.com/mvrahden/go-test/blob/main/examples/sharedfixture/ledger/fixture.go).
 
-```go {title="pkg/user/testmain_test.go"}
-func TestMain(m *testing.M) {
-    container := startPostgres()  // 3-6 seconds
-    defer container.Stop()
-    os.Exit(m.Run())
+```go
+type LedgerSharedFixture struct {
+    URL    string
+    PID    int
+    Client *Client
+
+    srv *Server
 }
 ```
 
-```go {title="pkg/order/testmain_test.go"}
-func TestMain(m *testing.M) {
-    container := startPostgres()  // same 3-6 seconds, again
-    defer container.Stop()
-    os.Exit(m.Run())
-}
-```
+The fixture process starts the server in `BeforeAll`. Its URL and process ID cross the process boundary as JSON. Each suite constructs a fresh client in `Hydrate` and closes it in `Dehydrate`. The unexported server stays with the process that owns it. That process closes it in `AfterAll`.
 
-Both approaches have the same root cause: Go's process-per-package model has no built-in mechanism for cross-process resource sharing.
+## Where isolation ends
+
+Check the IDs in [accounts](https://github.com/mvrahden/go-test/blob/main/examples/sharedfixture/accounts/suite_test.go) and [transfers](https://github.com/mvrahden/go-test/blob/main/examples/sharedfixture/transfers/suite_test.go). One starts with `accounts/`, the other with `transfers/`. Both include the test name. This matters more than which package starts first. If two clients wrote to the same account, a passing test in one process could change the balance in another.
+
+If your tests require a completely empty database, prefer one instance per suite or allocate separate schemas. If the expensive part is starting a process and the data can be separated, try sharing the process.
 
 ## Shared fixtures: the model
 
@@ -273,7 +256,7 @@ PostgresSharedFixture.BeforeAll ─── ready ──> pkg/user tests start
 RedisSharedFixture.BeforeAll ────── ready ──> pkg/cache tests start
 ```
 
-This means the wall-clock cost of fixture setup is the longest single fixture, not the sum of all fixtures. If Postgres takes 4 seconds and Redis takes 2 seconds, the total setup overhead is 4 seconds, not 6.
+Independent startups can overlap. A dependency between fixtures, limited CPU or a busy container runtime can still put setup on the critical path. Measure time to first test and total run time separately.
 
 ## Configuration and timeouts
 
@@ -306,14 +289,6 @@ The decision is about scope and cost:
 - **Shared fixtures** (`*SharedFixture` suffix) are scoped to the entire test run. Use them when the fixture is expensive (containers, external services, large seed datasets) and needed by more than one suite, in one package or across many.
 
 If in doubt, start with package fixtures. Promote to shared fixtures when the per-suite setup time becomes a problem. The struct pattern is similar enough that the migration is mechanical: rename the suffix, add `Hydrate`/`Dehydrate` for non-serializable fields, and move the struct to a shared package.
-
-## What this replaces
-
-Shared fixtures replace the external orchestration layer that most Go projects use today: the Makefile that starts containers, the docker-compose file that seeds databases, the CI script that waits for health checks. The fixture lifecycle moves into Go, where it is type-checked, version-controlled, and visible in the test code itself.
-
-The test code can now say "I need a Postgres instance with this schema" as a typed dependency, not as an assumption about what `make test` did before `go test` ran. If the fixture fails to start, the run fails and names the fixture, the hook and its error. If the fixture is slow, `ContainerFixtureConfig` gives it retries and a timeout. If the fixture depends on another fixture, the dependency is a pointer field that the generator resolves automatically.
-
-This is the kind of problem that, once you see the solution, feels obvious. But it requires crossing a conceptual boundary: the fixture lifecycle must span multiple OS processes, which means serialization, subprocesses, and careful lifecycle orchestration. That is what the `SharedFixture` model provides.
 
 ## Further reading
 

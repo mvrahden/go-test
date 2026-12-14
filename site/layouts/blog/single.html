@@ -1,62 +1,29 @@
 {{ define "main" }}
-  <main class="article">
-    <header class="article-header">
-      <a href="{{ "blog/" | relURL }}" class="back">&larr; All posts</a>
-      <h1>{{ .Title | markdownify }}</h1>
-      <div class="article-meta">
-        <a class="byline" href="{{ .Site.Params.authorURL }}" rel="author">{{ .Site.Params.author }}</a>
-        <span>&middot;</span>
-        <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "January 2, 2006" }}</time>
-        <span>&middot;</span>
-        <span>{{ .ReadingTime }} min read</span>
-        {{ range .GetTerms "tags" }}<a class="tag" href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>{{ end }}
-      </div>
-    </header>
-
-    <div class="article-body">
-      <details class="article-toc">
-        <summary>Contents</summary>
-        {{ .TableOfContents }}
-      </details>
-
-      {{ .Content }}
-
-      <div class="cta">
-        <p><strong>{{ .Params.cta_text | default "Try gotest on your next project." }}</strong></p>
-        {{ $cmd := .Params.cta_command | default "go get -tool github.com/mvrahden/go-test/cmd/gotest@latest" }}
-        {{ if not .Params.cta_command }}<p>For a new module on Go 1.26+. In an existing project, <a href="{{ .Site.Params.repoURL }}#compatibility-and-upgrades">check your pin first</a>.</p>{{ end }}
-        <div class="install-cmd">
-          <code>{{ $cmd }}</code>
-          <button onclick="navigator.clipboard.writeText('{{ $cmd }}').then(()=>{this.textContent='Copied!';setTimeout(()=>this.textContent='Copy',1500)})" aria-label="Copy command">Copy</button>
-        </div>
-        <div class="cta-links">
-          <a href="{{ "reference/" | relURL }}">Reference</a>
-          <a href="https://github.com/mvrahden/go-test">GitHub</a>
-          <a href="https://marketplace.visualstudio.com/items?itemName=mvrahden.gotest">VS Code Extension</a>
-        </div>
-      </div>
-
-      {{ $related := .Site.RegularPages.Related . | first 3 }}
-      {{ $need := sub 3 (len $related) }}
-      {{ if gt $need 0 }}
-        {{ $exclude := $related | append . }}
-        {{ $recent := (where .Site.RegularPages "Section" "blog").ByDate.Reverse }}
-        {{ $fill := complement $exclude $recent | first $need }}
-        {{ $related = $related | append $fill }}
-      {{ end }}
-      {{ with $related }}
-      <aside class="related-posts">
-        <h2>Read next</h2>
-        <div class="related-grid">
-          {{ range . }}
-          <a href="{{ .RelPermalink }}" class="related-card">
-            <span class="related-title">{{ .Title | markdownify }}</span>
-            <span class="related-desc">{{ .Description }}</span>
-          </a>
-          {{ end }}
-        </div>
-      </aside>
-      {{ end }}
+<main class="wrap reading">
+  <header>
+    <a class="label" href="{{ "blog/" | relURL }}">← Go testing notes / {{ .Params.topic }}</a>
+    <h1>{{ .Title | markdownify }}</h1>
+    <div class="meta">
+      <a href="{{ .Site.Params.authorURL }}" rel="author">{{ .Site.Params.author }}</a>
+      <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 January 2006" }}</time>
+      <span>{{ .ReadingTime }} min read</span>
+      {{ range .GetTerms "tags" }}<a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>{{ end }}
     </div>
-  </main>
+  </header>
+  <aside class="outline">
+    <strong>In this article</strong>
+    {{ .TableOfContents }}
+  </aside>
+  <article class="article-body">
+    {{ .Content }}
+    <aside class="more">
+      <h2>Keep reading</h2>
+      {{ $related := where (where .Site.RegularPages "Section" "blog") "Params.topic" .Params.topic }}
+      {{ range first 2 (complement (slice .) $related.ByDate.Reverse) }}
+        <a href="{{ .RelPermalink }}">{{ .Title | markdownify }} →</a>
+      {{ end }}
+      <a href="{{ "start/" | relURL }}">Try gotest in one package →</a>
+    </aside>
+  </article>
+</main>
 {{ end }}

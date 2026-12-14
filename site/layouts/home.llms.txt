@@ -6,6 +6,8 @@ gotest is a code-generation framework for Go test suites: you write `*TestSuite`
 
 ## Docs
 
+- [Start here]({{ "start/" | absURL }}): evaluate the runner, pin the tool and run both kinds of tests
+- [Audit example]({{ "blog/review-a-passing-change/" | absURL }}): what a passing change can hide
 - [README]({{ .Site.Params.repoURL }}/blob/main/README.md): install, suites, fixtures, assertions, CLI, CI
 - [Agent reference]({{ .Site.Params.repoURL }}/blob/main/skills/writing-gotest-tests/reference/api.md): assertion, lifecycle and fixture signatures with their rules
 - [Reference]({{ "reference/" | absURL }}): naming conventions, lifecycle, fixture model, assertions, coverage

@@ -1,10 +1,10 @@
 ---
-title: "Advanced Go Test Fixtures: Composition, Containers, Config"
+title: "Compose fixtures and isolate their data"
 date: 2026-07-20
 description: "Go test fixture patterns at scale: composition, container-backed fixtures, per-test isolation, thread-safe state, and per-environment configuration."
+topic: "Setup and isolation"
 tags: ["Deep Dive"]
 keywords: ["go test fixtures", "testcontainers go", "go fixture composition", "go test per-test isolation"]
-cta_text: "Compose your first fixture DAG."
 ---
 
 A single fixture gets you started: start a thing, stop a thing, point your tests at it. Real projects need more. Fixtures that compose into dependency graphs, containers that survive flaky startup, per-test isolation that keeps parallel tests from stepping on each other, and configuration that adapts to each environment. These are the patterns that emerge when fixtures grow beyond a single struct with two hooks.

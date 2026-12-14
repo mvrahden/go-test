@@ -1,6 +1,8 @@
 # Fuzzing
 
-Fuzz methods live on the same suites as tests — same struct, same lifecycle, own subcommand.
+An ordinary suite run replays the seeds. Use `go tool gotest fuzz` to explore new inputs. Fuzz targets share suite setup, and each input gets its own per-test hooks.
+
+[Try the example](../examples/fuzzing/) · [Read the command guide](../README.md#fuzzing) · [Keep a crasher as a regression test](https://mvrahden.github.io/go-test/blog/fuzz-crasher-triage/)
 
 ## Struct arguments
 

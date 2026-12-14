@@ -1,12 +1,61 @@
 {{ define "main" }}
-  <header class="blog-header">
-    <h1>Blog</h1>
-    <p>Start with <a href="{{ "blog/review-a-passing-change/" | relURL }}">a passing test that lost its check</a>, <a href="{{ "blog/shared-fixtures/" | relURL }}">sharing a service across packages</a> or <a href="{{ "blog/zero-to-suite/" | relURL }}">your first Go suite</a>.</p>
+<main class="wrap journal">
+  <header class="journal-head">
+    <h1>Go testing notes</h1>
+    <a href="{{ "blog/feed.xml" | relURL }}">RSS ↗</a>
   </header>
-
-  <main class="post-list">
-    {{ range .Pages.ByDate.Reverse }}
-    {{ partial "post-entry.html" . }}
-    {{ end }}
-  </main>
+  {{ with .Site.GetPage "/blog/how-go-actually-tests" }}
+  <a class="lead-story" href="{{ .RelPermalink }}">
+    <div>
+      <p class="label">Featured research / {{ .ReadingTime }} min</p>
+      <h2>How Go actually tests</h2>
+      <p>We parsed 720,118 test functions. How often do they call <code>t.Parallel()</code>, sleep or start containers? Read the findings and reproduce the count.</p>
+      <strong>Read the study →</strong>
+    </div>
+    <figure>
+      <figcaption>Where we found <code>t.Parallel()</code></figcaption>
+      <p>Repositories with a call <b>46%</b></p>
+      <div class="track"><div style="width:46%"></div></div>
+      <p>Test functions with a direct call <b>11.2%</b></p>
+      <div class="track"><div style="width:11.2%"></div></div>
+    </figure>
+  </a>
+  {{ end }}
+  <form hidden role="search" class="filters">
+    <label>Browse by topic
+      <select><option value="">All topics</option>
+        {{ range .Pages.GroupByParam "topic" }}<option>{{ .Key }}</option>{{ end }}
+      </select>
+    </label>
+    <label>Search articles <input type="search" placeholder="Fixtures, audit, CI…" /></label>
+    <output aria-live="polite"></output>
+  </form>
+  <div class="posts">
+    {{ range .Pages.ByDate.Reverse }}{{ partial "post-entry.html" . }}{{ end }}
+  </div>
+  <p id="empty" hidden>No matches. Try a broader search or choose all topics.</p>
+</main>
+{{ end }}
+{{ define "scripts" }}
+<script>
+  const filters = document.querySelector('.filters');
+  const posts = document.querySelectorAll('.posts article');
+  const search = filters.querySelector('input');
+  const topic = filters.querySelector('select');
+  function filterPosts() {
+    const query = search.value.toLowerCase().trim();
+    let count = 0;
+    for (const post of posts) {
+      post.hidden = (topic.value && topic.value !== post.dataset.topic) ||
+        !post.textContent.toLowerCase().includes(query);
+      if (!post.hidden) count++;
+    }
+    filters.querySelector('output').textContent = count + (count === 1 ? ' article' : ' articles');
+    document.getElementById('empty').hidden = count !== 0;
+  }
+  filters.onsubmit = event => event.preventDefault();
+  filters.oninput = filterPosts;
+  filters.hidden = false;
+  filterPosts();
+</script>
 {{ end }}

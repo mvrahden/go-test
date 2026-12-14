@@ -2,9 +2,9 @@
 title: "Testing Async Code in Go Without time.Sleep"
 date: 2026-07-16
 description: "Go async tests without time.Sleep: Eventually and Consistently separate how long to wait from how often to check, so tests stay fast and stop flaking."
+topic: "Writing tests"
 tags: ["Patterns"]
 keywords: ["go test async", "go eventually assertion", "time.sleep in tests flaky", "go polling test"]
-cta_text: "Replace time.Sleep with Eventually in your next test."
 ---
 
 A fixed sleep makes a fast response wait and a slow response fail. With `Eventually` and `Consistently`, choose the deadline separately from how often you check.
