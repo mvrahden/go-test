@@ -20,7 +20,7 @@ var harnessHooks = map[string]bool{
 // checkFixtureHookCall reports a suite or fixture method calling a hook of
 // its own or of a fixture it holds: the harness calls it too. A fixture the
 // method builds itself is not the harness's, so its calls are not reported.
-func checkFixtureHookCall(pass *analysis.Pass, insp *inspector.Inspector) {
+func checkFixtureHookCall(pass *analysis.Pass, insp *inspector.Inspector, r *reach) {
 	insp.Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(n ast.Node) {
 		fd := n.(*ast.FuncDecl)
 		if fd.Recv == nil || len(fd.Recv.List) != 1 || len(fd.Recv.List[0].Names) != 1 || fd.Body == nil {

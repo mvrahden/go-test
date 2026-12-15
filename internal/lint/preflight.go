@@ -38,9 +38,9 @@ func PreflightLoad(dir string, patterns []string) error {
 	return err
 }
 
-// load type-checks the targets from source and reads their dependencies
-// from export data: the analyzer holds no facts, so it never looks at a
-// dependency's syntax. No test package is built for it. Every target that
+// load type-checks the targets and their dependencies of the main module
+// from source, where the analyzer reads what a helper does, and every other
+// dependency from export data. No test package is built for it. Every target that
 // does not compile is named in the error. overlay replaces the contents of
 // the files it names.
 func load(ctx context.Context, t *Targets, overlay map[string][]byte) ([]*packages.Package, error) {
@@ -48,6 +48,8 @@ func load(ctx context.Context, t *Targets, overlay map[string][]byte) ([]*packag
 		Context: ctx,
 		Dir:     t.Dir,
 		Tests:   t.Tests,
+		// What a helper of the module does reaches its callers as a fact.
+		MainModuleSource: true,
 		// withOverlay appends to it.
 		BuildFlags: slices.Clone(t.BuildFlags),
 	}

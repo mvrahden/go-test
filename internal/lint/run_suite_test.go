@@ -65,19 +65,21 @@ func (s *RunTestSuite) TestLoad(t *gotest.T) {
 	gotest.NoError(t, os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module lintprobe\n\ngo 1.25\n"), 0o600))
 	for pkg, source := range map[string]string{
 		"dep":  "package dep\n\nfunc Value() int { return 1 }\n",
-		"root": "package root\n\nimport \"lintprobe/dep\"\n\nvar X = dep.Value()\n",
+		"root": "package root\n\nimport (\n\t\"strings\"\n\n\t\"lintprobe/dep\"\n)\n\nvar X = dep.Value() + len(strings.TrimSpace(\"\"))\n",
 	} {
 		gotest.NoError(t, os.Mkdir(filepath.Join(dir, pkg), 0o700))
 		gotest.NoError(t, os.WriteFile(filepath.Join(dir, pkg, pkg+".go"), []byte(source), 0o600))
 	}
 
-	t.It("type-checks the targets and leaves their dependencies unparsed", func(it *gotest.T) {
+	t.It("type-checks the targets and their dependencies of the module from source and leaves the others unparsed", func(it *gotest.T) {
 		pkgs, err := lint.ExportLoad(dir, []string{"./root"}, true)
 		gotest.NoError(it, err)
 		gotest.Len(it, pkgs, 1)
 		gotest.NotEmpty(it, pkgs[0].Syntax)
 		gotest.NotZero(it, pkgs[0].Imports["lintprobe/dep"])
-		gotest.Empty(it, pkgs[0].Imports["lintprobe/dep"].Syntax)
+		gotest.NotEmpty(it, pkgs[0].Imports["lintprobe/dep"].Syntax)
+		gotest.NotZero(it, pkgs[0].Imports["strings"])
+		gotest.Empty(it, pkgs[0].Imports["strings"].Syntax)
 	})
 
 	t.It("fails on every package that does not compile", func(it *gotest.T) {

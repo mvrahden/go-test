@@ -17,7 +17,7 @@ import (
 // measured. Only pointer-receiver methods on a discovered suite are
 // considered; a non-pointer-receiver suite method is already flagged by
 // the Receiver rule and would never be dispatched as a benchmark anyway.
-func checkBenchLoop(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo) {
+func checkBenchLoop(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo, r *reach) {
 	reach := buildLoopReach(pass, insp, 5)
 	insp.Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(n ast.Node) {
 		fd := n.(*ast.FuncDecl)
@@ -54,7 +54,7 @@ func checkBenchLoop(pass *analysis.Pass, insp *inspector.Inspector, suites map[s
 // reading fixture-backed state *inside* the loop: if the fixture is backed
 // by a database or a network service, that read times whatever backs the
 // fixture, not the code under test.
-func checkBenchFixtureIO(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo) {
+func checkBenchFixtureIO(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo, r *reach) {
 	insp.Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(n ast.Node) {
 		fd := n.(*ast.FuncDecl)
 		if fd.Body == nil || !isPointerReceiver(fd.Recv) {
@@ -106,7 +106,7 @@ func checkBenchFixtureIO(pass *analysis.Pass, insp *inspector.Inspector, suites 
 // nothing about the operation being benchmarked. Settling belongs above
 // the loop; a property that needs polling belongs in a test, not a
 // benchmark.
-func checkBenchWait(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo) {
+func checkBenchWait(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo, r *reach) {
 	insp.Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(n ast.Node) {
 		fd := n.(*ast.FuncDecl)
 		if fd.Body == nil || !isPointerReceiver(fd.Recv) {

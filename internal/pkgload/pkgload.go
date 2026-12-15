@@ -33,6 +33,9 @@ type Config struct {
 	// Graph, when set, is handed the roots as listed, their dependencies
 	// reachable through Imports, before any is checked or reported again.
 	Graph func(roots []*packages.Package)
+	// MainModuleSource checks the main module's dependencies of the roots
+	// from source too, so an analyzer reads their syntax.
+	MainModuleSource bool
 }
 
 const (
@@ -145,7 +148,7 @@ func (l *loader) graph(mode packages.LoadMode, patterns []string) error {
 		l.source[p.ID] = p
 	}
 	for id, p := range l.nodes {
-		if strings.Contains(id, " [") {
+		if strings.Contains(id, " [") || l.cfg.MainModuleSource && p.Module != nil && p.Module.Main && !isTestMain(p) {
 			l.source[id] = p
 		}
 	}

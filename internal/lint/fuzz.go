@@ -27,7 +27,7 @@ import (
 // mirrors the receiver-follow technique used by
 // gotestast.ClassifyLocalFieldsRaw and this package's own buildMethodReach:
 // go exactly one hop into same-package callees, not transitively further.
-func checkFuzzDeterminism(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo) {
+func checkFuzzDeterminism(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo, r *reach) {
 	funcDecls := collectFuncDecls(pass, insp)
 
 	insp.Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(n ast.Node) {
@@ -147,7 +147,7 @@ func resolveSamePackageCall(pass *analysis.Pass, funcDecls map[types.Object]*ast
 // point of property-based fuzzing. This is a simple existence check, not a
 // reachability analysis: an error-check-then-return body with zero
 // assertions still fires, by design — "no crash" is not a property.
-func checkFuzzNoOracle(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo) {
+func checkFuzzNoOracle(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo, r *reach) {
 	insp.Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(n ast.Node) {
 		fd := n.(*ast.FuncDecl)
 		if fd.Body == nil || fd.Recv == nil || len(fd.Recv.List) == 0 {
@@ -250,7 +250,7 @@ func hasOracleCall(pass *analysis.Pass, body *ast.BlockStmt, tParam string) bool
 // checkFuzzSeed flags a suite Fuzz* method that never calls f.Add: with no
 // seed corpus, coverage-guided exploration starts from nothing (though the
 // table-test seed harvester may still backfill one at generate time).
-func checkFuzzSeed(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo) {
+func checkFuzzSeed(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo, r *reach) {
 	insp.Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(n ast.Node) {
 		fd := n.(*ast.FuncDecl)
 		if fd.Body == nil || fd.Recv == nil || len(fd.Recv.List) == 0 {
@@ -454,7 +454,7 @@ var slowOSFuncs = map[string]bool{
 // fuzz-determinism recipe: import-path based, one hop into same-package
 // callees. Heuristic (a cheap os.Open of a tiny file may be fine), so
 // expressiveness tier — skippable, suppressible.
-func checkFuzzHookIO(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo) {
+func checkFuzzHookIO(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo, r *reach) {
 	fuzzSuites := map[string]bool{}
 	insp.Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(n ast.Node) {
 		fd := n.(*ast.FuncDecl)

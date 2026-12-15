@@ -20,7 +20,7 @@ import (
 // values (composite literals and constructor results in the same function)
 // are exempt: a fixture's own self-test builds and drives the fixture
 // without any window.
-func checkSharedFixtureUndeclared(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo) {
+func checkSharedFixtureUndeclared(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo, r *reach) {
 	closures := map[string]map[*types.TypeName]bool{}
 	insp.Preorder([]ast.Node{(*ast.TypeSpec)(nil)}, func(n ast.Node) {
 		ts := n.(*ast.TypeSpec)

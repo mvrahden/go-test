@@ -2,6 +2,7 @@ package lint
 
 import (
 	"bytes"
+	"cmp"
 	"errors"
 	"fmt"
 	"go/ast"
@@ -254,6 +255,8 @@ var Analyzer = &analysis.Analyzer{
 	Doc:      "checks for common mistakes in gotest test suites",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,
+	// What a function does, for the module's other packages.
+	FactTypes: []analysis.Fact{(*reachFact)(nil), (*pkgReachFact)(nil)},
 	// The nolint comments of the package, for drivers that list them.
 	ResultType: reflect.TypeFor[*passResult](),
 }
@@ -278,20 +281,28 @@ func skipped(rule Rule) bool {
 }
 
 func run(pass *analysis.Pass) (any, error) {
+	// A dependency read from export data has nothing to read.
+	if len(pass.Files) == 0 {
+		return (*passResult)(nil), nil
+	}
 	insp := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 
 	suites := discoverSuites(pass, insp)
+	r := buildReach(pass, insp, suites)
+	if factsOnly(pass) {
+		return (*passResult)(nil), nil
+	}
 	if len(suites) > 0 {
 		checkMethods(pass, insp, suites)
 		checkFocusPrefixes(pass, suites)
 		checkLifecyclePairs(pass, suites)
-		checkSharedFixtureUndeclared(pass, insp, suites)
+		checkSharedFixtureUndeclared(pass, insp, suites, r)
 	}
 
 	reached := reachedFixtures(pass)
 	checkSuiteDeclaration(pass, insp, reached)
 	checkNoEmbedding(pass, insp, reached)
-	checkFixtureHookCall(pass, insp)
+	checkFixtureHookCall(pass, insp, r)
 	checkDroppedCase(pass, insp, suites)
 
 	checkOrphanedFiles(pass)
@@ -305,20 +316,20 @@ func run(pass *analysis.Pass) (any, error) {
 	cl := &claims{}
 	rows := eachRowVars(pass, insp)
 	checkPollScope(pass, insp, cl)
-	checkTEscape(pass, insp, suites, cl, rows)
+	checkTEscape(pass, insp, r, suites, cl, rows)
 	checkAssertionSimplify(pass, insp, cl)
 	checkFailGuard(pass, insp, cl, rows)
 	checkRedundantAssertion(pass, insp, cl, rows)
 	checkBehaviorWording(pass, insp)
 	checkConfigNoDeadline(pass, insp)
-	checkBenchLoop(pass, insp, suites)
-	checkBenchFixtureIO(pass, insp, suites)
-	checkBenchWait(pass, insp, suites)
-	checkFuzzDeterminism(pass, insp, suites)
-	checkFuzzNoOracle(pass, insp, suites)
-	checkFuzzSeed(pass, insp, suites)
+	checkBenchLoop(pass, insp, suites, r)
+	checkBenchFixtureIO(pass, insp, suites, r)
+	checkBenchWait(pass, insp, suites, r)
+	checkFuzzDeterminism(pass, insp, suites, r)
+	checkFuzzNoOracle(pass, insp, suites, r)
+	checkFuzzSeed(pass, insp, suites, r)
 	checkFuzzStructCorpus(pass, insp, suites)
-	checkFuzzHookIO(pass, insp, suites)
+	checkFuzzHookIO(pass, insp, suites, r)
 	checkFuzzRawSeed(pass, insp, suites)
 	// Last: it stands down on the lines other rules reported.
 	checkGenerationRejects(pass)
@@ -733,13 +744,12 @@ var escapeFixTargets = map[string]string{
 }
 
 type deferredReport struct {
-	rule     Rule
-	pos, end token.Pos
-	message  string
+	rule    Rule
+	site    site
+	message string
 }
 
-func checkTEscape(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo, cl *claims, rows map[types.Object]bool) {
-	mr := buildMethodReach(pass, insp, 5)
+func checkTEscape(pass *analysis.Pass, insp *inspector.Inspector, r *reach, suites map[string]*suiteInfo, cl *claims, rows map[types.Object]bool) {
 	reported := map[token.Pos]bool{}
 	var deferred []deferredReport
 
@@ -752,7 +762,7 @@ func checkTEscape(pass *analysis.Pass, insp *inspector.Inspector, suites map[str
 			case *ast.CallExpr:
 				reportDirectEscape(pass, cl, node, isSuiteMethod, tVars, reported, rows)
 				if isSuiteMethod {
-					collectInterproceduralEscape(node, tVars, gotestTVars, mr, &deferred)
+					collectInterproceduralEscape(pass.TypesInfo, node, tVars, gotestTVars, r, &deferred)
 				}
 			}
 			return true
@@ -807,12 +817,18 @@ func checkTEscape(pass *analysis.Pass, insp *inspector.Inspector, suites map[str
 		}
 	}
 
+	// A misuse in the package is reported once, where it stands, unless the
+	// direct check reported it there; one in another package on each call
+	// that reaches it.
 	for _, d := range deferred {
-		if !reported[d.pos] {
-			reported[d.pos] = true
-			cl.add(d.rule, d.pos)
-			report(pass, d.rule, span{d.pos, d.end}, "%s", d.message)
+		if d.site.via == "" {
+			if reported[d.site.pos] {
+				continue
+			}
+			reported[d.site.pos] = true
 		}
+		cl.add(d.rule, d.site.pos)
+		r.report(d.rule, d.site, "%s", d.message)
 	}
 }
 
@@ -910,13 +926,30 @@ func reportDirectEscape(pass *analysis.Pass, cl *claims, call *ast.CallExpr, isS
 	}
 }
 
-func collectInterproceduralEscape(call *ast.CallExpr, tVars, gotestTVars map[string]string, mr *methodReach, results *[]deferredReport) {
-	methods := mr.reachedMethods(call, tVars, gotestTVars)
-	for key, positions := range methods {
-		wrapper, method, _ := strings.Cut(key, ".")
-		esc := escapeConfigs[wrapper][method]
-		for pos := range positions {
-			*results = append(*results, deferredReport{esc.rule, pos, mr.ends[pos], esc.message})
+// collectInterproceduralEscape collects the escapes a suite method's call
+// reaches through the helpers it hands its t, its escape or an alias to.
+func collectInterproceduralEscape(info *types.Info, call *ast.CallExpr, tVars, gotestTVars map[string]string, r *reach, results *[]deferredReport) {
+	for _, h := range r.handoffs(call) {
+		if h.param < 0 || h.eff == nil {
+			continue
+		}
+		w, ok := wrapperEscape(info, h.arg)
+		if !ok {
+			if id, isID := ast.Unparen(h.arg).(*ast.Ident); isID {
+				w = cmp.Or(tVars[id.Name], gotestTVars[id.Name])
+			}
+		}
+		if w == "" {
+			continue
+		}
+		for k, at := range h.eff.escapes {
+			esc, ok := escapeConfigs[cmp.Or(k.wrapper, w)][k.method]
+			if !ok || esc.directOnly {
+				continue
+			}
+			for _, x := range at.sorted() {
+				*results = append(*results, deferredReport{esc.rule, x, esc.message})
+			}
 		}
 	}
 }
@@ -969,223 +1002,6 @@ func gotestWrapperOf(pass *analysis.Pass, field *ast.Field) string {
 	return ""
 }
 
-// --- interprocedural method reachability ---
-
-type callEdge struct {
-	callee *ast.FuncDecl
-	args   map[int]int // call arg position → caller's param index
-}
-
-// methodReach tracks which function parameters transitively lead to calls
-// of flagged methods, enabling interprocedural detection across helper chains.
-type methodReach struct {
-	pass      *analysis.Pass
-	funcDecls map[types.Object]*ast.FuncDecl
-	params    map[*ast.FuncDecl]map[int]map[string]map[token.Pos]bool
-	edges     map[*ast.FuncDecl][]callEdge
-	// ends maps a marked call's position to its end.
-	ends map[token.Pos]token.Pos
-}
-
-func buildMethodReach(pass *analysis.Pass, insp *inspector.Inspector, maxDepth int) *methodReach {
-	mr := &methodReach{
-		pass:      pass,
-		funcDecls: map[types.Object]*ast.FuncDecl{},
-		params:    map[*ast.FuncDecl]map[int]map[string]map[token.Pos]bool{},
-		edges:     map[*ast.FuncDecl][]callEdge{},
-		ends:      map[token.Pos]token.Pos{},
-	}
-
-	insp.Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(n ast.Node) {
-		fd := n.(*ast.FuncDecl)
-		if fd.Body == nil || fd.Name == nil {
-			return
-		}
-		if obj := pass.TypesInfo.Defs[fd.Name]; obj != nil {
-			mr.funcDecls[obj] = fd
-		}
-	})
-
-	for _, fd := range mr.funcDecls {
-		mr.scanDirect(fd)
-	}
-	for range maxDepth {
-		if !mr.propagate() {
-			break
-		}
-	}
-
-	return mr
-}
-
-func (mr *methodReach) mark(fd *ast.FuncDecl, paramIdx int, method string, pos token.Pos) bool {
-	if mr.params[fd] == nil {
-		mr.params[fd] = map[int]map[string]map[token.Pos]bool{}
-	}
-	if mr.params[fd][paramIdx] == nil {
-		mr.params[fd][paramIdx] = map[string]map[token.Pos]bool{}
-	}
-	if mr.params[fd][paramIdx][method] == nil {
-		mr.params[fd][paramIdx][method] = map[token.Pos]bool{}
-	}
-	if mr.params[fd][paramIdx][method][pos] {
-		return false
-	}
-	mr.params[fd][paramIdx][method][pos] = true
-	return true
-}
-
-// markEscape marks call, a method on the parameter's stdlib value, under
-// "<wrapper>.<method>" when the rules flag it beyond direct calls.
-func (mr *methodReach) markEscape(fd *ast.FuncDecl, paramIdx int, wrapper string, call *ast.CallExpr) {
-	method := call.Fun.(*ast.SelectorExpr).Sel.Name
-	if esc, ok := escapeConfigs[wrapper][method]; !ok || esc.directOnly {
-		return
-	}
-	mr.mark(fd, paramIdx, wrapper+"."+method, call.Pos())
-	mr.ends[call.Pos()] = call.End()
-}
-
-// stdlibWrapper names the wrapper whose stdlib value id denotes: "T", "B" or
-// "F" for a *testing.T, *testing.B or *testing.F, "" otherwise. An ident the
-// type checker could not resolve counts as a *testing.T, conservatively.
-func (mr *methodReach) stdlibWrapper(id *ast.Ident) string {
-	obj := mr.pass.TypesInfo.Uses[id]
-	if obj == nil {
-		return "T"
-	}
-	for _, w := range []string{"T", "B", "F"} {
-		if namedPtrType(obj.Type(), "testing", w) {
-			return w
-		}
-	}
-	return ""
-}
-
-func (mr *methodReach) resolveCallee(call *ast.CallExpr) *ast.FuncDecl {
-	var ident *ast.Ident
-	switch fn := call.Fun.(type) {
-	case *ast.Ident:
-		ident = fn
-	case *ast.SelectorExpr:
-		ident = fn.Sel
-	}
-	if ident == nil {
-		return nil
-	}
-	obj := mr.pass.TypesInfo.Uses[ident]
-	if obj == nil {
-		return nil
-	}
-	return mr.funcDecls[obj]
-}
-
-func (mr *methodReach) scanDirect(fd *ast.FuncDecl) {
-	aliases := flattenParams(fd.Type.Params)
-	if len(aliases) == 0 {
-		return
-	}
-
-	ast.Inspect(fd.Body, func(n ast.Node) bool {
-		switch node := n.(type) {
-		case *ast.AssignStmt:
-			trackParamFlow(mr.pass.TypesInfo, node, aliases)
-		case *ast.CallExpr:
-			sel, ok := node.Fun.(*ast.SelectorExpr)
-			if ok {
-				// A method called on the parameter itself is an escape only
-				// when the parameter is the stdlib value: Errorf on a
-				// *gotest.T helper parameter is the call the rule recommends.
-				if id, ok := sel.X.(*ast.Ident); ok {
-					if idx, ok := aliases[id.Name]; ok {
-						mr.markEscape(fd, idx, mr.stdlibWrapper(id), node)
-					}
-				}
-				if w, ok := wrapperEscape(mr.pass.TypesInfo, sel.X); ok {
-					innerSel := sel.X.(*ast.CallExpr).Fun.(*ast.SelectorExpr)
-					if id, ok := innerSel.X.(*ast.Ident); ok {
-						if idx, ok := aliases[id.Name]; ok {
-							mr.markEscape(fd, idx, w, node)
-						}
-					}
-				}
-			}
-			if callee := mr.resolveCallee(node); callee != nil {
-				edge := callEdge{callee: callee, args: map[int]int{}}
-				for argIdx, arg := range node.Args {
-					if idx := exprToParamIdx(mr.pass.TypesInfo, arg, aliases); idx >= 0 {
-						edge.args[argIdx] = idx
-					}
-				}
-				if len(edge.args) > 0 {
-					mr.edges[fd] = append(mr.edges[fd], edge)
-				}
-			}
-		}
-		return true
-	})
-}
-
-func (mr *methodReach) propagate() bool {
-	changed := false
-	for fd, edges := range mr.edges {
-		for _, edge := range edges {
-			calleeReach := mr.params[edge.callee]
-			if len(calleeReach) == 0 {
-				continue
-			}
-			for argIdx, callerParamIdx := range edge.args {
-				for method, positions := range calleeReach[argIdx] {
-					for pos := range positions {
-						if mr.mark(fd, callerParamIdx, method, pos) {
-							changed = true
-						}
-					}
-				}
-			}
-		}
-	}
-	return changed
-}
-
-func (mr *methodReach) reachedMethods(call *ast.CallExpr, tVars, gotestTVars map[string]string) map[string]map[token.Pos]bool {
-	callee := mr.resolveCallee(call)
-	if callee == nil {
-		return nil
-	}
-	calleeReach := mr.params[callee]
-	if len(calleeReach) == 0 {
-		return nil
-	}
-	var methods map[string]map[token.Pos]bool
-	for argIdx, arg := range call.Args {
-		argMethods := calleeReach[argIdx]
-		if len(argMethods) == 0 {
-			continue
-		}
-		_, tainted := wrapperEscape(mr.pass.TypesInfo, arg)
-		if !tainted {
-			if id, ok := arg.(*ast.Ident); ok {
-				tainted = tVars[id.Name] != "" || gotestTVars[id.Name] != ""
-			}
-		}
-		if tainted {
-			if methods == nil {
-				methods = map[string]map[token.Pos]bool{}
-			}
-			for method, positions := range argMethods {
-				if methods[method] == nil {
-					methods[method] = map[token.Pos]bool{}
-				}
-				for pos := range positions {
-					methods[method][pos] = true
-				}
-			}
-		}
-	}
-	return methods
-}
-
 // flattenParams returns a map from parameter name to its flattened index.
 func flattenParams(params *ast.FieldList) map[string]int {
 	if params == nil {
@@ -1204,57 +1020,6 @@ func flattenParams(params *ast.FieldList) map[string]int {
 		}
 	}
 	return m
-}
-
-// trackParamFlow extends the alias map for direct assignments (x := param)
-// and .T() calls (x := param.T()).
-func trackParamFlow(info *types.Info, assign *ast.AssignStmt, aliases map[string]int) {
-	for i, rhs := range assign.Rhs {
-		if i >= len(assign.Lhs) {
-			break
-		}
-		lhsId, ok := assign.Lhs[i].(*ast.Ident)
-		if !ok {
-			continue
-		}
-		if id, ok := rhs.(*ast.Ident); ok {
-			if idx, ok := aliases[id.Name]; ok {
-				aliases[lhsId.Name] = idx
-			}
-			continue
-		}
-		if _, ok := wrapperEscape(info, rhs); ok {
-			call := rhs.(*ast.CallExpr)
-			if sel, ok := call.Fun.(*ast.SelectorExpr); ok {
-				if id, ok := sel.X.(*ast.Ident); ok {
-					if idx, ok := aliases[id.Name]; ok {
-						aliases[lhsId.Name] = idx
-					}
-				}
-			}
-		}
-	}
-}
-
-// exprToParamIdx returns the parameter index if the expression is a
-// parameter/alias ident or a .T() call on one. Returns -1 otherwise.
-func exprToParamIdx(info *types.Info, expr ast.Expr, aliases map[string]int) int {
-	if id, ok := expr.(*ast.Ident); ok {
-		if idx, ok := aliases[id.Name]; ok {
-			return idx
-		}
-	}
-	if _, ok := wrapperEscape(info, expr); ok {
-		call := expr.(*ast.CallExpr)
-		if sel, ok := call.Fun.(*ast.SelectorExpr); ok {
-			if id, ok := sel.X.(*ast.Ident); ok {
-				if idx, ok := aliases[id.Name]; ok {
-					return idx
-				}
-			}
-		}
-	}
-	return -1
 }
 
 // wrapperEscape reports whether expr calls a gotest wrapper's escape — T() on
