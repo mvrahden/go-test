@@ -1,0 +1,14 @@
+Expect: ^FAIL .*conformance/lint LinterHelpers .* / fuzz-hook-io reports the open( / .*)? \(
+Clause: when a fuzzing suite's BeforeEach opens a file two calls deep → fuzz-hook-io reports the open
+--- a/internal/lint/fuzz.go
++++ b/internal/lint/fuzz.go
+@@ -418,8 +418,7 @@
+ 				show(site{pos: call.Pos(), end: call.End(), name: name})
+ 			}
+ 			if eff := r.effects(call); eff != nil {
+-				for _, s := range eff.io.sorted() {
+-					show(s)
++				for range eff.io.sorted() {
+ 				}
+ 			}
+ 			return true

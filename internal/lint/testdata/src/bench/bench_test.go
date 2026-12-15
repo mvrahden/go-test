@@ -179,3 +179,45 @@ func (s *WaitBenchTestSuite) BenchmarkSleepSuppressed(b *gotest.B) {
 		time.Sleep(time.Millisecond) //nolint:bench-wait // the suppression under test
 	}
 }
+
+// settle sleeps two calls below the loop that calls pause.
+func settle() {
+	time.Sleep(time.Millisecond) // want `benchmark WaitBenchTestSuite.BenchmarkSleepInHelper calls time.Sleep inside the measured loop — this times the wait, not the code; move it outside the loop`
+}
+
+func pause() { settle() }
+
+// A wait reached through helpers is reported where it stands.
+func (s *WaitBenchTestSuite) BenchmarkSleepInHelper(b *gotest.B) {
+	for b.Loop() {
+		pause()
+	}
+}
+
+// A helper that waits above the loop is not timed.
+func (s *WaitBenchTestSuite) BenchmarkHelperAboveLoop(b *gotest.B) {
+	pause()
+	for b.Loop() {
+		_ = 1
+	}
+}
+
+func (s *CacheBenchTestSuite) query() any { return s.fixture }
+
+func (s *CacheBenchTestSuite) lookup() any { return s.query() }
+
+// A fixture read through a suite method called in the loop fires at the header.
+func (s *CacheBenchTestSuite) BenchmarkReadInMethod(b *gotest.B) { // want `benchmark CacheBenchTestSuite.BenchmarkReadInMethod reads fixture-backed state s.fixture inside the measured loop — hoist the read above the loop, or you are timing whatever backs the fixture`
+	for b.Loop() {
+		_ = s.lookup()
+	}
+}
+
+func (s *CacheBenchTestSuite) count() int { return s.cache }
+
+// A suite method that reads no fixture field stays clean.
+func (s *CacheBenchTestSuite) BenchmarkMethodNoFixture(b *gotest.B) {
+	for b.Loop() {
+		_ = s.count()
+	}
+}

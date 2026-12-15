@@ -967,6 +967,18 @@ shards of one run do not add up to every mutant exactly once.
 | `lint-generation-rejects-hidden-by-any-finding` | a skippable rule's finding, shown or suppressed, hides the generator's rejection of its line | conformance: the lint It for another finding on the rejected line finds the two fuzz rejections gone |
 | `lint-generation-rejects-never-stands-down` | the generator's rejection is reported beside an integrity finding shown on its line | conformance: the lint It for an integrity finding on the line finds two findings on line 9 |
 | `lint-bench-loop-ignores-helpers` | bench-loop reads only the benchmark's own body, not the helper it hands `b` to | conformance: the lint It for helpers finds `BenchmarkDelegated` reported |
+| `lint-reach-foreign-unread` | lint reads no fact of another package of the module: every helper there is unread | conformance: the lint Its for helpers of another package find no finding through them, and go vet none |
+| `lint-reach-nolint-ignored` | a nolint comment in a helper's package does not keep the misuse out of its fact | conformance: the lint It for the nolint comment finds the call to the helper reported |
+| `lint-reach-rounds-capped` | helpers are followed for five rounds instead of to a fixed point | conformance: the lint It for twelve helpers finds the Cleanups unreported |
+| `lint-reach-oracle-ignores-helpers` | fuzz-no-oracle reads only the callback's own body, not the helper it hands t to | conformance: the lint It for helpers finds `FuzzLocal` and `FuzzImported` reported |
+| `lint-reach-read-callee-does-all` | a callee lint reads counts as doing what an absence rule looks for, whatever it does | conformance: the lint It for a helper that asserts nothing finds `FuzzNoAssert` unreported |
+| `lint-reach-unread-does-nothing` | a callee lint cannot read counts as doing nothing an absence rule looks for | conformance: the lint It for a function value finds `FuzzFuncValue` reported |
+| `lint-reach-hook-io-helpers-dropped` | fuzz-hook-io reads only the hook's own body | conformance: the lint It for IO two calls deep finds the open unreported |
+| `lint-reach-hook-helpers-dropped` | fixture-hook-call reads only the method's own body | conformance: the lint It for a hook called by a helper finds it unreported |
+| `lint-reach-globals-dropped` | shared-fixture-undeclared reads only the method's own body | conformance: the lint It for a helper reading a shared fixture finds it unreported |
+| `lint-reach-bench-wait-helpers-dropped` | bench-wait reads only the measured loop itself | conformance: the lint It for a helper that sleeps finds the sleep unreported |
+| `lint-reach-bench-wait-any-file` | bench-wait reports a wait in the code under test | conformance: the lint It for the code under test finds its wait reported |
+| `lint-reach-tb-unread` | a helper's testing.TB parameter is read as no testing value | conformance: the lint It for a testing.TB helper finds the Cleanup unreported |
 | `lint-bench-loop-any-handoff` | any call the benchmark hands `b` to counts as its loop | conformance: the lint It for a helper that only asserts finds `BenchmarkAsserted` unreported |
 | `lint-dropped-case-silent` | `dropped-case` never runs | conformance: the lint Its for cases that never run find no `dropped-case` finding |
 | `lint-dropped-case-called-helper-reported` | `dropped-case` reports a helper's case the package calls | conformance: the lint It for a called helper finds `Harness.TestConnection` reported |

@@ -20,6 +20,8 @@ func (s *DeclaredTestSuite) TestReachesDeclaredDAG(t *gotest.T) {
 	gotest.NotZero(t, s.Queue.Cache.Addr)
 	cache := s.Queue.Cache
 	gotest.NotZero(t, cache.Addr)
+	gotest.NotZero(t, readQueue())
+	gotest.NotZero(t, readCache())
 }
 
 // UndeclaredTestSuite declares no fixture fields at all.
@@ -28,6 +30,19 @@ type UndeclaredTestSuite struct{}
 func (s *UndeclaredTestSuite) TestReadsPackageFixture(t *gotest.T) {
 	gotest.NotZero(t, packageCache.Addr) // want `suite UndeclaredTestSuite uses \*CacheSharedFixture without declaring it`
 }
+
+func (s *UndeclaredTestSuite) TestReadsThroughHelper(t *gotest.T) {
+	gotest.NotZero(t, readCache())
+}
+
+// readCache reads a fixture DeclaredTestSuite reaches through its declared
+// queue and UndeclaredTestSuite never declares.
+func readCache() string {
+	return packageCache.Addr // want `suite UndeclaredTestSuite uses \*CacheSharedFixture without declaring it`
+}
+
+// readQueue reads a fixture only DeclaredTestSuite calls it for.
+func readQueue() string { return packageQueue.Addr }
 
 func (s *UndeclaredTestSuite) TestSuppressed(t *gotest.T) {
 	gotest.NotZero(t, packageCache.Addr) //nolint:shared-fixture-undeclared // the suppression under test

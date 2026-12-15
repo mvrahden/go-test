@@ -56,3 +56,35 @@ func (s *HookTestSuite) helper() {}
 
 // A function outside any suite or fixture method is not the harness's.
 func standalone(ctx context.Context, f *DBFixture) error { return f.BeforeAll(ctx) }
+
+// HelperTestSuite reaches hooks through the helpers it hands its fixtures to.
+type HelperTestSuite struct {
+	DB *DBFixture
+}
+
+func (s *HelperTestSuite) TestHelpers(t *gotest.T) {
+	gotest.NoError(t, resetDB(t.Context(), s.DB))
+	local := &DBFixture{}
+	gotest.NoError(t, warmDB(t.Context(), local))
+	gotest.NoError(t, resetSuite(t.Context(), s))
+	gotest.NoError(t, s.rewind(t))
+}
+
+// rewind is judged on its own; its caller adds no second report.
+func (s *HelperTestSuite) rewind(t *gotest.T) error {
+	return s.DB.BeforeAll(t.Context()) // want `BeforeAll is called by the harness; calling it here runs it twice`
+}
+
+func resetDB(ctx context.Context, db *DBFixture) error {
+	return db.BeforeEach(ctx) // want `BeforeEach is called by the harness; calling it here runs it twice`
+}
+
+// warmDB is only handed a fixture its caller built, which the harness never runs.
+func warmDB(ctx context.Context, db *DBFixture) error { return db.BeforeAll(ctx) }
+
+// resetSuite hands the suite's fixture on: two calls deep.
+func resetSuite(ctx context.Context, s *HelperTestSuite) error { return primeDB(ctx, s.DB) }
+
+func primeDB(ctx context.Context, db *DBFixture) error {
+	return db.BeforeAll(ctx) // want `BeforeAll is called by the harness; calling it here runs it twice`
+}

@@ -45,6 +45,12 @@ func (s *LinterDriversTestSuite) TestGoVet(t *gotest.T) {
 			gotest.Contains(it, out, "nolint_test.go:13:1: stdlib test TestForeign — consider using a gotest suite")
 			gotest.Contains(it, out, "nolint_test.go:9:35: unknown rule not-a-rule in nolint comment")
 		})
+		w.It("go vet reports a suite's call to a helper of another package of its module that registers a Cleanup", func(it *gotest.T) {
+			bin := vettool(it)
+			out, err := vet(it, bin, "../testdata/linthelperreach/")
+			gotest.Error(it, err, "go vet passed: %s", out)
+			gotest.Contains(it, out, "reach_suite_test.go:15:56: use AfterEach or AfterAll for cleanup — T.Cleanup bypasses suite lifecycle; reached through helpers.RegisterCleanup at helpers.go:12")
+		})
 	})
 }
 

@@ -11,17 +11,16 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 )
 
-// checkSharedFixtureUndeclared flags suite-method uses of a value whose
-// type is a named *...SharedFixture the suite never declared. Window
-// scheduling starts only the fixtures scheduled suites require through
-// their declared pointer fields (directly or via the fixture DAG), so an
-// undeclared read may hit a fixture that was never started or is already
-// released — it compiles, and then lies at run time. Locally-constructed
-// values (composite literals and constructor results in the same function)
-// are exempt: a fixture's own self-test builds and drives the fixture
-// without any window.
+// checkSharedFixtureUndeclared flags a suite method using a value whose type
+// is a named *...SharedFixture the suite never declared, itself or through a
+// helper that reads a package variable holding one. Window scheduling starts
+// only the fixtures a scheduled suite declares, directly or through the
+// fixture DAG, so such a read may hit a fixture never started or already
+// released. A value the method builds itself (a composite literal or a call
+// result) is exempt: a fixture's self-test drives it without a window.
 func checkSharedFixtureUndeclared(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo, r *reach) {
-	closures := map[string]map[*types.TypeName]bool{}
+	const msg = "suite %s uses *%s without declaring it — window scheduling starts only declared fixtures, so it may be absent (never started, or already released); declare a pointer field for it or reach it through a declared fixture"
+	closures := map[string]map[string]bool{}
 	insp.Preorder([]ast.Node{(*ast.TypeSpec)(nil)}, func(n ast.Node) {
 		ts := n.(*ast.TypeSpec)
 		if _, ok := suites[ts.Name.Name]; !ok {
@@ -35,7 +34,11 @@ func checkSharedFixtureUndeclared(pass *analysis.Pass, insp *inspector.Inspector
 		if !ok {
 			return
 		}
-		closures[ts.Name.Name] = declaredFixtureClosure(st, structFixtureFieldNames(ts.Type))
+		closure := map[string]bool{}
+		for tn := range declaredFixtureClosure(st, structFixtureFieldNames(ts.Type)) {
+			closure[qualifiedTypeName(tn)] = true
+		}
+		closures[ts.Name.Name] = closure
 	})
 
 	insp.Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(n ast.Node) {
@@ -51,26 +54,31 @@ func checkSharedFixtureUndeclared(pass *analysis.Pass, insp *inspector.Inspector
 		constructed := locallyConstructed(pass, fd.Body)
 		reported := map[*types.TypeName]bool{}
 		ast.Inspect(fd.Body, func(n ast.Node) bool {
-			id, ok := n.(*ast.Ident)
-			if !ok {
-				return true
+			switch node := n.(type) {
+			case *ast.CallExpr:
+				if eff := r.effects(node); eff != nil {
+					for _, s := range eff.globals.sorted() {
+						if !closure[s.name] {
+							r.report(SharedFixtureUndeclared, s, msg, recvName, s.name[strings.LastIndex(s.name, ".")+1:])
+						}
+					}
+				}
+			case *ast.Ident:
+				obj, ok := pass.TypesInfo.Uses[node].(*types.Var)
+				if !ok || constructed[obj] {
+					return true
+				}
+				named := fixtureNamedType(obj.Type())
+				if named == nil || !strings.HasSuffix(named.Obj().Name(), protocol.SuffixSharedFixture) {
+					return true
+				}
+				tn := named.Obj()
+				if closure[qualifiedTypeName(tn)] || reported[tn] {
+					return true
+				}
+				reported[tn] = true
+				r.report(SharedFixtureUndeclared, site{pos: node.Pos(), end: node.End(), name: qualifiedTypeName(tn)}, msg, recvName, tn.Name())
 			}
-			obj, ok := pass.TypesInfo.Uses[id].(*types.Var)
-			if !ok || constructed[obj] {
-				return true
-			}
-			named := fixtureNamedType(obj.Type())
-			if named == nil || !strings.HasSuffix(named.Obj().Name(), protocol.SuffixSharedFixture) {
-				return true
-			}
-			tn := named.Obj()
-			if closure[tn] || reported[tn] {
-				return true
-			}
-			reported[tn] = true
-			report(pass, SharedFixtureUndeclared, id,
-				"suite %s uses *%s without declaring it — window scheduling starts only declared fixtures, so it may be absent (never started, or already released); declare a pointer field for it or reach it through a declared fixture",
-				recvName, tn.Name())
 			return true
 		})
 	})

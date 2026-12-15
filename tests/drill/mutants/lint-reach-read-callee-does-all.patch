@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/lint LinterHelpers .* / fuzz-no-oracle still reports a callback whose helper asserts nothing( / .*)? \(
+Clause: when a fuzz target seeds and its callback asserts through helpers of its package and of another package of its module → fuzz-no-oracle still reports a callback whose helper asserts nothing
+--- a/internal/lint/reach.go
++++ b/internal/lint/reach.go
+@@ -729,7 +729,7 @@
+ 	if !h.known {
+ 		return h.param >= 0
+ 	}
+-	return h.eff != nil && pred(h.eff)
++	return true
+ }
+ 
+ // handoffs lists what call hands its callee, arguments and receiver; none

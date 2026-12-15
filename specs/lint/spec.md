@@ -351,12 +351,74 @@ Inside a polling callback lint SHALL report a gotest assertion whose first argum
 - **THEN** lint reports the one handed the test's t and leaves those on plain values unreported
 
 ### Requirement: A benchmark's loop in a helper
-bench-loop SHALL read a loop as the benchmark's own when the benchmark hands its b, the escape of it or an alias of that escape to a function or method of its package that names Loop or N on that parameter, itself or through at most five further such calls. It SHALL stay silent when the benchmark hands b to a function whose body it cannot read, gotest's own apart, and SHALL report a benchmark whose helpers never loop.
+bench-loop SHALL read a loop as the benchmark's own when the benchmark hands its b, the escape of it or an alias of that escape to a function or method of its module that names Loop or N on that parameter, itself or through any number of further such calls. It SHALL stay silent when the benchmark hands b to a function whose body it cannot read, gotest's own apart, and SHALL report a benchmark whose helpers never loop.
 
 #### Scenario: A loop held by a helper
 - **WHEN** a benchmark hands its b to a helper of its package that holds the loop
 - **THEN** bench-loop stays silent on it, through a second helper too
 - **AND** bench-loop still reports a benchmark whose helper only asserts on b
+
+#### Scenario: A helper of another package that never loops
+- **WHEN** a benchmark hands its b to a helper of another package of its module that never loops
+- **THEN** bench-loop reports the benchmark
+
+### Requirement: What a helper does
+suite-lifecycle, t-escape, fixture-hook-call, shared-fixture-undeclared, bench-wait, bench-fixture-io, fuzz-determinism and fuzz-hook-io SHALL judge what a function of the suite's module does when a suite method calls it, through any number of further calls, as the method's own; bench-loop, fuzz-no-oracle and fuzz-seed SHALL find the loop, assertion and seed they look for there too. The same source SHALL yield the same findings on every run.
+
+#### Scenario: A long chain of helpers
+- **WHEN** suite methods each reach a Cleanup through twelve helpers
+- **THEN** suite-lifecycle reports every Cleanup
+
+#### Scenario: Assertions and seeds in a helper
+- **WHEN** a fuzz target seeds and its callback asserts through helpers of its package and of another package of its module
+- **THEN** fuzz-no-oracle and fuzz-seed stay silent
+- **AND** fuzz-no-oracle still reports a callback whose helper asserts nothing
+
+#### Scenario: IO in a hook's helper
+- **WHEN** a fuzzing suite's BeforeEach opens a file two calls deep
+- **THEN** fuzz-hook-io reports the open
+
+#### Scenario: A hook called by a helper
+- **WHEN** a suite method hands a fixture it holds to a helper that calls the fixture's BeforeEach
+- **THEN** fixture-hook-call reports the call in the helper
+
+#### Scenario: A shared fixture read by a helper
+- **WHEN** a suite method calls a helper that reads a package variable holding a shared fixture the suite never declared
+- **THEN** shared-fixture-undeclared reports the read in the helper
+
+### Requirement: A misuse in another package
+A finding a rule places on a misuse a helper holds SHALL stand on the misuse when it lies in the package lint judges, and otherwise on the call that leaves that package, with a message naming the function called and the file and line of the misuse. A nolint comment on the misuse SHALL suppress it for every caller.
+
+#### Scenario: A Cleanup in another package
+- **WHEN** a suite method hands its t to a helper of another package of its module that registers a Cleanup through t.T()
+- **THEN** suite-lifecycle reports the call to the helper, naming it and the line of the Cleanup
+- **AND** a nolint comment on the Cleanup in the helper's package leaves the call unreported
+
+#### Scenario: The clock read by a helper
+- **WHEN** a fuzz target reads the clock two calls deep in its package and through a helper of another package of its module
+- **THEN** fuzz-determinism reports the read in its package where it stands and the other at the call that leaves the package
+
+### Requirement: A function lint cannot read
+A function lint cannot read, such as an interface method, a function value or a function of another module, SHALL count as doing nothing the rules of a suite method's helpers report and as doing what bench-loop, fuzz-no-oracle and fuzz-seed look for. gotest's own functions SHALL count as asserting and as neither looping nor seeding.
+
+#### Scenario: A function value
+- **WHEN** a fuzz callback hands its t to a function value
+- **THEN** fuzz-no-oracle stays silent
+
+### Requirement: Waits a benchmark does not make
+A goroutine a function starts SHALL not wait or do IO for it, and bench-wait SHALL judge only the waits the package's test files hold: a wait in the code under test is what the benchmark measures.
+
+#### Scenario: A wait and a fixture read in a helper
+- **WHEN** a benchmark's measured loop calls a helper that sleeps and a suite method that reads a fixture field
+- **THEN** bench-wait reports the sleep and bench-fixture-io reports the benchmark
+- **AND** bench-wait leaves unreported a wait in the code under test and one in a goroutine
+
+### Requirement: A testing.TB helper
+A helper's testing.TB parameter SHALL be read as the testing value its caller hands it.
+
+#### Scenario: A testing.TB helper
+- **WHEN** a suite method hands t.T() to a helper that takes a testing.TB and registers a Cleanup on it
+- **THEN** suite-lifecycle reports the Cleanup
 
 ### Requirement: Cases that never run
 Lint SHALL report, under dropped-case, a Test, Benchmark or Fuzz method taking a gotest.T, B or F no suite runs: on a test file's type without the TestSuite suffix, named just Test, Benchmark or Fuzz on a suite, or on a test file's generic suite no alias instantiates. It SHALL leave unreported a method either test package of the directory refers to, a type either aliases as a suite, and a non-test file's declarations; a driver seeing one test package SHALL report only where there is no other.
@@ -396,3 +458,4 @@ The analyzer pkg/lint exports SHALL report under go vet -vettool what gotest lin
 #### Scenario: go vet with a vettool
 - **WHEN** go vet runs a unitchecker main around the exported analyzer as its vettool
 - **THEN** go vet prints lint's findings for the package
+- **AND** go vet reports a suite's call to a helper of another package of its module that registers a Cleanup

@@ -24,6 +24,14 @@ var run = func(b *gotest.B) {
 	}
 }
 
+// outer and inner hand b on to the loop two calls down.
+func outer(b *gotest.B) { inner(b) }
+
+func inner(b *gotest.B) { runN(b.B()) }
+
+// check asserts on b, through a helper too, and never loops.
+func check(b *gotest.B) { setup(b) }
+
 type ReachTestSuite struct{}
 
 func (s *ReachTestSuite) loop(b *gotest.B) {
@@ -45,4 +53,10 @@ func (s *ReachTestSuite) BenchmarkOnlyAsserts(b *gotest.B) { // want `benchmark 
 
 func (s *ReachTestSuite) BenchmarkSetupOnly(b *gotest.B) { // want `benchmark ReachTestSuite\.BenchmarkSetupOnly never calls b\.Loop\(\) — nothing is measured`
 	setup(b)
+}
+
+func (s *ReachTestSuite) BenchmarkDeepChain(b *gotest.B) { outer(b) }
+
+func (s *ReachTestSuite) BenchmarkDeepNoLoop(b *gotest.B) { // want `benchmark ReachTestSuite\.BenchmarkDeepNoLoop never calls b\.Loop\(\) — nothing is measured`
+	check(b)
 }

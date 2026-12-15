@@ -38,6 +38,7 @@ type site struct {
 	via      string // the function of another package the call at pos enters
 	where    string // the misuse's "file.go:line" when via is set
 	direct   bool   // an escape the direct check reports where it stands
+	field    bool   // a hook called on a field reached from the parameter, not on it
 }
 
 type sites map[site]bool
@@ -90,6 +91,11 @@ type paramEffects struct {
 	seeds   bool            // names Add on it
 }
 
+// What the absence rules look for through a parameter.
+func loopsOn(pe *paramEffects) bool   { return pe.loops }
+func assertsOn(pe *paramEffects) bool { return pe.asserts }
+func seedsOn(pe *paramEffects) bool   { return pe.seeds }
+
 // summary is what a function does: per parameter, -1 its receiver, and on
 // its own.
 type summary struct {
@@ -129,6 +135,7 @@ type flow struct {
 type edge struct {
 	callee *types.Func
 	args   map[int]flow // callee parameter → what the caller hands it
+	async  bool         // made in a goroutine: its waits and IO are not the caller's
 }
 
 // callee is what a call enters, as the rules read it.
@@ -208,6 +215,17 @@ func (r *reach) scan(fn *types.Func, fd *ast.FuncDecl) {
 		_, inSuite = r.suites[receiverTypeName(fd.Recv)]
 	}
 	flowOf := func(e ast.Expr) (flow, bool) { return r.flowOf(e, aliases) }
+	// A goroutine the function starts does not wait or do IO for it.
+	var goSpans []span
+	ast.Inspect(fd.Body, func(n ast.Node) bool {
+		if g, ok := n.(*ast.GoStmt); ok {
+			goSpans = append(goSpans, span{g.Pos(), g.End()})
+		}
+		return true
+	})
+	async := func(pos token.Pos) bool {
+		return slices.ContainsFunc(goSpans, func(g span) bool { return g.pos <= pos && pos < g.end })
+	}
 
 	ast.Inspect(fd.Body, func(n ast.Node) bool {
 		switch node := n.(type) {
@@ -230,7 +248,7 @@ func (r *reach) scan(fn *types.Func, fd *ast.FuncDecl) {
 				sum.globals.add(site{pos: node.Pos(), end: node.End(), name: s})
 			}
 		case *ast.CallExpr:
-			r.scanCall(fn, fd, sum, node, flowOf, inSuite)
+			r.scanCall(fn, fd, sum, node, flowOf, inSuite, async(node.Pos()))
 		}
 		return true
 	})
@@ -308,17 +326,17 @@ func (r *reach) scanSelector(sum *summary, sel *ast.SelectorExpr, flowOf func(as
 }
 
 // scanCall records what call does itself and what it hands on.
-func (r *reach) scanCall(fn *types.Func, fd *ast.FuncDecl, sum *summary, call *ast.CallExpr, flowOf func(ast.Expr) (flow, bool), inSuite bool) {
+func (r *reach) scanCall(fn *types.Func, fd *ast.FuncDecl, sum *summary, call *ast.CallExpr, flowOf func(ast.Expr) (flow, bool), inSuite, async bool) {
 	pos := site{pos: call.Pos(), end: call.End()}
 	if name := nondeterministicName(r.pass, call); name != "" {
 		pos.name = name
 		sum.reads.add(pos)
 	}
-	if name := waitingCallName(r.pass, call); name != "" {
+	if name := waitingCallName(r.pass, call); name != "" && !async {
 		pos.name = name
 		sum.waits.add(pos)
 	}
-	if name := slowCallName(r.pass, call); name != "" {
+	if name := slowCallName(r.pass, call); name != "" && !async {
 		pos.name = name
 		sum.io.add(pos)
 	}
@@ -369,11 +387,11 @@ func (r *reach) scanCall(fn *types.Func, fd *ast.FuncDecl, sum *summary, call *a
 		return
 	}
 	if _, local := r.decls[calleeFn]; local {
-		r.edges[fn] = append(r.edges[fn], edge{callee: calleeFn, args: args})
+		r.edges[fn] = append(r.edges[fn], edge{callee: calleeFn, args: args, async: async})
 		return
 	}
 	// Another package's function, or gotest's own: what it does is known now.
-	r.merge(sum, fd, c.sum, args)
+	r.merge(sum, fd, c.sum, args, async)
 }
 
 // scanMethod records a method called on what a parameter holds: an escape to
@@ -398,6 +416,7 @@ func (r *reach) scanMethod(sum *summary, call *ast.CallExpr, sel *ast.SelectorEx
 	}
 	if harnessHooks[method] && f.kind != flowEscape {
 		if s := info.Selections[sel]; s != nil && s.Kind() == types.MethodVal && harnessType(recvNamed(s.Obj())) {
+			at.field = f.kind == flowRooted
 			sum.param(f.param).hooks.add(at)
 		}
 	}
@@ -462,7 +481,7 @@ func (r *reach) propagate() bool {
 	changed := false
 	for _, fn := range r.order {
 		for _, e := range r.edges[fn] {
-			changed = r.merge(r.sums[fn], r.decls[fn], r.sums[e.callee], e.args) || changed
+			changed = r.merge(r.sums[fn], r.decls[fn], r.sums[e.callee], e.args, e.async) || changed
 		}
 	}
 	return changed
@@ -470,10 +489,12 @@ func (r *reach) propagate() bool {
 
 // merge adds to the caller what the callee does: on its own always, through
 // a parameter as far as what the caller hands it carries.
-func (r *reach) merge(to *summary, toDecl *ast.FuncDecl, from *summary, args map[int]flow) bool {
+func (r *reach) merge(to *summary, toDecl *ast.FuncDecl, from *summary, args map[int]flow, async bool) bool {
 	changed := to.reads.merge(from.reads)
-	changed = to.waits.merge(from.waits) || changed
-	changed = to.io.merge(from.io) || changed
+	if !async {
+		changed = to.waits.merge(from.waits) || changed
+		changed = to.io.merge(from.io) || changed
+	}
 	changed = to.globals.merge(from.globals) || changed
 	for i, f := range args {
 		pe := from.params[i]
@@ -482,7 +503,10 @@ func (r *reach) merge(to *summary, toDecl *ast.FuncDecl, from *summary, args map
 		}
 		target := to.param(f.param)
 		if f.kind == flowRooted {
-			changed = target.hooks.merge(pe.hooks) || changed
+			for x := range pe.hooks {
+				x.field = true
+				changed = target.hooks.add(x) || changed
+			}
 			continue
 		}
 		for k, s := range pe.escapes {
@@ -613,7 +637,7 @@ func (r *reach) resolve(call *ast.CallExpr) *callee {
 	if fn.Pkg() == nil {
 		return &callee{}
 	}
-	if fn.Pkg().Path() == gotestImportPath {
+	if isGotestOwn(fn.Pkg().Path()) {
 		return &callee{known: true, sum: gotestSummary(fn)}
 	}
 	if fn.Pkg() == r.pass.Pkg {
@@ -622,11 +646,18 @@ func (r *reach) resolve(call *ast.CallExpr) *callee {
 	return r.foreign(fn, call)
 }
 
-// gotestSummary is what one of gotest's own functions does: a function
-// handed a test asserts on it; nothing loops, seeds or escapes.
+// isGotestOwn reports whether path is gotest's own package or the runtime
+// its harness calls: they hold the lifecycle the rules guard, so lint does
+// not judge them as a suite's helpers.
+func isGotestOwn(path string) bool {
+	return path == gotestImportPath || path == gotestImportPath+"runtime"
+}
+
+// gotestSummary is what one of gotest's own functions does: an assertion
+// asserts on the test it is handed; nothing loops, seeds or escapes.
 func gotestSummary(fn *types.Func) *summary {
 	sig, ok := fn.Type().(*types.Signature)
-	if !ok || sig.Recv() != nil || sig.Params().Len() == 0 {
+	if !ok || fn.Pkg().Path() != gotestImportPath || sig.Recv() != nil || sig.Params().Len() == 0 {
 		return nil
 	}
 	s := &summary{}
@@ -653,10 +684,15 @@ func (r *reach) foreign(fn *types.Func, call *ast.CallExpr) *callee {
 	if !r.pass.ImportObjectFact(fn, &f) {
 		return c
 	}
+	// One finding per misuse the call reaches, at its first place.
 	anchor := func(fs []factSite) sites {
 		var out sites
+		seen := map[string]bool{}
 		for _, x := range fs {
-			out.add(site{pos: call.Pos(), end: call.End(), name: x.Name, via: via, where: x.Where})
+			if !seen[x.Name] {
+				seen[x.Name] = true
+				out.add(site{pos: call.Pos(), end: call.End(), name: x.Name, via: via, where: x.Where, field: x.Field})
+			}
 		}
 		return out
 	}
@@ -721,6 +757,29 @@ func (r *reach) handoffs(call *ast.CallExpr) []handoff {
 		at(paramIndex(fn, i), arg)
 	}
 	return out
+}
+
+// handsOff reports whether a call in body hands what recv matches to a
+// callee that does what pred looks for through it.
+func (r *reach) handsOff(body *ast.BlockStmt, recv wrapperRecv, pred func(*paramEffects) bool) bool {
+	found := false
+	ast.Inspect(body, func(n ast.Node) bool {
+		if found {
+			return false
+		}
+		call, ok := n.(*ast.CallExpr)
+		if !ok {
+			return true
+		}
+		for _, h := range r.handoffs(call) {
+			if recv.matches(ast.Unparen(h.arg)) && h.does(pred) {
+				found = true
+				return false
+			}
+		}
+		return true
+	})
+	return found
 }
 
 // effects is what call's callee does on its own, through every call it
@@ -856,7 +915,10 @@ type factEscape struct {
 	Sites           []factSite
 }
 
-type factSite struct{ Name, Where string }
+type factSite struct {
+	Name, Where string
+	Field       bool
+}
 
 func (*reachFact) AFact() {}
 func (f *reachFact) String() string {
@@ -933,7 +995,7 @@ func (r *reach) factSites(s sites, rule Rule) []factSite {
 			p := r.pass.Fset.Position(x.pos)
 			where = filepath.Base(p.Filename) + ":" + strconv.Itoa(p.Line)
 		}
-		out = append(out, factSite{Name: x.name, Where: where})
+		out = append(out, factSite{Name: x.name, Where: where, Field: x.field})
 	}
 	return out
 }

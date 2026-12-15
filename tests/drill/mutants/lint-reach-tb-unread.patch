@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/lint LinterHelpers .* / suite-lifecycle reports the Cleanup( / .*)? \(
+Clause: when a suite method hands t.T() to a helper that takes a testing.TB and registers a Cleanup on it → suite-lifecycle reports the Cleanup
+--- a/internal/lint/reach.go
++++ b/internal/lint/reach.go
+@@ -458,7 +458,7 @@
+ 		}
+ 	}
+ 	if namedType(t, "testing", "TB") {
+-		return "", true
++		return "", false
+ 	}
+ 	return "", false
+ }

@@ -1,0 +1,16 @@
+Expect: ^FAIL .*conformance/lint LinterHelpers .* / suite-lifecycle reports every Cleanup( / .*)? \(
+Clause: when suite methods each reach a Cleanup through twelve helpers → suite-lifecycle reports every Cleanup
+--- a/internal/lint/reach.go
++++ b/internal/lint/reach.go
+@@ -177,7 +177,10 @@
+ 	}
+ 	// Marks only grow and are finite, so this ends; its result does not
+ 	// depend on the order the edges are read in.
+-	for r.propagate() {
++	for range 5 {
++		if !r.propagate() {
++			break
++		}
+ 	}
+ 	r.export()
+ 	return r

@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/lint LinterHelpers .* / bench-wait reports the sleep and bench-fixture-io reports the benchmark( / .*)? \(
+Clause: when a benchmark's measured loop calls a helper that sleeps and a suite method that reads a fixture field → bench-wait reports the sleep and bench-fixture-io reports the benchmark
+--- a/internal/lint/bench.go
++++ b/internal/lint/bench.go
+@@ -148,7 +148,7 @@
+ 				for _, w := range eff.waits.sorted() {
+ 					// A wait in the code under test is what the benchmark
+ 					// measures; only one its test files hold is the benchmark's.
+-					if w.via == "" && strings.HasSuffix(pass.Fset.Position(w.pos).Filename, "_test.go") {
++					if false && strings.HasSuffix(pass.Fset.Position(w.pos).Filename, "_test.go") {
+ 						r.report(BenchWait, w, msg, recvName+"."+methodName, w.name)
+ 					}
+ 				}

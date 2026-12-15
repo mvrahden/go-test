@@ -1002,26 +1002,6 @@ func gotestWrapperOf(pass *analysis.Pass, field *ast.Field) string {
 	return ""
 }
 
-// flattenParams returns a map from parameter name to its flattened index.
-func flattenParams(params *ast.FieldList) map[string]int {
-	if params == nil {
-		return nil
-	}
-	m := map[string]int{}
-	idx := 0
-	for _, field := range params.List {
-		if len(field.Names) == 0 {
-			idx++
-			continue
-		}
-		for _, name := range field.Names {
-			m[name.Name] = idx
-			idx++
-		}
-	}
-	return m
-}
-
 // wrapperEscape reports whether expr calls a gotest wrapper's escape — T() on
 // a *gotest.T, B() on a *gotest.B, F() on a *gotest.F — and names the
 // wrapper; the same method on any other type is not the escape.

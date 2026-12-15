@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/lint LinterHelpers .* / shared-fixture-undeclared reports the read in the helper( / .*)? \(
+Clause: when a suite method calls a helper that reads a package variable holding a shared fixture the suite never declared → shared-fixture-undeclared reports the read in the helper
+--- a/internal/lint/sharedfixture.go
++++ b/internal/lint/sharedfixture.go
+@@ -58,7 +58,7 @@
+ 			case *ast.CallExpr:
+ 				if eff := r.effects(node); eff != nil {
+ 					for _, s := range eff.globals.sorted() {
+-						if !closure[s.name] {
++						if false && !closure[s.name] {
+ 							r.report(SharedFixtureUndeclared, s, msg, recvName, s.name[strings.LastIndex(s.name, ".")+1:])
+ 						}
+ 					}

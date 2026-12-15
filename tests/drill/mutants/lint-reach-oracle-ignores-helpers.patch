@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/lint LinterHelpers .* / fuzz-no-oracle and fuzz-seed stay silent( / .*)? \(
+Clause: when a fuzz target seeds and its callback asserts through helpers of its package and of another package of its module → fuzz-no-oracle and fuzz-seed stay silent
+--- a/internal/lint/fuzz.go
++++ b/internal/lint/fuzz.go
+@@ -94,7 +94,7 @@
+ 			if funcLit == nil {
+ 				return true
+ 			}
+-			if !hasOracleCall(pass, funcLit.Body, tParam) && !r.handsOff(funcLit.Body, newWrapperRecv(funcLit.Body, tParam, "T"), assertsOn) {
++			if !hasOracleCall(pass, funcLit.Body, tParam) {
+ 				report(pass, FuzzNoOracle, call,
+ 					"fuzz target %s only detects panics — assert a property (round-trip, idempotence, no-crash-plus-invariant)",
+ 					target)
