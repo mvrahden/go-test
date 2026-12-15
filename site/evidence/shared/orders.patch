@@ -1,0 +1,11 @@
+--- a/shared/gotest/orders/orders.go
++++ b/shared/gotest/orders/orders.go
+@@ -10,7 +10,7 @@
+ func New(url, customer string) *Orders { return &Orders{url, customer} }
+ 
+ func (o *Orders) Place() error  { return db.Put(o.url, o.customer, "placed") }
+-func (o *Orders) Cancel() error { return db.Put(o.url, o.customer, "cancelled") }
++func (o *Orders) Cancel() error { return db.Put(o.url, o.customer, "canceled") }
+ 
+ // Status is the state the database holds.
+ func (o *Orders) Status() string {

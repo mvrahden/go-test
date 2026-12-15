@@ -1,6 +1,6 @@
 === settings — 1 passed, 1 failed ===
 
-Settings — 1 passed, 1 failed (7ms)
+Settings — 1 passed, 1 failed (1ms)
   Parse (<1ms)
     when the value contains an equals sign
       ✓ reads the key
@@ -15,7 +15,7 @@ Needs attention
         expected: "a"
         actual:   "a=b"
 
-Runs from 2026-12-15 17:58 to 17:58 UTC
+Runs from 2026-12-15 22:18 to 22:18 UTC
 
 1 suite, 2 behaviors: 1 passed, 1 failed
 [exit 1]

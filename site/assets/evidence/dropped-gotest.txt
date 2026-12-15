@@ -1,0 +1,4 @@
+gotest audit: this change weakens the test estate against b372d5191059 (HEAD), in 1 finding(s) not reported before:
+- removed: ./dropped/gotest Cart / Discount (test, dropped/gotest/cart_test.go:11)
+For each one, either undo it, or state it plainly to the user in your final message: what got weaker and why. Never keep a weakening silently. `gotest audit --base=b372d5191059` lists them all.
+[exit 0]

@@ -1,6 +1,6 @@
-gotest audit: base HEAD 21bac26 → head 21bac26 with uncommitted changes
+gotest audit: base HEAD b372d51 → head b372d51 with uncommitted changes
 evidence: 1 stream, 1 current
-  current  this audit's run of 21bac26, exit 0
+  current  this audit's run of b372d51, exit 0
 
 behaviors: 1 added, 0 removed, 0 reworded, 0 moved, 0 changed
   added      pass 1       ./shipping Shipping / Cost / is free for a large order (shipping/shipping_test.go:11)
@@ -8,7 +8,7 @@ behaviors: 1 added, 0 removed, 0 reworded, 0 moved, 0 changed
 unproven: 0 of 3 changed executable lines not executed
 
 mutation: 1 survived on 1 line, 3 killed, 0 timeout, 0 not judged
-  4 mutants on 2 lines; budget 3m0s, 764ms spent, 3 at a time
+  4 mutants on 2 lines; budget 3m0s, 887ms spent, 3 at a time
   shipping/shipping.go · ran by ./shipping TestShippingTestSuite
     6     survived   total >= 50 → total > 50 (boundary); 2 killed · Cost
     1 more line: 1 killed

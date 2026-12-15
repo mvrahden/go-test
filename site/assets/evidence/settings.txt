@@ -1,12 +1,12 @@
 === settings — 2 passed ===
 
-Settings — 2 passed (1ms)
+Settings — 2 passed (<1ms)
   Parse (<1ms)
     when the value contains an equals sign
       ✓ reads the key
       ✓ keeps the complete value
 
-Runs from 2026-12-15 17:58 to 17:58 UTC
+Runs from 2026-12-15 22:18 to 22:18 UTC
 
 1 suite, 2 behaviors: 2 passed
 [exit 0]

@@ -1,4 +1,4 @@
-ok  	example.com/shop/empty/gotest	0.024s
+ok  	example.com/shop/empty/gotest	0.018s
 
 FAIL: 1 test(s) passed without an assertion — assert, or declare the means with t.AssertsBy(reason):
   example.com/shop/empty/gotest TestCartTestSuite/TestTotal/sums_the_items

@@ -1,0 +1,11 @@
+--- FAIL: TestStock (0.00s)
+    stock_test.go:20: 
+        	Error Trace:	parallel/testify/stock_test.go:20
+        	Error:      	Not equal: 
+        	            	expected: 2
+        	            	actual  : 7
+        	Test:       	TestStock
+FAIL
+FAIL	example.com/shop/parallel/testify	0.004s
+FAIL
+[exit 1]

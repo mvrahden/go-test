@@ -25,13 +25,18 @@ record() {
 	echo "recorded $name"
 }
 
-record never-testify go test ./never/testify
-record never-gotest go tool gotest ./never/gotest
 record empty-testify go test ./empty/testify
 record empty-gotest go tool gotest --ci ./empty/gotest
-record leftover-testify go test ./leftover/testify
-record leftover-testify-alone go test ./leftover/testify -run TestInvoice
-record leftover-gotest go tool gotest ./leftover/gotest
+record parallel-testify go test -count=1 ./parallel/testify
+record parallel-gotest go tool gotest ./parallel/gotest
+# How often the server starts for four packages, one way and the other.
+starts() {
+	DB_LOG=$work/starts "$@" >/dev/null && wc -l <"$work/starts" | tr -d ' '
+	rm -f "$work/starts"
+}
+testmain=$(starts go test -count=1 ./shared/testmain/...)
+fixture=$(starts go tool gotest ./shared/gotest/...)
+[ "$testmain" ] && [ "$fixture" ] || exit 1
 record settings go tool gotest spec ./settings
 record settings-go-test go test ./settings
 sed -i.bak 's/"a=b", value/"a", value/' settings/settings_test.go
@@ -40,6 +45,22 @@ mv settings/settings_test.go.bak settings/settings_test.go
 
 git init -q . && git add -A
 git -c user.name=evidence -c user.email=evidence@example.com commit -qm base
+patch -sp1 <dropped/testify/change.patch
+record dropped-testify go test ./dropped/testify
+git checkout -q .
+patch -sp1 <dropped/gotest/change.patch
+record dropped-gotest-run go tool gotest ./dropped/gotest
+# What the plugin's hook hands an agent that is about to end its turn.
+turn_ends() {
+	printf '{"hook_event_name":"Stop","session_id":"evidence","cwd":"%s"}' "$PWD" |
+		go tool gotest hook stop | jq -r .reason
+}
+record dropped-gotest turn_ends
+git checkout -q .
+patch -sp1 <shared/orders.patch
+record agent-run env -u GOTEST_AGENT AI_AGENT=evidence go tool gotest ./shared/gotest/...
+record agent-rerun env -u GOTEST_AGENT AI_AGENT=evidence go tool gotest --failed
+git checkout -q .
 patch -sp1 <cart/change.patch
 record weakened-run go tool gotest ./cart
 record weakened-audit go tool gotest audit --base=HEAD --run ./cart
@@ -49,7 +70,6 @@ record survived-run go tool gotest -cover ./shipping
 record survived-audit go tool gotest audit --base=HEAD --mutate ./shipping
 git checkout -q .
 record migrate go tool gotest migrate --dry-run ./migrate
-record never-misnamed go tool gotest ./misnamed
 
 # The figures the website states about gotest's own tests, counted in the tree.
 root=$here/../..
@@ -57,6 +77,7 @@ cat >"$here/../data/figures.json" <<JSON
 {
   "requirements": $(grep -rh '^### Requirement' "$root"/specs/*/spec.md | wc -l | tr -d ' '),
   "scenarios": $(grep -rh '^#### Scenario' "$root"/specs/*/spec.md | wc -l | tr -d ' '),
+  "starts": { "testmain": $testmain, "fixture": $fixture },
   "mutants": $(find "$root/tests/drill/mutants" -type f -name '*.patch' | wc -l | tr -d ' ')
 }
 JSON
