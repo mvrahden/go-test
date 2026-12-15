@@ -13,10 +13,15 @@ import (
 // stage copies the scenarios module into a fresh directory under parent
 // and returns it.
 func stage(t *gotest.T, parent, name string) string {
+	return stageOf(t, "scenarios", parent, name)
+}
+
+// stageOf is stage for another testdata module.
+func stageOf(t *gotest.T, module, parent, name string) string {
 	root, err := testkit.RepoRoot()
 	gotest.NoError(t, err)
 	dir := filepath.Join(parent, name)
-	gotest.NoError(t, testkit.StageModule(root, filepath.Join("..", "testdata", "scenarios"), dir))
+	gotest.NoError(t, testkit.StageModule(root, filepath.Join("..", "testdata", module), dir))
 	return dir
 }
 
@@ -44,10 +49,24 @@ type document struct {
 		Scenarios int            `json:"scenarios"`
 		Statuses  map[string]int `json:"statuses"`
 		Unstated  int            `json:"unstated"`
+		LeftOut   int            `json:"leftOut"`
 	} `json:"summary"`
 	Scenarios  []scenario `json:"scenarios"`
 	Unstated   []place    `json:"unstated"`
 	Unreadable []string   `json:"unreadable"`
+
+	LeftOutUnread []struct {
+		File  string `json:"file"`
+		Needs []need `json:"needs"`
+		Why   string `json:"why"`
+	} `json:"leftOutUnread"`
+}
+
+// need is one thing the build lacks to hold a left-out file.
+type need struct {
+	Kind  string `json:"kind"`
+	Value string `json:"value"`
+	Text  string `json:"text"`
 }
 
 type scenario struct {
@@ -60,6 +79,23 @@ type scenario struct {
 	Conditions  []clause `json:"conditions"`
 	Whens       []place  `json:"whens"`
 	Clauses     []clause `json:"clauses"`
+	LeftOut     []struct {
+		place
+		Needs []need `json:"needs"`
+	} `json:"leftOut"`
+}
+
+// leftOut is where each left-out test of sc is and what the build lacks.
+func (sc *scenario) leftOut() []string {
+	out := []string{}
+	for _, p := range sc.LeftOut {
+		line := p.File + ":" + strconv.Itoa(p.Line)
+		for _, n := range p.Needs {
+			line += ", " + n.Text
+		}
+		out = append(out, line)
+	}
+	return out
 }
 
 type clause struct {

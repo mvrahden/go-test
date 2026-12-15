@@ -1,0 +1,14 @@
+Expect: ^FAIL .*conformance/scenarios ScenariosLeftOut .* / names them too when the package holds no other file \(
+Clause: when a scenario's only test sits behind a build tag the build lacks → names them too when the package holds no other file
+--- a/cmd/gotest/leftout.go
++++ b/cmd/gotest/leftout.go
+@@ -63,6 +63,9 @@ func testDirs(patterns []string) []string {
+ 			continue
+ 		}
+ 		for _, d := range dirs {
++			if files, _ := filepath.Glob(filepath.Join(d, "*.go")); len(files) == 1 {
++				continue
++			}
+ 			if abs, err := filepath.Abs(d); err == nil && !slices.Contains(out, abs) {
+ 				out = append(out, abs)
+ 			}

@@ -78,6 +78,36 @@ With `--unstated`, the command SHALL list each behavior directly under a bound g
 - **WHEN** a bound group holds a behavior no clause states and --unstated is not given
 - **THEN** lists no unstated behavior
 
+### Requirement: Tests this build leaves out
+For an unbound scenario the command SHALL look in the test files a build constraint leaves out, reading each under the nearest settings that hold it: build tags, the platform, `-race` and its like, cgo or the toolchain. A scenario one states SHALL stay unbound and SHALL name the file, the line and what the build lacks; nothing of the file SHALL run. A left-out file that cannot be read SHALL be named with the reason and SHALL NOT change the exit code.
+
+#### Scenario: A test behind a build tag
+- **WHEN** a scenario's only test sits behind a build tag the build lacks
+- **THEN** lists the scenario as unbound, naming the test's file and line and the tag
+- **AND** names them too when the package holds no other file
+- **AND** counts it as left out of this build in the summary and the closing line
+- **AND** exits 1 under --fail-on=unbound, as for any unbound scenario
+
+#### Scenario: A test the build's own tag leaves out
+- **WHEN** a scenario's only test is in a file for builds without a tag, and the build has it
+- **THEN** names the file and the tag as one that has to be off
+
+#### Scenario: A test for another platform
+- **WHEN** a scenario's only test is behind a build tag and for another platform
+- **THEN** names the file, the tag and the platform
+
+#### Scenario: A scenario the build binds and a left-out file states
+- **WHEN** a behavior of the build and one in a left-out file state the same scenario
+- **THEN** lists the scenario as bound, naming the build's behavior alone
+
+#### Scenario: A left-out file that does not compile
+- **WHEN** a left-out file does not compile under the settings it needs
+- **THEN** names the file, what the build lacks and the error, and exits 0
+
+#### Scenario: Left-out tests beside a run
+- **WHEN** scenarios is given --verify in a module with a left-out test
+- **THEN** runs nothing of the left-out file and still names it
+
 ### Requirement: Evidence
 With `--input=<events file>`, or `--verify`, which runs the packages that hold a bound behavior and no other, a bound scenario SHALL be verified when each clause's behavior passed with an assertion or an `AssertsBy`, failing when one failed, not-run when one was skipped, guarded or not reported, and vacuous when one passed with no assertion, each row and run of a behavior counted; the stream's manifest and packages SHALL name the run judged.
 

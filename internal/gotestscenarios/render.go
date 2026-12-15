@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"io"
 	"strings"
+
+	"github.com/mvrahden/go-test/internal/leftout"
 )
 
 // countOrder is the order the closing line counts statuses in.
@@ -32,12 +34,15 @@ func RenderText(w io.Writer, d *Document, v Verdict) {
 		fmt.Fprintf(w, "%-10s %s:%d  %s\n", ClassUnstated, p.File, p.Line, strings.Join(p.Path, " / "))
 	}
 	// The note matters only beside a scenario it could explain.
-	if n := IncompleteMethods(d.Incomplete); n > 0 && d.Summary.Statuses[StatusUnbound] > 0 {
+	if n := IncompleteMethods(d.Incomplete); n > 0 && d.Unexplained() {
 		methods := "methods name"
 		if n == 1 {
 			methods = "method names"
 		}
 		fmt.Fprintf(w, "incomplete %d test %s behaviors only while running, where reading the source cannot find them; a scenario tested there reads as unbound (--format=json lists them)\n", n, methods)
+	}
+	for _, f := range d.LeftOutUnread {
+		fmt.Fprintf(w, "left out   %s (%s) could not be read: %s\n", f.File, needsText(f.Needs), f.Why)
 	}
 	for _, pkg := range d.Unreadable {
 		fmt.Fprintf(w, "unreadable %s\n", pkg)
@@ -49,6 +54,13 @@ func RenderText(w io.Writer, d *Document, v Verdict) {
 func faults(sc *Scenario) []string {
 	if sc.Problem != "" {
 		return []string{"cannot bind: " + sc.Problem}
+	}
+	if len(sc.LeftOut) > 0 {
+		var out []string
+		for _, p := range sc.LeftOut {
+			out = append(out, fmt.Sprintf("not in this build, %s: %s:%d states it", needsText(p.Needs), p.File, p.Line))
+		}
+		return out
 	}
 	if len(sc.Whens) == 0 {
 		var conds []string
@@ -83,6 +95,14 @@ func faults(sc *Scenario) []string {
 	return out
 }
 
+func needsText(needs []leftout.Need) string {
+	var out []string
+	for _, n := range needs {
+		out = append(out, n.Text)
+	}
+	return strings.Join(out, ", ")
+}
+
 func places(ps []Place) string {
 	var out []string
 	for _, p := range ps {
@@ -110,6 +130,9 @@ func ClosingLine(d *Document, v Verdict) string {
 		scenarios += " (" + strings.Join(counts, ", ") + ")"
 	}
 	segments := []string{fmt.Sprintf("gotest scenarios: %s exit %d", verdict, v.ExitCode), scenarios}
+	if d.Summary.LeftOut > 0 {
+		segments = append(segments, fmt.Sprintf("left out of this build: %d", d.Summary.LeftOut))
+	}
 	if d.Summary.Unstated > 0 {
 		segments = append(segments, fmt.Sprintf("unstated: %d", d.Summary.Unstated))
 	}
@@ -143,6 +166,9 @@ func RenderMarkdown(w io.Writer, d *Document, v Verdict) {
 			for _, p := range c.Its {
 				its = append(its, fmt.Sprintf("`%s:%d`", p.File, p.Line))
 			}
+		}
+		for _, p := range sc.LeftOut {
+			its = append(its, fmt.Sprintf("`%s:%d` (%s)", p.File, p.Line, mdText(needsText(p.Needs))))
 		}
 		fmt.Fprintf(w, "| %s | %s | %s | %s |\n", mdText(sc.Requirement), mdText(sc.Title), sc.Status, strings.Join(its, ", "))
 	}

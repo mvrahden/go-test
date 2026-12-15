@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/scenarios ScenariosLeftOut .* / names the file, the tag and the platform \(
+Clause: when a scenario's only test is behind a build tag and for another platform → names the file, the tag and the platform
+--- a/internal/leftout/ports.go
++++ b/internal/leftout/ports.go
+@@ -52,7 +52,7 @@ func nearest(host port) []port {
+ 		out = append(out, host)
+ 	}
+ 	slices.SortStableFunc(out, func(a, b port) int { return rank(a) - rank(b) })
+-	return out
++	return out[:1]
+ }
+ 
+ // base is the system whose tag another one's build sets too.

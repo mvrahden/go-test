@@ -222,7 +222,7 @@ func countSourceMarkers(src []byte) (int, error) {
 }
 
 // MigratePackages migrates the test files of the directories patterns name
-// (see patternDirs). A directory is migrated as a whole: a suite's
+// (see PatternDirs). A directory is migrated as a whole: a suite's
 // methods, runner and references may sit in any of its files, or in its
 // external _test package. Its test packages are type-checked for real
 // before and after, in every build configuration its test files need: one
@@ -233,7 +233,7 @@ func MigratePackages(patterns []string, opts Options) ([]MigrateResult, error) {
 	var dirs []string
 	seen := map[string]bool{}
 	for _, pattern := range patterns {
-		matched, err := patternDirs(pattern)
+		matched, err := PatternDirs(pattern)
 		if err != nil {
 			return nil, err
 		}

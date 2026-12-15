@@ -1430,6 +1430,15 @@ shards of one run do not add up to every mutant exactly once.
 | `result-line-must-stand-alone` | a result line that ends a longer line of stdout is not read as one | cli conformance: the run under the wrapper that closes descriptor 3 exits 2 |
 | `counts-file-closed-without-the-subtest-record` | without testing's record of subtests the runtime opens no counts file | gotest: the counts file is not opened once the record is taken away |
 | `discover-race-flag-dropped` | discover drops `-race` | discovery conformance: the suite only a race build holds is not listed |
+| `scenarios-left-out-unnamed` | a test left out of the build is never named | scenarios conformance: the It of its clause fails |
+| `scenarios-left-out-package-unseen` | a package whose one file is left out is not looked at | scenarios conformance: the It of its clause fails |
+| `scenarios-left-out-uncounted` | the summary counts one left-out scenario at most | scenarios conformance: the It of its clause fails |
+| `scenarios-left-out-excused` | a left-out scenario does not count as unbound | scenarios conformance: the It of its clause fails |
+| `scenarios-left-out-tag-never-off` | a tag the build has is never tried off | scenarios conformance: the It of its clause fails |
+| `scenarios-left-out-host-only` | no other platform is tried | scenarios conformance: the It of its clause fails |
+| `scenarios-left-out-on-bound` | a bound scenario names left-out tests too | scenarios conformance: the It of its clause fails |
+| `scenarios-left-out-unread-unsaid` | a left-out file that cannot be read is not named | scenarios conformance: the It of its clause fails |
+| `scenarios-left-out-without-evidence-only` | left-out tests are not looked for beside a run | scenarios conformance: the It of its clause fails |
 
 ## Adding a mutant
 

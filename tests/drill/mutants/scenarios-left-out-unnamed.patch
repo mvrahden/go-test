@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/scenarios ScenariosLeftOut .* / lists the scenario as unbound, naming the test's file and line and the tag \(
+Clause: when a scenario's only test sits behind a build tag the build lacks → lists the scenario as unbound, naming the test's file and line and the tag
+--- a/internal/gotestscenarios/leftout.go
++++ b/internal/gotestscenarios/leftout.go
+@@ -33,7 +33,7 @@ func (d *Document) AddLeftOut(specs []Spec, tree []*gotestspec.Package, moduleRo
+ 		}
+ 		if found := states[scenarioKey(sc)]; found != nil {
+ 			for _, w := range found.Whens {
+-				if lacks, ok := needs[w.File]; ok && !sc.statedAt(w) {
++				if lacks, ok := needs[w.File]; ok && sc.statedAt(w) {
+ 					sc.LeftOut = append(sc.LeftOut, LeftOutPlace{Place: w, Needs: lacks})
+ 				}
+ 			}

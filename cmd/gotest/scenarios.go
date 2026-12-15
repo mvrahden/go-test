@@ -117,19 +117,29 @@ func runScenarios(inv Invocation) int { //nolint:gocritic // hugeParam: stable A
 		doc = gotestscenarios.Bind(specs, overlayEvents(pkgs.Loaded, tree, events), &opt)
 	}
 
+	if doc.Summary.Statuses[gotestscenarios.StatusUnbound] > 0 {
+		readLeftOut(context.Background(), &doc, specs, root, args.exec.PackagePatterns, args.loadFlags)
+	}
+
+	return writeScenarios(&args, &doc)
+}
+
+// writeScenarios judges doc by the policy, writes it and returns the exit
+// code.
+func writeScenarios(args *scenariosArgs, doc *gotestscenarios.Document) int {
 	failOn := args.failOn
-	if !args.failOnGiven && opt.Evidence != gotestscenarios.EvidenceNone {
+	if !args.failOnGiven && doc.Evidence != gotestscenarios.EvidenceNone {
 		failOn = gotestscenarios.DefaultFailOn
 	}
-	verdict := gotestscenarios.Verdict{ExitCode: gotestscenarios.ExitCode(&doc, failOn), FailOn: failOn}
-	err = writeAuditOutput(args.output, func(w io.Writer) error {
+	verdict := gotestscenarios.Verdict{ExitCode: gotestscenarios.ExitCode(doc, failOn), FailOn: failOn}
+	err := writeAuditOutput(args.output, func(w io.Writer) error {
 		switch args.format {
 		case "json":
-			return gotestscenarios.WriteJSON(w, &doc)
+			return gotestscenarios.WriteJSON(w, doc)
 		case "md":
-			gotestscenarios.RenderMarkdown(w, &doc, verdict)
+			gotestscenarios.RenderMarkdown(w, doc, verdict)
 		default:
-			gotestscenarios.RenderText(w, &doc, verdict)
+			gotestscenarios.RenderText(w, doc, verdict)
 		}
 		return nil
 	})
@@ -383,6 +393,9 @@ or : dropped and the first letter's case folded.
 Without evidence a scenario is bound, unbound or ambiguous. With --input
 (a saved go test -json stream) or --verify (which runs the packages that
 hold a bound behavior), a bound scenario is verified, failing, not-run or vacuous.
+An unbound scenario a test file left out of this build states (one behind a
+build tag, for another platform or for -race) stays unbound, and names that
+file and what the build lacks to hold it; nothing of it is run.
 With --input and --check-fresh, one whose behaviors sit in a package changed
 since the stream's run is stale; its clauses keep what the run said.
 

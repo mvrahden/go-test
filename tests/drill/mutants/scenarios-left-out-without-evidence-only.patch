@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/scenarios ScenariosLeftOut .* / runs nothing of the left-out file and still names it \(
+Clause: when scenarios is given --verify in a module with a left-out test → runs nothing of the left-out file and still names it
+--- a/cmd/gotest/scenarios.go
++++ b/cmd/gotest/scenarios.go
+@@ -117,7 +117,7 @@ func runScenarios(inv Invocation) int { //nolint:gocritic // hugeParam: stable A
+ 		doc = gotestscenarios.Bind(specs, overlayEvents(pkgs.Loaded, tree, events), &opt)
+ 	}
+ 
+-	if doc.Summary.Statuses[gotestscenarios.StatusUnbound] > 0 {
++	if doc.Summary.Statuses[gotestscenarios.StatusUnbound] > 0 && opt.Evidence == gotestscenarios.EvidenceNone {
+ 		readLeftOut(context.Background(), &doc, specs, root, args.exec.PackagePatterns, args.loadFlags)
+ 	}
+ 

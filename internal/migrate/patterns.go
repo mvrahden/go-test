@@ -9,15 +9,15 @@ import (
 	"strings"
 )
 
-// patternDirs lists the directories pattern names, by one rule for every
+// PatternDirs lists the directories pattern names, by one rule for every
 // spelling. A path (., ./x, ../x, /x, and .\x or C:\x on Windows) is read
 // from disk, a file as its directory; an import path is mapped onto the
 // directory of the main module that holds it. A trailing /... (or \...)
 // adds every directory below with Go files, skipping what ./... skips.
 // A directory counts when it holds Go files under any build constraint,
-// since migrate checks the tagged ones too; a pattern that matches none
+// since the tagged ones are read too; a pattern that matches none
 // fails.
-func patternDirs(pattern string) ([]string, error) {
+func PatternDirs(pattern string) ([]string, error) {
 	root, recursive := cutWildcard(pattern, filepath.Separator)
 	if !isPathPattern(pattern, filepath.Separator) {
 		dir, err := importPathDir(root)
