@@ -40,7 +40,7 @@ type form struct {
 }
 
 func (s *FindTestSuite) TestForms(t *gotest.T) {
-	for it, f := range gotest.Each(t, []form{
+	for it, f := range gotest.Each(t, []form{ //nolint:gocritic // rangeValCopy: intentional
 		{Desc: "one tag", head: "//go:build a", flags: "-tags=a", needs: "behind a"},
 		{Desc: "a tag with a dot and an underscore", head: "//go:build e2e_v1.x", flags: "-tags=e2e_v1.x", needs: "behind e2e_v1.x"},
 		{Desc: "two tags", head: "//go:build a && b", flags: "-tags=a,b", needs: "behind a; behind b"},

@@ -6,8 +6,8 @@ Clause: when a scenario's only test sits behind a build tag the build lacks → 
  		}
  		if found := states[scenarioKey(sc)]; found != nil {
  			for _, w := range found.Whens {
--				if lacks, ok := needs[w.File]; ok && !sc.statedAt(w) {
-+				if lacks, ok := needs[w.File]; ok && sc.statedAt(w) {
+-				if lacks, ok := needs[w.File]; ok && !sc.statedAt(w.File, w.Line) {
++				if lacks, ok := needs[w.File]; ok && sc.statedAt(w.File, w.Line) {
  					sc.LeftOut = append(sc.LeftOut, LeftOutPlace{Place: w, Needs: lacks})
  				}
  			}

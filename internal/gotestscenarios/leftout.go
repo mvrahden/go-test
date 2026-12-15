@@ -33,7 +33,7 @@ func (d *Document) AddLeftOut(specs []Spec, tree []*gotestspec.Package, moduleRo
 		}
 		if found := states[scenarioKey(sc)]; found != nil {
 			for _, w := range found.Whens {
-				if lacks, ok := needs[w.File]; ok && !sc.statedAt(w) {
+				if lacks, ok := needs[w.File]; ok && !sc.statedAt(w.File, w.Line) {
 					sc.LeftOut = append(sc.LeftOut, LeftOutPlace{Place: w, Needs: lacks})
 				}
 			}
@@ -44,9 +44,9 @@ func (d *Document) AddLeftOut(specs []Spec, tree []*gotestspec.Package, moduleRo
 	}
 }
 
-func (sc *Scenario) statedAt(w Place) bool {
+func (sc *Scenario) statedAt(file string, line int) bool {
 	for _, p := range sc.LeftOut {
-		if p.File == w.File && p.Line == w.Line {
+		if p.File == file && p.Line == line {
 			return true
 		}
 	}
