@@ -1,0 +1,8 @@
+{{- /* evidence/settings with the words its author chose marked; pointing at one lights it up in the report. */ -}}
+{{- $s := partial "source.html" (dict "file" "settings/settings_test.go" "from" "type SettingsTestSuite") -}}
+{{- $s = replace $s "SettingsTestSuite</span> <span" `<mark data-w="0">Settings</mark>TestSuite</span> <span` 1 -}}
+{{- $s = replace $s ">TestParse<" `>Test<mark data-w="1">Parse</mark><` 1 -}}
+{{- range $i, $w := slice "the value contains an equals sign" "reads the key" "keeps the complete value" -}}
+  {{- $s = replace $s $w (printf `<mark data-w="%d">%s</mark>` (add $i 2) $w) -}}
+{{- end -}}
+{{- $s | safeHTML -}}

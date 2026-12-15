@@ -1,9 +1,14 @@
-<footer><div class="wrap">
-  <strong>gotest / Go test suites</strong>
-  <a href="{{ .Site.Params.repoURL }}">Source</a>
-  <a href="{{ .Site.Params.repoURL }}/releases">Releases</a>
-  <a href="https://pkg.go.dev/github.com/mvrahden/go-test/pkg/gotest">Go API</a>
-  <a href="https://marketplace.visualstudio.com/items?itemName=mvrahden.gotest">VS Code</a>
-  <a href="{{ "blog/feed.xml" | relURL }}">RSS</a>
-  <a href="{{ .Site.Params.repoURL }}/blob/main/LICENSE">MIT</a>
-</div></footer>
+{{- $repo := .Site.Params.repoURL -}}
+<footer>
+  <div class="wrap">
+    <div><a class="name" href="{{ .Site.Home.RelPermalink }}" style="text-decoration:none"><img src="{{ "images/logo.png" | relURL }}" width="32" height="32" alt="">gotest</a><p>Go test suites, each in a process of its own. {{ .Site.Params.version }}, MIT licensed, made by <a href="{{ .Site.Params.authorURL }}">{{ .Site.Params.author }}</a>.</p></div>
+    <nav aria-label="Learn"><h2>Learn</h2>
+      <a href="{{ "start/" | relURL }}">Get started</a><a href="{{ "guides/" | relURL }}">Guides</a><a href="{{ "compare/" | relURL }}">Compare</a><a href="{{ "blog/testify-migration-guide/" | relURL }}">Move from testify</a><a href="{{ "blog/teach-your-coding-agent-gotest/" | relURL }}">Set up a coding agent</a></nav>
+    <nav aria-label="Look up"><h2>Look up</h2>
+      <a href="{{ "reference/" | relURL }}">Reference</a><a href="https://pkg.go.dev/{{ .Site.Params.module }}/pkg/gotest">Go API</a><a href="{{ $repo }}/tree/main/examples">Examples</a><a href="{{ $repo }}/tree/main/specs">Specification</a></nav>
+    <nav aria-label="Use it in"><h2>Use it in</h2>
+      <a href="https://marketplace.visualstudio.com/items?itemName=mvrahden.gotest">VS Code</a><a href="https://open-vsx.org/extension/mvrahden/gotest">Open VSX</a><a href="{{ "blog/gotest-in-ci/" | relURL }}">GitHub Actions</a></nav>
+    <nav aria-label="Project"><h2>Project</h2>
+      <a href="{{ $repo }}">Source</a><a href="{{ $repo }}/releases">Releases</a><a href="{{ $repo }}/issues">Issues</a><a href="{{ "blog/feed.xml" | relURL }}">RSS</a></nav>
+  </div>
+</footer>

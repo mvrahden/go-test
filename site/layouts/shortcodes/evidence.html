@@ -1,0 +1,2 @@
+{{- $pick := slice }}{{ range $i, $p := .Params }}{{ if gt $i 1 }}{{ $pick = $pick | append $p }}{{ end }}{{ end -}}
+{{ partial "evidence.html" (dict "file" (.Get 0) "cmd" (.Get 1) "pick" $pick) }}

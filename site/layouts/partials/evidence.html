@@ -1,0 +1,13 @@
+{{- /* A recorded run: file names assets/evidence/<file>.txt, cmd is the command
+       it records, pick the expressions of the lines to show. The whole
+       transcript stays one click away. */ -}}
+{{- $all := (resources.Get (printf "evidence/%s.txt" .file)).Content -}}
+{{- $lines := split (strings.TrimRight "\n" $all) "\n" -}}
+{{- $shown := slice -}}
+{{- range $line := $lines }}{{ $hit := false }}{{ range $.pick }}{{ if findRE . $line 1 }}{{ $hit = true }}{{ end }}{{ end }}{{ if $hit }}{{ $shown = $shown | append $line }}{{ end }}{{ end -}}
+{{- if not $shown }}{{ errorf "evidence %s: no line matches %v; the recording changed" .file .pick }}{{ end -}}
+<figure class="run">
+  <figcaption>{{ if hasPrefix .cmd "go " }}<code>{{ .cmd }}</code>{{ else }}{{ .cmd }}{{ end }}</figcaption>
+  <pre tabindex="0">{{ delimit $shown "\n" }}</pre>
+  {{ if gt (len $lines) (len $shown) }}<details><summary>Full output</summary><pre tabindex="0">{{ $all }}</pre></details>{{ end }}
+</figure>

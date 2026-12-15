@@ -1,34 +1,27 @@
 {{ define "main" }}
-{{ $guide := eq .Params.desk "Guides" }}
-<main class="wrap reading{{ if not $guide }} essay{{ end }}">
-  <header>
-    {{ if $guide }}
-    <a class="label" href="{{ "guides/" | relURL }}">← Guides / {{ .Params.topic }}</a>
-    {{ else }}
-    <a class="label" href="{{ "blog/" | relURL }}">← Go Testing Journal / {{ .Params.desk }}</a>
-    {{ end }}
+{{ $guide := eq .Params.desk "Guides" }}{{ $topic := .Params.topic }}
+{{ $shelf := index (where .Site.Params.topics "topic" $topic) 0 }}
+{{ $floors := cond $guide (sort (where (where .Site.RegularPages "Params.desk" "Guides") "Params.topic" $topic) "Params.floor" "asc") (where (where .Site.RegularPages "Section" "blog") "Params.desk" "ne" "Guides").ByDate.Reverse }}
+<main id="content" class="article">
+  <header class="head"><div class="wrap">
+    <p class="crumb">{{ if $guide }}<a href="{{ "guides/" | relURL }}">Guides</a> / <a href="{{ "guides/" | relURL }}#{{ $shelf.title | urlize }}">{{ $shelf.title }}</a>{{ else }}<a href="{{ "blog/" | relURL }}">Blog</a>{{ end }}</p>
     <h1>{{ .Title | markdownify }}</h1>
-    <div class="meta">
-      <a href="{{ .Site.Params.authorURL }}" rel="author">{{ .Site.Params.author }}</a>
-      <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 January 2006" }}</time>
-      <span>{{ .ReadingTime }} min read</span>
-      {{ range .GetTerms "tags" }}<a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>{{ end }}
+    <p class="stand">{{ .Description }}</p>
+  </div></header>
+  <div class="wrap cols">
+    <div class="side-nav">
+      <details open><summary>On this page</summary>{{ .TableOfContents }}</details>
+      {{ if $guide }}<nav aria-label="{{ $shelf.title }}"><p>{{ $shelf.title }}</p><ol>{{ range $floors }}<li><a href="{{ .RelPermalink }}"{{ if eq . $ }} aria-current="page"{{ end }}>{{ .Title | markdownify }}</a></li>{{ end }}</ol></nav>{{ end }}
     </div>
-  </header>
-  <aside class="outline">
-    <strong>In this article</strong>
-    {{ .TableOfContents }}
-  </aside>
-  <article class="article-body">
-    {{ .Content }}
-    <aside class="more">
-      <h2>Keep reading</h2>
-      {{ $related := where (where .Site.RegularPages "Section" "blog") "Params.topic" .Params.topic }}
-      {{ range first 2 (complement (slice .) $related.ByDate.Reverse) }}
-        <a href="{{ .RelPermalink }}">{{ .Title | markdownify }} →</a>
-      {{ end }}
-      <a href="{{ "start/" | relURL }}">Try gotest in one package →</a>
-    </aside>
-  </article>
+    <div>
+      <article class="prose">{{ .Content }}</article>
+      <p class="byline">By <a href="{{ .Site.Params.authorURL }}" rel="author">{{ .Site.Params.author }}</a>, published <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 January 2006" }}</time>{{ if gt (sub .Lastmod.Unix .Date.Unix) 172800 }}, updated <time datetime="{{ .Lastmod.Format "2006-01-02" }}">{{ .Lastmod.Format "2 January 2006" }}</time>{{ end }}. <a href="{{ .Site.Params.repoURL }}/blob/main/site/content/{{ .File.Path }}">Suggest a correction</a></p>
+      <aside class="box next">
+        {{ $next := "" }}{{ $seen := false }}{{ range $floors }}{{ if $seen }}{{ $next = . }}{{ $seen = false }}{{ end }}{{ if eq . $ }}{{ $seen = true }}{{ end }}{{ end }}
+        {{ with $next }}<div><h2>{{ if $guide }}Read next{{ else }}Earlier in the blog{{ end }}</h2><p><a href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a></p><p>{{ .Params.short | default .Description }}</p></div>{{ end }}
+        <div><h2>Try it on one package</h2>{{ partial "install.html" . }}<p>Then <a href="{{ "start/" | relURL }}">write a suite</a> or <a href="{{ "blog/testify-migration-guide/" | relURL }}">preview a migration from testify</a>.</p></div>
+      </aside>
+    </div>
+  </div>
 </main>
 {{ end }}

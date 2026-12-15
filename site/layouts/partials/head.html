@@ -1,25 +1,27 @@
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ if .IsHome }}{{ .Site.Title }} — {{ .Site.Params.description }}{{ else }}{{ .Title }} | {{ .Site.Title }}{{ end }}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{ if .IsHome }}gotest: {{ .Site.Params.description }}{{ else }}{{ .Title | markdownify | plainify }} | gotest for Go{{ end }}</title>
   <meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{ .Site.Params.tagline }}{{ end }}">
   {{ with .Description }}{{ if gt (len .) 160 }}{{ warnf "SEO: description is %d chars (max 160) on %s" (len .) $.Path }}{{ end }}{{ end }}
   {{ with .Params.keywords }}<meta name="keywords" content="{{ if reflect.IsSlice . }}{{ delimit . ", " }}{{ else }}{{ . }}{{ end }}">{{ end }}
 
-  {{ $ogImage := (.Params.image | default .Site.Params.ogImage) | absURL }}
+  {{ $card := partial "card.html" . }}{{ $ogImage := $card.Permalink }}
   <meta property="og:type" content="{{ if and (eq .Section "blog") .IsPage }}article{{ else }}website{{ end }}">
   <meta property="og:url" content="{{ .Permalink }}">
-  <meta property="og:title" content="{{ if .IsHome }}gotest — {{ .Site.Params.description }}{{ else }}{{ .Title }}{{ end }}">
+  <meta property="og:title" content="{{ if .IsHome }}gotest: {{ .Site.Params.description }}{{ else }}{{ .Title | markdownify | plainify }}{{ end }}">
   <meta property="og:description" content="{{ with .Description }}{{ . }}{{ else }}{{ .Site.Params.tagline }}{{ end }}">
   <meta property="og:image" content="{{ $ogImage }}">
-  {{ if not .Params.image }}<meta property="og:image:width" content="1024">
-  <meta property="og:image:height" content="572">{{ end }}
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{{ if .IsHome }}Know what your Go tests prove{{ else }}{{ .Title | plainify }}{{ end }}">
 
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="{{ if .IsHome }}gotest — {{ .Site.Params.description }}{{ else }}{{ .Title }}{{ end }}">
+  <meta name="twitter:title" content="{{ if .IsHome }}gotest: {{ .Site.Params.description }}{{ else }}{{ .Title | markdownify | plainify }}{{ end }}">
   <meta name="twitter:description" content="{{ with .Description }}{{ . }}{{ else }}{{ .Site.Params.tagline }}{{ end }}">
   <meta name="twitter:image" content="{{ $ogImage }}">
 
-  <link rel="icon" type="image/svg+xml" href="{{ "mark.svg" | relURL }}">
+  <link rel="icon" type="image/png" href="{{ "images/logo.png" | relURL }}">
+  <script>document.documentElement.classList.add("js")</script>
   <link rel="canonical" href="{{ .Permalink }}">
   {{ with .OutputFormats.Get "RSS" }}<link rel="alternate" type="application/rss+xml" title="{{ $.Site.Title }} Blog" href="{{ .Permalink }}">{{ else }}<link rel="alternate" type="application/rss+xml" title="{{ .Site.Title }} Blog" href="{{ "blog/feed.xml" | absURL }}">{{ end }}
 
@@ -119,5 +121,8 @@
   </script>
 
   {{ end }}
-  {{ $css := resources.Get "css/main.css" | minify | fingerprint }}
+  <link rel="preload" href="{{ "fonts/geist.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ "fonts/geist-mono.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
+  {{ $own := cond .IsHome "css/home.css" "css/pages.css" }}
+  {{ $css := slice (resources.Get "css/base.css") (resources.Get $own) | resources.Concat (cond .IsHome "css/home.bundle.css" "css/pages.bundle.css") | minify | fingerprint }}
   <link rel="stylesheet" href="{{ $css.RelPermalink }}">

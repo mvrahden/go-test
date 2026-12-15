@@ -1,5 +1,9 @@
 {{ define "main" }}
-  <main>
-    {{ .Content }}
-  </main>
+<main id="content" class="article">
+  <header class="head"><div class="wrap"><h1>{{ .Title }}</h1><p class="stand">{{ .Params.lead | default .Description | markdownify }}</p></div></header>
+  <div class="wrap cols">
+    <div class="side-nav"><details open><summary>On this page</summary>{{ .TableOfContents }}</details></div>
+    <article class="prose">{{ .Content }}</article>
+  </div>
+</main>
 {{ end }}

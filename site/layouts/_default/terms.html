@@ -1,14 +1,4 @@
 {{ define "main" }}
-  <header class="blog-header">
-    <h1>Tags</h1>
-    <p>Browse posts by topic.</p>
-  </header>
-
-  <main class="post-list">
-    <ul class="terms-list">
-      {{ range .Pages.ByTitle }}
-      <li><a class="tag" href="{{ .RelPermalink }}">{{ .Title }}</a> <span class="term-count">{{ len .Pages }}</span></li>
-      {{ end }}
-    </ul>
-  </main>
+<main id="content"><section class="head"><div class="wrap"><h1>Tags</h1><p>Articles by kind. The <a href="{{ "guides/" | relURL }}">guides</a> are arranged by subject.</p></div></section>
+<div class="wrap posts"><ul class="tags">{{ range .Pages.ByTitle }}<li><a href="{{ .RelPermalink }}">{{ .Title }}</a> {{ len .Pages }}</li>{{ end }}</ul></div></main>
 {{ end }}

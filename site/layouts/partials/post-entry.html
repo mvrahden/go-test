@@ -1,9 +1,0 @@
-{{ $category := cond (eq .Params.desk "Guides") .Params.topic .Params.desk }}
-<article class="entry" data-keywords="{{ with .Params.keywords }}{{ delimit . " " }}{{ end }}" data-topic="{{ $category }}">
-  <p class="label">{{ $category }}</p>
-  <div>
-    <h2><a href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a></h2>
-    <p>{{ .Description }}</p>
-  </div>
-  <small>{{ .ReadingTime }} min <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "02 Jan 2006" }}</time></small>
-</article>

@@ -1,12 +1,4 @@
 {{ define "main" }}
-  <header class="blog-header">
-    <h1>{{ .Title }}</h1>
-    <p>{{ len .Pages }} post{{ if ne (len .Pages) 1 }}s{{ end }} tagged &ldquo;{{ .Title }}&rdquo;. <a href="{{ "blog/" | relURL }}">All posts &rarr;</a></p>
-  </header>
-
-  <main class="post-list">
-    {{ range .Pages.ByDate.Reverse }}
-    {{ partial "post-entry.html" . }}
-    {{ end }}
-  </main>
+<main id="content"><section class="head"><div class="wrap"><h1>{{ .Title }}</h1><p>{{ len .Pages }} article{{ if ne (len .Pages) 1 }}s{{ end }} with this tag. <a href="{{ "tags/" | relURL }}">All tags</a></p></div></section>
+<div class="wrap posts">{{ range .Pages.ByDate.Reverse }}<article><h2><a href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a></h2><p>{{ .Description }}</p><p class="when"><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 January 2006" }}</time>, {{ .ReadingTime }} minutes</p></article>{{ end }}</div></main>
 {{ end }}

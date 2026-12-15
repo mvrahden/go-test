@@ -1,0 +1,3 @@
+{{- with site.Data.timing -}}
+<a href="{{ site.Params.repoURL }}/blob/main/site/evidence/timing.sh">Five example packages</a> took {{ div (float .gotest) 1000 | lang.FormatNumber 2 }} seconds with gotest and {{ div (float .gotool) 1000 | lang.FormatNumber 2 }} with <code>go test</code>, with warm builds on a six-core Linux machine.
+{{- end -}}

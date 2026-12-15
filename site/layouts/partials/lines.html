@@ -1,0 +1,3 @@
+{{- /* The picked lines of a recorded run, each a span so they can appear in turn. */ -}}
+{{- $i := 0 }}{{ range $l := split (resources.Get (printf "evidence/%s.txt" .file)).Content "\n" }}{{ $hit := false }}{{ range $.pick }}{{ if findRE . $l 1 }}{{ $hit = true }}{{ end }}{{ end }}{{ if $hit }}{{ if $i }}{{ "\n" }}{{ end }}<span class="{{ $.class }}" style="--i:{{ $i }}">{{ $l }}</span>{{ $i = add $i 1 }}{{ end }}{{ end -}}
+{{- if not $i }}{{ errorf "evidence %s: no line matches %v; the recording changed" .file .pick }}{{ end -}}

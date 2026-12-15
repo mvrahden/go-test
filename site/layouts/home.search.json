@@ -1,0 +1,32 @@
+{{- /* Entries: t title, d where it is, u address, k further words, w weight. */ -}}
+{{- $list := slice -}}
+{{- range site.Params.doors }}{{ $list = $list | append (dict "t" .t "d" .d "u" (.u | relURL) "k" (.k | default "") "w" 4 "first" true) }}{{ end -}}
+{{- range where site.RegularPages "Section" "in" (slice "blog" "") -}}
+  {{- if and (ne .Layout "reference") (not .Params.unlisted) -}}
+  {{- $title := .Title | markdownify | plainify | htmlUnescape -}}
+  {{- $words := "" }}{{ with .Params.keywords }}{{ $words = cond (reflect.IsSlice .) (delimit . " ") . }}{{ end -}}
+  {{- $list = $list | append (dict "t" $title "d" .Description "u" .RelPermalink "k" $words "w" 3) -}}
+  {{- $page := . }}{{ range findRE `<h2 id="[^"]+">.*?</h2>` .Content -}}
+    {{- $id := replaceRE `<h2 id="([^"]+)".*` "$1" . -}}
+    {{- $list = $list | append (dict "t" (. | plainify | htmlUnescape) "d" $title "u" (printf "%s#%s" $page.RelPermalink $id)) -}}
+  {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- with site.GetPage "/reference" -}}
+  {{- $ref := . -}}
+  {{- range findRE `(?s)<section class="ref-section" id=.*?</section>` .RawContent -}}
+    {{- $id := index (findRESubmatch `id="([^"]+)"` . 1) 0 1 -}}
+    {{- $head := index (findRESubmatch `<h2>(.*?)</h2>` . 1) 0 1 | htmlUnescape -}}
+    {{- $list = $list | append (dict "t" $head "d" "Reference" "u" (printf "%s#%s" $ref.RelPermalink $id) "w" 2) -}}
+    {{- range findRESubmatch `(?s)<tr><td>(.*?)</td><td>(.*?)</td>` . -}}
+      {{- $t := index . 1 | plainify | htmlUnescape | strings.TrimSpace -}}
+      {{- $list = $list | append (dict "t" $t "d" (index . 2 | plainify | htmlUnescape | truncate 130 | htmlUnescape | htmlUnescape) "u" (printf "%s?entry=%s#%s" $ref.RelPermalink (urlquery $t) $id) "k" $head "w" 1) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- with site.GetPage "/reference" }}{{ $u := printf "%s#cli" .RelPermalink -}}
+  {{- range slice "-v" "-race" "-cover" "-count" "-run" "-skip" "-list" "-json" "-short" "-timeout" -}}
+    {{- $list = $list | append (dict "t" . "d" "A go test flag; gotest takes it with the same meaning" "u" $u "k" "flag option" "w" 5) -}}
+  {{- end -}}
+{{- end -}}
+{{- $list | jsonify -}}

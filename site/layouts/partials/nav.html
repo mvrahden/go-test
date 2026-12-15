@@ -1,30 +1,21 @@
-<header class="site-header">
-  <nav class="mast wrap" aria-label="Main">
-    <a class="brand" href="{{ .Site.Home.RelPermalink }}">
-      <img src="{{ "mark.svg" | relURL }}" width="36" height="36" alt="">gotest
-    </a>
-    <a class="repo" href="{{ .Site.Params.repoURL }}">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .7a11.5 11.5 0 0 0-3.63 22.42c.58.1.79-.25.79-.55v-2.14c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.25.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.16 1.18a11 11 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.09 0 4.42-2.7 5.4-5.25 5.69.42.36.78 1.06.78 2.14v3.13c0 .3.21.66.79.55A11.5 11.5 0 0 0 12 .7"/></svg>GitHub ↗
-    </a>
-    <button class="menu" hidden aria-controls="navigation" aria-expanded="false" aria-label="Toggle navigation">
-      <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
-    </button>
-    <div id="navigation">
-      <a href="{{ "start/" | relURL }}" {{ if eq .Layout "guide" }}aria-current="page"{{ end }}>Get started</a>
-      <a href="{{ "guides/" | relURL }}" {{ if or (eq .Layout "guides") (eq .Params.desk "Guides") }}aria-current="page"{{ end }}>Guides</a>
-      <a href="{{ "reference/" | relURL }}" {{ if eq .Title "Reference" }}aria-current="page"{{ end }}>Reference</a>
-      <a href="{{ "blog/" | relURL }}" {{ if and (eq .Section "blog") (ne .Params.desk "Guides") }}aria-current="page"{{ end }}>Journal</a>
-    </div>
+{{- $here := "" -}}
+{{- if eq .Params.page "start" }}{{ $here = "start" }}
+{{- else if eq .Params.page "compare" }}{{ $here = "compare" }}
+{{- else if eq .Layout "reference" }}{{ $here = "reference" }}
+{{- else if or (eq .Params.page "guides") (eq .Params.desk "Guides") }}{{ $here = "guides" }}
+{{- else if eq .Section "blog" }}{{ $here = "blog" }}{{ end -}}
+<div class="top"><header class="mast">
+  <a class="name" href="{{ .Site.Home.RelPermalink }}"{{ if .IsHome }} aria-current="page"{{ end }}><img src="{{ "images/logo.png" | relURL }}" width="36" height="36" alt="">gotest</a>
+  <nav aria-label="Main" id="navigation">
+    {{- range slice (slice "guides" "guides/" "Guides") (slice "reference" "reference/" "Reference") (slice "compare" "compare/" "Compare") (slice "blog" "blog/" "Blog") }}
+    <a href="{{ index . 1 | relURL }}"{{ if eq (index . 0) $here }} aria-current="{{ if eq $here "guides" "blog" }}true{{ else }}page{{ end }}"{{ end }}>{{ index . 2 }}</a>
+    {{- end }}
+    <button class="only" type="button" data-search hidden>Search</button>
+    <a class="only" href="{{ .Site.Params.repoURL }}">GitHub</a>
   </nav>
-</header>
-<script>
-  const menu = document.querySelector('.menu');
-  menu.hidden = false;
-  menu.onclick = () => menu.setAttribute('aria-expanded',menu.getAttribute('aria-expanded') !== 'true');
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
-      menu.setAttribute('aria-expanded', 'false');
-      menu.focus();
-    }
-  });
-</script>
+  <a class="ver" href="{{ .Site.Params.repoURL }}/releases" aria-label="{{ .Site.Params.version }} release notes">{{ .Site.Params.version }}</a>
+  <button class="icon find" type="button" data-search hidden aria-label="Search" aria-keyshortcuts="/"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M14 14l4 4M16 9A7 7 0 112 9a7 7 0 0114 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  <a class="icon gh" href="{{ .Site.Params.repoURL }}" aria-label="gotest on GitHub"><svg viewBox="0 0 16 16" width="21" height="21" aria-hidden="true"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a>
+  <a class="start" href="{{ "start/" | relURL }}"{{ if eq $here "start" }} aria-current="page"{{ end }}>Get started</a>
+  <button class="menu" type="button" aria-controls="navigation" aria-expanded="false" aria-label="Menu"><i></i><i></i></button>
+</header></div>

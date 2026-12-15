@@ -1,15 +1,19 @@
 {{ define "main" }}
-<main class="wrap journal">
-  <header class="journal-head">
-    <h1>Guides</h1>
-    <a href="{{ "reference/" | relURL }}">Search the API and flags →</a>
-  </header>
-  <div class="guide-links">
-    <a href="{{ "start/" | relURL }}">Evaluate gotest <span>→</span></a>
-    <a href="{{ "blog/zero-to-suite/" | relURL }}">Write your first suite <span>→</span></a>
-    <a href="{{ "blog/testify-migration-guide/" | relURL }}">Migrate from testify <span>→</span></a>
+<main id="content">
+<section class="head hub"><div class="art" aria-hidden="true"></div><div class="wrap"><h1>Guides</h1><p>Each subject starts with the guide to read first. <a href="{{ "start/" | relURL }}">Never run gotest before?</a></p></div></section>
+<div class="wrap">
+  {{ range .Site.Params.topics }}
+  <section class="shelf" aria-labelledby="{{ .title | urlize }}">
+    <h2 id="{{ .title | urlize }}">{{ .title }}</h2>
+    <ol>{{ range sort (where (where site.RegularPages "Params.desk" "Guides") "Params.topic" .topic) "Params.floor" "asc" }}
+      <li><a href="{{ .RelPermalink }}"><b>{{ .Title | markdownify }}</b><span>{{ .Params.short | default .Description }}</span></a></li>{{ end }}
+    </ol>
+  </section>{{ end }}
+  <div class="under">
+    <div><h2>Look something up</h2><p>Every hook, assertion, flag and lint rule with its exact behavior is in the <a href="{{ "reference/" | relURL }}">reference</a>. Press <kbd>/</kbd> on any page to search all of it.</p></div>
+    <div><h2>Read working code</h2><p>The repository has <a href="{{ .Site.Params.repoURL }}/tree/main/examples">examples that run as they are</a>: a cart, a repository, a search index, a server two packages share.</p></div>
+    <div><h2>Read about testing</h2><p>The <a href="{{ "blog/" | relURL }}">blog</a> has field studies, design notes and opinions, useful without gotest too.</p></div>
   </div>
-  {{ partial "library.html" (dict "pages" (where .Site.RegularPages "Params.desk" "Guides") "group" "topic" "label" "Topic") }}
+</div>
 </main>
 {{ end }}
-{{ define "scripts" }}{{ partial "library-script.html" . }}{{ end }}
