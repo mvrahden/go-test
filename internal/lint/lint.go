@@ -936,7 +936,8 @@ func collectInterproceduralEscape(info *types.Info, call *ast.CallExpr, tVars, g
 		w, ok := wrapperEscape(info, h.arg)
 		if !ok {
 			if id, isID := ast.Unparen(h.arg).(*ast.Ident); isID {
-				w = cmp.Or(tVars[id.Name], gotestTVars[id.Name])
+				// An It or When callback's T is the suite method's too.
+				w = cmp.Or(tVars[id.Name], gotestTVars[id.Name], gotestWrapperType(info.TypeOf(id)))
 			}
 		}
 		if w == "" {
@@ -988,6 +989,16 @@ func assertionFuncName(pass *analysis.Pass, fun ast.Expr) string {
 		return ""
 	}
 	return fn.Name()
+}
+
+// gotestWrapperType names the gotest wrapper t is: "T", "B", "F", or "".
+func gotestWrapperType(t types.Type) string {
+	for _, w := range []string{"T", "B", "F"} {
+		if namedPtrType(t, gotestImportPath, w) {
+			return w
+		}
+	}
+	return ""
 }
 
 // gotestWrapperOf names the gotest wrapper a parameter field is typed as:

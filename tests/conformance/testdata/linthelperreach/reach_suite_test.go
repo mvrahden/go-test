@@ -217,3 +217,8 @@ type SharedTestSuite struct{}
 func (s *SharedTestSuite) TestRead(t *gotest.T) { readCache() }
 
 func readCache() { _ = cache }
+
+// TestInIt hands an It callback's T to the helper.
+func (s *CleanupTestSuite) TestInIt(t *gotest.T) {
+	t.It("registers", func(it *gotest.T) { helpers.RegisterCleanup(it) })
+}

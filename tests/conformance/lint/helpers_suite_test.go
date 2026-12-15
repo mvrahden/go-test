@@ -22,8 +22,11 @@ const (
 func (s *LinterHelpersTestSuite) TestCleanupInAnotherPackage(t *gotest.T) {
 	t.When("a suite method hands its t to a helper of another package of its module that registers a Cleanup through t.T()", func(w *gotest.T) {
 		w.It("suite-lifecycle reports the call to the helper, naming it and the line of the Cleanup", func(it *gotest.T) {
-			gotest.Contains(it, ruleFindings(it, ".", helperReachPkg),
-				"suite-lifecycle "+reachFile+"15:56: use AfterEach or AfterAll for cleanup — T.Cleanup bypasses suite lifecycle; reached through helpers.RegisterCleanup at helpers.go:12")
+			got := ruleFindings(it, ".", helperReachPkg)
+			const msg = ": use AfterEach or AfterAll for cleanup — T.Cleanup bypasses suite lifecycle; reached through helpers.RegisterCleanup at helpers.go:12"
+			gotest.Contains(it, got, "suite-lifecycle "+reachFile+"15:56"+msg)
+			// Handed an It callback's T.
+			gotest.Contains(it, got, "suite-lifecycle "+reachFile+"223:41"+msg)
 		})
 		w.It("a nolint comment on the Cleanup in the helper's package leaves the call unreported", func(it *gotest.T) {
 			gotest.Empty(it, findingsAt(ruleFindings(it, ".", helperReachPkg), reachFile+"17:"))
