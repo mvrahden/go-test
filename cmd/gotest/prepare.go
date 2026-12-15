@@ -18,6 +18,9 @@ type prepareOutput struct {
 	OverlayFile string `json:"overlayFile"`
 	Dir         string `json:"dir"`
 	StateFile   string `json:"stateFile,omitempty"`
+	// Tags are the build tags the overlay was generated under; a build
+	// without them leaves its harness out.
+	Tags string `json:"tags,omitempty"`
 }
 
 func runPrepare(inv Invocation) int { //nolint:gocritic // hugeParam: stable API
@@ -82,6 +85,7 @@ func runPrepare(inv Invocation) int { //nolint:gocritic // hugeParam: stable API
 		Version:     about.ResolvedVersion(),
 		OverlayFile: filepath.Join(overlay.OverlayDir, "overlay.json"),
 		Dir:         overlay.WorkDir,
+		Tags:        tags,
 	}
 	if setupProc != nil {
 		out.StateFile = setupProc.StateFile()

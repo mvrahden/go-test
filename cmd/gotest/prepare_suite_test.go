@@ -37,10 +37,11 @@ type prepareOutput struct {
 	OverlayFile string `json:"overlayFile"`
 	Dir         string `json:"dir"`
 	StateFile   string `json:"stateFile"`
+	Tags        string `json:"tags"`
 }
 
 func (s *PrepareCLITestSuite) TestPrepare(t *gotest.T) {
-	cmd := exec.Command(s.cli.binary, "prepare", "./tests/sharedfixture/standalone/") //nolint:gosec // G204: controlled binary with fixed args
+	cmd := exec.Command(s.cli.binary, "prepare", "-tags=preparetag", "./tests/sharedfixture/standalone/") //nolint:gosec // G204: controlled binary with fixed args
 	cmd.Dir = s.cli.repoRoot
 	cmd.Env = append(cliEnviron(), "GOTEST_CI=0")
 	stdout, err := cmd.StdoutPipe()
@@ -82,6 +83,10 @@ func (s *PrepareCLITestSuite) TestPrepare(t *gotest.T) {
 		gotest.NotEmpty(it, out.StateFile)
 		_, err := os.Stat(out.StateFile)
 		gotest.NoError(it, err)
+	})
+
+	t.It("names the tags a build needs to hold the overlay's harness", func(it *gotest.T) {
+		gotest.Equal(it, "preparetag", out.Tags)
 	})
 
 	gotest.NoError(t, testkit.Interrupt(cmd, tree))

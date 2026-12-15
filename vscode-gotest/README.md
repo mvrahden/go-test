@@ -327,7 +327,7 @@ These can be set in `.vscode/settings.json` per workspace folder:
 | `gotest.cliPath` | `""` | Path to a gotest binary (overrides all other resolution) |
 | `gotest.modulePath` | `github.com/mvrahden/go-test/cmd/gotest` | Package path of the gotest CLI |
 | `gotest.suggestToolDirective` | `true` | Offer once per folder to declare the pinned CLI as a tool in `go.mod` |
-| `gotest.buildTags` | `""` | Comma-separated Go build tags (e.g. `integration,e2e`) |
+| `gotest.buildTags` | `""` | Comma-separated Go build tags (e.g. `integration,e2e`), for discovery, runs and debugging |
 | `gotest.testFlags` | `[]` | Additional flags passed to gotest (`--` prefixed) and `go test` (`-` prefixed) |
 | `gotest.buildFlags` | `[]` | Additional build flags passed to Delve |
 | `gotest.discoverOnSave` | `true` | Re-discover tests when `_test.go` files change |

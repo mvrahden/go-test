@@ -203,6 +203,20 @@ describe("DebugLauncher", () => {
     expect(stopped(0)).toBe(false);
   });
 
+  it.each([
+    ["the tags prepare names", { buildTags: "other" }, '"tags":"a,b",', "a,b"],
+    ["the setting's under an older CLI", { buildTags: "a, b" }, "", "a,b"],
+  ])("builds the overlay under %s", async (_, config, tags, want) => {
+    h.config = { ...config, buildFlags: ["-race"] };
+    h.script.once = [
+      daemon(`{${tags}"overlayFile":"/tmp/overlay.json","dir":"/ws/pkg"}\n`),
+    ];
+    await debugItems(launcher, token());
+    expect(launchedConfig().buildFlags).toBe(
+      `-overlay=/tmp/overlay.json -tags=${want} -race`,
+    );
+  });
+
   it("passes no run filter and no env when there is neither", async () => {
     h.script.once = [daemon()];
     await debugItems(launcher, token());

@@ -42,6 +42,19 @@ func (s *StaleGeneratedTestSuite) TestBuildTags(t *gotest.T) {
 			gotest.Zero(it, untagged.Verdict("TestTaggedTestSuite/TestRuns"), "stdout: %s", untagged.Stdout)
 		})
 	})
+
+	t.When("a suite file is built only with the race detector and discover is given -race", func(w *gotest.T) {
+		w.It("lists its suite, and without -race does not", func(it *gotest.T) {
+			const dir, name = "../testdata/shapes/raceonly/", `"name":"RacedTestSuite"`
+			raced, err := testkit.RunCLI(it.Context(), ".", "discover", "-race", dir)
+			gotest.NoError(it, err)
+			gotest.Contains(it, raced.Stdout, name, "stderr: %s", raced.Stderr)
+			plain, err := testkit.RunCLI(it.Context(), ".", "discover", dir)
+			gotest.NoError(it, err)
+			gotest.NotContains(it, plain.Stdout, name)
+			gotest.Contains(it, plain.Stdout, `"name":"AlwaysTestSuite"`)
+		})
+	})
 }
 
 // checkReads checks discover and spec --static list the package's current

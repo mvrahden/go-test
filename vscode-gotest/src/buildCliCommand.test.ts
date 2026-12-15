@@ -298,6 +298,16 @@ describe("buildCliCommand", () => {
       );
       expect(version.args).toEqual(["version", "--json", "-tags=integration"]);
     });
+
+    it("reads the suites and scenarios with the runs' race detector", async () => {
+      mockConfigValues.set("testFlags", ["--parallel=4", "-race", "-count=1"]);
+      for (const sub of ["discover", "scenarios"]) {
+        const cmd = await buildCliCommand([sub, "./..."], "/workspace");
+        expect(cmd.args).toEqual([sub, "./...", "-tags=integration", "-race"]);
+      }
+      const spec = await buildCliCommand(["spec", "./..."], "/workspace");
+      expect(spec.args).toEqual(["spec", "./...", "-tags=integration"]);
+    });
   });
 
   describe("step 1: cliPath override", () => {

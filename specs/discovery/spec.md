@@ -176,7 +176,7 @@ gotest generate SHALL write, for every package it is given, a harness that holds
 - **AND** a run of the same packages still runs the focused method alone
 
 ### Requirement: Stale generated files and build constraints
-A generated file left on disk by an earlier generate SHALL neither break nor be compiled into a run and SHALL be read past by discover and spec; --tags SHALL select the suite files built with that tag.
+A generated file left on disk by an earlier generate SHALL neither break nor be compiled into a run and SHALL be read past by discover and spec; --tags SHALL select the suite files built with that tag, and discover SHALL read the files a build with its -race, -msan or -asan flag holds.
 
 #### Scenario: A stale generated file
 - **WHEN** a package holds a generated file from an earlier generate
@@ -186,6 +186,10 @@ A generated file left on disk by an earlier generate SHALL neither break nor be 
 #### Scenario: A build-constrained suite file
 - **WHEN** a suite file carries a build constraint
 - **THEN** --tags= selects the files built with that tag
+
+#### Scenario: A suite file for the race detector
+- **WHEN** a suite file is built only with the race detector and discover is given -race
+- **THEN** lists its suite, and without -race does not
 
 ### Requirement: Discovery builds no test package
 Reading the suites of a package SHALL NOT make the go command build its test variants or its test main: after a change to a test file, discover, lint and the discovery step of a run add nothing for that package to the build cache. The one exception is a package whose type-checked files import "C": cgo's generated files come only from a compiled listing, which adds a small record to the build cache for each test variant and test main, though it still compiles none of them.

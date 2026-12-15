@@ -1429,6 +1429,7 @@ shards of one run do not add up to every mutant exactly once.
 | `hello-keeps-version-1` | the runtime says hello with version 1 while it reports its functions | cli conformance: the suite that exits 0 inside its last test passes |
 | `result-line-must-stand-alone` | a result line that ends a longer line of stdout is not read as one | cli conformance: the run under the wrapper that closes descriptor 3 exits 2 |
 | `counts-file-closed-without-the-subtest-record` | without testing's record of subtests the runtime opens no counts file | gotest: the counts file is not opened once the record is taken away |
+| `discover-race-flag-dropped` | discover drops `-race` | discovery conformance: the suite only a race build holds is not listed |
 
 ## Adding a mutant
 

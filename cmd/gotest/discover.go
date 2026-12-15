@@ -14,6 +14,7 @@ import (
 	"github.com/mvrahden/go-test/internal/about"
 	"github.com/mvrahden/go-test/internal/gotestast"
 	"github.com/mvrahden/go-test/internal/gotestgen"
+	"github.com/mvrahden/go-test/internal/gotestrunner"
 	"github.com/mvrahden/go-test/internal/lint"
 )
 
@@ -110,16 +111,13 @@ func runDiscover(inv Invocation) int { //nolint:gocritic // hugeParam: stable AP
 		fmt.Fprintf(os.Stderr, "FAIL: %s\n", err)
 		return 2
 	}
-	tags, remaining := extractTagsFlag(args)
-	patterns, err := ExtractPackagePatterns(remaining)
+	patterns, err := ExtractPackagePatterns(args)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "FAIL: %s\n", err)
 		return 2
 	}
-	var buildFlags []string
-	if tags != "" {
-		buildFlags = append(buildFlags, "-tags="+tags)
-	}
+	// -race and its like choose files as -tags does.
+	buildFlags := gotestrunner.StripNonLoadFlags(gotestrunner.ClassifyGoTestArgs(args).BuildFlags)
 
 	out, err := discover(patterns, buildFlags)
 	if err != nil {

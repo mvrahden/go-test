@@ -139,4 +139,6 @@ export interface PrepareOutput {
   overlayFile: string;
   dir: string;
   stateFile?: string;
+  // The build tags the overlay was generated under; absent from an older CLI.
+  tags?: string;
 }
