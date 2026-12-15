@@ -12,13 +12,12 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 )
 
-// checkBenchLoop flags a suite Benchmark* method whose body never touches
-// b.Loop() or b.N — i.e. it never actually iterates, so nothing is
-// measured. Only pointer-receiver methods on a discovered suite are
-// considered; a non-pointer-receiver suite method is already flagged by
-// the Receiver rule and would never be dispatched as a benchmark anyway.
-func checkBenchLoop(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo) {
-	reach := buildLoopReach(pass, insp, 5)
+// checkBenchLoop flags a suite Benchmark* method that never touches b.Loop()
+// or b.N, itself or through the helpers it hands b to, so nothing is
+// measured. A helper lint cannot read counts as looping. Only
+// pointer-receiver methods on a discovered suite are considered; a
+// non-pointer-receiver suite method is already flagged by the Receiver rule.
+func checkBenchLoop(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo, r *reach) {
 	insp.Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(n ast.Node) {
 		fd := n.(*ast.FuncDecl)
 		if fd.Body == nil || !isPointerReceiver(fd.Recv) {
@@ -36,17 +35,18 @@ func checkBenchLoop(pass *analysis.Pass, insp *inspector.Inspector, suites map[s
 		}
 
 		param := benchParamName(fd)
-		if param == "" || benchBodyUsesLoopOrN(fd.Body, param) || reach.handsOff(fd.Body, newWrapperRecv(fd.Body, param, "B")) {
+		if param == "" || benchBodyUsesLoopOrN(fd.Body, param) || r.handsOff(fd.Body, newWrapperRecv(fd.Body, param, "B"), loopsOn) {
 			return
 		}
 
-		report(pass, BenchLoop, funcHeader(fd),
+		r.report(BenchLoop, headerSite(fd),
 			"benchmark %s never calls b.Loop() — nothing is measured", recvName+"."+methodName)
 	})
 }
 
 // checkBenchFixtureIO flags a suite Benchmark* method that reads a
-// fixture-typed field from inside its measured loop. gotest's generated
+// fixture-typed field from inside its measured loop, itself or through a
+// call it hands the receiver to. gotest's generated
 // wrapper fences the timer around BeforeEach/AfterEach (b.StopTimer() ...
 // BeforeEach ... b.StartTimer(); b.ResetTimer(); method), so fixture setup
 // itself is never measured — that structural guarantee is what the docs
@@ -54,7 +54,7 @@ func checkBenchLoop(pass *analysis.Pass, insp *inspector.Inspector, suites map[s
 // reading fixture-backed state *inside* the loop: if the fixture is backed
 // by a database or a network service, that read times whatever backs the
 // fixture, not the code under test.
-func checkBenchFixtureIO(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo) {
+func checkBenchFixtureIO(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo, r *reach) {
 	insp.Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(n ast.Node) {
 		fd := n.(*ast.FuncDecl)
 		if fd.Body == nil || !isPointerReceiver(fd.Recv) {
@@ -91,22 +91,25 @@ func checkBenchFixtureIO(pass *analysis.Pass, insp *inspector.Inspector, suites 
 
 		field := findFixtureRead(region, recvIdent, suite.fixtureFields)
 		if field == "" {
+			field = handedFixtureRead(r, region, recvIdent, suite.fixtureFields)
+		}
+		if field == "" {
 			return
 		}
 
-		report(pass, BenchFixtureIO, funcHeader(fd),
+		r.report(BenchFixtureIO, headerSite(fd),
 			"benchmark %s reads fixture-backed state %s inside the measured loop — hoist the read above the loop, or you are timing whatever backs the fixture",
 			recvName+"."+methodName, recvIdent+"."+field)
 	})
 }
 
 // checkBenchWait flags waiting primitives inside the measured loop of a
-// Benchmark* suite method: time.Sleep and gotest's Eventually/Consistently
-// pollers. The loop then times the wait, not the code — a result that says
+// Benchmark* suite method, called there or by a function called there:
+// time.Sleep and gotest's Eventually/Consistently pollers. The loop then times the wait, not the code — a result that says
 // nothing about the operation being benchmarked. Settling belongs above
 // the loop; a property that needs polling belongs in a test, not a
 // benchmark.
-func checkBenchWait(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo) {
+func checkBenchWait(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo, r *reach) {
 	insp.Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(n ast.Node) {
 		fd := n.(*ast.FuncDecl)
 		if fd.Body == nil || !isPointerReceiver(fd.Recv) {
@@ -137,10 +140,18 @@ func checkBenchWait(pass *analysis.Pass, insp *inspector.Inspector, suites map[s
 			if !ok {
 				return true
 			}
+			const msg = "benchmark %s calls %s inside the measured loop — this times the wait, not the code; move it outside the loop"
 			if name := waitingCallName(pass, call); name != "" {
-				report(pass, BenchWait, call,
-					"benchmark %s calls %s inside the measured loop — this times the wait, not the code; move it outside the loop",
-					recvName+"."+methodName, name)
+				r.report(BenchWait, site{pos: call.Pos(), end: call.End(), name: name}, msg, recvName+"."+methodName, name)
+			}
+			if eff := r.effects(call); eff != nil {
+				for _, w := range eff.waits.sorted() {
+					// A wait in the code under test is what the benchmark
+					// measures; only one its test files hold is the benchmark's.
+					if w.via == "" && strings.HasSuffix(pass.Fset.Position(w.pos).Filename, "_test.go") {
+						r.report(BenchWait, w, msg, recvName+"."+methodName, w.name)
+					}
+				}
 			}
 			return true
 		})
@@ -371,95 +382,25 @@ func benchBodyUsesLoopOrN(body *ast.BlockStmt, param string) bool {
 	return found
 }
 
-// loopReach marks the package's functions that loop on a parameter: they
-// name Loop or N on it, or hand it to one that does.
-type loopReach struct {
-	pass  *analysis.Pass
-	loops map[*types.Func]map[int]bool // parameter index → loops
-	known map[*types.Func]bool         // declared with a body in this package
-}
-
-// buildLoopReach reads every function of the package once, then follows
-// hand-offs between them for at most maxDepth rounds.
-func buildLoopReach(pass *analysis.Pass, insp *inspector.Inspector, maxDepth int) *loopReach {
-	r := &loopReach{pass: pass, loops: map[*types.Func]map[int]bool{}, known: map[*types.Func]bool{}}
-	type benchParam struct {
-		fn   *types.Func
-		body *ast.BlockStmt
-		name string
-		idx  int
-	}
-	var pending []benchParam
-	insp.Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(n ast.Node) {
-		fd := n.(*ast.FuncDecl)
-		fn, ok := pass.TypesInfo.Defs[fd.Name].(*types.Func)
-		if !ok || fd.Body == nil {
-			return
-		}
-		r.known[fn] = true
-		for name, idx := range flattenParams(fd.Type.Params) {
-			if name == "_" || !isBenchHandle(pass.TypesInfo.TypeOf(paramIdent(fd, name))) {
-				continue
-			}
-			if benchBodyUsesLoopOrN(fd.Body, name) {
-				r.mark(fn, idx)
-				continue
-			}
-			pending = append(pending, benchParam{fn, fd.Body, name, idx})
-		}
-	})
-	for range maxDepth {
-		marked := false
-		rest := pending[:0]
-		for _, p := range pending {
-			if r.handOff(p.body, newWrapperRecv(p.body, p.name, "B"), false) {
-				r.mark(p.fn, p.idx)
-				marked = true
-				continue
-			}
-			rest = append(rest, p)
-		}
-		pending = rest
-		if !marked {
-			break
-		}
-	}
-	return r
-}
-
-func (r *loopReach) mark(fn *types.Func, idx int) {
-	if r.loops[fn] == nil {
-		r.loops[fn] = map[int]bool{}
-	}
-	r.loops[fn][idx] = true
-}
-
-// handsOff reports whether body passes what recv matches to a call that
-// loops on it, or to one lint cannot read.
-func (r *loopReach) handsOff(body *ast.BlockStmt, recv wrapperRecv) bool {
-	return r.handOff(body, recv, true)
-}
-
-// handOff is handsOff; unread counts a callee lint cannot read as a
-// hand-off. gotest's own functions are never one: they assert, they do not
-// loop.
-func (r *loopReach) handOff(body *ast.BlockStmt, recv wrapperRecv, unread bool) bool {
-	found := false
-	ast.Inspect(body, func(n ast.Node) bool {
-		if found {
-			return false
-		}
+// handedFixtureRead is the smallest fixture field a call in region reads on
+// the receiver recv it is handed, as argument or as its own receiver; "" if
+// none does.
+func handedFixtureRead(r *reach, region *ast.BlockStmt, recv string, fields map[string]bool) string {
+	found := ""
+	ast.Inspect(region, func(n ast.Node) bool {
 		call, ok := n.(*ast.CallExpr)
 		if !ok {
 			return true
 		}
-		for i, arg := range call.Args {
-			if !recv.matches(arg) {
+		for _, h := range r.handoffs(call) {
+			id, ok := ast.Unparen(h.arg).(*ast.Ident)
+			if !ok || id.Name != recv || h.eff == nil {
 				continue
 			}
-			if r.callLoops(call, i, unread) {
-				found = true
-				return false
+			for name := range h.eff.fields {
+				if fields[name] && (found == "" || name < found) {
+					found = name
+				}
 			}
 		}
 		return true
@@ -467,43 +408,10 @@ func (r *loopReach) handOff(body *ast.BlockStmt, recv wrapperRecv, unread bool) 
 	return found
 }
 
-// callLoops reports whether call's argument i reaches a loop.
-func (r *loopReach) callLoops(call *ast.CallExpr, i int, unread bool) bool {
-	var id *ast.Ident
-	switch fun := ast.Unparen(call.Fun).(type) {
-	case *ast.Ident:
-		id = fun
-	case *ast.SelectorExpr:
-		id = fun.Sel
-	case *ast.IndexExpr: // an instantiated generic function
-		id = calleeIdent(fun.X)
-	case *ast.IndexListExpr:
-		id = calleeIdent(fun.X)
-	}
-	var obj types.Object
-	if id != nil {
-		obj = r.pass.TypesInfo.Uses[id]
-	}
-	switch obj := obj.(type) {
-	case *types.Func:
-		fn := obj.Origin()
-		switch {
-		case fn.Pkg() == r.pass.Pkg:
-			if !r.known[fn] {
-				return unread // an interface method
-			}
-			if sig, ok := fn.Type().(*types.Signature); ok && sig.Variadic() && i >= sig.Params().Len()-1 {
-				i = sig.Params().Len() - 1
-			}
-			return r.loops[fn][i]
-		case fn.Pkg() != nil && fn.Pkg().Path() == gotestImportPath:
-			return false
-		}
-		return unread
-	case *types.Builtin, *types.TypeName:
-		return false // append, a conversion
-	}
-	return unread // a function value
+// headerSite is fd's header as a reported site.
+func headerSite(fd *ast.FuncDecl) site {
+	h := funcHeader(fd)
+	return site{pos: h.Pos(), end: h.End(), name: fd.Name.Name}
 }
 
 func calleeIdent(e ast.Expr) *ast.Ident {
@@ -512,18 +420,6 @@ func calleeIdent(e ast.Expr) *ast.Ident {
 		return e
 	case *ast.SelectorExpr:
 		return e.Sel
-	}
-	return nil
-}
-
-// paramIdent is the identifier that declares parameter name of fd.
-func paramIdent(fd *ast.FuncDecl, name string) *ast.Ident {
-	for _, field := range fd.Type.Params.List {
-		for _, id := range field.Names {
-			if id.Name == name {
-				return id
-			}
-		}
 	}
 	return nil
 }

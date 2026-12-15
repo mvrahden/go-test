@@ -7,15 +7,18 @@ import (
 	"fmt"
 	"go/ast"
 	"go/token"
+	"go/types"
 	"io"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/mvrahden/go-test/internal/about"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/checker"
+	"golang.org/x/tools/go/packages"
 )
 
 // Finding is one lint diagnostic with a resolved position, for drivers that
@@ -95,14 +98,21 @@ func analyze(ctx context.Context, t *Targets, overlay map[string][]byte) (*Resul
 		return nil, err
 	}
 
-	// dropped-case judges a case over both test packages of its directory.
-	defer registerDirCases(pkgs)()
-	graph, err := checker.Analyze([]*analysis.Analyzer{Analyzer}, pkgs, nil)
+	graph, err := analyzePackages(pkgs)
 	if err != nil {
 		return nil, fmt.Errorf("analyze: %w", err)
 	}
 	noteAnalyzed(graph.Roots)
 	return newResult(graph)
+}
+
+// analyzePackages runs the analyzer over pkgs, the targets of one load.
+func analyzePackages(pkgs []*packages.Package) (*checker.Graph, error) {
+	// dropped-case judges a case over both test packages of its directory.
+	defer registerDirCases(pkgs)()
+	defer registerRoots(pkgs)()
+	completeForChecker(pkgs)
+	return checker.Analyze([]*analysis.Analyzer{Analyzer}, pkgs, nil)
 }
 
 // newResult reads the findings of graph's roots.
@@ -252,4 +262,50 @@ func (r *Result) WriteSuppressionsJSON(w io.Writer) error {
 		doc.Suppressions = []Suppression{}
 	}
 	return json.NewEncoder(w).Encode(doc)
+}
+
+// rootSets holds, per file set of a gotest lint run, the packages it lints;
+// the analyzer only exports facts for the others.
+var rootSets sync.Map // *token.FileSet → map[*types.Package]bool
+
+func registerRoots(pkgs []*packages.Package) (forget func()) {
+	if len(pkgs) == 0 || pkgs[0].Fset == nil {
+		return func() {}
+	}
+	roots := map[*types.Package]bool{}
+	for _, p := range pkgs {
+		roots[p.Types] = true
+	}
+	fset := pkgs[0].Fset
+	rootSets.Store(fset, roots)
+	return func() { rootSets.Delete(fset) }
+}
+
+// factsOnly reports whether pass reads a dependency gotest lint does not
+// lint: its findings are dropped, so only its facts are worth the work.
+// Under another driver every pass is linted.
+func factsOnly(pass *analysis.Pass) bool {
+	roots, ok := rootSets.Load(pass.Fset)
+	return ok && !roots.(map[*types.Package]bool)[pass.Pkg]
+}
+
+// completeForChecker gives a dependency read from export data the fields the
+// checker asks of every package it visits for facts; it has no files, so the
+// analyzer reads nothing there.
+func completeForChecker(pkgs []*packages.Package) {
+	if len(pkgs) == 0 {
+		return
+	}
+	fset, sizes := pkgs[0].Fset, pkgs[0].TypesSizes
+	packages.Visit(pkgs, nil, func(p *packages.Package) {
+		if p.Fset == nil {
+			p.Fset = fset
+		}
+		if p.TypesSizes == nil {
+			p.TypesSizes = sizes
+		}
+		if p.Types == nil {
+			p.Types = types.NewPackage(p.PkgPath, p.Name)
+		}
+	})
 }

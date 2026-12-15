@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/lint LinterHelpers .* / fixture-hook-call reports the call in the helper( / .*)? \(
+Clause: when a suite method hands a fixture it holds to a helper that calls the fixture's BeforeEach → fixture-hook-call reports the call in the helper
+--- a/internal/lint/hookcall.go
++++ b/internal/lint/hookcall.go
+@@ -46,7 +46,7 @@
+ 					continue
+ 				}
+ 				for _, s := range h.eff.hooks.sorted() {
+-					if !ownConnectVia(name, fd.Name.Name, s, pass, h.arg, recv) {
++					if false && !ownConnectVia(name, fd.Name.Name, s, pass, h.arg, recv) {
+ 						r.report(FixtureHookCall, s, msg, s.name)
+ 					}
+ 				}

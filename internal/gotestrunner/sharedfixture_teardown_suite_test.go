@@ -97,8 +97,9 @@ func startSlowTeardown(t *gotest.T, delay, budget time.Duration) (proc *gotestru
 	t.Setenv(fixtures.EnvSlowTeardownDelay, delay.String())
 	t.Setenv(fixtures.EnvSlowTeardownMarker, marker)
 
+	// The test's context ends with the test, so a call that never reaches
+	// cancel still releases it.
 	ctx, cancel := context.WithCancel(t.Context())
-	t.T().Cleanup(cancel)
 
 	proc, err := gotestrunner.StartSharedFixtures(ctx, t.TempDir(), slowTeardownFixture(), budget)
 	gotest.NoError(t, err, "starting the shared fixture subprocess")

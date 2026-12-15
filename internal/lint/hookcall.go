@@ -18,9 +18,11 @@ var harnessHooks = map[string]bool{
 }
 
 // checkFixtureHookCall reports a suite or fixture method calling a hook of
-// its own or of a fixture it holds: the harness calls it too. A fixture the
-// method builds itself is not the harness's, so its calls are not reported.
-func checkFixtureHookCall(pass *analysis.Pass, insp *inspector.Inspector) {
+// its own or of a fixture it holds, itself or through a helper it hands the
+// fixture to: the harness calls it too. A fixture the method builds itself is
+// not the harness's, so its calls are not reported.
+func checkFixtureHookCall(pass *analysis.Pass, insp *inspector.Inspector, r *reach) {
+	const msg = "%s is called by the harness; calling it here runs it twice"
 	insp.Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(n ast.Node) {
 		fd := n.(*ast.FuncDecl)
 		if fd.Recv == nil || len(fd.Recv.List) != 1 || len(fd.Recv.List[0].Names) != 1 || fd.Body == nil {
@@ -39,6 +41,16 @@ func checkFixtureHookCall(pass *analysis.Pass, insp *inspector.Inspector) {
 			if !ok {
 				return true
 			}
+			for _, h := range r.handoffs(call) {
+				if h.eff == nil || rootIdent(pass, h.arg) != recv || harnessMethodRecv(pass, call, h) {
+					continue
+				}
+				for _, s := range h.eff.hooks.sorted() {
+					if !ownConnectVia(name, fd.Name.Name, s, pass, h.arg, recv) {
+						r.report(FixtureHookCall, s, msg, s.name)
+					}
+				}
+			}
 			sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
 			if !ok || !harnessHooks[sel.Sel.Name] {
 				return true
@@ -50,11 +62,39 @@ func checkFixtureHookCall(pass *analysis.Pass, insp *inspector.Inspector) {
 				return true
 			}
 			if rootIdent(pass, sel.X) == recv {
-				report(pass, FixtureHookCall, call, "%s is called by the harness; calling it here runs it twice", sel.Sel.Name)
+				r.report(FixtureHookCall, site{pos: call.Pos(), end: call.End(), name: sel.Sel.Name}, msg, sel.Sel.Name)
 			}
 			return true
 		})
 	})
+}
+
+// harnessMethodRecv reports whether h is the receiver of a suite or fixture
+// method: that method is judged on its own, so what it does through its
+// receiver is reported there.
+func harnessMethodRecv(pass *analysis.Pass, call *ast.CallExpr, h handoff) bool {
+	if h.param != -1 {
+		return false
+	}
+	sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	s := pass.TypesInfo.Selections[sel]
+	return s != nil && harnessType(recvNamed(s.Obj()))
+}
+
+// ownConnectVia is ownConnect for a hook reached through a helper the shared
+// fixture hands itself to.
+func ownConnectVia(recvType, method string, hook site, pass *analysis.Pass, arg ast.Expr, recv types.Object) bool {
+	if !strings.HasSuffix(recvType, protocol.SuffixSharedFixture) || (method != "BeforeAll" && method != "AfterAll") {
+		return false
+	}
+	if hook.field || hook.name != "Hydrate" && hook.name != "Dehydrate" {
+		return false
+	}
+	id, ok := ast.Unparen(arg).(*ast.Ident)
+	return ok && pass.TypesInfo.Uses[id] == recv
 }
 
 // ownConnect reports whether a shared fixture's BeforeAll or AfterAll calls

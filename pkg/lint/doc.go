@@ -52,6 +52,11 @@
 // rule reports only in a directory with no external test package and leaves
 // the rest to the generator's refusal.
 //
+// What a helper of another package of the module does reaches its callers
+// as an analysis fact, so go vet and golangci-lint run the analyzer over a
+// package's dependencies too, as for any analyzer with facts; gotest lint
+// reads the module's dependencies from source.
+//
 // Under golangci-lint, //nolint:gotestlint silences the whole linter and
 // //nolint:<rule> one of its rules; nolintlint does not know the rule ids,
 // so tell it about them (allow-unused, or its exclusions) where it runs.

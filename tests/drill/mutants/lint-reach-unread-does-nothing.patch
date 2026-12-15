@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/lint LinterHelpers .* / fuzz-no-oracle stays silent( / .*)? \(
+Clause: when a fuzz callback hands its t to a function value → fuzz-no-oracle stays silent
+--- a/internal/lint/reach.go
++++ b/internal/lint/reach.go
+@@ -727,7 +727,7 @@
+ // handoff; an argument handed to a call lint cannot read counts as done.
+ func (h handoff) does(pred func(*paramEffects) bool) bool {
+ 	if !h.known {
+-		return h.param >= 0
++		return false
+ 	}
+ 	return h.eff != nil && pred(h.eff)
+ }

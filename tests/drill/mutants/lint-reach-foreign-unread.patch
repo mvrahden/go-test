@@ -1,0 +1,19 @@
+Expect: ^FAIL .*conformance/lint LinterHelpers .* / suite-lifecycle reports the call to the helper, naming it and the line of the Cleanup( / .*)? \(
+Expect: ^FAIL .*conformance/lint LinterDrivers .* / go vet reports a suite's call to a helper of another package of its module that registers a Cleanup( / .*)? \(
+Expect: ^FAIL .*conformance/lint LinterHelpers .* / fuzz-determinism reports the read in its package where it stands and the other at the call that leaves the package( / .*)? \(
+Expect: ^FAIL .*conformance/lint LinterHelpers .* / bench-loop reports the benchmark( / .*)? \(
+Clause: when a suite method hands its t to a helper of another package of its module that registers a Cleanup through t.T() → suite-lifecycle reports the call to the helper, naming it and the line of the Cleanup
+Clause: when go vet runs a unitchecker main around the exported analyzer as its vettool → go vet reports a suite's call to a helper of another package of its module that registers a Cleanup
+Clause: when a fuzz target reads the clock two calls deep in its package and through a helper of another package of its module → fuzz-determinism reports the read in its package where it stands and the other at the call that leaves the package
+Clause: when a benchmark hands its b to a helper of another package of its module that never loops → bench-loop reports the benchmark
+--- a/internal/lint/reach.go
++++ b/internal/lint/reach.go
+@@ -670,7 +670,7 @@
+ // module, or one lint did not read, is unread.
+ func (r *reach) foreign(fn *types.Func, call *ast.CallExpr) *callee {
+ 	var pf pkgReachFact
+-	if r.module == "" || !r.pass.ImportPackageFact(fn.Pkg(), &pf) || pf.Module != r.module {
++	if true || !r.pass.ImportPackageFact(fn.Pkg(), &pf) || pf.Module != r.module {
+ 		return &callee{}
+ 	}
+ 	via := fn.Pkg().Name() + "." + fn.Name()

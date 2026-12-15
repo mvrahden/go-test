@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/lint LinterHelpers .* / a nolint comment on the Cleanup in the helper's package leaves the call unreported( / .*)? \(
+Clause: when a suite method hands its t to a helper of another package of its module that registers a Cleanup through t.T() → a nolint comment on the Cleanup in the helper's package leaves the call unreported
+--- a/internal/lint/reach.go
++++ b/internal/lint/reach.go
+@@ -984,7 +984,7 @@
+ func (r *reach) factSites(s sites, rule Rule) []factSite {
+ 	var out []factSite
+ 	for _, x := range s.sorted() {
+-		if !cfg.disableNolint {
++		if false {
+ 			if by := suppressors(r.pass.Fset, r.pass.Files, x.pos, rule); len(by) > 0 {
+ 				noteUsed(r.pass, by)
+ 				continue

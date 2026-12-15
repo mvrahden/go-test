@@ -54,10 +54,8 @@ func (s *FuzzDeterminismTestSuite) FuzzGetenv(f *gotest.F) {
 	})
 }
 
-// readClock is a same-package helper exactly one level away from the fuzz
-// callback (FuzzHelperChain calls it directly), covering the one-level
-// receiver/call-follow requirement — a nondeterministic read hidden behind
-// a single layer of indirection must still be attributed to its target.
+// readClock reads the clock for FuzzHelperChain: the read is attributed to
+// the target that calls it.
 func readClock() time.Time {
 	return time.Now() // want `fuzz target FuzzDeterminismTestSuite.FuzzHelperChain reads nondeterministic state \(time.Now\) — corpus replay and coverage guidance degrade`
 }
@@ -67,6 +65,22 @@ func (s *FuzzDeterminismTestSuite) FuzzHelperChain(f *gotest.F) {
 	f.Fuzz(func(t *gotest.T, in string) {
 		now := readClock()
 		gotest.NotZero(t, now)
+		gotest.Equal(t, in, in)
+	})
+}
+
+// clockOuter reaches the clock two calls away from FuzzClockDeep: the read
+// is reported where it stands.
+func clockOuter() time.Time { return clockInner() }
+
+func clockInner() time.Time {
+	return time.Now() // want `fuzz target FuzzDeterminismTestSuite.FuzzClockDeep reads nondeterministic state \(time.Now\) — corpus replay and coverage guidance degrade`
+}
+
+func (s *FuzzDeterminismTestSuite) FuzzClockDeep(f *gotest.F) {
+	f.Add("seed")
+	f.Fuzz(func(t *gotest.T, in string) {
+		gotest.NotZero(t, clockOuter())
 		gotest.Equal(t, in, in)
 	})
 }
@@ -135,7 +149,55 @@ func (s *FuzzNoOracleTestSuite) FuzzSuppressed(f *gotest.F) {
 	})
 }
 
+// checkTrimmed asserts on the t it is handed.
+func checkTrimmed(t *gotest.T, in string) {
+	gotest.Equal(t, strings.TrimSpace(in), strings.TrimSpace(strings.TrimSpace(in)))
+}
+
+// trimOnly takes a t and asserts nothing on it.
+func trimOnly(t *gotest.T, in string) {
+	_ = strings.TrimSpace(in)
+}
+
+// verify is a function value: lint cannot read what it does.
+var verify func(t *gotest.T, in string)
+
+// FuzzHelperAsserts asserts only through a helper — an oracle.
+func (s *FuzzNoOracleTestSuite) FuzzHelperAsserts(f *gotest.F) {
+	f.Add("seed")
+	f.Fuzz(func(t *gotest.T, in string) {
+		checkTrimmed(t, in)
+	})
+}
+
+// FuzzHelperSilent hands t to a helper that asserts nothing.
+func (s *FuzzNoOracleTestSuite) FuzzHelperSilent(f *gotest.F) {
+	f.Add("seed")
+	f.Fuzz(func(t *gotest.T, in string) { // want `fuzz target FuzzNoOracleTestSuite.FuzzHelperSilent only detects panics — assert a property \(round-trip, idempotence, no-crash-plus-invariant\)`
+		trimOnly(t, in)
+	})
+}
+
+// FuzzFuncValue hands t to a function value, which counts as asserting.
+func (s *FuzzNoOracleTestSuite) FuzzFuncValue(f *gotest.F) {
+	f.Add("seed")
+	f.Fuzz(func(t *gotest.T, in string) {
+		verify(t, in)
+	})
+}
+
 // --- fuzz-seed ---
+
+// addSeeds seeds the target it is handed.
+func addSeeds(f *gotest.F) {
+	f.Add("seed")
+}
+
+// FuzzSeedThroughHelper seeds only through a helper — still a seed.
+func (s *FuzzSeedTestSuite) FuzzSeedThroughHelper(f *gotest.F) {
+	addSeeds(f)
+	f.Fuzz(func(t *gotest.T, in string) { gotest.Equal(t, in, in) })
+}
 
 type FuzzSeedTestSuite struct{}
 
@@ -271,8 +333,7 @@ func (s *FuzzHookIOTestSuite) FuzzTrim(f *gotest.F) {
 	})
 }
 
-// FuzzHookIOHelperTestSuite hides the IO one call away — the one-hop
-// same-package follow (the fuzz-determinism recipe) must still attribute it.
+// FuzzHookIOHelperTestSuite hides the IO one call away from its BeforeEach.
 type FuzzHookIOHelperTestSuite struct{}
 
 func (s *FuzzHookIOHelperTestSuite) BeforeEach(t *gotest.T) {
@@ -288,6 +349,28 @@ func (s *FuzzHookIOHelperTestSuite) FuzzTrim(f *gotest.F) {
 	f.Fuzz(func(t *gotest.T, in string) {
 		trimmed := strings.TrimSpace(in)
 		gotest.Equal(t, trimmed, strings.TrimSpace(trimmed))
+	})
+}
+
+// FuzzHookIODeepTestSuite opens a file two calls away from its BeforeEach.
+type FuzzHookIODeepTestSuite struct{}
+
+func (s *FuzzHookIODeepTestSuite) BeforeEach(t *gotest.T) {
+	s.prepare()
+}
+
+func (s *FuzzHookIODeepTestSuite) prepare() {
+	openFixture()
+}
+
+func openFixture() {
+	_, _ = os.Open("fixture.bin") // want `FuzzHookIODeepTestSuite.BeforeEach replays around every fuzz execution of this suite — os.Open here throttles the fuzzer to IO speed; move it to BeforeAll/AfterAll or a shared fixture`
+}
+
+func (s *FuzzHookIODeepTestSuite) FuzzTrim(f *gotest.F) {
+	f.Add("seed")
+	f.Fuzz(func(t *gotest.T, in string) {
+		gotest.Equal(t, in, strings.TrimSuffix(in+"!", "!"))
 	})
 }
 

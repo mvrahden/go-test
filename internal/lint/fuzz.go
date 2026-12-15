@@ -14,22 +14,15 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 )
 
-// checkFuzzDeterminism flags fuzz callbacks (and, one level out, the
-// same-package functions/methods they call directly) that read
-// nondeterministic process state — time.Now, math/rand{,/v2} functions, or
-// os.Getenv. A fuzz corpus is meant to be replayable: an input that failed
-// yesterday should fail identically today. Reading the clock, the RNG, or
-// the environment breaks that guarantee and confuses coverage guidance,
-// which assumes a given input always exercises the same code paths.
-//
-// Detection is import-path based (not identifier-text based), so an
-// aliased "rand" import is still caught. The "one level out" following
-// mirrors the receiver-follow technique used by
-// gotestast.ClassifyLocalFieldsRaw and this package's own buildMethodReach:
-// go exactly one hop into same-package callees, not transitively further.
-func checkFuzzDeterminism(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo) {
-	funcDecls := collectFuncDecls(pass, insp)
-
+// checkFuzzDeterminism flags a fuzz target that reads nondeterministic
+// process state (time.Now, math/rand{,/v2}, os.Getenv) itself or through any
+// function of its module it calls. A fuzz corpus is meant to be replayable:
+// an input that failed yesterday should fail identically today, and coverage
+// guidance assumes an input always takes the same paths. A read in this
+// package is reported where it stands, one in another package on the call
+// that leaves this one. Detection keys on the import path, so an aliased
+// "rand" import is still caught.
+func checkFuzzDeterminism(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo, r *reach) {
 	insp.Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(n ast.Node) {
 		fd := n.(*ast.FuncDecl)
 		if fd.Body == nil || fd.Recv == nil || len(fd.Recv.List) == 0 {
@@ -45,109 +38,38 @@ func checkFuzzDeterminism(pass *analysis.Pass, insp *inspector.Inspector, suites
 		}
 
 		target := recvName + "." + fd.Name.Name
-		reportNondeterministicCalls(pass, fd.Body, target)
-
-		visited := map[*ast.FuncDecl]bool{fd: true}
+		show := func(s site) {
+			r.report(FuzzDeterminism, s,
+				"fuzz target %s reads nondeterministic state (%s) — corpus replay and coverage guidance degrade",
+				target, s.name)
+		}
 		ast.Inspect(fd.Body, func(n ast.Node) bool {
 			call, ok := n.(*ast.CallExpr)
 			if !ok {
 				return true
 			}
-			callee := resolveSamePackageCall(pass, funcDecls, call)
-			if callee == nil || callee.Body == nil || visited[callee] {
-				return true
+			if name := nondeterministicName(pass, call); name != "" {
+				show(site{pos: call.Pos(), end: call.End(), name: name})
 			}
-			visited[callee] = true
-			reportNondeterministicCalls(pass, callee.Body, target)
+			if eff := r.effects(call); eff != nil {
+				for _, s := range eff.reads.sorted() {
+					show(s)
+				}
+			}
 			return true
 		})
 	})
 }
 
-// reportNondeterministicCalls walks body and reports every call to
-// time.Now, any math/rand or math/rand/v2 function, or os.Getenv.
-func reportNondeterministicCalls(pass *analysis.Pass, body ast.Node, target string) {
-	ast.Inspect(body, func(n ast.Node) bool {
-		call, ok := n.(*ast.CallExpr)
-		if !ok {
-			return true
-		}
-		sel, ok := call.Fun.(*ast.SelectorExpr)
-		if !ok {
-			return true
-		}
-		id, ok := sel.X.(*ast.Ident)
-		if !ok {
-			return true
-		}
-		pkgName, ok := pass.TypesInfo.Uses[id].(*types.PkgName)
-		if !ok {
-			return true
-		}
-
-		path := pkgName.Imported().Path()
-		nondeterministic := (path == "time" && sel.Sel.Name == "Now") ||
-			path == "math/rand" || path == "math/rand/v2" ||
-			(path == "os" && sel.Sel.Name == "Getenv")
-		if !nondeterministic {
-			return true
-		}
-
-		report(pass, FuzzDeterminism, call,
-			"fuzz target %s reads nondeterministic state (%s) — corpus replay and coverage guidance degrade",
-			target, id.Name+"."+sel.Sel.Name)
-		return true
-	})
-}
-
-// collectFuncDecls indexes every function and method declaration in the
-// package by its declared object, for one-level same-package call
-// resolution (see checkFuzzDeterminism).
-func collectFuncDecls(pass *analysis.Pass, insp *inspector.Inspector) map[types.Object]*ast.FuncDecl {
-	decls := map[types.Object]*ast.FuncDecl{}
-	insp.Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(n ast.Node) {
-		fd := n.(*ast.FuncDecl)
-		if fd.Name == nil {
-			return
-		}
-		if obj := pass.TypesInfo.Defs[fd.Name]; obj != nil {
-			decls[obj] = fd
-		}
-	})
-	return decls
-}
-
-// resolveSamePackageCall returns the FuncDecl a call resolves to, if it is
-// a function or method declared in this package; nil for stdlib/external
-// calls (e.g. time.Now itself never resolves here, since its object isn't
-// in funcDecls).
-func resolveSamePackageCall(pass *analysis.Pass, funcDecls map[types.Object]*ast.FuncDecl, call *ast.CallExpr) *ast.FuncDecl {
-	var ident *ast.Ident
-	switch fn := call.Fun.(type) {
-	case *ast.Ident:
-		ident = fn
-	case *ast.SelectorExpr:
-		ident = fn.Sel
-	}
-	if ident == nil {
-		return nil
-	}
-	obj := pass.TypesInfo.Uses[ident]
-	if obj == nil {
-		return nil
-	}
-	return funcDecls[obj]
-}
-
-// checkFuzzNoOracle flags an f.Fuzz callback whose body
-// never uses its *gotest.T param to assert anything — neither by passing it
-// as the first argument to a gotest.* function, nor by calling a method on
-// it directly (t.Errorf, t.FailNow, t.Skipf, ...). Such a callback only
-// catches panics; every other input is silently "fine", which defeats the
-// point of property-based fuzzing. This is a simple existence check, not a
+// checkFuzzNoOracle flags an f.Fuzz callback that never asserts with its
+// *gotest.T: it calls no method on it (t.Errorf, t.FailNow, t.Skipf, ...),
+// hands it to no gotest.* function, and hands it, or its escape, to no
+// function that asserts on it, through any number of calls. A function lint
+// cannot read counts as asserting. Such a callback only catches panics;
+// every other input is silently "fine". This is an existence check, not a
 // reachability analysis: an error-check-then-return body with zero
 // assertions still fires, by design — "no crash" is not a property.
-func checkFuzzNoOracle(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo) {
+func checkFuzzNoOracle(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo, r *reach) {
 	insp.Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(n ast.Node) {
 		fd := n.(*ast.FuncDecl)
 		if fd.Body == nil || fd.Recv == nil || len(fd.Recv.List) == 0 {
@@ -172,7 +94,7 @@ func checkFuzzNoOracle(pass *analysis.Pass, insp *inspector.Inspector, suites ma
 			if funcLit == nil {
 				return true
 			}
-			if !hasOracleCall(pass, funcLit.Body, tParam) {
+			if !hasOracleCall(pass, funcLit.Body, tParam) && !r.handsOff(funcLit.Body, newWrapperRecv(funcLit.Body, tParam, "T"), assertsOn) {
 				report(pass, FuzzNoOracle, call,
 					"fuzz target %s only detects panics — assert a property (round-trip, idempotence, no-crash-plus-invariant)",
 					target)
@@ -247,10 +169,12 @@ func hasOracleCall(pass *analysis.Pass, body *ast.BlockStmt, tParam string) bool
 	return found
 }
 
-// checkFuzzSeed flags a suite Fuzz* method that never calls f.Add: with no
-// seed corpus, coverage-guided exploration starts from nothing (though the
-// table-test seed harvester may still backfill one at generate time).
-func checkFuzzSeed(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo) {
+// checkFuzzSeed flags a suite Fuzz* method that never calls f.Add, itself or
+// through a function it hands f, or its escape, to; a function lint cannot
+// read counts as seeding. With no seed corpus, coverage-guided exploration
+// starts from nothing (though the table-test seed harvester may still
+// backfill one at generate time).
+func checkFuzzSeed(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo, r *reach) {
 	insp.Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(n ast.Node) {
 		fd := n.(*ast.FuncDecl)
 		if fd.Body == nil || fd.Recv == nil || len(fd.Recv.List) == 0 {
@@ -266,7 +190,7 @@ func checkFuzzSeed(pass *analysis.Pass, insp *inspector.Inspector, suites map[st
 		}
 
 		param := fuzzParamName(fd)
-		if param == "" || fuzzBodyHasAdd(fd.Body, param) {
+		if param == "" || fuzzBodyHasAdd(fd.Body, param) || r.handsOff(fd.Body, newWrapperRecv(fd.Body, param, "F"), seedsOn) {
 			return
 		}
 
@@ -451,10 +375,10 @@ var slowOSFuncs = map[string]bool{
 // execution — a fuzzer that does 100k execs/sec against in-memory code does
 // 10/sec against a hook that dials or reads disk, silently, with no signal
 // beyond a low execs/sec number scrolling past. Detection follows the
-// fuzz-determinism recipe: import-path based, one hop into same-package
-// callees. Heuristic (a cheap os.Open of a tiny file may be fine), so
-// expressiveness tier — skippable, suppressible.
-func checkFuzzHookIO(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo) {
+// fuzz-determinism recipe: import-path based, through any function of the
+// module the hook calls. Heuristic (a cheap os.Open of a tiny file may be
+// fine), so expressiveness tier — skippable, suppressible.
+func checkFuzzHookIO(pass *analysis.Pass, insp *inspector.Inspector, suites map[string]*suiteInfo, r *reach) {
 	fuzzSuites := map[string]bool{}
 	insp.Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(n ast.Node) {
 		fd := n.(*ast.FuncDecl)
@@ -470,7 +394,6 @@ func checkFuzzHookIO(pass *analysis.Pass, insp *inspector.Inspector, suites map[
 		return
 	}
 
-	funcDecls := collectFuncDecls(pass, insp)
 	insp.Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(n ast.Node) {
 		fd := n.(*ast.FuncDecl)
 		if fd.Body == nil || fd.Recv == nil || len(fd.Recv.List) == 0 {
@@ -481,60 +404,26 @@ func checkFuzzHookIO(pass *analysis.Pass, insp *inspector.Inspector, suites map[
 			return
 		}
 		hook := recvName + "." + fd.Name.Name
-
-		reportSlowHookCalls(pass, fd.Body, hook)
-		visited := map[*ast.FuncDecl]bool{fd: true}
+		show := func(s site) {
+			r.report(FuzzHookIO, s,
+				"%s replays around every fuzz execution of this suite — %s here throttles the fuzzer to IO speed; move it to BeforeAll/AfterAll or a shared fixture",
+				hook, s.name)
+		}
 		ast.Inspect(fd.Body, func(n ast.Node) bool {
 			call, ok := n.(*ast.CallExpr)
 			if !ok {
 				return true
 			}
-			callee := resolveSamePackageCall(pass, funcDecls, call)
-			if callee == nil || callee.Body == nil || visited[callee] {
-				return true
+			if name := slowCallName(pass, call); name != "" {
+				show(site{pos: call.Pos(), end: call.End(), name: name})
 			}
-			visited[callee] = true
-			reportSlowHookCalls(pass, callee.Body, hook)
+			if eff := r.effects(call); eff != nil {
+				for _, s := range eff.io.sorted() {
+					show(s)
+				}
+			}
 			return true
 		})
-	})
-}
-
-// reportSlowHookCalls walks body and reports every IO-shaped call: anything
-// from net/*, os/exec, or database/sql, time.Sleep, and filesystem-touching
-// os functions.
-func reportSlowHookCalls(pass *analysis.Pass, body ast.Node, hook string) {
-	ast.Inspect(body, func(n ast.Node) bool {
-		call, ok := n.(*ast.CallExpr)
-		if !ok {
-			return true
-		}
-		sel, ok := call.Fun.(*ast.SelectorExpr)
-		if !ok {
-			return true
-		}
-		id, ok := sel.X.(*ast.Ident)
-		if !ok {
-			return true
-		}
-		pkgName, ok := pass.TypesInfo.Uses[id].(*types.PkgName)
-		if !ok {
-			return true
-		}
-
-		path := pkgName.Imported().Path()
-		slow := path == "net" || strings.HasPrefix(path, "net/") ||
-			path == "os/exec" || path == "database/sql" ||
-			(path == "time" && sel.Sel.Name == "Sleep") ||
-			(path == "os" && slowOSFuncs[sel.Sel.Name])
-		if !slow {
-			return true
-		}
-
-		report(pass, FuzzHookIO, call,
-			"%s replays around every fuzz execution of this suite — %s here throttles the fuzzer to IO speed; move it to BeforeAll/AfterAll or a shared fixture",
-			hook, id.Name+"."+sel.Sel.Name)
-		return true
 	})
 }
 
