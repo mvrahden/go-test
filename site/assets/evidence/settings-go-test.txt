@@ -1,0 +1,2 @@
+ok  	example.com/shop/settings	(cached) [no tests to run]
+[exit 0]

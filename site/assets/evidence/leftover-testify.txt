@@ -1,0 +1,2 @@
+ok  	example.com/shop/leftover/testify	0.004s
+[exit 0]

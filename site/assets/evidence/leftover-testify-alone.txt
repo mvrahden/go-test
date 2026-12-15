@@ -1,0 +1,12 @@
+--- FAIL: TestInvoice (0.00s)
+    --- FAIL: TestInvoice/TestAddsTax (0.00s)
+        invoice_test.go:22: 
+            	Error Trace:	leftover/testify/invoice_test.go:22
+            	Error:      	Not equal: 
+            	            	expected: 119
+            	            	actual  : 100
+            	Test:       	TestInvoice/TestAddsTax
+FAIL
+FAIL	example.com/shop/leftover/testify	0.005s
+FAIL
+[exit 1]

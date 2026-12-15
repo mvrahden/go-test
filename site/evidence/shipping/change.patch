@@ -1,0 +1,24 @@
+--- a/shipping/shipping.go
++++ b/shipping/shipping.go
+@@ -1,7 +1,10 @@
+ // Package shipping prices a delivery.
+ package shipping
+ 
+-// Cost is 5 euros for every order.
++// Cost is 5 euros, and free from 50.
+ func Cost(total int) int {
++	if total >= 50 {
++		return 0
++	}
+ 	return 5
+ }
+--- a/shipping/shipping_test.go
++++ b/shipping/shipping_test.go
+@@ -8,4 +8,7 @@
+ 	t.It("costs 5 for a small order", func(it *gotest.T) {
+ 		gotest.Equal(it, 5, Cost(10))
+ 	})
++	t.It("is free for a large order", func(it *gotest.T) {
++		gotest.Equal(it, 0, Cost(80))
++	})
+ }

@@ -1,0 +1,6 @@
+ok  	example.com/shop/empty/gotest	0.024s
+
+FAIL: 1 test(s) passed without an assertion — assert, or declare the means with t.AssertsBy(reason):
+  example.com/shop/empty/gotest TestCartTestSuite/TestTotal/sums_the_items
+gotest: FAIL exit 1 | tests: 1 passed, 0 failed, 0 skipped, 0 not run, 1 vacuous | packages: 1 passed, 0 failed, 0 skipped
+[exit 1]

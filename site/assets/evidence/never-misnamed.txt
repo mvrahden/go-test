@@ -1,0 +1,2 @@
+FAIL: misnamed/price_test.go:7:22: PriceSuite.TestTotal takes *gotest.T, but PriceSuite is not a test suite (its name must end in TestSuite): the test never runs
+[exit 2]
