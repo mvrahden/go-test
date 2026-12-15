@@ -594,6 +594,42 @@ describe("the Scenarios markup", () => {
     );
   });
 
+  it("opens the test of a scenario outside this build, and offers no run of it", () => {
+    const m = scenariosTab();
+    const card = m.cards.find((c) => c.test)!;
+    const html = SCEN.card({
+      ...card,
+      kind: "left-out",
+      clauses: card.clauses.map(({ at: _, ...c }) => c),
+      reason: "behind rehearsal",
+    });
+    expect(html).toContain("NOT IN THIS BUILD");
+    expect(html).toContain("behind rehearsal");
+    expect(html).toContain('data-op="openTest"');
+    expect(html).not.toContain('data-op="run"');
+    expect(html).not.toContain('data-op="showInNow"');
+
+    const cap = m.capabilities[0];
+    const row = {
+      key: "specs/ops/spec.md:6",
+      requirement: "R",
+      title: "A drain",
+      status: "left-out" as const,
+      spec: ["specs/ops/spec.md", 6] as [string, number],
+      clauses: [{ keyword: "WHEN", text: "drained", tone: "none" as const }],
+      leftOut: "behind rehearsal",
+    };
+    const opened = SCEN.capability(cap, {
+      open: { [cap.key]: true },
+      rows: { [cap.key]: { rows: [row] } },
+      scn: { [row.key]: true },
+    });
+    expect(opened).toContain("not in this build");
+    expect(opened).toContain("behind rehearsal");
+    expect(opened).toContain('data-op="openTest"');
+    expect(opened).not.toContain('data-op="showInNow"');
+  });
+
   it("lists the capabilities, an opened one with its scenarios under their requirements, each status a word", () => {
     const m = scenariosTab();
     expect(m.capabilities.map((c) => c.name)).toEqual([

@@ -7,6 +7,9 @@ export const SCENARIOS_SCHEMA = 2;
 export type ScenarioStatus =
   | "bound"
   | "unbound"
+  // An unbound scenario whose test sits in a file the build leaves out: the
+  // CLI writes it as unbound, with the file.
+  | "left-out"
   | "ambiguous"
   | "verified"
   | "failing"
@@ -22,6 +25,25 @@ export interface ScenarioPlace {
   line: number;
   path: string[];
   status?: string;
+}
+
+// One thing the build lacks to hold a file it leaves out, in the CLI's words.
+export interface ScenarioNeed {
+  kind: string;
+  value: string;
+  text: string;
+}
+
+// A group that states a scenario in a file the build leaves out.
+export interface LeftOutPlace extends ScenarioPlace {
+  needs: ScenarioNeed[];
+}
+
+// A left-out file the CLI could not read, and why.
+export interface UnreadFile {
+  file: string;
+  needs: ScenarioNeed[];
+  why: string;
 }
 
 // A GIVEN, WHEN, THEN or AND as written, and the behaviors that state it.
@@ -45,6 +67,7 @@ export interface Scenario {
   conditions: ScenarioClause[];
   whens: ScenarioPlace[];
   clauses: ScenarioClause[];
+  leftOut?: LeftOutPlace[];
 }
 
 export interface ScenariosDocument {
@@ -60,6 +83,7 @@ export interface ScenariosDocument {
   scenarios: Scenario[];
   incomplete: string[];
   unreadable: string[];
+  leftOutUnread?: UnreadFile[];
 }
 
 const list = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
@@ -81,17 +105,22 @@ function clauseOf(raw: unknown): ScenarioClause {
 function scenarioOf(raw: unknown): Scenario {
   const s = isObject(raw) ? raw : {};
   const str = (v: unknown) => (typeof v === "string" ? v : "");
+  const leftOut = list<LeftOutPlace>(s.leftOut);
   return {
     capability: str(s.capability),
     file: str(s.file),
     requirement: str(s.requirement),
     title: str(s.title),
     line: typeof s.line === "number" ? s.line : 0,
-    status: str(s.status) as ScenarioStatus,
+    status:
+      s.status === "unbound" && leftOut.length > 0
+        ? "left-out"
+        : (str(s.status) as ScenarioStatus),
     problem: typeof s.problem === "string" ? s.problem : undefined,
     conditions: list(s.conditions).map(clauseOf),
     whens: list<ScenarioPlace>(s.whens),
     clauses: list(s.clauses).map(clauseOf),
+    ...(leftOut.length > 0 ? { leftOut } : {}),
   };
 }
 
@@ -120,6 +149,12 @@ export function parseScenariosDocument(
   if (isObject(sum.statuses))
     for (const [k, n] of Object.entries(sum.statuses))
       if (typeof n === "number") statuses[k] = n;
+  const scenarios = raw.scenarios.map(scenarioOf);
+  const leftOut = scenarios.filter((s) => s.status === "left-out").length;
+  if (leftOut > 0) {
+    statuses["left-out"] = leftOut;
+    statuses.unbound = Math.max(0, (statuses.unbound ?? 0) - leftOut);
+  }
   return {
     version: typeof raw.version === "string" ? raw.version : "",
     schema: raw.schema,
@@ -130,8 +165,9 @@ export function parseScenariosDocument(
       statuses,
       unstated: typeof sum.unstated === "number" ? sum.unstated : 0,
     },
-    scenarios: raw.scenarios.map(scenarioOf),
+    scenarios,
     incomplete: list<string>(raw.incomplete),
     unreadable: list<string>(raw.unreadable),
+    leftOutUnread: list<UnreadFile>(raw.leftOutUnread),
   };
 }

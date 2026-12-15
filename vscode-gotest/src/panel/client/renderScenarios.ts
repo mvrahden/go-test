@@ -26,6 +26,7 @@ export function renderScenarios(h: Helpers) {
     failing: "FAILING",
     ambiguous: "unclear match",
     unbound: "no test",
+    "left-out": "not in this build",
     stale: "out of date",
     vacuous: "no assertion",
     "not-run": "not run",
@@ -36,6 +37,7 @@ export function renderScenarios(h: Helpers) {
     failing: "fail",
     verified: "pass",
     "not-run": "none",
+    "left-out": "none",
     bound: "none",
   };
   const word = (status: string) =>
@@ -45,6 +47,7 @@ export function renderScenarios(h: Helpers) {
     failing: "FAILING",
     ambiguous: "UNCLEAR MATCH",
     unbound: "NO TEST",
+    "left-out": "NOT IN THIS BUILD",
   };
 
   // A clause's mark: its tone as a glyph, and as a word for a reader. A
@@ -64,10 +67,22 @@ export function renderScenarios(h: Helpers) {
 
   // A row's actions are the list's icons, at its right: the spec, the test
   // and the behavior's row in Now. clause names the clause they go to.
-  const acts = (key: string, name: string, spec: boolean, clause?: number) =>
+  // A test this build leaves out opens, but has no row in Now.
+  const acts = (
+    key: string,
+    name: string,
+    spec: boolean,
+    clause?: number,
+    leftOut = false,
+  ) =>
     `<span class="ractions kb">${spec ? ibtn("spec", `Open the spec of ${name}`, "scenariosAct", { op: "openSpec", key }) : ""}${
       clause === undefined
-        ? ""
+        ? leftOut
+          ? ibtn("source", `Open the test of ${name}`, "scenariosAct", {
+              op: "openTest",
+              key,
+            })
+          : ""
         : ibtn("source", `Open the test of ${name}`, "scenariosAct", {
             op: "openTest",
             key,
@@ -96,11 +111,13 @@ export function renderScenarios(h: Helpers) {
 
   // The button is the action that does something; the rest go somewhere.
   const card = (c: ScenarioCard): string => {
+    // What this build leaves out can be opened, not run.
+    const runs = c.test && c.kind !== "left-out";
     const cardActs = [
-      c.test ? act("Run", "run", c.key, "btn") : "",
+      runs ? act("Run", "run", c.key, "btn") : "",
       act("Open spec", "openSpec", c.key),
       c.test ? act("Open test", "openTest", c.key) : "",
-      c.test ? act("Show in Now", "showInNow", c.key) : "",
+      runs ? act("Show in Now", "showInNow", c.key) : "",
     ].join("");
     return `<article class="card k-${c.kind}" aria-label="${esc(KIND[c.kind])}: ${esc(c.title)}">
 <div class="card-top"><span class="badge k-${c.kind}">${KIND[c.kind]}</span><span class="dim where">${esc(c.where)}</span></div>
@@ -124,9 +141,9 @@ export function renderScenarios(h: Helpers) {
   const scenario = (r: ScenarioRow, ui: ScenariosUi): string => {
     const open = ui.scn[r.key] ?? r.status === "failing";
     const shown = r.clauses.findIndex((c) => !!c.at);
-    return `<div class="ti k-scn lv-3 s-${TONE[r.status] ?? "warn"}${open ? " is-open" : ""}"><div class="tr"><button type="button" class="tr-main" data-act="scenarioRow" data-key="${esc(r.key)}" aria-expanded="${open}">${slot(open)}${word(r.status)}<span class="lbl">${esc(r.title)}</span></button>${acts(r.key, r.title, true, shown >= 0 ? shown : undefined)}</div>${
+    return `<div class="ti k-scn lv-3 s-${TONE[r.status] ?? "warn"}${open ? " is-open" : ""}"><div class="tr"><button type="button" class="tr-main" data-act="scenarioRow" data-key="${esc(r.key)}" aria-expanded="${open}">${slot(open)}${word(r.status)}<span class="lbl">${esc(r.title)}</span></button>${acts(r.key, r.title, true, shown >= 0 ? shown : undefined, !!r.leftOut)}</div>${
       open
-        ? `<div class="tg">${r.clauses
+        ? `<div class="tg">${r.leftOut ? `<div class="ti-note lv-4 dim">${esc(r.leftOut)}</div>` : ""}${r.clauses
             .map(
               (c, i) =>
                 `<div class="ti k-clause lv-4"><div class="tr static">${slot()}${clauseLine(r.key, c, i)}</div></div>`,
