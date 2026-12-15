@@ -1,5 +1,9 @@
 # gotest for VS Code
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/mvrahden/go-test/main/site/static/gopher-vscode.png" alt="gotest for VS Code: run, debug and review your suites. The gotest gopher presses the Run Tests button in its control room." width="720" />
+</p>
+
 Run and debug [gotest](https://github.com/mvrahden/go-test) suites and inspect changes to the tests themselves. The extension follows the CLI version pinned by your Go module.
 
 [Install and run](#getting-started) · [Panel guide](#the-panel) · [Commands](#commands) · [Settings](#settings)
