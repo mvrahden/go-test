@@ -1049,3 +1049,18 @@ What v1.43 changes:
    `AI_AGENT` set to a word that says no (`0`, `false`, `no`, `off`) is
    passed over; below v1.43 it named an agent of that name and turned
    agent output on. `GOTEST_AGENT=0` keeps go test's text.
+
+## v1.44
+
+1. **An unbound scenario names the test this build leaves out** —
+   `gotest scenarios` looks for it in files behind a build tag, for another
+   platform or for a flag such as `-race`, and prints the file and what
+   the build lacks. The scenario stays `unbound`, the document keeps schema
+   2 and gains `leftOut` on the scenario and `leftOutUnread`
+   ([tests this build leaves out](https://github.com/mvrahden/go-test/blob/main/specs/scenarios/spec.md#requirement-tests-this-build-leaves-out)).
+   Below v1.44 it reads like a scenario without a test: look for a
+   `//go:build` line before writing one.
+2. **`gotest discover` takes `-race`** — it lists the suites a run with
+   `-race` holds
+   ([build constraints](https://github.com/mvrahden/go-test/blob/main/specs/discovery/spec.md#requirement-stale-generated-files-and-build-constraints)).
+   Below v1.44 the flag is passed over.
