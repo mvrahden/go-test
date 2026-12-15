@@ -59,6 +59,30 @@ func (s *RunTestSuite) TestRun(t *gotest.T) {
 	})
 }
 
+func (s *RunTestSuite) TestLoadInAWorkspace(t *gotest.T) {
+	ws := t.TempDir()
+	for file, source := range map[string]string{
+		"go.work":          "go 1.25\n\nuse (\n\t./app\n\t./other\n)\n",
+		"app/go.mod":       "module lintapp\n\ngo 1.25\n",
+		"app/root/root.go": "package root\n\nimport \"lintother/lib\"\n\nvar X = lib.Value()\n",
+		"other/go.mod":     "module lintother\n\ngo 1.25\n",
+		"other/lib/lib.go": "package lib\n\nfunc Value() int { return 1 }\n",
+	} {
+		gotest.NoError(t, os.MkdirAll(filepath.Dir(filepath.Join(ws, file)), 0o700))
+		gotest.NoError(t, os.WriteFile(filepath.Join(ws, file), []byte(source), 0o600))
+	}
+	t.Setenv("GOWORK", filepath.Join(ws, "go.work"))
+
+	t.It("leaves a dependency in another module of the workspace unparsed", func(it *gotest.T) {
+		pkgs, err := lint.ExportLoad(filepath.Join(ws, "app"), []string{"./root"}, true)
+		gotest.NoError(it, err)
+		gotest.Len(it, pkgs, 1)
+		gotest.NotEmpty(it, pkgs[0].Syntax)
+		gotest.NotZero(it, pkgs[0].Imports["lintother/lib"])
+		gotest.Empty(it, pkgs[0].Imports["lintother/lib"].Syntax)
+	})
+}
+
 func (s *RunTestSuite) TestLoad(t *gotest.T) {
 	t.Setenv("GOWORK", "off")
 	dir := t.TempDir()

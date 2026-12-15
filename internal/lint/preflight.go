@@ -49,7 +49,7 @@ func load(ctx context.Context, t *Targets, overlay map[string][]byte) ([]*packag
 		Dir:     t.Dir,
 		Tests:   t.Tests,
 		// What a helper of the module does reaches its callers as a fact.
-		MainModuleSource: true,
+		RootModuleSource: true,
 		// withOverlay appends to it.
 		BuildFlags: slices.Clone(t.BuildFlags),
 	}
