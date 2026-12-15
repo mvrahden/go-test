@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"go/ast"
+	"go/build"
 	"go/token"
 	"go/types"
 	"maps"
@@ -280,9 +281,18 @@ func skipped(rule Rule) bool {
 	return ok && *b
 }
 
+// inGOROOT reports a package of the standard library, which a driver that
+// collects facts hands over from source. It declares no suite, and its
+// functions are no helpers of a module, so lint reads nothing there.
+func inGOROOT(pass *analysis.Pass) bool {
+	src := filepath.Join(build.Default.GOROOT, "src") + string(filepath.Separator)
+	return strings.HasPrefix(pass.Fset.File(pass.Files[0].Pos()).Name(), src)
+}
+
 func run(pass *analysis.Pass) (any, error) {
-	// A dependency read from export data has nothing to read.
-	if len(pass.Files) == 0 {
+	// A dependency read from export data has nothing to read, nor has the
+	// standard library.
+	if len(pass.Files) == 0 || inGOROOT(pass) {
 		return (*passResult)(nil), nil
 	}
 	insp := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
