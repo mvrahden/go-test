@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/scenarios ScenariosLeftOut .* / lists the scenario as bound, naming the build's behavior alone \(
+Clause: when a behavior of the build and one in a left-out file state the same scenario → lists the scenario as bound, naming the build's behavior alone
+--- a/internal/gotestscenarios/leftout.go
++++ b/internal/gotestscenarios/leftout.go
+@@ -28,7 +28,7 @@ func (d *Document) AddLeftOut(specs []Spec, tree []*gotestspec.Package, moduleRo
+ 	d.Summary.LeftOut = 0
+ 	for i := range d.Scenarios {
+ 		sc := &d.Scenarios[i]
+-		if sc.Status != StatusUnbound {
++		if sc.Status == StatusAmbiguous {
+ 			continue
+ 		}
+ 		if found := states[scenarioKey(sc)]; found != nil {

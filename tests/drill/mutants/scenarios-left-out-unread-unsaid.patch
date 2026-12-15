@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/scenarios ScenariosLeftOut .* / names the file, what the build lacks and the error, and exits 0 \(
+Clause: when a left-out file does not compile under the settings it needs → names the file, what the build lacks and the error, and exits 0
+--- a/cmd/gotest/leftout.go
++++ b/cmd/gotest/leftout.go
+@@ -40,7 +40,7 @@ func readLeftOut(ctx context.Context, doc *gotestscenarios.Document, specs []got
+ 			}
+ 		}
+ 		for i := range group {
+-			if reason, ok := why[group[i].Path()]; ok {
++			if reason, ok := why[group[i].Path()]; ok && reason == "" {
+ 				doc.LeftOutUnread = append(doc.LeftOutUnread, gotestscenarios.UnreadFile{
+ 					File:  moduleFile(root, group[i].Path()),
+ 					Needs: group[i].Needs,

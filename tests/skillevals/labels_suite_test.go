@@ -131,6 +131,7 @@ var witnesses = []witness{
 	{file: "reference/cli.md", quote: "v1.42+ refuses any other `GOTEST_CI` or `GOTEST_UPDATE_SNAPSHOTS` value", label: "v1.42+", path: "cmd/gotest/cli.go", literal: "protocol.CheckSwitches(os.Getenv)"},
 	{file: "reference/cli.md", quote: "`--input=<file> --check-fresh` marks `stale`", label: "v1.43+", path: "cmd/gotest/scenarios.go", literal: "\"--check-fresh\""},
 	{file: "reference/cli.md", quote: "`eventsFile` (", label: "v1.43+", path: "internal/gotestrunner/runstream.go", literal: "HistoryStreams = 10"},
+	{file: "reference/cli.md", quote: "whose test a build constraint leaves out", label: "v1.44+", path: "cmd/gotest/leftout.go", literal: "func readLeftOut"},
 }
 
 var (

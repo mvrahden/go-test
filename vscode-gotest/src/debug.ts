@@ -105,9 +105,11 @@ export class DebugLauncher implements vscode.Disposable {
       }),
     );
 
-    const extraBuildFlags = scopedConfig(workspaceFolder.uri.fsPath).get<
-      string[]
-    >("buildFlags", []);
+    const config = scopedConfig(workspaceFolder.uri.fsPath);
+    const extraBuildFlags = config.get<string[]>("buildFlags", []);
+    // The overlay's harness is constrained to its tags: built without them,
+    // it is left out and no test runs.
+    const tags = prepare.tags ?? config.get<string>("buildTags", "").trim();
 
     const debugConfig: vscode.DebugConfiguration = {
       type: "go",
@@ -115,8 +117,11 @@ export class DebugLauncher implements vscode.Disposable {
       request: "launch",
       mode: "test",
       program: pkgDir,
-      buildFlags:
-        `-overlay=${prepare.overlayFile} ${extraBuildFlags.join(" ")}`.trim(),
+      buildFlags: [
+        `-overlay=${prepare.overlayFile}`,
+        ...(tags ? [`-tags=${tags.split(/[\s,]+/).join(",")}`] : []),
+        ...extraBuildFlags,
+      ].join(" "),
       args: runFilter ? ["-test.run", runFilter] : [],
       __prepareKey: prepareKey,
     };

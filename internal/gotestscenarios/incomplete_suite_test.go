@@ -46,4 +46,13 @@ func (s *ScenariosIncompleteNoteTestSuite) TestTheNoteCountsMethods(t *gotest.T)
 			gotest.NotContains(it, text(notes, 0), "incomplete")
 		})
 	})
+	t.When("every unbound scenario is stated in a file left out of this build", func(w *gotest.T) {
+		w.It("leaves the note out: those have their reason", func(it *gotest.T) {
+			doc := gotestscenarios.Bind(nil, nil, &gotestscenarios.Options{Incomplete: notes})
+			doc.Summary.Statuses[gotestscenarios.StatusUnbound], doc.Summary.LeftOut = 2, 2
+			gotest.False(it, doc.Unexplained())
+			doc.Summary.LeftOut = 1
+			gotest.True(it, doc.Unexplained())
+		})
+	})
 }

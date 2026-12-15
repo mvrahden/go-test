@@ -37,6 +37,11 @@ const CHIP_ORDER: readonly [ScenarioStatus, string, string][] = [
   ],
   ["unbound", "No test", "No test's wording matches the scenario."],
   [
+    "left-out",
+    "Not in this build",
+    "It has a test, in a file this build leaves out: for a build tag, a platform or a flag it needs.",
+  ],
+  [
     "stale",
     "Out of date",
     "The files its tests read changed since the run that judged it.",
@@ -47,6 +52,9 @@ const CHIP_ORDER: readonly [ScenarioStatus, string, string][] = [
   ["bound", "Has a test", "Matched to a test; no run has judged it yet."],
 ];
 
+// The statuses most folders never hold: their filter shows when one does.
+const ONLY_WHEN_HELD = new Set<string>(["bound", "left-out"]);
+
 const WORDS: Record<string, string> = Object.fromEntries(
   CHIP_ORDER.map(([status, label]) => [status, label.toLowerCase()]),
 );
@@ -55,6 +63,7 @@ const CARD_KINDS: readonly ScenarioCard["kind"][] = [
   "failing",
   "ambiguous",
   "unbound",
+  "left-out",
 ];
 const CARD_LIMIT = 6;
 
@@ -104,22 +113,37 @@ function clausesOf(s: Scenario): ScenarioCard["clauses"] {
   });
 }
 
+// needsOf says what the build lacks to hold the scenario's test, each place's
+// needs once.
+function needsOf(s: Scenario): string | undefined {
+  const all = (s.leftOut ?? []).map((p) => needsText(p.needs));
+  return all.length > 0 ? [...new Set(all)].join("; ") : undefined;
+}
+
+const needsText = (needs: { text: string }[]) =>
+  needs.map((n) => n.text).join(", ");
+
 // testOf is the test a card opens: the behavior that failed, else the
-// group that states the conditions, else the first behavior.
+// group that states the conditions, else the first behavior, else the group
+// in a file the build leaves out.
 function testOf(s: Scenario): ScenarioCard["test"] {
   const its = s.clauses.flatMap((c) => c.its);
-  const p = its.find((x) => x.status === "failing") ?? s.whens[0] ?? its[0];
+  const p =
+    s.status === "left-out"
+      ? s.leftOut?.[0]
+      : (its.find((x) => x.status === "failing") ?? s.whens[0] ?? its[0]);
   return p ? { pkg: p.package, file: p.file, line: p.line } : undefined;
 }
 
 function cardOf(s: Scenario, kind: ScenarioCard["kind"]): ScenarioCard {
+  const reason = s.problem ?? needsOf(s);
   return {
     key: keyOf(s),
     kind,
     where: `${s.capability} / ${s.requirement}`,
     title: s.title,
     clauses: clausesOf(s),
-    ...(s.problem ? { reason: s.problem } : {}),
+    ...(reason ? { reason } : {}),
     spec: [s.file, s.line],
     ...(testOf(s) ? { test: testOf(s) } : {}),
   };
@@ -170,6 +194,8 @@ function headlineOf(doc: ScenariosDocument): string {
     return `${attention} of ${plural(n, "scenario")} failing or matched unclearly`;
   if ((st.unbound ?? 0) > 0)
     return `${st.unbound} of ${plural(n, "scenario")} ${st.unbound === 1 ? "has" : "have"} no test`;
+  if ((st["left-out"] ?? 0) > 0)
+    return `${st["left-out"]} of ${plural(n, "scenario")} ${st["left-out"] === 1 ? "has its" : "have their"} test outside this build`;
   if ((st.verified ?? 0) === n) return `All ${plural(n, "scenario")} verified`;
   return `${plural(n, "scenario")}, none failing`;
 }
@@ -197,6 +223,11 @@ function noticeOf(doc: ScenariosDocument): string | undefined {
   if (doc.unreadable.length > 0)
     parts.push(
       `${plural(doc.unreadable.length, "package")} could not be read: ${doc.unreadable.join(", ")}.`,
+    );
+  const unread = doc.leftOutUnread ?? [];
+  if (unread.length > 0)
+    parts.push(
+      `${plural(unread.length, "test file")} outside this build could not be read: ${unread.map((f) => `${f.file} (${needsText(f.needs)}): ${f.why}`).join("; ")}.`,
     );
   // The note matters only beside a scenario it could explain.
   const methods = incompleteMethods(doc.incomplete);
@@ -233,7 +264,7 @@ export function buildScenariosTab(
     status,
     label,
     count: st[status] ?? 0,
-  })).filter((c) => c.status !== "bound" || c.count > 0);
+  })).filter((c) => !ONLY_WHEN_HELD.has(c.status) || c.count > 0);
   const attention = attentionOf(doc);
   const shown = doc.scenarios.filter((s) => matches(s, opts));
 
@@ -326,6 +357,7 @@ export function capabilityRows(
       status: s.status,
       spec: [s.file, s.line],
       clauses: clausesOf(s),
+      ...(s.leftOut ? { leftOut: needsOf(s) } : {}),
     };
     const add = JSON.stringify(row).length + 1;
     if (size + add >= MESSAGE_BUDGET) break;
@@ -346,11 +378,18 @@ export function scenarioTargets(
       spec: [string, number];
       test?: ScenarioCard["test"];
       clauses: ScenarioCard["clauses"];
+      // The test is in a file the build leaves out, so it cannot run.
+      leftOut: boolean;
     }
   | undefined {
   const s = doc.scenarios.find((x) => keyOf(x) === key);
   if (!s) return undefined;
-  return { spec: [s.file, s.line], test: testOf(s), clauses: clausesOf(s) };
+  return {
+    spec: [s.file, s.line],
+    test: testOf(s),
+    clauses: clausesOf(s),
+    leftOut: s.status === "left-out",
+  };
 }
 
 // What the tab needs beside the scope's view: the folders to pick from,

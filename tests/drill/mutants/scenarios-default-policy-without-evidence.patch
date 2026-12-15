@@ -2,12 +2,12 @@ Expect: ^FAIL .*conformance/scenarios ScenariosDocument / ThePolicyExit / when s
 Clause: when scenarios finds unbound scenarios without evidence and without --fail-on → exits 0
 --- a/cmd/gotest/scenarios.go
 +++ b/cmd/gotest/scenarios.go
-@@ -112,7 +112,7 @@
- 	}
- 
+@@ -128,7 +128,7 @@ func runScenarios(inv Invocation) int { //nolint:gocritic // hugeParam: stable A
+ // code.
+ func writeScenarios(args *scenariosArgs, doc *gotestscenarios.Document) int {
  	failOn := args.failOn
--	if !args.failOnGiven && opt.Evidence != gotestscenarios.EvidenceNone {
+-	if !args.failOnGiven && doc.Evidence != gotestscenarios.EvidenceNone {
 +	if !args.failOnGiven {
  		failOn = gotestscenarios.DefaultFailOn
  	}
- 	verdict := gotestscenarios.Verdict{ExitCode: gotestscenarios.ExitCode(&doc, failOn), FailOn: failOn}
+ 	verdict := gotestscenarios.Verdict{ExitCode: gotestscenarios.ExitCode(doc, failOn), FailOn: failOn}

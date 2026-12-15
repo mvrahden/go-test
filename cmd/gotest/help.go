@@ -696,7 +696,7 @@ func printDiscoverHelp() {
 	fmt.Printf(`gotest discover — discover test suites and output JSON metadata
 
 Usage:
-  gotest discover [-tags=<tags>] [packages...]
+  gotest discover [-tags=<tags>] [-race] [packages...]
 
 Loads test packages, discovers suite types and their methods, and outputs
 structured JSON on one line. Nothing is run. Used by IDE extensions for
@@ -749,7 +749,8 @@ Output schema:
 is listed with "broken": true and no suites. "behaviors" is the When/It
 tree a method declares, read from source; "behaviorsComplete": false means
 the method declares behaviors that depend on runtime values, so the list is
-a floor. "benchmarks" and "fuzzers" carry the same fields as "methods",
+a floor. -tags and -race choose the files read as they choose a run's.
+"benchmarks" and "fuzzers" carry the same fields as "methods",
 without behaviors.
 
 "warnings" names, with its position, what a run would refuse (a package

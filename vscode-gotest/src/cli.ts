@@ -104,6 +104,12 @@ export async function validateGoBinary(
 // Subcommands that refuse go's build flags.
 const NO_BUILD_FLAGS = new Set(["runs"]);
 
+// The subcommands that read the tree as a run of it would: files that need
+// the race detector are read when the runs have it. Runs get the flags from
+// gotest.testFlags themselves.
+const READS_AS_RUN = new Set(["discover", "scenarios"]);
+const FILE_CHOOSING_FLAG = /^--?(race|msan|asan)(=|$)/;
+
 export async function buildCliCommand(
   subcommandArgs: string[],
   workspaceDir?: string,
@@ -114,6 +120,13 @@ export async function buildCliCommand(
   const buildTags = config.get<string>("buildTags", "").trim();
   if (buildTags && !NO_BUILD_FLAGS.has(subcommandArgs[0])) {
     subcommandArgs = [...subcommandArgs, `-tags=${buildTags}`];
+  }
+  if (READS_AS_RUN.has(subcommandArgs[0])) {
+    const testFlags = config.get<string[]>("testFlags") ?? [];
+    subcommandArgs = [
+      ...subcommandArgs,
+      ...testFlags.filter((f) => FILE_CHOOSING_FLAG.test(f)),
+    ];
   }
 
   const modulePath = config.get<string>("modulePath") ?? DEFAULT_MODULE_PATH;

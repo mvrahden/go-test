@@ -121,7 +121,7 @@ gotest [subcommand] [packages...] [go-test-flags...] [--gotest-flags...]
 | `fuzz` | Orchestrate `FuzzX` suite targets with a shared time budget |
 | `lint` | Run gotest-specific linter checks |
 | `audit` | Record a tree's test estate from source, or compare a head with a base: behaviors added, removed, reworded, moved and changed, and what got weaker ([Audit](../../specs/audit/spec.md#requirement-the-tree-record)) |
-| `scenarios` | Bind the scenarios of OpenSpec spec files to the suites' `When` and `It` labels by text, read from source, and judge them by a saved stream or a run of the bound packages ([Binding by text](../../specs/scenarios/spec.md#requirement-binding-by-text), [Evidence](../../specs/scenarios/spec.md#requirement-evidence)) |
+| `scenarios` | Bind the scenarios of OpenSpec spec files to the suites' `When` and `It` labels by text, read from source, and judge them by a saved stream or a run of the bound packages ([Binding by text](../../specs/scenarios/spec.md#requirement-binding-by-text), [Evidence](../../specs/scenarios/spec.md#requirement-evidence)); an unbound one names its test in a file this build leaves out ([Tests this build leaves out](../../specs/scenarios/spec.md#requirement-tests-this-build-leaves-out)) |
 | `runs` | List the working directory's kept run records, newest first, with the packages each run judged, their verdict and input hash, and how many of them are still current against the working tree; a text run lists no test counts, since it keeps none; a `-json`, agent-output, `spec` or `summary` run keeps its stream gzipped beside its record, listed as its `eventsFile` while it is kept; `--import=<file>` keeps a saved stream's run among them ([Listing the runs](../../specs/cli/spec.md#requirement-listing-the-runs), [Run records kept](../../specs/cli/spec.md#requirement-run-records-kept), [A run's stream kept beside its record](../../specs/cli/spec.md#requirement-a-runs-stream-kept-beside-its-record)) |
 | `refactor` | Toggle focus prefixes: `refactor toggle-focus <file> <Suite[.Method]>` |
 | `skill` | Install the agent skill shipped with this version: `skill install [--dir=<skills-dir>]` |
@@ -1353,7 +1353,7 @@ File paths are basenames; positions are 1-based.
 
 A run names the same position in front of a generation error (`path/suite_test.go:13:24: …`), relative to the working directory.
 `methods[].parallel` is reserved and `false` (parallelism is a suite-level property).
-Respects `-tags`.
+Respects `-tags` and `-race` ([Stale generated files and build constraints](../../specs/discovery/spec.md#requirement-stale-generated-files-and-build-constraints)).
 
 Every JSON gotest emits — `discover`, `spec --format=json`, `summary --format=json`, `prepare` — is one compact line, not an indented document, and it opens with `version`: the CLI that produced it, as `gotest version` reports it ([Version](../../specs/cli/spec.md#requirement-version)), so a consumer can gate on the producer before it reads the rest. The flags `discover` refuses are stated in [Value flags and unknown flags](../../specs/cli/spec.md#requirement-value-flags-and-unknown-flags).
 The behavior trees carried here make indentation more than half the bytes, and the readers are programs; a human reading it by hand can pipe through `jq`.
@@ -1370,8 +1370,10 @@ $ gotest prepare ./tests/e2e
 Starts the shared-fixture subprocess, then prints a machine-readable JSON line and blocks until SIGTERM/SIGINT, or with `--control=stdin` a `stop` line or the end of its standard input (teardown runs on either):
 
 ```
-{"overlayFile": "<path to overlay.json>", "dir": "<workdir>", "stateFile": "<shared state file>"}
+{"overlayFile": "<path to overlay.json>", "dir": "<workdir>", "stateFile": "<shared state file>", "tags": "<build tags>"}
 ```
+
+`stateFile` and `tags` are there when the package has shared fixtures and the overlay was generated under build tags. A build without those tags leaves the harness out and runs no test.
 
 IDE debuggers (e.g. Delve via the VS Code extension) use this contract to run individual suites against live shared fixtures.
 

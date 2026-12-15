@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/scenarios ScenariosLeftOut .* / counts it as left out of this build in the summary and the closing line \(
+Clause: when a scenario's only test sits behind a build tag the build lacks → counts it as left out of this build in the summary and the closing line
+--- a/internal/gotestscenarios/leftout.go
++++ b/internal/gotestscenarios/leftout.go
+@@ -39,7 +39,7 @@ func (d *Document) AddLeftOut(specs []Spec, tree []*gotestspec.Package, moduleRo
+ 			}
+ 		}
+ 		if len(sc.LeftOut) > 0 {
+-			d.Summary.LeftOut++
++			d.Summary.LeftOut = 1
+ 		}
+ 	}
+ }

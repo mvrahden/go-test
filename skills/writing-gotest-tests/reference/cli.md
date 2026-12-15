@@ -179,6 +179,10 @@ invocation runs tests — there is NO `test` subcommand:
   **v1.43+:** `--input=<file> --check-fresh` marks `stale` a scenario
   whose behaviors' package changed since that run, and `--fail-on=stale` gates on it
   ([Evidence older than the tree](https://github.com/mvrahden/go-test/blob/main/specs/scenarios/spec.md#requirement-evidence-older-than-the-tree)).
+  **v1.44+:** an unbound scenario whose test a build constraint leaves out
+  names that file and what the build lacks (`behind integration`, `Linux
+  only`, `needs -race`): do not write a second test for it
+  ([Tests this build leaves out](https://github.com/mvrahden/go-test/blob/main/specs/scenarios/spec.md#requirement-tests-this-build-leaves-out)).
 - `go tool gotest summary ./...` — run and print a failure-first summary
   for CI; `--input <file|->` renders a saved stream, `--coverage=<path>`
   names the coverage profile, `--badge=<path>` writes a coverage badge SVG.

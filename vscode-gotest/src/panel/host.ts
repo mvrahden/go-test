@@ -126,6 +126,7 @@ const SCENARIOS_README =
 const SCENARIO_STATUSES: readonly ScenarioStatus[] = [
   "bound",
   "unbound",
+  "left-out",
   "ambiguous",
   "verified",
   "failing",
@@ -802,7 +803,7 @@ export class PanelHost implements vscode.Disposable {
         return;
       }
       case "run": {
-        if (!t.test) return;
+        if (!t.test || t.leftOut) return;
         const id = this.actions?.itemAt?.(abs(t.test.file), t.test.line);
         await this.actions?.run([id ?? t.test.pkg]);
         return;

@@ -287,10 +287,11 @@ export type ScenarioChip = {
   count: number;
 };
 
-// A scenario that needs a look: failing, ambiguous or unbound.
+// A scenario that needs a look: failing, ambiguous, unbound, or with its
+// test in a file this build leaves out.
 export interface ScenarioCard {
   key: string;
-  kind: "failing" | "ambiguous" | "unbound";
+  kind: "failing" | "ambiguous" | "unbound" | "left-out";
   // The capability and requirement the scenario is written under.
   where: string;
   title: string;
@@ -302,7 +303,7 @@ export interface ScenarioCard {
     tone: Tone;
     at?: [file: string, line: number];
   }[];
-  // Why it cannot bind, in the CLI's words.
+  // Why it cannot bind, or what this build lacks, in the CLI's words.
   reason?: string;
   spec: [file: string, line: number];
   test?: { pkg: string; file: string; line: number };
@@ -346,6 +347,8 @@ export interface ScenarioRow {
   status: ScenarioStatus;
   spec: [file: string, line: number];
   clauses: ScenarioCard["clauses"];
+  // What this build lacks to hold the scenario's test.
+  leftOut?: string;
 }
 
 export interface RunningItem {

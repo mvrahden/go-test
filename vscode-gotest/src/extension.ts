@@ -528,6 +528,11 @@ export function activate(context: vscode.ExtensionContext): void {
     watchManager,
     ...commandDisposables,
     ...watcherDisposables,
+    watchBuildSettings(
+      discoveryService,
+      (folder) => panelHost.sourceChanged(folder),
+      (folder) => panelHost.scenarioFileChanged(folder),
+    ),
   );
 
   flushOnDeactivate = async () => {
@@ -1164,6 +1169,27 @@ export function staleOnChange(
   if (importPath) controller.invalidateResults(importPath);
 }
 
+// The settings that choose which files a folder's suites are read from.
+const FILE_CHOOSING_SETTINGS = ["gotest.buildTags", "gotest.testFlags"];
+
+// watchBuildSettings reads a folder afresh once a setting that chooses its
+// files changed.
+export function watchBuildSettings(
+  discoveryService: DiscoveryService,
+  sourceChanged: (folder: string) => void,
+  settingsChanged: (folder: string) => void,
+): vscode.Disposable {
+  return vscode.workspace.onDidChangeConfiguration((e) => {
+    for (const { uri } of vscode.workspace.workspaceFolders ?? []) {
+      if (!FILE_CHOOSING_SETTINGS.some((s) => e.affectsConfiguration(s, uri)))
+        continue;
+      sourceChanged(uri.fsPath);
+      settingsChanged(uri.fsPath);
+      void discoveryService.discover(uri.fsPath);
+    }
+  });
+}
+
 export function setupFileWatchers(
   cache: DiscoveryCache,
   discoveryService: DiscoveryService,
@@ -1182,7 +1208,13 @@ export function setupFileWatchers(
     if (folder) inputsChanged?.(folder.uri.fsPath);
     scenarioFileChanged?.(uri.fsPath);
   };
-  const noteSpec = (uri: vscode.Uri) => scenarioFileChanged?.(uri.fsPath);
+  const noteSpec = (uri: vscode.Uri) => {
+    scenarioFileChanged?.(uri.fsPath);
+    // Its tags choose the files the tree is read from.
+    if (path.basename(uri.fsPath) !== ".gotest.yml") return;
+    const folder = vscode.workspace.getWorkspaceFolder(uri);
+    if (folder) void discoveryService.discover(folder.uri.fsPath);
+  };
   const coverOnSaveTimers = new Map<string, ReturnType<typeof setTimeout>>();
   const triggerCoverOnSave = (importPath: string, uri: vscode.Uri) => {
     const folder = vscode.workspace.getWorkspaceFolder(uri);

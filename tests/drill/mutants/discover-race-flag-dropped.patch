@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/discovery StaleGenerated .* / lists its suite, and without -race does not \(
+Clause: when a suite file is built only with the race detector and discover is given -race → lists its suite, and without -race does not
+--- a/cmd/gotest/discover.go
++++ b/cmd/gotest/discover.go
+@@ -117,7 +117,7 @@ func runDiscover(inv Invocation) int { //nolint:gocritic // hugeParam: stable AP
+ 		return 2
+ 	}
+ 	// -race and its like choose files as -tags does.
+-	buildFlags := gotestrunner.StripNonLoadFlags(gotestrunner.ClassifyGoTestArgs(args).BuildFlags)
++	buildFlags := gotestrunner.StripNonLoadFlags(gotestrunner.ClassifyGoTestArgs(nil).BuildFlags)
+ 
+ 	out, err := discover(patterns, buildFlags)
+ 	if err != nil {

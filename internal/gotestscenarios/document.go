@@ -7,6 +7,7 @@ import (
 
 	"github.com/mvrahden/go-test/internal/about"
 	"github.com/mvrahden/go-test/internal/gotestspec"
+	"github.com/mvrahden/go-test/internal/leftout"
 )
 
 // Schema is the document's shape; it grows by adding fields or statuses.
@@ -55,6 +56,17 @@ type Document struct {
 	Incomplete []string `json:"incomplete"`
 	// Unreadable names the packages that could not be read.
 	Unreadable []string `json:"unreadable"`
+	// LeftOutUnread are the test files left out of this build that could
+	// not be read under the settings they need.
+	LeftOutUnread []UnreadFile `json:"leftOutUnread,omitempty"`
+}
+
+// UnreadFile is a file left out of this build, what the build lacks to hold
+// it, and why reading it under that failed.
+type UnreadFile struct {
+	File  string         `json:"file"`
+	Needs []leftout.Need `json:"needs"`
+	Why   string         `json:"why"`
 }
 
 // IncompleteMethods counts the methods the notes name. A method has one note
@@ -93,6 +105,9 @@ type Summary struct {
 	Scenarios int            `json:"scenarios"`
 	Statuses  map[string]int `json:"statuses"`
 	Unstated  int            `json:"unstated"`
+	// LeftOut counts the unbound scenarios a file left out of this build
+	// states.
+	LeftOut int `json:"leftOut,omitempty"`
 }
 
 // Scenario is one scenario and what binds it.
@@ -109,6 +124,16 @@ type Scenario struct {
 	// Whens are the innermost Whens whose labels state the conditions.
 	Whens   []Place  `json:"whens"`
 	Clauses []Clause `json:"clauses"`
+	// LeftOut are the Whens that state an unbound scenario in test files
+	// this build leaves out.
+	LeftOut []LeftOutPlace `json:"leftOut,omitempty"`
+}
+
+// LeftOutPlace is a When in a file left out of this build, and what the
+// build lacks to hold it.
+type LeftOutPlace struct {
+	Place
+	Needs []leftout.Need `json:"needs"`
 }
 
 // Clause is a GIVEN, WHEN, THEN or AND as written, and for an outcome the

@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/scenarios ScenariosLeftOut .* / names the file and the tag as one that has to be off \(
+Clause: when a scenario's only test is in a file for builds without a tag, and the build has it → names the file and the tag as one that has to be off
+--- a/internal/leftout/find.go
++++ b/internal/leftout/find.go
+@@ -229,7 +229,7 @@ func (c *Context) toggle(tag string) (toggle, bool) {
+ 		return toggle{cgo, tag, v == "1", Need{"cgo", v, "needs CGO_ENABLED=" + v}}, true
+ 	}
+ 	if slices.Contains(c.build.BuildTags, tag) {
+-		return toggle{customTag, tag, false, Need{"tag-off", tag, "needs " + tag + " off"}}, true
++		return toggle{}, false
+ 	}
+ 	return toggle{customTag, tag, true, Need{"tag", tag, "behind " + tag}}, true
+ }

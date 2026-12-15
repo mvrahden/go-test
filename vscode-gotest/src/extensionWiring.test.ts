@@ -13,6 +13,8 @@ const h = vi.hoisted(() => ({
   executeCommand: vi.fn(async (..._args: unknown[]) => undefined),
   folder: "/ws",
   writeGitSettings: vi.fn(),
+  configChanged: undefined as
+    ((e: { affectsConfiguration: unknown }) => void) | undefined,
 }));
 
 // Modules read a few vscode values as they load; those get a stand-in, and
@@ -39,6 +41,14 @@ vi.mock("vscode", () => {
     window: { showErrorMessage: vi.fn() },
     workspace: {
       getConfiguration: () => ({ get: () => undefined }),
+      workspaceFolders: [
+        { uri: { fsPath: "/ws/a" } },
+        { uri: { fsPath: "/ws/b" } },
+      ],
+      onDidChangeConfiguration: (cb: typeof h.configChanged) => {
+        h.configChanged = cb;
+        return { dispose: () => {} };
+      },
       getWorkspaceFolder: () => ({ uri: { fsPath: h.folder } }),
       createFileSystemWatcher: (pattern: string) => {
         const handlers: Record<string, Handler> = {};
@@ -69,6 +79,7 @@ import {
   initializeAsync,
   itemAtPlace,
   setupFileWatchers,
+  watchBuildSettings,
 } from "./extension.js";
 import { ActiveFolders } from "./activeFolders.js";
 
@@ -150,6 +161,31 @@ describe("the file watchers", () => {
       expect(scenarioFile).toHaveBeenCalledWith(file);
     },
   );
+
+  it("reads the folder afresh on a .gotest.yml change, not on a spec's", () => {
+    const { discovery } = wire();
+    fire("**/{spec.md,.gotest.yml}", "change", "/ws/specs/cart/spec.md");
+    expect(discovery.discover).not.toHaveBeenCalled();
+    fire("**/{spec.md,.gotest.yml}", "change", "/ws/.gotest.yml");
+    expect(discovery.discover).toHaveBeenCalledWith("/ws");
+  });
+
+  it.each([
+    ["gotest.buildTags", ["/ws/b"]],
+    ["gotest.testFlags", ["/ws/b"]],
+    ["gotest.showCodeLens", []],
+  ])("after a change of %s reads %j afresh", (setting, want) => {
+    const discover = vi.fn(async () => {});
+    const source = vi.fn();
+    const scenarios = vi.fn();
+    watchBuildSettings({ discover } as never, source, scenarios);
+    h.configChanged!({
+      affectsConfiguration: (s: string, uri: { fsPath: string }) =>
+        s === setting && uri.fsPath === "/ws/b",
+    });
+    for (const fn of [discover, source, scenarios])
+      expect(fn.mock.calls.map((c: unknown[]) => c[0])).toEqual(want);
+  });
 
   it.each(["change", "create", "delete"])(
     "follows a go.mod %s: the folder is activated, its git settings written, the context set and the folder rediscovered",

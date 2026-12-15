@@ -12,6 +12,7 @@ import {
   capabilityRows,
   failedScenariosTab,
   NO_SPECS_TITLE,
+  scenarioTargets,
 } from "./scenariosView.js";
 import { MESSAGE_BUDGET } from "./panel/protocol.js";
 
@@ -205,6 +206,112 @@ describe("buildScenariosTab", () => {
     expect(withProblem.reason).toBe("a scenario needs a WHEN");
     expect(without.reason).toBeUndefined();
     expect(without.clauses.find((c) => c.text === "pays")?.at).toBeUndefined();
+  });
+
+  describe("a scenario whose test this build leaves out", () => {
+    const need = (kind: string, value: string, text: string) => ({
+      kind,
+      value,
+      text,
+    });
+    const place = {
+      package: "m/ops",
+      file: "ops/ops_suite_test.go",
+      line: 14,
+      path: ["TestOpsTestSuite", "TestDrain", "a node is drained"],
+      needs: [
+        need("tag", "rehearsal", "behind rehearsal"),
+        need("os", "linux", "Linux only"),
+      ],
+    };
+    // As the CLI writes it: unbound, with the file.
+    const raw = (leftOut: unknown[], over = {}) => ({
+      version: "v1.44.0",
+      schema: 2,
+      evidence: "none",
+      specs: ["specs/ops/spec.md"],
+      summary: {
+        scenarios: 2,
+        statuses: { unbound: 2 },
+        unstated: 0,
+        leftOut: 1,
+      },
+      scenarios: [
+        { ...scenario({ status: "unbound", line: 6 }), leftOut },
+        scenario({ status: "unbound", line: 20 }),
+      ],
+      incomplete: ["CartTestSuite.TestRows: a_test.go:1:1: why"],
+      unreadable: [],
+      ...over,
+    });
+    const doc = parseScenariosDocument(JSON.stringify(raw([place])))!;
+
+    it("is counted apart from those without a test", () => {
+      const tab = buildScenariosTab(doc, all);
+      const count = (s: ScenarioStatus) =>
+        tab.chips.find((c) => c.status === s)?.count;
+      expect([count("unbound"), count("left-out")]).toEqual([1, 1]);
+      expect(tab.headline).toBe("1 of 2 scenarios has no test");
+      expect(tab.notice).toMatch(/^1 scenario without a test may still/);
+      expect(tab.attention).toBe(0);
+    });
+
+    it("has a card that says what the build lacks and where the test is", () => {
+      const card = buildScenariosTab(doc, {
+        filters: ["left-out"],
+        query: "",
+      }).cards[0];
+      expect(card.kind).toBe("left-out");
+      expect(card.reason).toBe("behind rehearsal, Linux only");
+      expect(card.test).toEqual({
+        pkg: "m/ops",
+        file: "ops/ops_suite_test.go",
+        line: 14,
+      });
+      const row = capabilityRows(doc, "cart", all).rows[0];
+      expect([row.status, row.leftOut]).toEqual([
+        "left-out",
+        "behind rehearsal, Linux only",
+      ]);
+      const key = "specs/cart/spec.md:6";
+      expect(scenarioTargets(doc, key)?.leftOut).toBe(true);
+      expect(scenarioTargets(doc, "specs/cart/spec.md:20")?.leftOut).toBe(
+        false,
+      );
+    });
+
+    it("leaves no notice of methods read only while running when every other has a test", () => {
+      const only = raw([place]);
+      only.scenarios.pop();
+      only.summary.statuses.unbound = 1;
+      const tab = buildScenariosTab(
+        parseScenariosDocument(JSON.stringify(only))!,
+        all,
+      );
+      expect(tab.notice).toBeUndefined();
+      expect(tab.headline).toBe(
+        "1 of 2 scenarios has its test outside this build",
+      );
+    });
+
+    it("names a left-out file the CLI could not read", () => {
+      const torn = raw([place], {
+        incomplete: [],
+        leftOutUnread: [
+          {
+            file: "torn/torn_test.go",
+            needs: [need("tag", "torn", "behind torn")],
+            why: "undefined: x",
+          },
+        ],
+      });
+      expect(
+        buildScenariosTab(parseScenariosDocument(JSON.stringify(torn))!, all)
+          .notice,
+      ).toBe(
+        "1 test file outside this build could not be read: torn/torn_test.go (behind torn): undefined: x.",
+      );
+    });
   });
 
   it("lists capabilities that need a look first, the rest by name", () => {

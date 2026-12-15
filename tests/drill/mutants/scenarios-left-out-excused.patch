@@ -1,0 +1,12 @@
+Expect: ^FAIL .*conformance/scenarios ScenariosLeftOut .* / exits 1 under --fail-on=unbound, as for any unbound scenario \(
+Clause: when a scenario's only test sits behind a build tag the build lacks → exits 1 under --fail-on=unbound, as for any unbound scenario
+--- a/internal/gotestscenarios/leftout.go
++++ b/internal/gotestscenarios/leftout.go
+@@ -40,6 +40,7 @@ func (d *Document) AddLeftOut(specs []Spec, tree []*gotestspec.Package, moduleRo
+ 		}
+ 		if len(sc.LeftOut) > 0 {
+ 			d.Summary.LeftOut++
++			d.Summary.Statuses[StatusUnbound]--
+ 		}
+ 	}
+ }
