@@ -4,6 +4,8 @@ date: 2026-07-18
 description: "Read a Go suite as a behavior report. Export the results in Markdown or JSON and share the revision that produced them."
 desk: "Guides"
 topic: "Change review"
+floor: 5
+short: "Hand someone the behavior report instead of the code."
 tags: ["Workflow"]
 keywords: ["tests as documentation", "go living documentation", "go test markdown output", "gotest spec"]
 ---

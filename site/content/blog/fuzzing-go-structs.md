@@ -1,9 +1,11 @@
 ---
-title: "Fuzzing Go Structs: Past the Fifteen Types the Engine Accepts"
+title: "Fuzzing Go structs: past the fifteen types the engine accepts"
 date: 2026-09-18
 description: "Go's fuzzing engine takes fifteen primitive types, none of them a struct. How gotest fans a struct into engine arguments and keeps seeds readable."
-desk: "Engineering"
+desk: "Guides"
 topic: "Performance and fuzzing"
+floor: 1
+short: "Fuzz a struct, not fifteen primitive types."
 tags: ["Deep Dive"]
 keywords: ["go fuzzing struct", "go fuzz complex types", "structure aware fuzzing go", "go test fuzz struct input"]
 ---

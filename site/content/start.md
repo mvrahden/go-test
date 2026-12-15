@@ -1,107 +1,100 @@
 ---
-title: "Start with one Go suite"
-description: "Try a gotest suite, add the module tool, preview a testify migration and run both kinds of Go tests in CI."
-layout: guide
+title: "Get started"
+description: "Write a Go test suite, run it and see it fail, in about five minutes. Then add gotest to a module you already have."
+lead: "Write one suite, run it, then break it on purpose. You need Go 1.26 or newer and about five minutes."
+page: start
 ---
 
-Run a suite in a fresh directory with Go 1.26+. If you have an existing project, [check your module first](#install-in-your-own-module).
+Working in a module that already has tests? The first three steps are the same there, except `go mod init`. Read [add it to your own module](#add-it-to-your-own-module) before you commit.
 
-## 1. Create a module
+<a id="1-create-a-module"></a><a id="try-it-without-changing-your-project"></a>
+
+## 1. Add the tool
 
 ```sh
-mkdir gotest-demo
-cd gotest-demo
+mkdir gotest-demo && cd gotest-demo
 go mod init example.com/gotest-demo
 go get -tool github.com/mvrahden/go-test/cmd/gotest@latest
 ```
 
-## 2. Add a suite
+This pins gotest in `go.mod`, so everybody who checks out the module runs the same version. There is no global binary to install.
 
-Save this as **settings_test.go**. The test checks what happens when the value itself contains an equals sign.
+<a id="2-add-a-suite"></a>
 
-```go
-package settings
+## 2. Write a suite
 
-import (
-    "strings"
+Save this as `settings_test.go`.
 
-    "github.com/mvrahden/go-test/pkg/gotest"
-)
+{{< evidence-source "settings/settings_test.go" "package settings" >}}
 
-type SettingsTestSuite struct{}
+The struct's name ends in `TestSuite`, so it is a suite. Its method starts with `Test`, so it is a test. `When` names a condition and `It` names what should be true under it. Both are optional.
 
-func (s *SettingsTestSuite) TestParse(t *gotest.T) {
-    t.When("the value contains an equals sign", func(w *gotest.T) {
-        key, value, _ := strings.Cut("query=a=b", "=")
+<a id="3-read-the-result"></a>
 
-        w.It("reads the key", func(it *gotest.T) {
-            gotest.Equal(it, "query", key)
-        })
-        w.It("keeps the complete value", func(it *gotest.T) {
-            gotest.Equal(it, "a=b", value)
-        })
-    })
-}
-```
-
-## 3. Read the result
+## 3. Run it
 
 ```sh
 go tool gotest spec ./...
 ```
 
-Look for these two behaviors in the report.
+{{< evidence "settings" "What it prints" "^Settings" "^  Parse" "when the" "✓" "^1 suite" >}}
 
-```text
-when the value contains an equals sign
-  ✓ reads the key
-  ✓ keeps the complete value
-```
+`spec` runs the suites and prints them as sentences. `go tool gotest ./...` runs the same suites and prints what `go test` would.
 
-Change the expected value from `"a=b"` to `"a"` and run the same command. Only the second behavior should fail. Restore the expectation before continuing.
+## 4. Break it
 
-## Try it without changing your project
+Change the last expectation from `"a=b"` to `"a"` and run the command again. One of the two lines turns into a failure and the other still passes:
 
-With Git, Go 1.26+ and a POSIX shell, run the [cart experiment]({{< ref "/blog/review-a-passing-change" >}}) or follow one HTTP server across two packages in the [ledger example](https://github.com/mvrahden/go-test/tree/main/examples/sharedfixture).
+{{< evidence "settings-broken" "What it prints" "^    when" "^ {6}[✓✗]" "^ {10}" >}}
 
-```sh
-git clone --depth=1 https://github.com/mvrahden/go-test.git
-cd go-test
-sh examples/cart/review.sh
-go run ./cmd/gotest spec ./examples/sharedfixture/...
-```
+Put the `"a=b"` back. That is the whole loop. [Build a suite with setup and fresh state]({{< ref "/blog/zero-to-suite" >}}) when you want to go on.
 
-The cart script edits a temporary clone. The ledger uses a loopback port. Neither example requires a database or Docker.
+<a id="install-in-your-own-module"></a><a id="adopt-it-in-an-existing-project"></a><a id="run-both-kinds-of-tests"></a>
 
-## Install in your own module
-
-Switch back to your module. For a first installation on Go 1.26+, run
+## Add it to your own module
 
 ```sh
 go get -tool github.com/mvrahden/go-test/cmd/gotest@latest
-go tool gotest version
+go mod tidy
+git diff go.mod
 ```
 
-Review the module diff. The tool directive pins the CLI and runtime together. If your module already requires gotest, keep its version in place of `@latest` to avoid an unintended upgrade. Check [compatibility](https://github.com/mvrahden/go-test#compatibility-and-upgrades) before changing that pin.
+Look at the diff before you commit. The command adds indirect requirements and can raise the `go` line of your module. If the module already requires gotest, name that version instead of `@latest`.
 
-## Adopt it in an existing project
-
-- **New suite.** [Build a small counter]({{< ref "/blog/zero-to-suite" >}}) with fresh state for each method.
-- **Existing testify suite.** Run `go tool gotest migrate --dry-run ./pkg/user` with your own package path. [Review the conversion]({{< ref "/blog/testify-migration-guide" >}}) before writing files.
-- **Ordinary Go tests.** [Use the library directly](https://github.com/mvrahden/go-test#step-1-use-the-library-in-the-tests-you-have) for assertions and nested examples. This path keeps the standard runner and leaves the tests outside the suite audit.
-
-## Run both kinds of tests
+From now on there are two commands, because `go test` does not run suites:
 
 ```sh
-go test ./...
-go tool gotest ./...
-go tool gotest spec ./...
+go test ./...          # ordinary tests
+go tool gotest ./...   # suites
 ```
 
-The first command runs ordinary tests. The second runs suites. The optional third command runs suites again to print a behavior tree. Look for an expected behavior by name before relying on the result.
+Put both in CI. A package that holds only suites reports `ok` and `[no tests to run]` under `go test`, so a forgotten second command looks like success. [The CI guide]({{< ref "/blog/gotest-in-ci" >}}) has workflows to copy.
 
-## Review a patch
+<a id="review-a-patch"></a>
 
-With uncommitted changes to a suite, run `go tool gotest audit --base=HEAD --run`. Check what disappeared and read the changed comparisons. The audit can flag a lower assertion count while missing a weaker comparison.
+## Choose what to do first
 
-In CI, keep the ordinary test step. Add [the GitHub Action](https://github.com/mvrahden/go-test/blob/main/docs/github-action.md) or run `go tool gotest --ci ./...` to reject empty checks. Compare setup cost and repeat run time before migrating another package.
+**You have testify suites.** See what would change, without writing anything:
+
+```sh
+go tool gotest migrate --dry-run ./...
+```
+
+Then [migrate one package]({{< ref "/blog/testify-migration-guide" >}}). A good first candidate is one where tests fail when you run them alone.
+
+**Several packages start the same container.** Write a [shared fixture]({{< ref "/blog/shared-fixtures" >}}). It starts once per run and serves suites in every package.
+
+**You want to keep ordinary tests.** Use the [assertions](../reference/#assertions) in any `func TestX(t *testing.T)`. They need no runner.
+
+**A coding agent writes your tests.** Install the [skill for your pinned version]({{< ref "/blog/teach-your-coding-agent-gotest" >}}), so it stops writing testify from memory.
+
+**You are still deciding.** [Compare gotest with what you use now](../compare/), costs included.
+
+## When something looks wrong
+
+| You see | It means |
+|---|---|
+| `[no tests to run]` | You ran `go test` on a package of suites. Run `go tool gotest`. In a package that also has ordinary tests, `go test` says a plain `ok` and skips the suites without a word. |
+| `is not a test suite (its name must end in TestSuite)` | The struct has gotest tests but the wrong name. Rename it. |
+| `passed without an assertion` | A test ran and checked nothing. Assert something, or state how it checks with `t.AssertsBy`. |
+| Your editor shows no run button | Only the [VS Code extension]({{< ref "/blog/your-editor-knows-your-tests" >}}) finds suites. Use the command line or [generate the test functions](../reference/#cli). |

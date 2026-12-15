@@ -5,6 +5,8 @@ lastmod: 2026-09-20
 description: "Run Go tests in GitHub Actions with the gotest action: failure-focused summaries, inline PR annotations, coverage thresholds, and the focus-prefix guard."
 desk: "Guides"
 topic: "Change review"
+floor: 3
+short: "Suites, ordinary tests and the audit in one workflow."
 tags: ["CI"]
 keywords: ["go test github actions", "go ci coverage threshold", "go test pr annotations", "gotest github action"]
 howto:

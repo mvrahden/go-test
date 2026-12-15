@@ -4,6 +4,8 @@ date: 2026-07-23
 description: "Review changed Go suites, debug failures and follow written scenarios to their tests in the gotest VS Code panel."
 desk: "Guides"
 topic: "Change review"
+floor: 4
+short: "Run, debug and compare suites from the VS Code panel."
 tags: ["Tooling"]
 keywords: ["go test vscode extension", "vscode go test explorer", "gotest vscode"]
 ---

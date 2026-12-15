@@ -1,9 +1,11 @@
 ---
-title: "Organizing Go Tests Beyond `func TestX`"
+title: "Organizing Go tests beyond `func TestX`"
 date: 2026-07-06
 description: "Why flat Go test functions, table-driven tests, and subtests each solve part of the organization problem — and what happens when you need all three at once."
-desk: "Engineering"
+desk: "Guides"
 topic: "Writing tests"
+floor: 2
+short: "When flat functions, tables and subtests stop being enough."
 tags: ["Patterns"]
 keywords: ["go test organization", "table-driven tests", "go subtests", "testify suite alternative", "go test suite"]
 aliases: ["/blog/organizing-go-tests.html"]

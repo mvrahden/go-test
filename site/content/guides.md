@@ -1,5 +1,7 @@
 ---
 title: "Guides"
-description: "Choose a Go testing tutorial, from your first suite to migration, continuous integration and editor workflows."
+description: "Go testing guides by subject: writing suites, sharing fixtures, reviewing changes, moving from testify, fuzzing and benchmarks."
 layout: guides
+page: guides
+unlisted: true
 ---

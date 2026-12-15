@@ -2,8 +2,10 @@
 title: "Two weaker Go tests, twenty passes"
 date: 2026-12-14
 description: "Remove a cart price check, loosen another, and run gotest audit. See which change it flags and which one still needs a reviewer."
-desk: "Inside gotest"
+desk: "Guides"
 topic: "Change review"
+floor: 1
+short: "Two checks get weaker, every test passes. Find both."
 tags: ["Review", "CI"]
 ---
 

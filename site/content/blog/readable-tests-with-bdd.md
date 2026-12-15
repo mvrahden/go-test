@@ -1,9 +1,11 @@
 ---
-title: "Readable Go Tests with BDD-Style Subtests"
+title: "Readable Go tests with BDD-style subtests"
 date: 2026-07-08
 description: "Test names like TestCreateUser_WhenEmailInvalid_ReturnsError are hard to scan. BDD-style labeled subtests turn Go tests into living documentation."
 desk: "Guides"
 topic: "Writing tests"
+floor: 3
+short: "Name conditions and behaviors with When and It."
 tags: ["Testing"]
 keywords: ["go bdd", "bdd go testing", "readable go tests", "go subtests", "ginkgo alternative"]
 aliases: ["/blog/readable-tests-with-bdd.html"]

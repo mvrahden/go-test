@@ -1,9 +1,11 @@
 ---
-title: "Failing a Pull Request on a Go Benchmark Regression"
+title: "Failing a pull request on a Go benchmark regression"
 date: 2026-09-16
 description: "Turn Go benchmarks into a CI gate: save a baseline, compare a branch against it, and fail the build when a regression is statistically real."
-desk: "Engineering"
+desk: "Guides"
 topic: "Performance and fuzzing"
+floor: 3
+short: "Fail a pull request when a slowdown is real."
 tags: ["Performance"]
 keywords: ["go benchmark regression ci", "benchmark gate pull request go", "continuous benchmarking go", "benchstat alternative"]
 ---

@@ -7,35 +7,34 @@ aliases: ["/reference.html"]
 ---
 
   <div class="page">
-    <header class="page-header">
-      <p class="label">Developer docs</p>
+    <header class="head"><div class="wrap">
       <h1>Reference</h1>
-      <p>Find a flag, assertion or lifecycle hook. The examples shorten <code>go tool gotest</code> to <code>gotest</code>.</p>
-      <p><a href="../start/">Start a suite</a> · <a href="../blog/review-a-passing-change/">Audit a change</a> · <a href="https://github.com/mvrahden/go-test#compatibility-and-upgrades">Check compatibility</a> · <a href="https://pkg.go.dev/github.com/mvrahden/go-test/pkg/gotest">Go API ↗</a></p>
-    </header>
+      <p>Hooks, assertions, configuration, flags and lint rules of v1.43. Examples write <code>gotest</code> where you type <code>go tool gotest</code>. Signatures in full are on <a href="https://pkg.go.dev/github.com/mvrahden/go-test/pkg/gotest">pkg.go.dev</a>.</p>
+    </div></header>
 
+    <div class="wrap cols">
     <aside class="toc">
       <div id="finder" hidden>
-        <label for="lookup">Find an entry</label>
-        <input id="lookup" type="search" placeholder="Equal, --ci, BeforeAll…" />
-        <div id="matches" aria-live="polite"></div>
+        <label for="lookup">Filter by name</label>
+        <input id="lookup" type="search" placeholder="Equal, --ci, BeforeAll" />
+        <p id="matches" role="status"></p>
       </div>
-      <div class="toc-title">Contents</div>
+      <details open><summary>Contents</summary>
       <ol>
-        <li><a href="#conceptual-model">Conceptual Model</a> <span class="toc-desc">— how Go constructs map to spec concepts</span></li>
-        <li><a href="#naming-conventions">Naming Conventions</a> <span class="toc-desc">— suffixes, prefixes, and lifecycle methods</span></li>
-        <li><a href="#lifecycle">Suite Lifecycle</a> <span class="toc-desc">— execution order, hooks, and parallel modes</span></li>
-        <li><a href="#test-dsl">Test DSL</a> <span class="toc-desc">— When/It, data-driven tests, snapshots, polling</span></li>
-        <li><a href="#fixtures">Fixtures</a> <span class="toc-desc">— package fixtures, DAG ordering, shared fixtures</span></li>
-        <li><a href="#assertions">Assertions</a> <span class="toc-desc">— type-safe generics for equality, errors, collections</span></li>
-        <li><a href="#configuration">Configuration</a> <span class="toc-desc">— project file, suite config, fixture config</span></li>
-        <li><a href="#coverage">Coverage</a> <span class="toc-desc">— statement-weighted calculation and thresholds</span></li>
-        <li><a href="#benchmarking">Benchmarking</a> <span class="toc-desc">— benchmark suites, baselines, deltas, and the gate</span></li>
-        <li><a href="#fuzzing">Fuzzing</a> <span class="toc-desc">— fuzz targets, struct inputs, sessions, crashers</span></li>
-        <li><a href="#cli">CLI Reference</a> <span class="toc-desc">— commands, flags, go test passthrough</span></li>
-        <li><a href="#linter">Linter</a> <span class="toc-desc">— rule tiers, suppression, exit codes</span></li>
-        <li><a href="#ci-integration">CI Integration</a> <span class="toc-desc">— summary output, GitHub Action, PR annotations</span></li>
-      </ol>
+        <li><a href="#conceptual-model">Conceptual Model</a></li>
+        <li><a href="#naming-conventions">Naming Conventions</a></li>
+        <li><a href="#lifecycle">Suite Lifecycle</a></li>
+        <li><a href="#test-dsl">Test DSL</a></li>
+        <li><a href="#fixtures">Fixtures</a></li>
+        <li><a href="#assertions">Assertions</a></li>
+        <li><a href="#configuration">Configuration</a></li>
+        <li><a href="#coverage">Coverage</a></li>
+        <li><a href="#benchmarking">Benchmarking</a></li>
+        <li><a href="#fuzzing">Fuzzing</a></li>
+        <li><a href="#cli">CLI Reference</a></li>
+        <li><a href="#linter">Linter</a></li>
+        <li><a href="#ci-integration">CI Integration</a></li>
+      </ol></details>
     </aside>
 
     <div class="ref-content">
@@ -977,5 +976,6 @@ FAIL  pkg/bar TestProcessOrder / concurrent writes (1.2s)
         <pre>go test -json ./... | gotest summary --input=-</pre>
       </div>
     </section>
+  </div>
   </div>
   </div>

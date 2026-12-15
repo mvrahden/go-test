@@ -1,9 +1,11 @@
 ---
-title: "Test Fixtures in Go: Patterns That Scale"
+title: "Test fixtures in Go: patterns that scale"
 date: 2026-07-07
 description: "Every growing Go project needs shared test infrastructure. Fixture patterns from global vars to DAG-based lifecycle management, and when to use each."
 desk: "Guides"
 topic: "Setup and isolation"
+floor: 2
+short: "From a global variable to a fixture that knows its dependencies."
 tags: ["Patterns"]
 keywords: ["go test fixtures", "testmain go", "sync.once test setup", "shared test database go", "go test setup teardown"]
 aliases: ["/blog/test-fixtures-in-go.html"]

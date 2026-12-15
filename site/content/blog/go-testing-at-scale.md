@@ -3,8 +3,10 @@ title: "Where does your Go suite spend its time?"
 date: 2026-07-11
 lastmod: 2026-09-20
 description: "Most slow Go test suites aren't slow because of slow tests. Sequential execution, redundant setup, and shared state are what prevent parallelism."
-desk: "Engineering"
+desk: "Guides"
 topic: "Setup and isolation"
+floor: 5
+short: "Find out where a slow suite spends its time."
 tags: ["Performance"]
 keywords: ["why are my go tests slow", "speed up go tests", "go test parallelism", "go test t.parallel", "go test slow"]
 faq:

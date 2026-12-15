@@ -4,6 +4,8 @@ date: 2026-07-10
 description: "A practical guide to migrating Go test suites from testify/suite to gotest: before-and-after examples, automated migration, and what needs manual review."
 desk: "Guides"
 topic: "Tools and migration"
+floor: 1
+short: "What the tool rewrites and what you check by hand."
 tags: ["Migration"]
 keywords: ["migrate from testify", "testify suite alternative", "testify to gotest", "gotest migrate", "go test suite migration"]
 howto:
