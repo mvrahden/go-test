@@ -10,8 +10,8 @@ enableGitInfo = true
   lastmod = ['lastmod', ':git', 'date']
 
 [params]
-  description = 'Go test suites that run in a process of their own'
-  tagline = 'gotest is a test-suite framework and runner for Go. Every suite runs in its own process, and one shared fixture serves them all.'
+  description = 'Go test suites for working with coding agents'
+  tagline = 'gotest is a test-suite framework and runner for Go. It names passes that checked nothing and tells your agent when it removed, skipped or emptied a test.'
   gaID = 'G-7WHJ67Z1J0'
   repoURL = 'https://github.com/mvrahden/go-test'
   module = 'github.com/mvrahden/go-test'

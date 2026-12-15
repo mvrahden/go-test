@@ -1,4 +1,4 @@
 ---
 title: "gotest"
-description: "Run Go suites in separate processes, share expensive fixtures and spot missing checks in a passing change."
+description: "A test-suite framework and runner for Go. It names passes that checked nothing and tells your agent when it removed, skipped or emptied a test."
 ---

@@ -1,0 +1,3 @@
+{{- /* A patch of evidence/, its changed lines only, a gap between files. */ -}}
+{{- $out := slice }}{{ range after 1 (split (readFile (printf "evidence/%s" .)) "--- a/") }}{{ $out = $out | append (delimit (findRE `(?m)^[-+][^-+\n].*$` .) "\n") }}{{ end -}}
+{{- highlight (delimit $out "\n\n") "diff" "" -}}

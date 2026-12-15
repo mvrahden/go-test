@@ -17,7 +17,7 @@ The gopher in the control room is the one illustrated thing. Everything around i
 - Up to 780 px of panel width the console shows one framework at a time, as two tabs.
 - Up to 860 px of screen the scene sits above the words. A phone on its side keeps two columns.
 - Touch targets are at least 40 px high.
-- Without JavaScript all three cases and their output show, and the navigation is open.
+- Without JavaScript all three examples and their output show, and the navigation is open.
 
 ## Evidence
 

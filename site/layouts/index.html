@@ -2,48 +2,56 @@
 {{ $repo := .Site.Params.repoURL }}{{ $fig := .Site.Data.figures }}
 <main id="content">
 <div class="hero"><div class="art" role="img" aria-label="The gotest gopher at the desk of a control room, a hand on the Run Tests button"></div><div class="wrap"><div class="pitch">
-  <h1>Know what your Go tests prove</h1>
-  <p class="lead">gotest is a test-suite framework and runner. It gives every suite its own process, starts shared fixtures once, and points at the passes that checked nothing.</p>
+  <h1>Your agent says the tests pass. Look closer.</h1>
+  <p class="lead">gotest is a test-suite framework and runner for Go. It names passes that checked nothing, tells your agent when it removed, skipped or emptied a test, and lists the other tests it changed.</p>
   <div class="cmd" data-copy><code><span>go get -tool</span> <span>github.com/mvrahden/</span><wbr><span>go-test/cmd/</span><wbr><span>gotest@latest</span></code><button type="button" hidden>Copy</button></div>
-  <div class="acts"><a class="btn" href="{{ "start/" | relURL }}">Write your first suite</a><a class="txt" href="#move">Coming from testify?</a></div>
+  <div class="acts"><a class="btn" href="{{ "start/" | relURL }}">Write your first suite</a><a class="txt" href="#agent">Set up your agent</a></div>
 </div></div></div>
 
 <div class="wrap" id="green">{{ partial "console.html" . }}<p class="cap">Recorded output, shortened. <a href="{{ $repo }}/tree/main/site/evidence">One script repeats every run on this page.</a></p></div>
 
-<section class="st" id="shared"><div class="wrap">
-  <div class="intro"><h2>Suites stay apart. Expensive setup doesn’t.</h2><p class="lead">What a suite leaves in memory ends with its process. A shared fixture starts once per run and serves every package. Its data is still shared, so give each suite its own rows.</p></div>
-  <div class="box"><div class="trace" role="img" aria-label="Four suites, Rates, Invoice, Accounts and Transfers, each run in a process of their own. One Postgres fixture runs beside them and serves two of them.">
-    <div class="row"><span>Rates</span><div class="lane"><i style="left:0;width:24%">rate = 19</i></div></div>
-    <div class="row"><span>Invoice</span><div class="lane"><i style="left:3%;width:27%">rate = 0</i></div></div>
-    <div class="row"><span>Accounts</span><div class="lane"><i style="left:34%;width:31%">own client</i></div></div>
-    <div class="row"><span>Transfers</span><div class="lane"><i style="left:37%;width:45%">own client</i></div></div>
-    <div class="row last"><span>Postgres</span><div class="lane"><i style="left:12%;width:76%">one shared fixture</i></div></div>
-  </div></div>
-  <p class="cap">Each bar is a process. Illustration, not a measurement. <a href="{{ "blog/shared-fixtures/" | relURL }}">Share a container</a> or read <a href="{{ $repo }}/tree/main/examples/sharedfixture">an example that runs without Docker</a>.</p>
-</div></section>
-
 <section class="st" id="suite"><div class="wrap">
-  <div class="intro"><h2>The names you write become the report</h2><p class="lead">A suite is a plain struct with nothing to embed and nothing to register. <code>go tool gotest spec</code> prints it as sentences. Pick a name to find it on the other side.</p></div>
+  <div class="intro"><h2>Read what the tests claim, in sentences</h2><p class="lead"><code>go tool gotest spec</code> turns the names in a suite into a report, so you can read what an agent covered before you read how. Pick a name to find it on the other side.</p></div>
   <div class="console"><div class="say">{{ partial "suite-words.html" . }}<pre class="report" aria-label="Report"><mark data-w="0">Settings</mark>
   <mark data-w="1">Parse</mark>
     when <mark data-w="2">the value contains an equals sign</mark>
       <b class="ok">✓</b> <mark data-w="3">reads the key</mark>
       <b class="ok">✓</b> <mark data-w="4">keeps the complete value</mark></pre></div></div>
-  <p class="cap"><code>When</code> and <code>It</code> are optional. The entry functions live in a build overlay, so no generated file shows up in your tree.</p>
+  <p class="cap">A sentence is what the author claims. The assertion under it is what gets checked. A suite is a plain struct, and <code>When</code> and <code>It</code> are optional.</p>
 </div></section>
 
 <section class="st" id="audit"><div class="wrap">
-  <div class="intro"><h2>A green branch can still have lost a check</h2><p class="lead"><code>gotest audit</code> compares the suites on your branch with their base and names what got weaker, whoever or whatever wrote the change.</p></div>
+  <div class="intro"><h2>See what the change did to your tests</h2><p class="lead">Both tests below still pass. <code>gotest audit</code> compares the suites on your branch with their base and lists every test that was added, removed, changed or weakened.</p></div>
   <div class="console"><div class="say stack">{{ highlight `-	gotest.Equal(it, 3.00, Total("apple", "apple"))
 +	gotest.GreaterOrEqual(it, Total("apple", "apple"), 0.0)
 
 -	gotest.Equal(it, 4.50, Total("apple", "bread"))` "diff" "" }}{{ partial "evidence.html" (dict "file" "weakened-audit" "cmd" "go tool gotest audit --base=HEAD --run ./cart" "pick" (slice "^weakenings" "^  assertions" "pass 1 ")) }}</div></div>
-  <p class="cap">The lost assertion is reported as a weakening. The looser one is listed as changed, because only you can say whether a total of zero is right. <a href="{{ "blog/review-a-passing-change/" | relURL }}">Walk through the review</a></p>
+  <p class="cap">The lost assertion is reported as a weakening. The looser one is only listed as changed: whether a total of zero is right is yours to judge. <a href="{{ "blog/review-a-passing-change/" | relURL }}">Walk through a review</a></p>
 </div></section>
 
-<section class="st" id="mutate"><div class="wrap">
-  <div class="intro"><h2>Every line covered. The bug still gets through.</h2><p class="lead">Delivery is free from 50, and the tests try 10 and 80. Move the limit to plant a bug. <code>gotest audit --mutate</code> does this to the lines you changed. It is experimental.</p></div>
-  <div class="box"><div class="plot"><svg role="img" aria-label="Order totals from 1 to 99 with the planted limit and the two tests"></svg><input type="range" min="1" max="99" value="66" aria-label="Order total from which delivery is free"><p role="status">With the limit at 66, both tests pass and orders from 50 to 65 are charged wrong.</p></div></div>
+<section class="st" id="loop"><div class="wrap">
+  <div class="intro"><h2>Keep the agent’s loop short</h2><p class="lead">An agent runs your tests again and again. Suites run side by side, the database starts once, and the output holds only what failed.</p></div>
+  <div class="console"><div class="say">{{ partial "source.html" (dict "file" "shared/gotest/orders/orders_test.go" "from" "type OrdersTestSuite") }}<div class="runs">{{ partial "evidence.html" (dict "file" "agent-run" "cmd" "go tool gotest ./shared/gotest/..." "pick" (slice "_test.go" "expected" "actual" "^--- FAIL: .*/" "^gotest: FAIL")) }}{{ partial "evidence.html" (dict "file" "agent-rerun" "cmd" "go tool gotest --failed" "pick" (slice "^gotest: FAIL")) }}</div></div></div>
+  <dl class="costs facts">
+    <div><dt>One server for every package</dt><dd>Four packages started it {{ $fig.starts.testmain }} times with <code>TestMain</code>, and {{ cond (eq (int $fig.starts.fixture) 1) "once" (printf "%v times" $fig.starts.fixture) }} with a shared fixture. A small HTTP server stands in for the database here. <a href="{{ "blog/shared-fixtures/" | relURL }}">Share a container</a></dd></div>
+    <div><dt>Parallel without shared state</dt><dd>Each suite is a process of its own. In a parallel suite, <code>BeforeEach</code> hands every test its own value. Rows in a shared database still need their own keys.</dd></div>
+    <div><dt>Only what failed</dt><dd>gotest recognises common agents and prints failures, then one line with the verdict and the command to rerun them. <a href="{{ "blog/the-inner-loop/" | relURL }}">Work in short loops</a></dd></div>
+  </dl>
+</div></section>
+
+<section class="st" id="agent"><div class="wrap">
+  <div class="intro"><h2>Set up your agent</h2><p class="lead">A skill teaches it how to write suites. In Claude Code and Codex the plugin also speaks up while the agent works.</p></div>
+  <div class="box agents">
+    <div><h3>Claude Code</h3>{{ partial "copy.html" "/plugin marketplace add mvrahden/go-test" }}{{ partial "copy.html" "/plugin install gotest@go-test" }}</div>
+    <div><h3>Codex</h3>{{ partial "copy.html" "codex plugin marketplace add mvrahden/go-test" }}{{ partial "copy.html" "codex plugin add gotest@go-test" }}<p>Then trust its hooks with <code>/hooks</code>.</p></div>
+    <div><h3>Cursor, Copilot, Gemini CLI and others</h3>{{ partial "copy.html" "go tool gotest skill install" }}<p>The skill only, for the version in your <code>go.mod</code>.</p></div>
+  </div>
+  <dl class="costs facts">
+    <div><dt>It edits a test</dt><dd>The plugin hands it the lint findings for that package.</dd></div>
+    <div><dt>It runs <code>go test</code></dt><dd><code>go test</code> skips suites, so the plugin names the command that runs them.</dd></div>
+    <div><dt>It wants to finish</dt><dd>The plugin lists the tests it removed, skipped, excluded or emptied, and asks it to undo each one or tell you why.</dd></div>
+  </dl>
+  <p class="cap">The hooks run on your machine and download nothing. <a href="{{ "blog/teach-your-coding-agent-gotest/" | relURL }}">What the skill teaches</a></p>
 </div></section>
 
 <section class="st" id="move"><div class="wrap">
@@ -63,23 +71,19 @@
 <section class="st" id="costs"><div class="wrap">
   <div class="intro"><h2>What it costs you</h2><p class="lead">Read this before you move a real project.</p></div>
   <dl class="costs">
-    <div><dt>A second command</dt><dd>Suites do not run under <code>go test</code>. It still says <code>ok</code>, and adds <code>[no tests to run]</code> only when the package has no other tests. While you have both kinds, run both, in CI too.</dd></div>
-    <div><dt>A process per suite</dt><dd>Starting a process takes time, and a run with many small suites pays it many times. Measure your own.</dd></div>
-    <div><dt>No cached results</dt><dd>Builds are cached. Every suite you select runs every time.</dd></div>
+    <div><dt>A second command</dt><dd>Suites do not run under <code>go test</code>, the command an agent tries first. It still says <code>ok</code>, and adds <code>[no tests to run]</code> only when the package has no other tests. While you have both kinds, run both, in CI too.</dd></div>
+    <div><dt>The audit starts after you move</dt><dd>It reads gotest suites only. It cannot compare the testify or <code>testing</code> tests you have today.</dd></div>
+    <div><dt>Every suite, every time</dt><dd>Builds are cached, results are not, and each suite starts a process. Many small suites pay for that. Measure your own.</dd></div>
     <div><dt>Go 1.26</dt><dd>That is the oldest version it supports. The tool adds indirect requirements to <code>go.mod</code>.</dd></div>
     <div><dt>One maintainer</dt><dd>MIT licensed and in development since January 2024.</dd></div>
     <div><dt>Moving out</dt><dd>You write the entry functions and shared setup yourself again. Assertions, <code>When</code> and <code>It</code> keep working under <code>go test</code>.</dd></div>
   </dl>
-</div></section>
-
-<section class="st" id="proof"><div class="wrap"><div class="intro" style="margin:0"><h2>{{ lang.FormatNumber 0 $fig.mutants }} bugs, planted on purpose</h2>
-  <div><p class="lead">A runner with a bug can hide a failure, so gotest keeps a collection of deliberate bugs in its own source. Plant any of them and its tests have to catch it. Its behavior is written down as {{ $fig.requirements }} requirements, and each of their {{ $fig.scenarios }} scenarios is bound to a test.</p>
-  <p class="links"><a href="{{ $repo }}/tree/main/tests/drill">See the bugs</a><a href="{{ $repo }}/tree/main/specs">Read the requirements</a></p></div></div>
+  <p class="cap" id="proof">How gotest is tested: its source holds {{ lang.FormatNumber 0 $fig.mutants }} <a href="{{ $repo }}/tree/main/tests/drill">deliberate bugs</a> its own tests must catch, and each of its {{ $fig.scenarios }} <a href="{{ $repo }}/tree/main/specs">specified scenarios</a> is bound to a test.</p>
 </div></section>
 
 <section class="end"><div class="wrap">
-  <div><h2>Try it on one package</h2><p class="lead">Your other tests stay as they are. You can also take only the assertions: they are ordinary generic functions and work in any <code>func TestX(t *testing.T)</code>.</p></div>
-  <div>{{ partial "install.html" . }}<a class="btn" href="{{ "start/" | relURL }}">Write your first suite</a><p class="links"><a href="{{ "blog/teach-your-coding-agent-gotest/" | relURL }}">Set up a coding agent</a><a href="{{ "reference/" | relURL }}#assertions">All assertions</a></p></div>
+  <div><h2>Try it on one package</h2><p class="lead">Your other tests stay as they are. Or start without the runner: the assertions and <code>Eventually</code> are ordinary functions and work in any <code>func TestX(t *testing.T)</code>.</p></div>
+  <div>{{ partial "install.html" . }}<a class="btn" href="{{ "start/" | relURL }}">Write your first suite</a><p class="links"><a href="{{ "compare/" | relURL }}">Is it for you?</a><a href="{{ "reference/" | relURL }}#assertions">All assertions</a></p></div>
 </div></section>
 </main>
 {{ end }}

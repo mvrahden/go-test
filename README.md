@@ -1,7 +1,7 @@
 # gotest
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/mvrahden/go-test/main/site/static/gopher.png" alt="Know what your Go tests prove. The gotest gopher presses the Run Tests button in its control room." width="720" />
+  <img src="https://raw.githubusercontent.com/mvrahden/go-test/main/site/static/gopher.png" alt="Your agent says the tests pass. Look closer. The gotest gopher presses the Run Tests button in its control room." width="720" />
 </p>
 
 [![Tests](https://github.com/mvrahden/go-test/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/mvrahden/go-test/actions/workflows/test.yml?query=branch%3Amain)

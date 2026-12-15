@@ -44,6 +44,18 @@ The audit reports **one weakening**. The first test went from one assertion to z
 
 The default audit can report findings and exit successfully. Use `--fail-on` to choose which findings should block a change. Even then, read the changed comparisons before approving.
 
+## When no test notices the bug
+
+A test can also be too far away from a bug to see it. Here delivery is free from 50, and the tests try 10 and 80. Move the limit to plant a bug.
+
+{{< limit >}}
+
+`gotest audit --mutate` does this to the lines a change touched and reports the bugs no test caught. It is experimental.
+
+{{< evidence "survived-audit" "go tool gotest audit --base=HEAD --mutate ./shipping" "^mutation" "survived   " >}}
+
+The test that is missing tries exactly 50.
+
 ## Reviewing your own changes
 
 In a module with gotest suites, run `go tool gotest audit --base=HEAD --run` before committing a patch. For a branch review, choose the commit where the branch diverged. The audit covers gotest suites. Keep running `go test ./...` for ordinary Go tests.
