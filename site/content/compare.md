@@ -34,7 +34,7 @@ Keep a database from Docker Compose if a long-running server with one template d
 | **Has a process for itself** | each suite | each package | each package | each package, or N workers with `-p` |
 | **Parallel inside a suite** | opt-in; `BeforeEach` gives each test its own context | `t.Parallel` | not supported | across worker processes |
 | **One resource for many packages** | shared fixture | nothing built in | nothing built in | not in its documentation |
-| **Unchanged packages** | run again | cached result | cached result | cached result |
+| **Unchanged packages** | run again | cached result | cached result | cached result under `go test`; its CLI runs them again |
 | **A pass without assertions** | reported, fails with `--ci` | `ok` | `ok` | `ok` |
 | **Go version it asks for** | 1.26 | yours | 1.17 | 1.26 |
 
@@ -46,7 +46,7 @@ There are newer choices too. [Testo](https://github.com/ozontech/testo) has stru
 
 **A generated harness.** `go test` runs `func TestX`, and a suite gets its one from gotest. `go tool gotest` generates it for each run and leaves nothing in your tree. Without it `go test` finds no suites and still says `ok`. So while a module has both kinds of test you run `go test ./...` and `go tool gotest ./...`, locally, in hooks and in CI.
 
-**Every suite runs every time.** Builds are cached, results are not. `go tool gotest --changed ./...` skips the packages that passed in full last time and whose inputs are the same. Its first run has no record yet and runs everything.
+**Every suite runs every time.** Builds are cached, results are not. While you iterate, `go tool gotest --changed ./...` skips packages that passed in your last run and whose source and `testdata` are unchanged. It does not notice environment variables or other files a test reads, so run everything before you merge.
 
 **Processes take time to start.** {{< timing >}} Package initialization and `TestMain` run once per suite. Measure your own, especially where a virus scanner inspects new binaries.
 

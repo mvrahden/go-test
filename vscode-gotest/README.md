@@ -71,7 +71,7 @@ A run the CLI failed is never green: when it exits non-zero and no test or packa
 A test that started and got no verdict because its process died — a test timeout, a panic on a goroutine — is marked errored with what it printed, and its package's message names it. The panel shows such a test as NOT RUN until the CLI reports it otherwise.
 When a Go file of a package changes, the verdicts shown for that package are marked outdated (VS Code dims them) until it runs again. Packages that import the changed one are not marked here: the extension does not know the import graph. The panel asks the CLI instead, which does (see *Stale verdicts* below).
 **Live results**: test runs, coverage runs and Run Changed have the CLI write each suite's events as they happen (`GOTEST_LIVE=1`), so each test's result shows when it finishes, not when its suite's process ends. `gotest.liveResults` turns this off per folder; a CLI that predates it ignores the variable. Watch mode streams each cycle as before.
-The **Run Changed** profile (and **Go Test: Run Changed Packages**) runs `gotest --changed` in a folder: only the packages whose inputs changed since the last run record, and those that failed or never ran. Its run is named *changed packages only*, its output says how many packages it ran and how many it left out, and a package it left out keeps the verdict it had; it is not a full run.
+The **Run Changed** profile (and **Go Test: Run Changed Packages**) runs `gotest --changed` in a folder: only the packages whose source or `testdata` changed since the last run record, and those that failed or never ran. It does not notice environment variables or other files a test reads. Its run is named *changed packages only*, its output says how many packages it ran and how many it left out, and a package it left out keeps the verdict it had; it is not a full run.
 
 ### CodeLens
 
@@ -144,7 +144,7 @@ The verdicts of everything that ran, newest first where it matters.
 - The rows opened, the focused row, the search and each tab's scroll are kept across a reload
 - **The newest verdict of everything that ran** — every package the panel has seen stays, each test with the verdict of the newest run that reported it, whichever of a run, a coverage run or a watch cycle that was; rerunning one method leaves its siblings as they were. A suite or method that was deleted or renamed leaves at the next discovery of its package
 - **The specification under the runs** — the CLI lays a folder's runs over what its source declares (`gotest spec --declared`), so a behavior no run reported is *not run*, and a folder nothing ran in shows its packages as *declared, not run yet*
-- **Out-of-date results** — after a render, and once a burst of edits to Go files, `go.mod`/`go.work` or testdata settles, the panel asks the folder's CLI which verdicts still belong to the tree (`gotest spec --check-fresh`, by input hash, importers included). A package whose files changed since its run is marked *out of date*, it gets a card, and the context counts them; a package whose run recorded no hash *may be out of date*. A CLI without run records (before v1.42.0) marks nothing
+- **Out-of-date results** — after a render, and once a burst of edits to Go files, `go.mod`/`go.work` or testdata settles, the panel asks the folder's CLI which verdicts still belong to the tree (`gotest spec --check-fresh`, by input hash, importers included). A package whose source or `testdata` changed since its run is marked *out of date*, it gets a card, and the context counts them; a package whose run recorded no hash *may be out of date*. A CLI without run records (before v1.42.0) marks nothing
 - **A run in progress** — its packages' rows count what its events said so far and its failures appear as cards at once, without rendering through the CLI; the run's end renders once, through the CLI, and replaces them
 - **More actions** — **Run all tests**, **Rerun failed** (the narrowest failed rows; a behavior the Test Explorer does not list runs as its method), then **Refresh**, **Copy as Markdown** (what the tab shows, the search as the CLI's `--match`) and **Clear results**
 - **A render that failed** — the tab keeps what it showed and says so at its top, with the reason and **Retry**
@@ -302,7 +302,7 @@ The palette offers these. Commands that act on one test, benchmark or fuzz targe
 | Go Test: Show Panel (Scenarios) | Open the panel on Scenarios: which written scenarios hold on the working tree |
 | Go Test: Show Panel (Runs) | Open the panel on Runs: the run records and the sessions running now |
 | Go Test: Show in Panel | From the Test Explorer's context menu: the item's row in the Now tab, opened to and focused |
-| Go Test: Run Changed Packages | Run `--changed` in the active folder: only the packages whose inputs changed since the last run record |
+| Go Test: Run Changed Packages | Run `--changed` in the active folder: only the packages whose source or `testdata` changed since the last run record, and those that failed |
 | Go Test: Open Saved Test Results (go test -json)… | Open a saved `go test -json` stream in the panel and the Test Explorer |
 | Go Test: Fix lint findings in package | Apply every suggested lint fix in a package and show what is left |
 | Go Test: Lint Workspace | Run `gotest lint` on every workspace folder |
