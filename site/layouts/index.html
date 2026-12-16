@@ -48,7 +48,7 @@
   </div>
   <dl class="costs facts">
     <div><dt>It edits a test</dt><dd>The plugin hands it the lint findings for that package.</dd></div>
-    <div><dt>It runs <code>go test</code></dt><dd><code>go test</code> skips suites, so the plugin names the command that runs them.</dd></div>
+    <div><dt>It runs <code>go test</code></dt><dd>Without the harness gotest generates, <code>go test</code> finds no suites. The plugin names the command that runs them.</dd></div>
     <div><dt>It wants to finish</dt><dd>The plugin lists the tests it removed, skipped, excluded or emptied, and asks it to undo each one or tell you why.</dd></div>
   </dl>
   <p class="cap">The hooks run on your machine and download nothing. <a href="{{ "blog/teach-your-coding-agent-gotest/" | relURL }}">What the skill teaches</a></p>
@@ -62,7 +62,7 @@
     <tr><td>Parallel tests in a suite</td><td>not supported</td><td>opt-in</td></tr>
     <tr><td>One server for many packages</td><td>nothing built in</td><td>shared fixture</td></tr>
     <tr><td>A pass without assertions</td><td><code>ok</code></td><td>reported, fails with <code>--ci</code></td></tr>
-    <tr><td>Runs under plain <code>go test</code></td><td>yes</td><td>no, suites need <code>go tool gotest</code></td></tr>
+    <tr><td>Runs under plain <code>go test</code></td><td>yes</td><td>once <code>gotest generate</code> has written the harness; not with shared fixtures</td></tr>
     <tr><td>Unchanged packages</td><td>cached result</td><td>run again</td></tr>
   </table></div>
   <div class="after">{{ partial "copy.html" "go tool gotest migrate --dry-run ./..." }}<a class="txt" href="{{ "blog/testify-migration-guide/" | relURL }}">Migration guide</a><a class="txt" href="{{ "compare/" | relURL }}">Compare with testing and Ginkgo</a></div>
@@ -71,12 +71,12 @@
 <section class="st" id="costs"><div class="wrap">
   <div class="intro"><h2>What it costs you</h2><p class="lead">Read this before you move a real project.</p></div>
   <dl class="costs">
-    <div><dt>A second command</dt><dd>Suites do not run under <code>go test</code>, the command an agent tries first. It still says <code>ok</code>, and adds <code>[no tests to run]</code> only when the package has no other tests. While you have both kinds, run both, in CI too.</dd></div>
+    <div><dt>A generated harness</dt><dd>Suites become ordinary Go tests through a harness that <code>go tool gotest</code> generates on each run. Without it, <code>go test</code> finds no suites and still says <code>ok</code>. While you have both kinds of tests, run both commands, in CI too.</dd></div>
     <div><dt>The audit starts after you move</dt><dd>It reads gotest suites only. It cannot compare the testify or <code>testing</code> tests you have today.</dd></div>
     <div><dt>Every suite, every time</dt><dd>Builds are cached, results are not, and each suite starts a process. Many small suites pay for that. Measure your own.</dd></div>
     <div><dt>Go 1.26</dt><dd>That is the oldest version it supports. The tool adds indirect requirements to <code>go.mod</code>.</dd></div>
     <div><dt>One maintainer</dt><dd>MIT licensed and in development since January 2024.</dd></div>
-    <div><dt>Moving out</dt><dd>You write the entry functions and shared setup yourself again. Assertions, <code>When</code> and <code>It</code> keep working under <code>go test</code>.</dd></div>
+    <div><dt>Moving out</dt><dd><code>gotest generate</code> writes the harness to disk, and <code>go test</code> runs your suites from it. You keep gotest as a library, replace shared fixtures yourself, and update the harness when you add a test.</dd></div>
   </dl>
   <p class="cap" id="proof">How gotest is tested: its source holds {{ lang.FormatNumber 0 $fig.mutants }} <a href="{{ $repo }}/tree/main/tests/drill">deliberate bugs</a> its own tests must catch, and each of its {{ $fig.scenarios }} <a href="{{ $repo }}/tree/main/specs">specified scenarios</a> is bound to a test.</p>
 </div></section>

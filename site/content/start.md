@@ -61,7 +61,7 @@ git diff go.mod
 
 Look at the diff before you commit. The command adds indirect requirements and can raise the `go` line of your module. If the module already requires gotest, name that version instead of `@latest`.
 
-From now on there are two commands, because `go test` does not run suites:
+From now on there are two commands. A suite needs a harness before `go test` can see it, and `go tool gotest` generates that for each run:
 
 ```sh
 go test ./...          # ordinary tests
@@ -94,7 +94,7 @@ Then [migrate one package]({{< ref "/blog/testify-migration-guide" >}}). A good 
 
 | You see | It means |
 |---|---|
-| `[no tests to run]` | You ran `go test` on a package of suites. Run `go tool gotest`. In a package that also has ordinary tests, `go test` says a plain `ok` and skips the suites without a word. |
+| `[no tests to run]` | You ran `go test` on a package of suites without their generated harness. Run `go tool gotest`. In a package that also has ordinary tests, `go test` says a plain `ok` and skips the suites without a word. |
 | `is not a test suite (its name must end in TestSuite)` | The struct has gotest tests but the wrong name. Rename it. |
 | `passed without an assertion` | A test ran and checked nothing. Assert something, or state how it checks with `t.AssertsBy`. |
 | Your editor shows no run button | Only the [VS Code extension]({{< ref "/blog/your-editor-knows-your-tests" >}}) finds suites. Use the command line or [generate the test functions](../reference/#cli). |

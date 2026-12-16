@@ -10,7 +10,7 @@ Go tests that write themselves, organize themselves, and explain themselves.
 Developers write structs, name them well, and the tool handles the rest.
 No third-party runtime dependencies.
 No reflection in suite discovery or registration.
-Suites are plain structs and the assertions are a library; the suites themselves run only under `gotest` (see The Two Runners).
+Suites are plain structs and the assertions are a library; the suites themselves need the harness `gotest` generates (see The Two Runners).
 The output is standard `go test` output, with lifecycle management and structured organization behind it.
 
 A Go developer should be able to declare this tool with `go get -tool` and immediately write better-organized tests without learning a framework.
@@ -50,7 +50,7 @@ Both are plain Go, and the generated file shows every call into the runtime (see
 
 A developer who has never heard of `go-test` can read a test suite struct and understand what it does.
 Plain `go test` keeps working untouched: it runs stdlib tests and ignores suites entirely — suite tests are *methods*, and the standard runner only executes top-level `func Test*` functions.
-Running suites is exclusively `gotest`'s job (see The Two Runners).
+The harness `gotest` generates is such a function for each suite. A run keeps it in a build overlay; written to disk by `gotest generate`, `go test` runs it too, except for a suite that binds a shared fixture (see The Two Runners).
 
 ### 5. Adopt incrementally, eject freely
 
@@ -84,7 +84,7 @@ The tool generates the bridge code (lifecycle, parallel coordination, focus/excl
 
 | | stdlib `func Test*` | Suites |
 |---|---|---|
-| `go test` | **runs** | ignores (suite methods are not test functions) |
+| `go test` | **runs** | ignores (suite methods are not test functions) unless the harness is on disk |
 | `gotest` | reports, does not run | **runs** (via generated code) |
 
 This is deliberate: `go test` stays fully usable with its caching and ecosystem, and `gotest` stays a focused suite runner rather than a `go test` wrapper.

@@ -10,9 +10,9 @@ tags: ["Tooling"]
 keywords: ["gotest agent skill", "claude code go tests", "copilot go test suites", "agent skills go"]
 ---
 
-Ask a coding agent to add a test to a gotest suite and it will usually write a good stdlib test. That is the problem. It cleans up with `defer` inside a suite method, waits for a goroutine with `time.Sleep`, skips a database suite with `t.T().Skip()` from `BeforeAll`, and checks equality with `gotest.True(t, got == want)`. Then it runs `go test ./...`, sees green, and reports success, although `go test` never ran a single suite.
+Ask a coding agent to add a test to a gotest suite and it will usually write a good stdlib test. That is the problem. It cleans up with `defer` inside a suite method, waits for a goroutine with `time.Sleep`, skips a database suite with `t.T().Skip()` from `BeforeAll`, and checks equality with `gotest.True(t, got == want)`. Then it runs `go test ./...`, sees green, and reports success, although no suite ran: `go test` cannot see them without the harness gotest generates.
 
-None of this is the agent being careless. Its priors come from millions of stdlib and testify tests, and gotest deliberately inverts several of them: resources belong to lifecycle hooks, polling replaces sleeping, environment gating happens in `SuiteGuard` before any setup runs, and suites run under `go tool gotest`, not `go test`. An agent has no way to know that unless something tells it.
+None of this is the agent being careless. Its priors come from millions of stdlib and testify tests, and gotest deliberately inverts several of them: resources belong to lifecycle hooks, polling replaces sleeping, environment gating happens in `SuiteGuard` before any setup runs, and suites need `go tool gotest`, which generates the harness that makes them Go tests. An agent has no way to know that unless something tells it.
 
 ## What the skill is
 

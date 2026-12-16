@@ -63,7 +63,7 @@ Already using gotest? Run `go tool gotest audit --base=HEAD --run` on uncommitte
 | Convert an existing testify suite | [A dry run on one package](#migrate-from-testifysuite) |
 | Use assertions or polling in ordinary Go tests | [The library on its own](#step-1-use-the-library-in-the-tests-you-have) |
 
-**Adoption costs.** Suites need a separate runner. Keep `go test ./...` for ordinary tests and add `go tool gotest ./...` for suites. Each selected suite runs even if the build is cached. [Check the trade-offs](#what-it-costs) before migrating a second package.
+**Adoption costs.** Suites need a harness that gotest generates for each run; without it `go test` finds none of them. Keep `go test ./...` for ordinary tests and add `go tool gotest ./...` for suites. Each selected suite runs even if the build is cached. [Check the trade-offs](#what-it-costs) before migrating a second package.
 
 ## Contents
 
@@ -120,7 +120,7 @@ Suites are found by reading the source, and the generated code calls your method
 | Setup | Each suite starts its own process, including package initialization and `TestMain`. Use a [shared fixture](#fixtures) for a service that should start only once. |
 | Editor | Use the [VS Code extension](#vs-code-extension) for suite discovery. For Delve elsewhere, run `gotest generate ./...`, then `dlv test`, then `gotest clean ./...`. |
 | Dependencies | The tool requires Go 1.26+ and adds indirect dependencies to `go.mod`. Test binaries link the gotest runtime and its standard library dependencies. |
-| Leaving | Replace the generated entry points and fixture orchestration. Assertions, `When`, `It` and `Each` still work under plain `go test`. |
+| Leaving | Commit what `gotest generate ./...` writes, and `go test` runs the suites without the tool. Keep the library, replace shared fixtures, and update the harness when you add a test: `go test` does not notice one it lacks. |
 
 ## Install
 
@@ -149,7 +149,7 @@ go test ./...
 go tool gotest ./...
 ```
 
-Plain `go test` can report `[no tests to run]` and exit successfully in a package of suites. gotest reports the ordinary tests it passed over on stderr. Check CI, editor tasks and pre-commit hooks for missing commands.
+Without the generated harness, `go test` finds no suites: it can report `[no tests to run]` and exit successfully. gotest reports the ordinary tests it passed over on stderr. Check CI, editor tasks and pre-commit hooks for missing commands.
 
 ## Getting Started
 
@@ -202,7 +202,7 @@ This step changes nothing about how your tests run. Take the next one when you w
 
 ### Step 2: Write a Suite
 
-A suite is a struct whose name ends in `TestSuite`. It runs under `go tool gotest` ([Install](#install)), not under `go test`.
+A suite is a struct whose name ends in `TestSuite`. `go tool gotest` ([Install](#install)) generates the `func Test*` that runs it. Without that harness `go test` does not see the suite.
 
 ```go
 // user_service_suite_test.go
@@ -858,7 +858,7 @@ For snapshots taken in plain `func Test*` tests, which run under `go test`:
 GOTEST_UPDATE_SNAPSHOTS=1 go test ./...
 ```
 
-Suites do not run under `go test`, so this command leaves their snapshots as they are.
+Without the generated harness this command finds no suites, so it leaves their snapshots as they are.
 
 ## Benchmarking
 
@@ -1287,7 +1287,7 @@ Agents with a plugin system can install it as a plugin instead. A plugin carries
 
 The plugin also carries hooks that call `gotest hook`, which Claude Code and Codex both run ([An agent's hook events](specs/cli/spec.md#requirement-an-agents-hook-events)). Installing the plugin installs them: they run on file edits, shell commands and the end of a turn, and in a module that declares the tool they run that module's own `go tool gotest`, else a `gotest` on `PATH`.
 After the agent edits `_test.go` files, by a file edit or a Codex patch, it hands the agent in one note what `gotest lint` reports for their packages ([Lint findings after an agent's edit](specs/cli/spec.md#requirement-lint-findings-after-an-agents-edit)).
-Before the agent runs `go test` over suites, which `go test` does not run, it names the gotest command line that does ([A note before go test skips the suites](specs/cli/spec.md#requirement-a-note-before-go-test-skips-the-suites)); the command still runs.
+Before the agent runs `go test` over suites, which `go test` cannot see without the generated harness, it names the gotest command line that does ([A note before go test skips the suites](specs/cli/spec.md#requirement-a-note-before-go-test-skips-the-suites)); the command still runs.
 When the agent is about to end its turn in a git checkout, it audits the working tree against the merge base with `origin`'s default branch, without running a test, and hands back what the change weakened, removed or excluded tests, a guard, a raised budget, a new suppression and the like: the agent goes on to undo each or say so in its final message ([Weakenings at the end of an agent's turn](specs/cli/spec.md#requirement-weakenings-at-the-end-of-an-agents-turn)). Each weakening is handed back once per checkout, the state kept in gotest's cache; the wrapper starts no CLI in a checkout with no changed or untracked `.go` file, so a weakening only committed since the last turn waits for the next changed one.
 The hooks use `go tool gotest` where `go.mod` declares the tool and the `gotest` on `PATH` otherwise, download nothing, and do nothing where neither knows the `hook` command.
 Before the agent runs a bare `gotest` in a module whose `go.mod` declares the tool, the wrapper notes that this runs the `gotest` on `PATH`, not the version `go.mod` pins, and names `go tool gotest`; the note comes from the plugin, so it reaches a module whatever gotest it pins ([A note before a bare gotest](specs/cli/spec.md#requirement-a-note-before-a-bare-gotest)).

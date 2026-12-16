@@ -255,7 +255,7 @@ Another difference: gotest assertions are generic. `gotest.Equal[V any](t, expec
 You don't have to migrate everything at once. gotest suites and `func Test*` functions coexist in the same package. A practical approach for larger codebases:
 
 1. **Start with one package.** Pick a package with a few well-understood suites. Run `gotest migrate ./pkg/user` and verify the tests pass.
-1. **Run both side by side.** Unmigrated packages keep using testify under `go test`. Migrated suites run under `gotest` — the two runners partition the work and ignore each other's tests, so a complete run is both commands: `go test ./...` for the stdlib/testify half, `gotest ./...` for the suites.
+1. **Run both side by side.** Unmigrated packages keep using testify under `go test`. Migrated suites run through the harness `gotest` generates — the two runners partition the work and ignore each other's tests, so a complete run is both commands: `go test ./...` for the stdlib/testify half, `gotest ./...` for the suites.
 1. **Migrate package by package.** There's no deadline. Each package is independent. A half-migrated codebase works fine.
 1. **Remove testify when ready.** Once the last suite is migrated, drop the `testify` dependency from `go.mod`.
 

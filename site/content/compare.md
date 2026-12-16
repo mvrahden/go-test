@@ -29,7 +29,7 @@ Keep a database from Docker Compose if a long-running server with one template d
 
 | Compared | gotest | testing | testify/suite | Ginkgo v2 |
 |---|---|---|---|---|
-| **Runs under `go test`** | **suites: no**, assertions: yes | yes | yes | yes, its CLI is optional |
+| **Runs under `go test`** | suites: **once the harness is generated**, not with shared fixtures; assertions: yes | yes | yes | yes, its CLI is optional |
 | **A test is** | a method, on a plain struct | a function | a method, on a struct that embeds `suite.Suite` | a closure |
 | **Has a process for itself** | each suite | each package | each package | each package, or N workers with `-p` |
 | **Parallel inside a suite** | opt-in; `BeforeEach` gives each test its own context | `t.Parallel` | not supported | across worker processes |
@@ -40,11 +40,11 @@ Keep a database from Docker Compose if a long-running server with one template d
 
 Checked in December 2026 against the documentation of [testing](https://pkg.go.dev/testing), [testify/suite](https://pkg.go.dev/github.com/stretchr/testify/suite) and [Ginkgo](https://onsi.github.io/ginkgo/). The Ginkgo column is v2.38.0, the testify column v1.12.1. [Tell us](https://github.com/mvrahden/go-test/issues) if a cell is wrong.
 
-There are newer choices too. [Testo](https://github.com/ozontech/testo) has struct suites with parallel tests and runs under plain `go test`. If parallel methods are all you miss in testify, look at it first. A separate runner pays off when you also want a process per suite, fixtures across packages or the audit.
+There are newer choices too. [Testo](https://github.com/ozontech/testo) has struct suites with parallel tests and runs under plain `go test`, with nothing to generate. If parallel methods are all you miss in testify, look at it first. A separate runner pays off when you also want a process per suite, fixtures across packages or the audit.
 
 ## What it costs
 
-**A second command.** While a module has both kinds of test you run `go test ./...` and `go tool gotest ./...`, locally, in hooks and in CI. Forget the second and `go test` still says `ok`.
+**A generated harness.** `go test` runs `func TestX`, and a suite gets its one from gotest. `go tool gotest` generates it for each run and leaves nothing in your tree. Without it `go test` finds no suites and still says `ok`. So while a module has both kinds of test you run `go test ./...` and `go tool gotest ./...`, locally, in hooks and in CI.
 
 **Every suite runs every time.** Builds are cached, results are not. `go tool gotest --changed ./...` skips the packages that passed in full last time and whose inputs are the same. Its first run has no record yet and runs everything.
 
@@ -56,7 +56,13 @@ There are newer choices too. [Testo](https://github.com/ozontech/testo) has stru
 
 ## Getting out again
 
-Your suites are plain structs. To leave, write the `TestX` functions that call the hooks and methods, and move shared fixtures into `TestMain` or Compose. `gotest generate ./...` writes the functions it uses to disk, so you can see exactly what you would replace. Assertions, `When`, `It` and `Each` keep working under `go test` for as long as you keep the dependency.
+Run `gotest generate ./...` and commit the files it writes. `go test` then runs your suites without the tool, for as long as you keep the gotest library as a dependency. Three things change:
+
+- The suites of a package share one process again.
+- A suite that uses a shared fixture fails and says so. Move that setup into `TestMain` or Compose.
+- The harness lists your test methods. Add one without updating the file and `go test` passes without running it.
+
+To drop the library too, write the `TestX` functions yourself and replace the assertions. The generated file shows which hooks and methods to call.
 
 ## Decide with one package
 
