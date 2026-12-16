@@ -9,6 +9,7 @@ import (
 	"maps"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -132,6 +133,43 @@ type BrokenPackage struct {
 	compilerReport bool
 }
 
+// loadErrors returns p's own errors, or, when p is clean itself but an
+// import does not compile, that import's: go test fails p's build with them.
+func loadErrors(p *packages.Package) []packages.Error {
+	if len(p.Errors) > 0 || !p.IllTyped {
+		return p.Errors
+	}
+	return importErrors(p)
+}
+
+// importErrors returns the errors of the packages p reaches through its
+// imports that have errors of their own, in import path order. A failed
+// import whose package carries no error is named, so the result is never empty.
+func importErrors(p *packages.Package) []packages.Error {
+	var errs []packages.Error
+	seen := map[string]bool{}
+	var visit func(p *packages.Package)
+	visit = func(p *packages.Package) {
+		for _, path := range slices.Sorted(maps.Keys(p.Imports)) {
+			imp := p.Imports[path]
+			if seen[imp.ID] {
+				continue
+			}
+			seen[imp.ID] = true
+			if len(imp.Errors) > 0 {
+				errs = append(errs, imp.Errors...)
+				continue
+			}
+			visit(imp)
+		}
+	}
+	visit(p)
+	if len(errs) == 0 {
+		errs = []packages.Error{{Msg: "a package " + p.PkgPath + " imports does not compile"}}
+	}
+	return errs
+}
+
 // LoadResult holds the parsed packages for a given import path,
 // split into internal-test (ptest) and external-test (pxtest) packages.
 type LoadResult struct {
@@ -218,7 +256,7 @@ func loadPackages(targetPkgs []string, buildFlags []string) (loaded []*LoadResul
 	brokenMsgSeen := map[string]map[string]bool{}
 	var loadedTestPkgs []*packages.Package
 	for _, p := range totalFoundPkgs {
-		if len(p.Errors) > 0 {
+		if errs := loadErrors(p); len(errs) > 0 {
 			pkgPath := strings.TrimSuffix(p.PkgPath, "_test")
 			if pkgPath == "" {
 				pkgPath = p.ID
@@ -239,7 +277,7 @@ func loadPackages(targetPkgs []string, buildFlags []string) (loaded []*LoadResul
 			// compiler's own report (`# pkg [pkg.test]` and its lines, which
 			// go list relays position-less) is the one go test prints, so it
 			// is kept whole and the type errors restating it are dropped.
-			for _, e := range p.Errors {
+			for _, e := range errs {
 				if e.Kind == packages.ListError && strings.HasPrefix(e.Msg, "# ") {
 					if !bp.compilerReport {
 						bp.compilerReport = true
