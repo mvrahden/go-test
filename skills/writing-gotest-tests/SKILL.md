@@ -70,8 +70,10 @@ last run in this directory failed, with `-json`, `spec` and `summary` too,
 and exits 2 when nothing is recorded to rerun, 1 when a recorded failure names a test that is gone. `--agent=false` or
 `GOTEST_AGENT=0` gives you go test's text instead. While you iterate,
 `go tool gotest --changed ./...` (v1.42+) runs only the packages whose
-sources changed since the last run here, or that failed in it; its closing
-line says how many it left out, so the final check still runs everything.
+sources changed since the last run here, or that failed in it, and
+(v1.44+) those whose tests read a variable or a file in the module that
+changed, or start a program; its closing line says how many it left out,
+so the final check still runs everything.
 
 Before you report a change done, audit it against its base (v1.42+):
 `go tool gotest audit --base=$(git merge-base origin/main HEAD)` reads both

@@ -1319,6 +1319,16 @@ shards of one run do not add up to every mutant exactly once.
 | `manifest-hides-the-narrowing` | a `--changed` run's manifest holds no `Changed` | cli conformance: the opening event has no Changed |
 | `changed-lists-the-packages-left-out` | a `--changed` run's manifest lists in `Changed` every loaded package, those it left out too | cli conformance: `Changed.Packages` names the unchanged package |
 | `changed-without-a-record-lists-nothing` | a `--changed` run without a record lists no package in `Changed` | cli conformance: `Changed.Packages` is empty |
+| `changed-ignores-what-tests-read` | `--changed` never compares what a package's tests read | cli conformance: a variable or a file the test read changed and the package stays out |
+| `changed-holds-a-record-without-inputs` | `--changed` takes a verdict without `Inputs` as current | cli conformance: a record stripped of its inputs leaves both packages out |
+| `inputs-keep-a-variable-value` | the record keeps a variable's value instead of its digest | cli conformance: the record holds the secret value |
+| `inputs-keep-paths-outside-the-module` | a path outside the module is kept among the inputs | cli conformance: the null device is kept beside the module's file |
+| `inputs-see-past-a-started-program` | a process that said it started a program is still trusted | cli conformance: the package that starts a program has no Blind and stays out |
+| `inputs-overlook-a-users-test-log` | a user's `-test.testlogfile` is not noticed | cli conformance: stderr names a missing log, not the user's flag |
+| `inputs-digest-a-file-by-its-mtime` | a file's digest takes in its mtime | cli conformance: a file edited and reverted runs its package again |
+| `inputs-skip-the-variables-read` | the variables a test reads are not kept | cli conformance: a variable the test read changed and the package stays out |
+| `record-keeps-no-inputs` | a record keeps no package's `Inputs` | cli conformance: a run after the record without inputs runs both packages again |
+| `runtime-misses-a-child-not-reaped` | the runtime sees only children it reaped | gotestruntime ring 0: a child started by ForkExec and not reaped is not seen |
 | `changed-run-narrows-with-run` | a `--changed` run narrows itself with `-run`, which stands the census down | cli conformance: the closing event has no count of units not run |
 | `record-ignores-run-narrowing` | a run whose flags select its tests records its packages as whole | cli conformance: the recorded package is not marked narrowed |
 | `changed-run-replaces-the-record` | a `--changed` run replaces the record instead of keeping the packages it left out | cli conformance: the record holds only the packages the run ran |

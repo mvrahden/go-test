@@ -248,8 +248,13 @@ unset, --ci is enabled automatically. Set GOTEST_CI=0 to opt out.
 A text run ends with one verdict line: its exit code and counts, on stderr
 after go test's text, or under agent output as stdout's last line with the
 command that reruns the failures. Every run records what failed and each
-package's input hash, in the cache, for --failed and --changed; a --changed
-run's closing line says how many packages it left out. A suite binary that ran none of its tests, as under a
+package's input hash, in the cache, for --failed and --changed, with what
+its tests were seen to read: variables as digests, never their values, and
+files in the module. --changed runs a package again when that differs, and
+always when its test starts a program or binds a shared fixture; it cannot
+see databases, the network, the clock, files outside the module, or what
+package init reads. A --changed run's closing line says how many packages
+it left out. A suite binary that ran none of its tests, as under a
 TestMain that never calls m.Run, fails the run with exit 2.
 
 Every package a pattern matches ends in a verdict. A run whose patterns

@@ -134,23 +134,26 @@ func planRun(cfg *ExecConfig, pkgs *gotestgen.RunPackages) (*runPlan, bool) {
 	}
 	failedOnly := map[string]bool{}
 	keep := map[string]bool{}
-	otherMode := 0
+	dirs := packageDirs(pkgs)
+	env := gotestrunner.SuiteEnv(cfg.UpdateSnapshots, cfg.CI)
+	inputsNow := func(pkg string) func(*protocol.ObservedInputs) string {
+		return func(in *protocol.ObservedInputs) string { return gotestrunner.InputsChanged(in, dirs[pkg], env) }
+	}
+	var again rerunReasons
 	for _, pkg := range pkgs.Order {
 		r := recorded[pkg]
-		current, other := heldCurrent(r, hashes[pkg], plan.mode)
-		if other {
-			otherMode++
+		held, why, detail := judgeVerdict(&r, hashes[pkg], plan.mode, inputsNow(pkg))
+		if r.Verdict != "fail" {
+			again.note(why, detail)
 		}
 		switch {
-		case !current:
+		case !held:
 			keep[pkg] = true
 		case r.Verdict == "fail":
 			keep[pkg], failedOnly[pkg] = true, true
 		}
 	}
-	if otherMode > 0 {
-		fmt.Fprintf(os.Stderr, "gotest: --changed: %d unchanged package(s) run again: the record does not hold their verdict under this run's -short and --ci\n", otherMode)
-	}
+	again.say(os.Stderr)
 	if cfg.ChangedFailed {
 		only := gotestrunner.RerunSelection(rec.Failed)
 		cfg.Only = map[string]string{}
@@ -169,6 +172,20 @@ func planRun(cfg *ExecConfig, pkgs *gotestgen.RunPackages) (*runPlan, bool) {
 	plan.changed = narrowedTo(pkgs.Order, unchanged)
 	plan.setManifest(cfg)
 	return plan, true
+}
+
+// packageDirs are the directories of the packages pkgs lists.
+func packageDirs(pkgs *gotestgen.RunPackages) map[string]string {
+	out := map[string]string{}
+	for _, p := range pkgs.Graph {
+		if p.Dir != "" {
+			out[inputhash.PackageOf(p)] = p.Dir
+		}
+	}
+	for _, lr := range pkgs.Loaded {
+		out[lr.PkgPath] = lr.PkgDir
+	}
+	return out
 }
 
 // narrowedTo is the narrowing of a run that runs pkgs and left out

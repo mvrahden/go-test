@@ -1,0 +1,14 @@
+Expect: ^FAIL .*conformance/cli CLIRecordTrust .* / leaves them out on the next --changed run \(
+Clause: when --changed reads a record whose packages carry no Inputs → leaves them out on the next --changed run
+Expect: ^FAIL .*conformance/cli CLIObservedInputs .* / its record keeps the variable's name with a digest and never its value \(
+Clause: when a run's test reads an environment variable, a file beside it and a file elsewhere in its module → its record keeps the variable's name with a digest and never its value
+--- a/internal/gotestrunner/output_collector.go
++++ b/internal/gotestrunner/output_collector.go
+@@ -936,6 +936,7 @@
+ // for a package none of whose processes ran.
+ func (c *OutputCollector) withInputs(vs []protocol.PackageVerdict) []protocol.PackageVerdict {
+ 	for i := range vs {
++		continue
+ 		vs[i].Inputs = c.observed[vs[i].Package]
+ 		if vs[i].Inputs == nil {
+ 			vs[i].Inputs = &protocol.ObservedInputs{}

@@ -19,6 +19,9 @@ import (
 // every run-level failure flows through. It is safe for concurrent use from
 // multiple goroutines.
 type OutputCollector struct {
+	// observed unites, per package, what its suite processes were seen to
+	// read.
+	observed map[string]*protocol.ObservedInputs
 	mu       sync.Mutex
 	mode     RunMode
 	verbose  bool
@@ -267,6 +270,7 @@ func (c *OutputCollector) recordResultLocked(pkg string, idx int, r SuiteResult,
 	s := c.pkgs[pkg]
 	s.results[idx] = r
 	s.completed++
+	c.noteInputs(pkg, r.Inputs)
 
 	switch c.mode {
 	case RunBatchText:
@@ -914,4 +918,28 @@ func packageSpan(results []SuiteResult) time.Duration {
 		return sum
 	}
 	return last.Sub(first)
+}
+
+// noteInputs unites in what a process of pkg was seen to read; nil for a
+// process not observed.
+func (c *OutputCollector) noteInputs(pkg string, in *protocol.ObservedInputs) {
+	if in == nil {
+		in = &protocol.ObservedInputs{Blind: blindUnobserved}
+	}
+	if c.observed == nil {
+		c.observed = map[string]*protocol.ObservedInputs{}
+	}
+	c.observed[pkg] = unite(c.observed[pkg], in)
+}
+
+// withInputs gives each verdict what its package's processes read: nothing
+// for a package none of whose processes ran.
+func (c *OutputCollector) withInputs(vs []protocol.PackageVerdict) []protocol.PackageVerdict {
+	for i := range vs {
+		vs[i].Inputs = c.observed[vs[i].Package]
+		if vs[i].Inputs == nil {
+			vs[i].Inputs = &protocol.ObservedInputs{}
+		}
+	}
+	return vs
 }

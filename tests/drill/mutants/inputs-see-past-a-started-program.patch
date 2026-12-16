@@ -1,0 +1,15 @@
+Expect: ^FAIL .*conformance/cli CLIObservedInputs .* / its record names in Blind that a program started, and nothing for the other \(
+Clause: when a run's test starts a program, as a passing one beside it does not → its record names in Blind that a program started, and nothing for the other
+Expect: ^FAIL .*conformance/cli CLIObservedInputs .* / runs the package again, saying on stderr that what its tests read cannot all be seen and why / 
+Clause: when --changed follows a passing run of a package whose test starts a program, or one given a test log after -args → runs the package again, saying on stderr that what its tests read cannot all be seen and why
+--- a/internal/gotestrunner/observe.go
++++ b/internal/gotestrunner/observe.go
+@@ -143,7 +143,7 @@
+ 	switch {
+ 	case r.CutShort || r.StoppedBy != "":
+ 		return blind(blindCutShort)
+-	case r.Spawned:
++	case r.Spawned && false:
+ 		return blind(blindSpawned)
+ 	case r.Hello < control.SpawnedSince:
+ 		return blind(blindRuntime)

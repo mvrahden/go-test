@@ -509,8 +509,17 @@ var ExportNarrowedTo = narrowedTo
 
 // recordstamp.go
 
-// ExportHeldCurrent is whether --changed holds a recorded verdict as current.
-var ExportHeldCurrent = heldCurrent
+// ExportJudgeVerdict is whether --changed holds a recorded verdict as
+// current, and why not when only its mode or inputs keep it from that.
+var ExportJudgeVerdict = judgeVerdict
+
+// Why --changed runs an unchanged package again.
+const (
+	ExportAgainNot       = againNot
+	ExportAgainMode      = againMode
+	ExportAgainBlind     = againBlind
+	ExportAgainReadDiffs = againReadDiffs
+)
 
 // ExportStampRecord stamps a run's record with its mode and narrowing.
 var ExportStampRecord = stampRecord

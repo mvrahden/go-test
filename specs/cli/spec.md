@@ -1093,6 +1093,21 @@ The input hash SHALL cover nothing else: environment variables, the network, the
 - **THEN** spec --check-fresh of the run's stream marks the package current
 - **AND** the run's manifest names its -tags in Build
 
+### Requirement: What a run sees its tests read
+A run SHALL give each suite process the test log go test gives a test binary and keep in the record, as each package's `Inputs`, what its suite processes read in its module: each environment variable by name and a digest keyed by the gotest cache, never its value; each file by its place in the module and a digest of its bytes, a directory listed of its entries, a place stat'ed of what is there. A variable gotest sets for the run, PWD, GOTEST_CI and a path outside the module SHALL not count.
+
+#### Scenario: What a record keeps of what a test read
+- **WHEN** a run's test reads an environment variable, a file beside it and a file elsewhere in its module
+- **THEN** its record keeps the variable's name with a digest and never its value
+- **AND** keeps both files by their place in the module and no file outside it
+
+### Requirement: Inputs that cannot all be seen
+A package's `Inputs` SHALL name in `Blind` why what its tests read cannot all be seen: a suite process of it started a program, bound a shared fixture, ran under -exec, was given a test log of the user's, wrote no whole log, was cut short or ran a benchmark; a file it read changed while it ran; or its runtime cannot say whether it started a program.
+
+#### Scenario: A test that starts a program
+- **WHEN** a run's test starts a program, as a passing one beside it does not
+- **THEN** its record names in Blind that a program started, and nothing for the other
+
 ### Requirement: Checking a stream against the tree
 spec and summary given --input and --check-fresh SHALL hash the stream's packages in the working tree under the build flags its manifest names, and mark each `current` when the hash is its InputHash, `stale` when it differs or the package is gone, `unknown` without one: in the JSON as the package's `freshness` beside its `inputHash`, counted in the stats' `stale`, and beside the package in text and Markdown. It SHALL change no exit code, and SHALL need --input.
 
@@ -1107,7 +1122,7 @@ spec and summary given --input and --check-fresh SHALL hash the stream's package
 - **THEN** refuses with exit 2, naming --input
 
 ### Requirement: Running what changed
---changed SHALL run, of the packages given, those whose verdict the working directory's record does not hold as current: their input hash differs, or the record holds no verdict of them, a failed one, one of a part of their tests, or one taken under a mode that does not cover this run's. Without a record it SHALL run every package and say so on stderr. Beside --failed a package chosen only for its failure SHALL rerun only what failed. It SHALL work in a text or -json run, spec and summary.
+--changed SHALL run, of the packages given, those whose verdict the working directory's record does not hold as current: their input hash differs, or it holds no verdict of them, a failed one, one of a part of their tests, one under a mode that does not cover the run's, or inputs that changed. Without a record it SHALL run every package and say so on stderr. Beside --failed a package chosen only for its failure SHALL rerun only what failed. It SHALL work in a text or -json run, spec and summary.
 
 #### Scenario: A run after a change
 - **WHEN** --changed follows a run, after a file two of its packages read changed
@@ -1126,6 +1141,22 @@ spec and summary given --input and --check-fresh SHALL hash the stream's package
 #### Scenario: Beside --failed
 - **WHEN** --changed --failed follows a run in which one method of an unchanged package failed
 - **THEN** reruns only that method
+
+### Requirement: A verdict whose inputs changed
+--changed SHALL hold as current no verdict whose `Inputs` are blind or name a variable or a path whose digest differs from what a suite of the package would read now. When packages unchanged since their verdict run again for their inputs alone, it SHALL say so on stderr with their number and the first input that differs or the first reason they cannot all be seen.
+
+#### Scenario: What a test read changed
+- **WHEN** --changed follows a passing run, after an environment variable, a file beside a test or a file elsewhere in the module that one test read changed
+- **THEN** runs that test's package again and exits 1, leaving the others out
+- **AND** says on stderr that 1 unchanged package runs again for what its tests read, naming the variable or the file
+
+#### Scenario: A change undone
+- **WHEN** --changed follows a run, after a file a test read was changed and changed back
+- **THEN** leaves the package out
+
+#### Scenario: Inputs that cannot all be seen
+- **WHEN** --changed follows a passing run of a package whose test starts a program, or one given a test log after -args
+- **THEN** runs the package again, saying on stderr that what its tests read cannot all be seen and why
 
 ### Requirement: A run narrowed to what changed
 A --changed run SHALL say how far it was narrowed: its manifest's `Changed` counts the packages it ran and those it left out unchanged and lists in `Packages`, sorted, the import paths of those it runs, and its closing line SHALL end its counts with `changed only:` and both numbers, or say that it found no record and all ran. Its census SHALL judge the packages it ran, never those it left out.
@@ -1167,11 +1198,16 @@ A run's record SHALL stamp each package's verdict with its mode, `Mode`: `Policy
 - **AND** after a --ci run, a plain --changed run leaves the package out
 
 ### Requirement: A verdict without a mode
-A verdict without a mode, as a record written before modes were stamped holds, SHALL cover no run. When packages unchanged since their verdict run again for their mode alone, --changed SHALL say so on stderr with their number.
+A verdict without a mode, as a record written before modes were stamped holds, or without `Inputs`, as one written before v1.44.0 holds, SHALL cover no run. When packages unchanged since their verdict run again for their mode alone, --changed SHALL say so on stderr with their number.
 
 #### Scenario: A record without modes
 - **WHEN** --changed reads a record whose packages carry no mode
 - **THEN** runs every package given once, saying so on stderr
+- **AND** leaves them out on the next --changed run
+
+#### Scenario: A record without inputs
+- **WHEN** --changed reads a record whose packages carry no Inputs
+- **THEN** runs every package given once, saying on stderr that the record keeps none
 - **AND** leaves them out on the next --changed run
 
 ### Requirement: A verdict of a part of a package's tests

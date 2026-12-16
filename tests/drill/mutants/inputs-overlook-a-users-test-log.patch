@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLIObservedInputs .* / runs the package again, saying on stderr that what its tests read cannot all be seen and why / 
+Clause: when --changed follows a passing run of a package whose test starts a program, or one given a test log after -args → runs the package again, saying on stderr that what its tests read cannot all be seen and why
+--- a/internal/gotestrunner/observe.go
++++ b/internal/gotestrunner/observe.go
+@@ -112,7 +112,7 @@
+ // "" when it can.
+ func blindBefore(t *SuiteTarget, env []string) string {
+ 	switch {
+-	case givesTestLog(t.RunFlags):
++	case givesTestLog(t.RunFlags) && false:
+ 		return blindGiven
+ 	case t.Bench:
+ 		return blindBench

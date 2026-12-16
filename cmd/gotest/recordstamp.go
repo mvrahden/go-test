@@ -1,6 +1,9 @@
 package main
 
 import (
+	"fmt"
+	"io"
+
 	"github.com/mvrahden/go-test/internal/gotestgen"
 	"github.com/mvrahden/go-test/internal/gotestrunner"
 	"github.com/mvrahden/go-test/internal/protocol"
@@ -62,11 +65,62 @@ func declaringPackages(loaded []*gotestgen.LoadResult) map[string]bool {
 	return out
 }
 
-// heldCurrent reports whether --changed holds r as current for a package
-// whose hash is hash under a run of mode, and whether only the mode keeps
-// it from being so. An entry the record lacks is the zero value: never held.
-func heldCurrent(r protocol.PackageVerdict, hash string, mode protocol.VerdictMode) (held, otherMode bool) {
-	unchanged := r.InputHash != "" && r.InputHash == hash && !r.Narrowed
-	held = unchanged && r.Mode.Covers(mode)
-	return held, unchanged && !held
+// Why --changed runs again a package unchanged since its verdict.
+const (
+	againNot       = iota // held current, or changed: nothing to say
+	againMode             // a mode that does not cover the run's
+	againBlind            // inputs that cannot all be seen
+	againReadDiffs        // an input that differs now
+)
+
+// judgeVerdict reports whether --changed holds r as current for a package
+// whose hash is hash under a run of mode, inputsNow naming the first of its
+// inputs that differs now; else why, when only its mode or its inputs keep
+// it from being so, and the input or the reason. An entry the record lacks
+// is the zero value: never held.
+func judgeVerdict(r *protocol.PackageVerdict, hash string, mode protocol.VerdictMode, inputsNow func(*protocol.ObservedInputs) string) (held bool, why int, detail string) {
+	switch {
+	case r.InputHash == "" || r.InputHash != hash || r.Narrowed:
+		return false, againNot, ""
+	case !r.Mode.Covers(mode):
+		return false, againMode, ""
+	case r.Inputs == nil:
+		return false, againBlind, "the record keeps none"
+	case r.Inputs.Blind != "":
+		return false, againBlind, r.Inputs.Blind
+	}
+	if changed := inputsNow(r.Inputs); changed != "" {
+		return false, againReadDiffs, changed
+	}
+	return true, againNot, ""
+}
+
+// rerunReasons counts the unchanged packages --changed runs again, by why,
+// with the first input or reason of each.
+type rerunReasons struct {
+	n     [4]int
+	first [4]string
+}
+
+func (a *rerunReasons) note(why int, detail string) {
+	if why == againNot {
+		return
+	}
+	if a.n[why] == 0 {
+		a.first[why] = detail
+	}
+	a.n[why]++
+}
+
+// say tells stderr of each reason that ran a package again.
+func (a *rerunReasons) say(w io.Writer) {
+	if n := a.n[againMode]; n > 0 {
+		fmt.Fprintf(w, "gotest: --changed: %d unchanged package(s) run again: the record does not hold their verdict under this run's -short and --ci\n", n)
+	}
+	if n := a.n[againBlind]; n > 0 {
+		fmt.Fprintf(w, "gotest: --changed: %d unchanged package(s) run again: what their tests read cannot all be seen, first because %s\n", n, a.first[againBlind])
+	}
+	if n := a.n[againReadDiffs]; n > 0 {
+		fmt.Fprintf(w, "gotest: --changed: %d unchanged package(s) run again: what their tests read changed, first %s\n", n, a.first[againReadDiffs])
+	}
 }

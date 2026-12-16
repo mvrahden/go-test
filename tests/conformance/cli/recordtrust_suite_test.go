@@ -93,7 +93,10 @@ func (r *trustRecord) of(pkg string) trustPackage {
 }
 
 // stripModes rewrites last.json without any package's Mode.
-func (tr freshTree) stripModes(t *gotest.T) {
+func (tr freshTree) stripModes(t *gotest.T) { tr.strip(t, "Mode") }
+
+// strip rewrites last.json without any package's field.
+func (tr freshTree) strip(t *gotest.T, field string) {
 	file := tr.lastFile(t)
 	data, err := os.ReadFile(file)
 	gotest.NoError(t, err)
@@ -103,7 +106,7 @@ func (tr freshTree) stripModes(t *gotest.T) {
 	gotest.NotEmpty(t, pkgs)
 	for _, p := range pkgs {
 		entry, _ := p.(map[string]any)
-		delete(entry, "Mode")
+		delete(entry, field)
 	}
 	out, err := json.Marshal(rec)
 	gotest.NoError(t, err)
@@ -188,6 +191,25 @@ func (s *CLIRecordTrustTestSuite) TestARecordWithoutModes(t *gotest.T) {
 			gotest.Equal(it, 0, first.Exit, "stderr: %s", first.Stderr)
 			gotest.Equal(it, []string{"records/good", "records/sound"}, ranOf(first.Stdout, "records/good", "records/sound"), "stdout: %s", first.Stdout)
 			gotest.Contains(it, first.Stderr, "gotest: --changed: 2"+otherMode)
+		})
+		w.It("leaves them out on the next --changed run", func(it *gotest.T) {
+			gotest.Equal(it, "gotest: EMPTY exit 0 | packages: 0 passed, 0 failed, 0 skipped | changed only: 0 ran, 2 unchanged", lastLine(second.Stderr))
+		})
+	})
+}
+
+func (s *CLIRecordTrustTestSuite) TestARecordWithoutInputs(t *gotest.T) {
+	tr := stageRecords(t)
+	gotest.Equal(t, 0, tr.run(t, "./good/", "./sound/").Exit)
+	tr.strip(t, "Inputs")
+	first := tr.run(t, "--changed", "./good/", "./sound/")
+	second := tr.run(t, "--changed", "./good/", "./sound/")
+
+	t.When("--changed reads a record whose packages carry no Inputs", func(w *gotest.T) {
+		w.It("runs every package given once, saying on stderr that the record keeps none", func(it *gotest.T) {
+			gotest.Equal(it, 0, first.Exit, "stderr: %s", first.Stderr)
+			gotest.Equal(it, []string{"records/good", "records/sound"}, ranOf(first.Stdout, "records/good", "records/sound"), "stdout: %s", first.Stdout)
+			gotest.Contains(it, first.Stderr, "gotest: --changed: 2 unchanged package(s) run again: what their tests read cannot all be seen, first because the record keeps none\n")
 		})
 		w.It("leaves them out on the next --changed run", func(it *gotest.T) {
 			gotest.Equal(it, "gotest: EMPTY exit 0 | packages: 0 passed, 0 failed, 0 skipped | changed only: 0 ran, 2 unchanged", lastLine(second.Stderr))

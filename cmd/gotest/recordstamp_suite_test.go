@@ -68,24 +68,37 @@ func (s *RecordStampTestSuite) TestWhatChangedHoldsAsCurrent(t *gotest.T) {
 	plain := &protocol.VerdictMode{}
 	policy := &protocol.VerdictMode{Policy: true}
 	short := &protocol.VerdictMode{Short: true}
-	for sub, r := range gotest.Each(t, []struct {
-		Desc            string
-		entry           protocol.PackageVerdict
-		hash            string
-		mode            protocol.VerdictMode
-		held, otherMode bool
+	seen := &protocol.ObservedInputs{Files: map[string]string{"open a.sql": "d"}}
+	blind := &protocol.ObservedInputs{Blind: "a program started"}
+	same := func(*protocol.ObservedInputs) string { return "" }
+	differs := func(*protocol.ObservedInputs) string { return "a.sql" }
+	for sub, r := range gotest.Each(t, []struct { //nolint:gocritic // rangeValCopy: a table row
+		Desc   string
+		entry  protocol.PackageVerdict
+		hash   string
+		mode   protocol.VerdictMode
+		now    func(*protocol.ObservedInputs) string
+		held   bool
+		why    int
+		detail string
 	}{
-		{"same hash, plain mode, a plain run", protocol.PackageVerdict{InputHash: "h", Mode: plain}, "h", protocol.VerdictMode{}, true, false},
-		{"another hash", protocol.PackageVerdict{InputHash: "h", Mode: plain}, "g", protocol.VerdictMode{}, false, false},
-		{"no hash recorded", protocol.PackageVerdict{Mode: plain}, "h", protocol.VerdictMode{}, false, false},
-		{"narrowed", protocol.PackageVerdict{InputHash: "h", Mode: plain, Narrowed: true}, "h", protocol.VerdictMode{}, false, false},
-		{"no mode", protocol.PackageVerdict{InputHash: "h"}, "h", protocol.VerdictMode{}, false, true},
-		{"plain entry, a policy run", protocol.PackageVerdict{InputHash: "h", Mode: plain}, "h", protocol.VerdictMode{Policy: true}, false, true},
-		{"short entry, a plain run", protocol.PackageVerdict{InputHash: "h", Mode: short}, "h", protocol.VerdictMode{}, false, true},
-		{"policy entry, a plain run", protocol.PackageVerdict{InputHash: "h", Mode: policy}, "h", protocol.VerdictMode{}, true, false},
+		{"same hash, plain mode, a plain run", protocol.PackageVerdict{InputHash: "h", Mode: plain, Inputs: seen}, "h", protocol.VerdictMode{}, same, true, main.ExportAgainNot, ""},
+		{"another hash", protocol.PackageVerdict{InputHash: "h", Mode: plain, Inputs: seen}, "g", protocol.VerdictMode{}, same, false, main.ExportAgainNot, ""},
+		{"no hash recorded", protocol.PackageVerdict{Mode: plain, Inputs: seen}, "h", protocol.VerdictMode{}, same, false, main.ExportAgainNot, ""},
+		{"narrowed", protocol.PackageVerdict{InputHash: "h", Mode: plain, Narrowed: true, Inputs: seen}, "h", protocol.VerdictMode{}, same, false, main.ExportAgainNot, ""},
+		{"no mode", protocol.PackageVerdict{InputHash: "h", Inputs: seen}, "h", protocol.VerdictMode{}, same, false, main.ExportAgainMode, ""},
+		{"plain entry, a policy run", protocol.PackageVerdict{InputHash: "h", Mode: plain, Inputs: seen}, "h", protocol.VerdictMode{Policy: true}, same, false, main.ExportAgainMode, ""},
+		{"short entry, a plain run", protocol.PackageVerdict{InputHash: "h", Mode: short, Inputs: seen}, "h", protocol.VerdictMode{}, same, false, main.ExportAgainMode, ""},
+		{"policy entry, a plain run", protocol.PackageVerdict{InputHash: "h", Mode: policy, Inputs: seen}, "h", protocol.VerdictMode{}, same, true, main.ExportAgainNot, ""},
+		{"no inputs", protocol.PackageVerdict{InputHash: "h", Mode: plain}, "h", protocol.VerdictMode{}, same, false, main.ExportAgainBlind, "the record keeps none"},
+		{"blind inputs", protocol.PackageVerdict{InputHash: "h", Mode: plain, Inputs: blind}, "h", protocol.VerdictMode{}, same, false, main.ExportAgainBlind, "a program started"},
+		{"an input that differs", protocol.PackageVerdict{InputHash: "h", Mode: plain, Inputs: seen}, "h", protocol.VerdictMode{}, differs, false, main.ExportAgainReadDiffs, "a.sql"},
+		{"an input that differs, another hash", protocol.PackageVerdict{InputHash: "h", Mode: plain, Inputs: seen}, "g", protocol.VerdictMode{}, differs, false, main.ExportAgainNot, ""},
 	}) {
-		held, other := main.ExportHeldCurrent(r.entry, r.hash, r.mode)
-		gotest.Equal(sub, []bool{r.held, r.otherMode}, []bool{held, other})
+		held, why, detail := main.ExportJudgeVerdict(&r.entry, r.hash, r.mode, r.now)
+		gotest.Equal(sub, r.held, held)
+		gotest.Equal(sub, r.why, why)
+		gotest.Equal(sub, r.detail, detail)
 	}
 }
 

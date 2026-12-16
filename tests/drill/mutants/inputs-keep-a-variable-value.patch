@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLIObservedInputs .* / its record keeps the variable's name with a digest and never its value \(
+Clause: when a run's test reads an environment variable, a file beside it and a file elsewhere in its module → its record keeps the variable's name with a digest and never its value
+--- a/internal/gotestrunner/observe.go
++++ b/internal/gotestrunner/observe.go
+@@ -218,7 +218,7 @@
+ 	mac.Write([]byte(name))
+ 	mac.Write([]byte{0})
+ 	if v, ok := lookupEnv(env, name); ok {
+-		mac.Write([]byte{1})
++		return v
+ 		mac.Write([]byte(v))
+ 	}
+ 	return hex.EncodeToString(mac.Sum(nil))[:32]

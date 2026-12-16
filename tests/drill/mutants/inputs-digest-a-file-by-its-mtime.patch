@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLIObservedInputs .* / leaves the package out \(
+Clause: when --changed follows a run, after a file a test read was changed and changed back → leaves the package out
+--- a/internal/gotestrunner/observe.go
++++ b/internal/gotestrunner/observe.go
+@@ -250,7 +250,7 @@
+ 		b.WriteString("dir\n")
+ 		recent = false // stat sees no entries
+ 	case info.Mode().IsRegular():
+-		b.WriteString("file " + o.content(abs, info) + "\n")
++		b.WriteString("file " + o.content(abs, info) + info.ModTime().String() + "\n")
+ 	default:
+ 		b.WriteString("irregular " + info.Mode().Type().String() + "\n")
+ 	}

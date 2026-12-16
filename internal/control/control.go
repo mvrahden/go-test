@@ -7,6 +7,7 @@
 //	budget <duration>         up: the teardown budget the suite asks for
 //	stopped <reason>          up: a stop the runner did not send began
 //	done <function> <ending>  up: a generated function ended; ok, failed or skipped
+//	spawned                   up: the process has started a program
 //	stop                      down: the first stop
 //	force                     down: the second stop
 //
@@ -34,8 +35,13 @@ import (
 const Env = "GOTEST_CONTROL"
 
 // Version is the protocol version a hello line carries. From 2 on, done lines
-// follow; from 3 on, the counts file of a text run names each skipped leaf.
-const Version = 3
+// follow; from 3 on, the counts file of a text run names each skipped leaf;
+// from 4 on, a process that started a program says spawned before a done line.
+const Version = 4
+
+// SpawnedSince is the first version whose process says whether it started
+// a program.
+const SpawnedSince = 4
 
 // MaxLine is the longest line in bytes, its newline included.
 const MaxLine = 256
@@ -51,9 +57,10 @@ const (
 	Stop
 	Force
 	Done
+	Spawned
 )
 
-var kindNames = [...]string{Hello: "hello", Budget: "budget", Stopped: "stopped", Stop: "stop", Force: "force", Done: "done"}
+var kindNames = [...]string{Hello: "hello", Budget: "budget", Stopped: "stopped", Stop: "stop", Force: "force", Done: "done", Spawned: "spawned"}
 
 func (k Kind) String() string {
 	if int(k) < len(kindNames) && kindNames[k] != "" {
@@ -63,7 +70,9 @@ func (k Kind) String() string {
 }
 
 // up reports whether the suite process sends lines of this kind.
-func (k Kind) up() bool { return k == Hello || k == Budget || k == Stopped || k == Done }
+func (k Kind) up() bool {
+	return k == Hello || k == Budget || k == Stopped || k == Done || k == Spawned
+}
 
 // Ending is how a generated function ended.
 type Ending uint8
@@ -134,6 +143,8 @@ func parse(b []byte) (Line, bool) {
 		return Line{Kind: Stop}, true
 	case f[0] == "force" && len(f) == 1:
 		return Line{Kind: Force}, true
+	case f[0] == "spawned" && len(f) == 1:
+		return Line{Kind: Spawned}, true
 	case f[0] == "done" && len(f) == 3:
 		fn, okF := funcID(f[1])
 		if ended, okE := ending(f[2]); okF && okE {
@@ -192,7 +203,7 @@ func format(l Line) ([]byte, error) {
 		s = "budget " + strings.Replace(l.Duration.String(), "µ", "u", 1)
 	case Stopped:
 		s = "stopped " + l.Reason
-	case Stop, Force:
+	case Stop, Force, Spawned:
 		s = l.Kind.String()
 	case Done:
 		s = fmt.Sprintf("done %016x %s", l.Func, l.Ended)
@@ -395,6 +406,9 @@ func (e *Endpoint) Stopped(reason string) error {
 func (e *Endpoint) Done(fn uint64, ended Ending) error {
 	return e.send(Line{Kind: Done, Func: fn, Ended: ended})
 }
+
+// Spawned reports that the process has started a program.
+func (e *Endpoint) Spawned() error { return e.send(Line{Kind: Spawned}) }
 
 func (e *Endpoint) send(line Line) error {
 	b, err := format(line)

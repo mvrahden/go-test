@@ -87,6 +87,7 @@ type ManagedProcess struct {
 	stoppedBy atomic.Value   // string: the reason of its first stopped line
 	// helloVersion is the version of its first hello, 0 before one.
 	helloVersion atomic.Int64
+	spawned      atomic.Bool // it said it started a program
 	saidMu       sync.Mutex
 	ended        []control.Line // its done lines, in order
 	// fellBack: the first stop was a Ctrl-C to the tree, the channel being
@@ -327,6 +328,8 @@ func (p *ManagedProcess) readLink() {
 			p.budget.note(l.Duration, true)
 		case control.Stopped:
 			p.stoppedBy.CompareAndSwap(nil, l.Reason)
+		case control.Spawned:
+			p.spawned.Store(true)
 		case control.Done:
 			p.saidMu.Lock()
 			p.ended = append(p.ended, l)
@@ -337,6 +340,10 @@ func (p *ManagedProcess) readLink() {
 
 // Hello is the version of the hello the suite process said, 0 for none.
 func (p *ManagedProcess) Hello() int { return int(p.helloVersion.Load()) }
+
+// Spawned reports whether the suite process said it started a program. It
+// is whole once the channel's lines ended.
+func (p *ManagedProcess) Spawned() bool { return p.spawned.Load() }
 
 // Ended are the done lines the suite process sent so far, in order.
 func (p *ManagedProcess) Ended() []control.Line {

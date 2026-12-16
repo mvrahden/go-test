@@ -364,15 +364,7 @@ func RunPipeline(ctx context.Context, cfg PipelineConfig, overlay *OverlayResult
 }
 
 func buildBaseEnv(cfg PipelineConfig) []string { //nolint:gocritic // hugeParam: stable API
-	// A file an outer run asked for is not this run's; askCounts names its own.
-	env := slices.DeleteFunc(os.Environ(), func(kv string) bool { return strings.HasPrefix(kv, protocol.EnvAssertionsFile+"=") })
-	if cfg.UpdateSnapshots {
-		env = append(env, protocol.EnvUpdateSnapshots+"=1")
-	}
-	if cfg.CI {
-		env = append(env, protocol.EnvCI+"=1")
-	}
-	return withMutantFlags(env)
+	return withMutantFlags(SuiteEnv(cfg.UpdateSnapshots, cfg.CI))
 }
 
 // benchPrep is what a bench run has when its compile and fixture setup are

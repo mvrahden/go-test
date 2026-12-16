@@ -52,7 +52,15 @@ invocation runs tests — there is NO `test` subcommand:
   record's, or that failed or ran narrowed in it; the closing line ends
   `changed only: N ran, M unchanged`, and a `-json` run's opening
   manifest lists the packages it runs. A hash sees no file read outside
-  `testdata`, nor the environment: finish with a full run
+  `testdata`, nor the environment; (v1.44+) the record also keeps what
+  each package's tests were seen to read (variables as digests, files and
+  directories in the module), and a package runs again when that differs,
+  or always when its test starts a program, binds a shared fixture or runs
+  under `-exec`
+  ([what a run sees](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-what-a-run-sees-its-tests-read)).
+  Databases, the network, the clock, files outside the module and what
+  package init or `TestMain` reads before `m.Run` stay unseen: finish with
+  a full run
   ([Running what changed](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-running-what-changed)).
   `go tool gotest runs` lists the kept runs with the packages each judged
   (verdict and input hash) and how many are still current, and `runs --import=<file>` keeps a CI run's
