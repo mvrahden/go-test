@@ -2,12 +2,11 @@ Expect: ^FAIL .*conformance/cli CLIChanged .* / runs those two packages and the 
 Clause: when --changed follows a run, after a file two of its packages read changed → runs those two packages and the one that failed, and not the one unchanged
 --- a/cmd/gotest/changed.go
 +++ b/cmd/gotest/changed.go
-@@ -149,8 +149,6 @@
+@@ -151,7 +151,6 @@
+ 		held, failed, why, detail := judgeKept(kept[pkg], &r, hashes[pkg], plan.mode, inputsNow(pkg))
  		switch {
+ 		case failed:
+-			keep[pkg], failedOnly[pkg] = true, true
  		case !held:
  			keep[pkg] = true
--		case r.Verdict == "fail":
--			keep[pkg], failedOnly[pkg] = true, true
- 		}
- 	}
- 	again.say(os.Stderr)
+ 			again.note(why, detail)

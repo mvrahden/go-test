@@ -513,6 +513,9 @@ var ExportNarrowedTo = narrowedTo
 // current, and why not when only its mode or inputs keep it from that.
 var ExportJudgeVerdict = judgeVerdict
 
+// ExportJudgeKept is judgeVerdict over a package's kept verdicts.
+var ExportJudgeKept = judgeKept
+
 // Why --changed runs an unchanged package again.
 const (
 	ExportAgainNot       = againNot

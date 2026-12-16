@@ -2,9 +2,9 @@ Expect: ^FAIL .*conformance/cli CLIChanged .* / -json --changed lists every pack
 Clause: when --changed is given in a working directory without a record → -json --changed lists every package in its manifest's Changed
 --- a/cmd/gotest/changed.go
 +++ b/cmd/gotest/changed.go
-@@ -95,8 +95,7 @@
- 	rec, err := gotestrunner.ReadRunRecord(dir)
- 	if errors.Is(err, os.ErrNotExist) || err == nil && rec.Packages == nil {
+@@ -129,8 +129,7 @@
+ 	}
+ 	if noRecord && len(kept) == 0 {
  		fmt.Fprintf(os.Stderr, "gotest: --changed: no run of %s is recorded, so every package runs\n", dir)
 -		plan.changed = narrowedTo(pkgs.Order, 0)
 -		plan.changed.NoRecord = true

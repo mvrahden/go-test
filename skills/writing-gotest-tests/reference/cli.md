@@ -49,7 +49,11 @@ invocation runs tests — there is NO `test` subcommand:
   there is no record or nothing to rerun (v1.42+).
   `--changed` (v1.42+) runs only the packages whose input hash, a digest
   of the source and build flags their verdict judged, differs from the
-  record's, or that failed or ran narrowed in it; the closing line ends
+  record's, or that failed or ran narrowed in it; (v1.44+) every verdict
+  is also kept in the cache by package and input hash for every checkout,
+  so a run of one package, a `-run` run, an edit undone or a second
+  worktree forgets no pass, and no pass outranks a later failure
+  ([kept verdicts](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-verdicts-kept-by-their-inputs)); the closing line ends
   `changed only: N ran, M unchanged`, and a `-json` run's opening
   manifest lists the packages it runs. A hash sees no file read outside
   `testdata`, nor the environment; (v1.44+) the record also keeps what
@@ -58,7 +62,8 @@ invocation runs tests — there is NO `test` subcommand:
   or always when its test starts a program, binds a shared fixture or runs
   under `-exec`
   ([what a run sees](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-what-a-run-sees-its-tests-read)).
-  Databases, the network, the clock, files outside the module and what
+  Databases, the network, the clock, files outside the module, variables
+  read as one list with `os.Environ` and what
   package init or `TestMain` reads before `m.Run` stay unseen: finish with
   a full run
   ([Running what changed](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-running-what-changed)).

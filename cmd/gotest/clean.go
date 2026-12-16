@@ -125,6 +125,14 @@ func clearCache(args []string) int {
 	if writing > 0 {
 		fmt.Fprintf(os.Stderr, "note: the run records of %d checkout%s left in place: a run is writing them\n", writing, plural(writing))
 	}
+	cleared, keptDir, err := gotestrunner.ClearKeptVerdicts()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "FAIL: %s\n", err)
+		return 2
+	}
+	if !cleared {
+		fmt.Fprintf(os.Stderr, "note: the kept verdicts in %s left in place: a run is writing them\n", keptDir)
+	}
 	return 0
 }
 

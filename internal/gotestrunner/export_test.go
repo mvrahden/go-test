@@ -1132,3 +1132,12 @@ var (
 	ExportInputsKeyIn   = inputsKeyIn
 	ExportBlindBefore   = blindBefore
 )
+
+var (
+	ExportKeepVerdictsIn = keepVerdictsIn
+	ExportKeptVerdictsIn = keptVerdictsIn
+	ExportPruneKept      = pruneKept
+	ExportClearKeptIn    = clearKeptIn
+	ExportKeptPath       = keptPath
+	ExportLockKept       = lockKept
+)

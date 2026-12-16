@@ -250,10 +250,11 @@ after go test's text, or under agent output as stdout's last line with the
 command that reruns the failures. Every run records what failed and each
 package's input hash, in the cache, for --failed and --changed, with what
 its tests were seen to read: variables as digests, never their values, and
-files in the module. --changed runs a package again when that differs, and
+files in the module; each verdict is also kept by package and input hash
+for every checkout. --changed runs a package again when that differs, and
 always when its test starts a program or binds a shared fixture; it cannot
-see databases, the network, the clock, files outside the module, or what
-package init reads. A --changed run's closing line says how many packages
+see databases, the network, the clock, files outside the module, variables
+read as one list (os.Environ), or what package init reads. A --changed run's closing line says how many packages
 it left out. A suite binary that ran none of its tests, as under a
 TestMain that never calls m.Run, fails the run with exit 2.
 

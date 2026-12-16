@@ -857,6 +857,14 @@ before a `done` line once its process has had a child, which it reads from
 `RUSAGE_CHILDREN`, `waitid` and, on Windows, its job
 ([What a run sees its tests read](specs/cli/spec.md#requirement-what-a-run-sees-its-tests-read)).
 
+Beside them every recorded run keeps each package's verdict in
+`verdicts/<2 hex>/<key>.json`, the key a digest of the import path and the
+input hash, for every checkout of the module: `--changed` reads those first
+and the checkout's record only when none is kept. Writers hold
+`verdicts/lock` and write by a rename; a failure drops the passes of runs
+that started before it
+([Verdicts kept by their inputs](specs/cli/spec.md#requirement-verdicts-kept-by-their-inputs)).
+
 A checkout's records live in `runs/<key>/` under the gotest cache:
 `last.json`, which `--failed` and `--changed` read and a `--changed` run
 merges into, and `history/`, one file per run named by its time, pruned on

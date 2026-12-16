@@ -1,0 +1,19 @@
+Expect: ^FAIL .*conformance/cli CLIKeptVerdicts .* / leaves both out \(
+Clause: when --changed follows a run of two packages, then a plain or a -run run of one of them → leaves both out
+Expect: ^FAIL .*conformance/cli CLIKeptVerdicts .* / leaves the package out \(
+Clause: when --changed follows a run, a --changed run after an edit of a package's source, and the edit undone → leaves the package out
+Expect: ^FAIL .*conformance/cli CLIKeptVerdicts .* / leaves its packages out, saying nothing of a record \(
+Clause: when --changed is given in another checkout of a module a run passed in → leaves its packages out, saying nothing of a record
+Expect: ^FAIL .*conformance/cli CLIKeptVerdicts .* / runs the package again and exits 1 \(
+Clause: when --changed follows a pass and then a failure of a package whose source and inputs are as they were → runs the package again and exits 1
+--- a/cmd/gotest/changed.go
++++ b/cmd/gotest/changed.go
+@@ -123,7 +123,7 @@
+ 	hashes := plan.inputs.all()
+ 	kept := map[string][]gotestrunner.KeptVerdict{}
+ 	for _, pkg := range pkgs.Order {
+-		if vs := gotestrunner.KeptVerdictsOf(pkg, hashes[pkg]); len(vs) > 0 {
++		if vs := gotestrunner.KeptVerdictsOf(pkg, hashes[pkg]); len(vs) > 0 && false {
+ 			kept[pkg] = vs
+ 		}
+ 	}

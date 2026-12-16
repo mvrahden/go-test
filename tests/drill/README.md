@@ -674,7 +674,7 @@ shards of one run do not add up to every mutant exactly once.
 | `agent-asked-for-ignored` | `--agent` and `GOTEST_AGENT=1` turn agent output on only where an agent is detected | CLI conformance: a run with no agent variable given either prints go test's text |
 | `closing-line-on-stdout-in-a-text-run` | a plain text run prints its closing line on stdout | CLI conformance: a passing text run's stdout holds more than go test's ok line |
 | `text-run-counts-no-package-passed` | a text run counts no package that passed | CLI conformance: a passing text run's closing line reads EMPTY with 0 packages passed |
-| `text-run-takes-no-census` | a text run takes no census | CLI conformance: the text runs under a `TestMain` that never calls `m.Run` and under `-exec true` pass |
+| `text-run-takes-no-census` | a text run takes no census | CLI conformance: the text runs under a `TestMain` that never calls `m.Run` and under `-exec true` pass, and so do the `--changed` runs of such a package |
 | `text-census-counts-nothing-not-run` | a text run's census finds units without a verdict but counts none | CLI conformance: the closing line of those runs names no test not run |
 | `census-judges-a-zero-count` | the census judges a run given `-count=0` | CLI conformance: the `-json` run given `-count=0` exits 2 and neither run notes the census skipped |
 | `record-names-no-failure` | a run's record lists no failed unit | CLI conformance: the record of a failing run names no method |
@@ -1329,6 +1329,11 @@ shards of one run do not add up to every mutant exactly once.
 | `inputs-skip-the-variables-read` | the variables a test reads are not kept | cli conformance: a variable the test read changed and the package stays out |
 | `record-keeps-no-inputs` | a record keeps no package's `Inputs` | cli conformance: a run after the record without inputs runs both packages again |
 | `runtime-misses-a-child-not-reaped` | the runtime sees only children it reaped | gotestruntime ring 0: a child started by ForkExec and not reaped is not seen |
+| `changed-forgets-kept-verdicts` | `--changed` reads no kept verdict, only the checkout's record | cli conformance: the package another run or checkout passed runs again |
+| `kept-verdicts-keep-narrowed-passes` | a pass of a part of a package's tests is kept | gotestrunner suite and cli conformance: the narrowed pass is kept and taken as current |
+| `failure-keeps-older-passes` | a failure keeps the passes of runs that started before it | gotestrunner suite: the earlier pass is still kept |
+| `changed-passes-over-kept-failures` | `--changed` looks past a kept failure to an older pass | cmd/gotest suite: a failure before a pass reads as held |
+| `kept-verdicts-unbounded` | a package and hash keep every verdict | gotestrunner suite: ten passes are kept |
 | `changed-run-narrows-with-run` | a `--changed` run narrows itself with `-run`, which stands the census down | cli conformance: the closing event has no count of units not run |
 | `record-ignores-run-narrowing` | a run whose flags select its tests records its packages as whole | cli conformance: the recorded package is not marked narrowed |
 | `changed-run-replaces-the-record` | a `--changed` run replaces the record instead of keeping the packages it left out | cli conformance: the record holds only the packages the run ran |
@@ -1422,7 +1427,7 @@ shards of one run do not add up to every mutant exactly once.
 | `focus-leaves-the-record-whole` | a run narrowed by `F_` records its packages as whole | cli conformance: the package the focus kept from running is left out |
 | `failed-refreshes-packages-it-skipped` | `--failed` records as whole a package given that it ran nothing of | cli conformance: the package broken since is left out |
 | `changed-keeps-a-policy-failure` | a package whose test failed a `--ci` run for passing without an assertion is recorded as passed | cli conformance: the record lists the package as pass, and --changed leaves it out |
-| `uncounted-package-refreshed-as-a-pass` | a failed run records as a whole pass a package whose binary ran none of its tests | cli conformance: --changed leaves that package out and exits 0 |
+| `uncounted-package-refreshed-as-a-pass` | a failed run records as a whole pass a package whose binary ran none of its tests | cli conformance: the record does not mark that package's verdict as of a part |
 | `unattributed-failure-refreshes-passes` | a run that failed outside its packages records their passes as whole | cli conformance: --changed after the teardown failure runs nothing |
 | `teardown-failure-kept-from-the-record` | a teardown failure beside a failed test is not told to the record | cli conformance: --changed runs only the package that had failed |
 | `unexplained-exit-refreshes-passes` | a run that exits non-zero with no failed package records its passes as whole | cli conformance: --changed under the minimum runs nothing |

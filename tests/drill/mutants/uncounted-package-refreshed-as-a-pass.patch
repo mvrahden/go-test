@@ -1,7 +1,5 @@
-Expect: ^FAIL .*conformance/cli CLIRecordTrust .* / runs both again, leaves out the third that passed, and exits 2, naming the test that never ran \(
-Clause: when --changed follows a run that a test failed, beside a package whose binary ran none of its tests, the failing test fixed since → runs both again, leaves out the third that passed, and exits 2, naming the test that never ran
-Expect: ^FAIL .*conformance/cli CLIRecordTrust .* / a further --changed run runs that package alone and exits 2 \(
-Clause: when --changed follows a run that a test failed, beside a package whose binary ran none of its tests, the failing test fixed since → a further --changed run runs that package alone and exits 2
+Expect: ^FAIL .*conformance/cli CLIRecordTrust .* / the failed run's record marks that package's verdict as of a part, and no other \(
+Clause: when --changed follows a run that a test failed, beside a package whose binary ran none of its tests, the failing test fixed since → the failed run's record marks that package's verdict as of a part, and no other
 --- a/internal/gotestrunner/dispatch.go
 +++ b/internal/gotestrunner/dispatch.go
 @@ -524,7 +524,6 @@

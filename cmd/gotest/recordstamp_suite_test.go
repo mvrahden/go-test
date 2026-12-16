@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	main "github.com/mvrahden/go-test/cmd/gotest"
+	"github.com/mvrahden/go-test/internal/gotestrunner"
 	"github.com/mvrahden/go-test/internal/protocol"
 	"github.com/mvrahden/go-test/pkg/gotest"
 )
@@ -99,6 +100,47 @@ func (s *RecordStampTestSuite) TestWhatChangedHoldsAsCurrent(t *gotest.T) {
 		gotest.Equal(sub, r.held, held)
 		gotest.Equal(sub, r.why, why)
 		gotest.Equal(sub, r.detail, detail)
+	}
+}
+
+func (s *RecordStampTestSuite) TestWhatTheKeptVerdictsHold(t *gotest.T) {
+	plain := &protocol.VerdictMode{}
+	short := &protocol.VerdictMode{Short: true}
+	seen := &protocol.ObservedInputs{Files: map[string]string{"open a.sql": "d"}}
+	other := &protocol.ObservedInputs{Files: map[string]string{"open a.sql": "e"}}
+	now := func(in *protocol.ObservedInputs) string {
+		if in.Files["open a.sql"] != "d" {
+			return "a.sql"
+		}
+		return ""
+	}
+	pass := func(mode *protocol.VerdictMode, in *protocol.ObservedInputs) gotestrunner.KeptVerdict {
+		return gotestrunner.KeptVerdict{Verdict: "pass", Mode: mode, Inputs: in}
+	}
+	fail := gotestrunner.KeptVerdict{Verdict: "fail", Mode: plain, Inputs: seen}
+	recordPass := protocol.PackageVerdict{Verdict: "pass", InputHash: "h", Mode: plain, Inputs: seen}
+	recordFail := protocol.PackageVerdict{Verdict: "fail", InputHash: "h", Mode: plain, Inputs: seen}
+	for sub, r := range gotest.Each(t, []struct { //nolint:gocritic // rangeValCopy: a table row
+		Desc         string
+		kept         []gotestrunner.KeptVerdict
+		record       protocol.PackageVerdict
+		held, failed bool
+		why          int
+	}{
+		{"nothing kept, nothing recorded", nil, protocol.PackageVerdict{}, false, false, main.ExportAgainNot},
+		{"nothing kept, the record's pass", nil, recordPass, true, false, main.ExportAgainNot},
+		{"nothing kept, the record's failure", nil, recordFail, false, true, main.ExportAgainNot},
+		{"a pass kept", []gotestrunner.KeptVerdict{pass(plain, seen)}, protocol.PackageVerdict{}, true, false, main.ExportAgainNot},
+		{"a failure before a pass", []gotestrunner.KeptVerdict{fail, pass(plain, seen)}, recordPass, false, true, main.ExportAgainNot},
+		{"a pass before a failure", []gotestrunner.KeptVerdict{pass(plain, seen), fail}, protocol.PackageVerdict{}, true, false, main.ExportAgainNot},
+		{"a newer pass read otherwise, an older one as now", []gotestrunner.KeptVerdict{pass(plain, other), pass(plain, seen)}, protocol.PackageVerdict{}, true, false, main.ExportAgainNot},
+		{"only a pass read otherwise", []gotestrunner.KeptVerdict{pass(plain, other)}, recordPass, false, false, main.ExportAgainReadDiffs},
+		{"only a pass of another mode", []gotestrunner.KeptVerdict{pass(short, seen)}, protocol.PackageVerdict{}, false, false, main.ExportAgainMode},
+		{"the record's failure beside a kept pass", []gotestrunner.KeptVerdict{pass(plain, seen)}, recordFail, false, true, main.ExportAgainNot},
+	}) {
+		held, failed, why, _ := main.ExportJudgeKept(r.kept, &r.record, "h", protocol.VerdictMode{}, now)
+		gotest.Equal(sub, []bool{r.held, r.failed}, []bool{held, failed})
+		gotest.Equal(sub, r.why, why)
 	}
 }
 

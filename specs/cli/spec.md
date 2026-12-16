@@ -1122,7 +1122,7 @@ spec and summary given --input and --check-fresh SHALL hash the stream's package
 - **THEN** refuses with exit 2, naming --input
 
 ### Requirement: Running what changed
---changed SHALL run, of the packages given, those whose verdict the working directory's record does not hold as current: their input hash differs, or it holds no verdict of them, a failed one, one of a part of their tests, one under a mode that does not cover the run's, or inputs that changed. Without a record it SHALL run every package and say so on stderr. Beside --failed a package chosen only for its failure SHALL rerun only what failed. It SHALL work in a text or -json run, spec and summary.
+--changed SHALL run, of the packages given, those of which neither a kept verdict nor the working directory's record holds a verdict as current: of their input hash, of all their tests, passed, under a mode that covers the run's, with inputs unchanged. Without a record or a kept verdict of a package given it SHALL run every package and say so on stderr. Beside --failed a package chosen only for its failure SHALL rerun only what failed. It SHALL work in a text or -json run, spec and summary.
 
 #### Scenario: A run after a change
 - **WHEN** --changed follows a run, after a file two of its packages read changed
@@ -1141,6 +1141,28 @@ spec and summary given --input and --check-fresh SHALL hash the stream's package
 #### Scenario: Beside --failed
 - **WHEN** --changed --failed follows a run in which one method of an unchanged package failed
 - **THEN** reruns only that method
+
+### Requirement: Verdicts kept by their inputs
+A run that records itself SHALL also keep each package's verdict in the gotest cache by its import path and input hash, for every checkout, with its mode, its run's start and its `Inputs`, written under a lock by a rename. A pass of a part of a package's tests SHALL not be kept; a failure SHALL drop the passes of its package and hash whose runs started before it. Each package and hash SHALL keep its newest 8, none past 30 days, and gotest clean --cache SHALL remove them.
+
+#### Scenario: After a run of one package
+- **WHEN** --changed follows a run of two packages, then a plain or a -run run of one of them
+- **THEN** leaves both out
+
+#### Scenario: A source changed and changed back
+- **WHEN** --changed follows a run, a --changed run after an edit of a package's source, and the edit undone
+- **THEN** leaves the package out
+
+#### Scenario: Another checkout
+- **WHEN** --changed is given in another checkout of a module a run passed in
+- **THEN** leaves its packages out, saying nothing of a record
+
+### Requirement: A kept verdict that stands
+--changed SHALL hold a package current when, among the verdicts kept for its input hash, newest run first, a pass whose mode covers the run's and whose `Inputs` match what the package's tests would read now comes before any failure.
+
+#### Scenario: A failure after a pass
+- **WHEN** --changed follows a pass and then a failure of a package whose source and inputs are as they were
+- **THEN** runs the package again and exits 1
 
 ### Requirement: A verdict whose inputs changed
 --changed SHALL hold as current no verdict whose `Inputs` are blind or name a variable or a path whose digest differs from what a suite of the package would read now. When packages unchanged since their verdict run again for their inputs alone, it SHALL say so on stderr with their number and the first input that differs or the first reason they cannot all be seen.
@@ -1264,6 +1286,7 @@ A run the census did not judge, as one that failed, SHALL mark as of a part each
 - **WHEN** --changed follows a run that a test failed, beside a package whose binary ran none of its tests, the failing test fixed since
 - **THEN** runs both again, leaves out the third that passed, and exits 2, naming the test that never ran
 - **AND** a further --changed run runs that package alone and exits 2
+- **AND** the failed run's record marks that package's verdict as of a part, and no other
 
 ### Requirement: What a --changed run that ran nothing leaves
 A --changed run that ran no package SHALL leave the record as it found it, and keep its own record in the history.

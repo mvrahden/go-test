@@ -1,0 +1,13 @@
+Judge: ./internal/gotestrunner KeptVerdictsTestSuite/TestTheBounds
+Expect: ^FAIL .*internal/gotestrunner KeptVerdicts / TheBounds \(
+--- a/internal/gotestrunner/keptverdicts.go
++++ b/internal/gotestrunner/keptverdicts.go
+@@ -116,7 +116,7 @@
+ 	})
+ 	out = append(out, v)
+ 	slices.SortStableFunc(out, func(a, b KeptVerdict) int { return a.Started.Compare(b.Started) })
+-	if len(out) > KeptPerHash {
++	if len(out) > KeptPerHash && false {
+ 		out = out[len(out)-KeptPerHash:]
+ 	}
+ 	return out

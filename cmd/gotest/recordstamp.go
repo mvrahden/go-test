@@ -95,6 +95,36 @@ func judgeVerdict(r *protocol.PackageVerdict, hash string, mode protocol.Verdict
 	return true, againNot, ""
 }
 
+// judgeKept is judgeVerdict over the verdicts kept for a package's hash,
+// newest run first, and r, its verdict in the record: failed when a
+// failure of that hash comes before any pass that stands, or r is one;
+// else held when a pass stands. r decides alone when nothing is kept.
+func judgeKept(kept []gotestrunner.KeptVerdict, r *protocol.PackageVerdict, hash string, mode protocol.VerdictMode, inputsNow func(*protocol.ObservedInputs) string) (held, failed bool, why int, detail string) {
+	held, why, detail = judgeVerdict(r, hash, mode, inputsNow)
+	if held && r.Verdict == "fail" {
+		return false, true, againNot, ""
+	}
+	if len(kept) == 0 {
+		return held, false, why, detail
+	}
+	why, detail = againNot, ""
+	for i := range kept {
+		k := &kept[i]
+		if k.Verdict == "fail" {
+			return false, true, againNot, ""
+		}
+		v := protocol.PackageVerdict{Verdict: k.Verdict, InputHash: hash, Mode: k.Mode, Inputs: k.Inputs}
+		ok, w, d := judgeVerdict(&v, hash, mode, inputsNow)
+		if ok {
+			return true, false, againNot, ""
+		}
+		if why == againNot {
+			why, detail = w, d
+		}
+	}
+	return false, false, why, detail
+}
+
 // rerunReasons counts the unchanged packages --changed runs again, by why,
 // with the first input or reason of each.
 type rerunReasons struct {

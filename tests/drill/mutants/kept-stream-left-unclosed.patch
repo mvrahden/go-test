@@ -2,11 +2,11 @@ Expect: ^FAIL .*conformance/cli CLIRunRecords .* / summary --input reads each st
 Clause: when a run rendered for an agent, spec and summary are recorded → summary --input reads each stream as the run, with its exit code
 --- a/cmd/gotest/changed.go
 +++ b/cmd/gotest/changed.go
-@@ -264,7 +264,6 @@
+@@ -285,7 +285,6 @@
  	merge := opts.plan != nil && opts.plan.merge
  	ctx, stop := signal.NotifyContext(context.Background(), shutdownSignals...)
  	defer stop()
 -	opts.stream.End(code)
- 	if err := gotestrunner.SaveRun(ctx, os.Stderr, rec, merge, time.Now(), opts.stream); err != nil {
+ 	now := time.Now()
+ 	if err := gotestrunner.SaveRun(ctx, os.Stderr, rec, merge, now, opts.stream); err != nil {
  		fmt.Fprintf(os.Stderr, "gotest: the run is not recorded for --failed: %s\n", err)
- 	}
