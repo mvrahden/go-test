@@ -38,12 +38,11 @@ The key insight: `f.DB` and `f.Cache` are fully initialized by the time `Service
 This scales to deeper graphs. Consider a three-level composition:
 
 ```diagram
-DatabaseFixture ──┐
-                   ├── ServiceFixture
-CacheFixture ─────┘        │
-                      ┌────┘
-                      ├── APITestSuite
-                      └── WorkerTestSuite
+DatabaseFixture ─┐
+                 ├── ServiceFixture
+CacheFixture ────┘     │
+                       ├── APITestSuite
+                       └── WorkerTestSuite
 ```
 
 Multiple suites can reference the same fixture graph. Each suite runs in its own test process, so each suite constructs its own instances and pays its own `BeforeAll` — `APITestSuite` and `WorkerTestSuite` each get a `ServiceFixture` wired to its own `DatabaseFixture` and `CacheFixture`. The wiring is declared once and there is no coordination code; when the setup cost must be paid once for the whole run, promote the fixture to a `SharedFixture`.

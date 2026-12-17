@@ -123,10 +123,10 @@ Fixtures have their own set of lifecycle hooks: `BeforeAll`, `AfterAll`, `Before
 
 ```diagram
 Fixture.BeforeAll
-  └── Suite.BeforeAll
-        ├── Fixture.BeforeEach → Suite.BeforeEach → Test → Suite.AfterEach → Fixture.AfterEach
-        ├── Fixture.BeforeEach → Suite.BeforeEach → Test → Suite.AfterEach → Fixture.AfterEach
-        └── ...
+  ├── Suite.BeforeAll
+  │     ├── Fixture.BeforeEach → Suite.BeforeEach → Test → Suite.AfterEach → Fixture.AfterEach
+  │     ├── Fixture.BeforeEach → Suite.BeforeEach → Test → Suite.AfterEach → Fixture.AfterEach
+  │     └── ...
   └── Suite.AfterAll
 Fixture.AfterAll
 ```
@@ -179,14 +179,14 @@ type ServiceFixture struct {
 The generator resolves the dependency graph at build time and orders startup accordingly. Leaf dependencies start first, composed fixtures start after their dependencies are ready, and teardown happens in reverse:
 
 ```diagram
-DatabaseFixture.BeforeAll ──┐
+DatabaseFixture.BeforeAll ─┐
 CacheFixture.BeforeAll ────┤
                            └── ServiceFixture.BeforeAll
-                                 └── Suite.BeforeAll
-                                       └── tests...
+                                 ├── Suite.BeforeAll
+                                 │     └── tests...
                                  └── Suite.AfterAll
-                           └── ServiceFixture.AfterAll
-CacheFixture.AfterAll ─────┘
+                           ┌── ServiceFixture.AfterAll
+CacheFixture.AfterAll ─────┤
 DatabaseFixture.AfterAll ──┘
 ```
 
