@@ -50,6 +50,27 @@ func (s *CLIBatchTestSuite) TestBuildingSeveralPackages(t *gotest.T) {
 			gotest.Equal(it, "pass", mixed.Verdict("TestOkTestSuite/TestPasses"))
 		})
 	})
+	fixBroken, err := testkit.RunCLIWithEnv(t.Context(), ".", env, "-json", "../testdata/batch/ok/", "../testdata/batch/fixbroken/...")
+	gotest.NoError(t, err)
+	t.When("a suite binds a shared fixture from a package that does not compile, and another package passes", func(w *gotest.T) {
+		w.It("exits 2, fails the suite's package as a build failure with the fixture package's diagnostics and runs the other", func(it *gotest.T) {
+			gotest.Equal(it, 2, fixBroken.Exit, "stderr: %s", fixBroken.Stderr)
+			gotest.NotContains(it, fixBroken.Stderr, "must have signature")
+			var suiteFailed bool
+			out := map[string]string{} // go test books the build under the import that failed
+			for _, e := range fixBroken.Events {
+				switch {
+				case e.Action == "build-output":
+					out[e.ImportPath] += e.Output
+				case e.Action == "fail" && e.Test == "" && strings.HasSuffix(e.Package, "/fixbroken/suite"):
+					suiteFailed = true
+				}
+			}
+			gotest.True(it, suiteFailed, "stdout: %s", fixBroken.Stdout)
+			gotest.Contains(it, buildOutputOf(out, "/fixbroken/fix"), "fix.go:7:41: undefined: context")
+			gotest.Equal(it, "pass", fixBroken.Verdict("TestOkTestSuite/TestPasses"))
+		})
+	})
 	utils, err := testkit.RunCLIWithEnv(t.Context(), ".", env, "-json", "../testdata/batch/a/util/", "../testdata/batch/b/util/")
 	gotest.NoError(t, err)
 	t.When("two packages named util are run together", func(w *gotest.T) {

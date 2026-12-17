@@ -92,6 +92,31 @@ func (s *BrokenLoadTestSuite) TestBrokenPackageVerdicts(t *gotest.T) {
 	})
 }
 
+func (s *BrokenLoadTestSuite) TestABrokenImport(t *gotest.T) {
+	cwd, err := os.Getwd()
+	gotest.NoError(t, err)
+	base := "github.com/mvrahden/go-test/internal/gotestgen/testdata/brokendep"
+	loaded, broken, err := gotestgen.LoadPackages([]string{filepath.Join(cwd, "testdata", "brokendep", "...")}, nil)
+	gotest.NoError(t, err)
+
+	t.When("a suite package compiles but a package it imports does not", func(w *gotest.T) {
+		w.It("books the suite package as broken, with the import's report", func(it *gotest.T) {
+			var msgs []string
+			for i := range broken {
+				if broken[i].PkgPath == base+"/suite" {
+					msgs = broken[i].Errors
+				}
+			}
+			gotest.NotEmpty(it, msgs, "broken: %v", broken)
+			gotest.Regexp(it, `^# `+regexp.QuoteMeta(base)+`/fix\n`, msgs[0])
+			gotest.Contains(it, strings.Join(msgs, "\n"), "undefined: context")
+		})
+		w.It("loads neither package", func(it *gotest.T) {
+			gotest.Empty(it, loaded)
+		})
+	})
+}
+
 func (s *BrokenLoadTestSuite) TestBrokenVariantExcludesPackage(t *gotest.T) {
 	t.When("only the external test variant is broken", func(w *gotest.T) {
 		loaded, broken, err := gotestgen.LoadPackages([]string{filepath.Join(brokenloadDir(t), "brokenxtest")}, nil)

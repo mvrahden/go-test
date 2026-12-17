@@ -648,6 +648,10 @@ A run SHALL build its packages together and report each build failure under the 
 - **WHEN** two packages each fail vet and a third passes
 - **THEN** exits 2, reports each finding under its own package and runs the third
 
+#### Scenario: A suite whose fixture's package does not compile
+- **WHEN** a suite binds a shared fixture from a package that does not compile, and another package passes
+- **THEN** exits 2, fails the suite's package as a build failure with the fixture package's diagnostics and runs the other
+
 #### Scenario: Packages that share their last path element
 - **WHEN** two packages named util are run together
 - **THEN** both run and pass

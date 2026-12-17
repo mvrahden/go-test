@@ -1,0 +1,14 @@
+Expect: ^FAIL .*internal/gotestgen BrokenLoad .* / books the suite package as broken, with the import's report \(
+Judge: ./internal/gotestgen BrokenLoadTestSuite/TestABrokenImport
+Clause: when a suite binds a shared fixture from a package that does not compile, and another package passes → exits 2, fails the suite's package as a build failure with the fixture package's diagnostics and runs the other
+--- a/internal/gotestgen/generator.go
++++ b/internal/gotestgen/generator.go
+@@ -139,7 +139,7 @@
+ 	if len(p.Errors) > 0 || !p.IllTyped {
+ 		return p.Errors
+ 	}
+-	return importErrors(p)
++	return p.Errors
+ }
+ 
+ // importErrors returns the errors of the packages p reaches through its

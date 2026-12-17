@@ -869,6 +869,7 @@ shards of one run do not add up to every mutant exactly once.
 | `harness-imports-collide-by-name` | two imported packages of the same name get the same alias | canary: the `shapes/genpgpg` package exits 2 instead of 0 |
 | `predeclared-clash-accepted` | a package redeclaring a name Go predeclares that the harness uses is generated for | conformance: the discovery It for `shapes/genpredeclared` sees a build failure instead of the located refusal |
 | `generate-loads-stale-files` | the go command compiles the generated files on disk when a broken package is built for its report | gotestgen: the report of the broken `shapes/stalebroken` names the stale generated file's `OldTestSuite` |
+| `dependency-failure-read-as-a-wrong-signature` | a package that compiles but imports one that does not is loaded as intact, so a fixture bound from that import reads as a wrong signature | gotestgen: the suite package of `brokendep` is not booked broken with `fix`'s report |
 | `generate-keeps-a-suiteless-variants-file` | `generate` leaves the generated file of a variant that no longer has suites | discovery conformance: the external harness of the renamed `genrename` is still there |
 | `discover-reads-stale-files` | a load parses the generated files on disk as written | canary: `discover` does not list `shapes/stalerename`'s NewTestSuite alone |
 | `generate-rewrites-unchanged` | `generate` writes a generated file whose content did not change | conformance: the discovery It for an unchanged generated file finds a new mtime |
