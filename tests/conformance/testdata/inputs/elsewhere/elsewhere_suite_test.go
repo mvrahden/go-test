@@ -14,4 +14,6 @@ func (s *ElsewhereTestSuite) TestReadsSharedData(t *gotest.T) {
 	gotest.Equal(t, "ok\n", string(data))
 	_, err = os.ReadFile(os.DevNull)
 	gotest.NoError(t, err)
+	_, err = os.Stat("../..") // above the module
+	gotest.NoError(t, err)
 }

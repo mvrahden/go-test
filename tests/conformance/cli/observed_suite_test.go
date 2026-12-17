@@ -83,6 +83,8 @@ func (s *CLIObservedInputsTestSuite) TestWhatARecordKeeps(t *gotest.T) {
 		w.It("keeps both files by their place in the module and no file outside it", func(it *gotest.T) {
 			gotest.NotZero(it, beside)
 			gotest.NotZero(it, elsewhere)
+			gotest.Empty(it, beside.Blind)
+			gotest.Empty(it, elsewhere.Blind)
 			gotest.Regexp(it, "^[0-9a-f]{32}$", beside.Files["open beside/schema.sql"])
 			gotest.Regexp(it, "^[0-9a-f]{32}$", elsewhere.Files["open shared/data.txt"])
 			gotest.Len(it, elsewhere.Files, 1)

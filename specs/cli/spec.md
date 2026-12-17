@@ -1094,7 +1094,7 @@ The input hash SHALL cover nothing else: environment variables, the network, the
 - **AND** the run's manifest names its -tags in Build
 
 ### Requirement: What a run sees its tests read
-A run SHALL give each suite process the test log go test gives a test binary and keep in the record, as each package's `Inputs`, what its suite processes read in its module: each environment variable by name and a digest keyed by the gotest cache, never its value; each file by its place in the module and a digest of its bytes, a directory listed of its entries, a place stat'ed of what is there. A variable gotest sets for the run, PWD, GOTEST_CI and a path outside the module SHALL not count.
+A run SHALL give each suite process the test log go test gives a test binary and keep in the record, as each package's `Inputs`, what its suite processes read in its module: each environment variable by name and a digest keyed by the gotest cache, never its value; each file by its place there and a digest of its bytes, a directory listed of its entries, a place stat'ed of what is there. A variable the run sets, PWD, GOTEST_CI, the null device and a path outside the module SHALL not count.
 
 #### Scenario: What a record keeps of what a test read
 - **WHEN** a run's test reads an environment variable, a file beside it and a file elsewhere in its module

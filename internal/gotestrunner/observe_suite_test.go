@@ -60,11 +60,12 @@ func (s *ObserveTestSuite) TestWhatALogNames(t *gotest.T) {
 	log := "# test log\n" +
 		"getenv APP_MODE\ngetenv PWD\ngetenv GOTEST_CONTROL\ngetenv GOTEST_CI\n" +
 		"open data.txt\nstat sub\nopen " + outside + "\n" +
+		"open " + os.DevNull + "\nstat " + os.DevNull + "\n" +
 		"chdir " + filepath.Join(pkg, "sub") + "\nopen ../data.txt\n" +
 		"chdir " + filepath.Dir(root) + "\nopen data.txt\n"
 	in, whole := gotestrunner.ExportDigestTestLog(observeKey, log, pkg, []string{"APP_MODE=secret"}, time.Now())
 
-	t.When("a whole log names variables, files in and outside the module and changes of directory", func(w *gotest.T) {
+	t.When("a whole log names variables, files in and outside the module, the null device and changes of directory", func(w *gotest.T) {
 		w.It("keeps the variables but those gotest sets, PWD and GOTEST_CI, beside the runtime's own", func(it *gotest.T) {
 			gotest.True(it, whole)
 			gotest.Empty(it, in.Blind)

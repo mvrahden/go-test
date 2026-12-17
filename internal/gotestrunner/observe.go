@@ -191,6 +191,11 @@ func (o *Observer) digest(data []byte, dir string, env []string, started time.Ti
 		case "chdir":
 			pwd = name
 		case "open", "stat":
+			// On Windows the null device is a bare name, NUL in any case,
+			// that reads as a file in the directory.
+			if strings.EqualFold(name, os.DevNull) {
+				continue
+			}
 		default:
 			return nil, false
 		}
