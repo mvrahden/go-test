@@ -1,9 +1,9 @@
 #!/bin/sh
 # Run from a checkout. Only the disposable clone's test file changes.
 set -eu
-root=$(CDPATH= cd "$(dirname "$0")/../.." && pwd)
+root=$(CDPATH='' cd "$(dirname "$0")/../.." && pwd)
 tmp=$(mktemp -d)
-tmp=$(CDPATH= cd "$tmp" && pwd)
+tmp=$(CDPATH='' cd "$tmp" && pwd)
 trap 'rm -rf "$tmp"' EXIT
 trap 'exit 1' HUP INT TERM
 git clone --quiet --no-local --depth=1 "$root" "$tmp/demo"

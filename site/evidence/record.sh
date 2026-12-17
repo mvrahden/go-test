@@ -3,7 +3,7 @@
 # command runs for real, against the gotest version go.mod pins. Timings and
 # the scratch path vary between runs; nothing else is edited.
 set -uo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" || exit
 here=$PWD out=$PWD/../assets/evidence
 export GOWORK=off GOTEST_AGENT=0
 unset GOFLAGS CI GITHUB_ACTIONS AI_AGENT CLAUDECODE
