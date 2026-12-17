@@ -58,7 +58,7 @@ aliases: ["/reference.html"]
 
       <p>Naming conventions at the struct and method level, plus string descriptions in <code>When</code> and <code>It</code>, form a complete specification. The tool generates the wiring and can render the full spec in human-readable form:</p>
 
-      <div class="diagram">UserService
+      <pre class="diagram" tabindex="0">UserService
   Create
     when email is new
       <span class="g">&#10003;</span> creates the user
@@ -66,7 +66,7 @@ aliases: ["/reference.html"]
     when email already exists
       <span class="g">&#10003;</span> returns ErrDuplicate
   Delete
-    <span class="g">&#10003;</span> soft-deletes the user</div>
+    <span class="g">&#10003;</span> soft-deletes the user</pre>
 
       <p>This isn't a separate reporting layer — it's the same test hierarchy rendered differently. The spec view and the test output always agree because they come from the same source.</p>
     </section>
@@ -129,11 +129,11 @@ aliases: ["/reference.html"]
       <p class="lead">Predictable execution order with guaranteed cleanup — even on panics and fatal errors.</p>
 
       <h3>Execution order</h3>
-      <div class="diagram">BeforeAll
+      <pre class="diagram" tabindex="0">BeforeAll
 <span class="d">├──</span> BeforeEach <span class="d">→</span> Test A <span class="d">→</span> AfterEach <span class="d">(deferred)</span>
 <span class="d">├──</span> BeforeEach <span class="d">→</span> Test B <span class="d">→</span> AfterEach <span class="d">(deferred)</span>
 <span class="d">├──</span> BeforeEach <span class="d">→</span> Test C <span class="d">→</span> AfterEach <span class="d">(deferred)</span>
-AfterAll <span class="d">(via t.Cleanup — always runs)</span></div>
+AfterAll <span class="d">(via t.Cleanup — always runs)</span></pre>
 
       <p>All hooks are optional. Unimplemented hooks are no-ops. <code>AfterAll</code> is registered before <code>BeforeAll</code> runs, so cleanup happens even if setup fails. <code>AfterEach</code> is deferred, so it runs even on <code>t.Fatal()</code>.</p>
 
@@ -275,9 +275,9 @@ gotest.MatchSnapshot(t, render(other), <span class="st">"variant"</span>)  <span
       <p>A package fixture lives as long as the suite that binds it: set up before the suite's <code>BeforeAll</code>, torn down after its <code>AfterAll</code>, also when a test panics or the run is stopped. Setup that must happen once per run belongs in a shared fixture. A suite sets up only the fixtures it binds and their dependencies, so a fixture it does not use never delays or fails it.</p>
 
       <p>Package fixtures support all four lifecycle hooks. <code>BeforeEach</code>/<code>AfterEach</code> wrap every individual test case, running outside the suite's own hooks:</p>
-      <div class="diagram">Fixture.BeforeEach
+      <pre class="diagram" tabindex="0">Fixture.BeforeEach
   <span class="d">└──</span> Suite.BeforeEach <span class="d">→</span> Test <span class="d">→</span> Suite.AfterEach
-Fixture.AfterEach</div>
+Fixture.AfterEach</pre>
 
       <h3>Nesting</h3>
       <p>Fixtures compose through named pointer fields — the same pattern suites use to reference fixtures. A fixture can depend on multiple other fixtures. The generator resolves dependencies and wires the lifecycle automatically:</p>
@@ -313,7 +313,7 @@ Fixture.AfterEach</div>
 }</pre>
       </div>
       <p>Dependencies are set up first. Independent fixtures set up in parallel; teardown runs in reverse:</p>
-      <div class="diagram">DBFixture.BeforeAll <span class="d">───┐</span>
+      <pre class="diagram" tabindex="0">DBFixture.BeforeAll <span class="d">───┐</span>
                        <span class="d">├──</span> APIFixture.BeforeAll
 CacheFixture.BeforeAll <span class="d">┘</span>
                              <span class="d">└──</span> Suite.BeforeAll
@@ -321,7 +321,7 @@ CacheFixture.BeforeAll <span class="d">┘</span>
                              <span class="d">└──</span> Suite.AfterAll
                        <span class="d">┌──</span> APIFixture.AfterAll
 DBFixture.AfterAll <span class="d">────┘</span>
-CacheFixture.AfterAll <span class="d">─┘</span></div>
+CacheFixture.AfterAll <span class="d">─┘</span></pre>
 
       <h3>Shared fixtures</h3>
       <p>Structs ending in <code>SharedFixture</code> run in a subprocess and share state across packages via JSON serialization. Resources that can't serialize (connection pools, caches) are reconstructed in each test process via <code>Hydrate</code>:</p>
@@ -479,11 +479,11 @@ CacheFixture.AfterAll <span class="d">─┘</span></div>
       <h3>Precedence</h3>
       <p>There are two independent configuration scopes:</p>
       <p><strong>Project scope</strong> — CLI flags override the project file. These control the test runner itself:</p>
-      <div class="diagram">1. CLI flags            <span class="d">--setup-timeout=2m, --min=80, --debounce=500ms</span>
-2. Project file         <span class="d">.gotest.yml — checked into the repo</span></div>
+      <pre class="diagram" tabindex="0">1. CLI flags            <span class="d">--setup-timeout=2m, --min=80, --debounce=500ms</span>
+2. Project file         <span class="d">.gotest.yml — checked into the repo</span></pre>
       <p><strong>Code scope</strong> — marker methods override built-in presets. These control individual suites and fixtures:</p>
-      <div class="diagram">1. In-code config       <span class="d">SuiteConfig(), FixtureConfig(), SharedFixtureConfig()</span>
-2. Built-in defaults    <span class="d">DefaultSuiteConfig(), DefaultFixtureConfig()</span></div>
+      <pre class="diagram" tabindex="0">1. In-code config       <span class="d">SuiteConfig(), FixtureConfig(), SharedFixtureConfig()</span>
+2. Built-in defaults    <span class="d">DefaultSuiteConfig(), DefaultFixtureConfig()</span></pre>
       <p>The two scopes are independent — they don't override each other. For shared fixture timeouts specifically, <code>--setup-timeout</code> is an outer wall-clock budget on the entire setup phase, while <code>SharedFixtureConfig().Timeout</code> is an inner per-fixture deadline. Both run concurrently — whichever fires first wins. When <code>--setup-timeout</code> is omitted, the outer budget is the fixtures' declared budgets, 30s until the first reports; set it to <code>0</code> to disable the outer budget and let only the per-fixture timeouts govern.</p>
 
       <h3>Project file — <code>.gotest.yml</code></h3>
@@ -562,9 +562,9 @@ lint:
       <h3>How it's calculated</h3>
       <p>The Go compiler instruments code into basic blocks. Each block records how many statements it contains and how many times it was executed. Coverage at any scope — file, directory, workspace — is:</p>
 
-      <div class="diagram">covered = statements in blocks executed at least once
+      <pre class="diagram" tabindex="0">covered = statements in blocks executed at least once
 total   = all instrumented statements
-percentage = covered / total</div>
+percentage = covered / total</pre>
 
       <p>A directory's percentage is the weighted sum of its children, weighted by statement count. This means a parent's number is always derivable from its children — no rounding surprises, no averaging artifacts.</p>
 
