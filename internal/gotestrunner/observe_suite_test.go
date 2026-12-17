@@ -4,6 +4,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"time"
 
@@ -150,7 +151,9 @@ func (s *ObserveTestSuite) TestTheKey(t *gotest.T) {
 	gotest.Equal(t, first, again)
 	info, err := os.Stat(filepath.Join(cache, "inputs.key"))
 	gotest.NoError(t, err)
-	gotest.Equal(t, os.FileMode(0o600), info.Mode().Perm())
+	if runtime.GOOS != "windows" { // its files have no such mode
+		gotest.Equal(t, os.FileMode(0o600), info.Mode().Perm())
+	}
 }
 
 func (s *ObserveTestSuite) TestWhatIsNeverObserved(t *gotest.T) {

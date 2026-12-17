@@ -854,7 +854,8 @@ stored; the collector unites a package's processes, and the record keeps
 the union beside the verdict for `--changed` to compare. The log cannot see
 a program the test starts, so the runtime says `spawned` on its channel
 before a `done` line once its process has had a child, which it reads from
-`RUSAGE_CHILDREN`, `waitid` and, on Windows, its job
+`RUSAGE_CHILDREN`, `waitid` and, on Windows, its job, which holds its
+console host from the start
 ([What a run sees its tests read](specs/cli/spec.md#requirement-what-a-run-sees-its-tests-read)).
 
 Beside them every recorded run keeps each package's verdict in

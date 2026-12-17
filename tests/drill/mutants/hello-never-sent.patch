@@ -11,6 +11,6 @@ Clause: when the runner stops a suite whose method holds → ends the -json stre
  	if ep != nil {
 -		_ = ep.Hello(os.Getpid())
 +		_ = os.Getpid()
+ 		noteStart()
  	}
  	return ep
- }

@@ -25,3 +25,6 @@ func startedProgram() bool {
 		}
 	}
 }
+
+// noteStart has nothing to keep here.
+func noteStart() {}

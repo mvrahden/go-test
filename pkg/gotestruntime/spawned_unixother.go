@@ -11,3 +11,6 @@ func startedProgram() bool {
 	var ru syscall.Rusage
 	return syscall.Getrusage(syscall.RUSAGE_CHILDREN, &ru) != nil || ru.Maxrss > 0
 }
+
+// noteStart has nothing to keep here.
+func noteStart() {}
