@@ -38,9 +38,11 @@ func (s *CLIInputHashLinksTestSuite) TestADirectoryLinkedIntoTestdata(t *gotest.
 	tr := stageFresh(t)
 	gotest.NoError(t, os.Symlink(filepath.Join("..", "..", "notes"), filepath.Join(tr.dir, "c", "testdata", "notes")))
 	gotest.NoError(t, os.Symlink(filepath.Join("..", "notes"), filepath.Join(tr.dir, "a", "testdata")))
+	// No test reads the file: only the hash can see it change.
+	gotest.NoError(t, os.WriteFile(filepath.Join(tr.dir, "notes", "unread.txt"), []byte("one\n"), 0o600))
 	file, run := tr.stream(t, "./a/", "./b/", "./c/")
 	gotest.Equal(t, 0, run.Exit, "stderr: %s", run.Stderr)
-	tr.edit(t, "notes/outside.txt", "edited\n")
+	tr.edit(t, "notes/unread.txt", "edited\n")
 	doc := tr.check(t, file)
 	changed := tr.run(t, "--changed", "./a/", "./b/", "./c/")
 
