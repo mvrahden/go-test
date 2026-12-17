@@ -70,7 +70,7 @@ func (s *FixtureWindowTestSuite) TestATailFixturesTeardownBudget(t *gotest.T) {
 	markers := t.TempDir()
 	warmPackage(t, markers, "../testdata/fixatailbudget/")
 	began := time.Now()
-	run, err := testkit.RunPackageWithEnv(t.Context(), markers, []string{"GOTEST_TIMEOUT_SCALE=0.2"}, "../testdata/fixatailbudget/")
+	run, err := testkit.RunPackageWithEnv(t.Context(), markers, []string{"GOTEST_TIMEOUT_SCALE=0.2"}, "../testdata/fixatailbudget/", testkit.SetupAllowance)
 	elapsed := time.Since(began)
 	gotest.NoError(t, err)
 	t.When("GOTEST_TIMEOUT_SCALE is 0.2 and a shared fixture started for the exclusive tail declares a 10s Timeout and its AfterAll never returns", func(w *gotest.T) {
@@ -91,7 +91,7 @@ func (s *FixtureWindowTestSuite) TestABenchSlotFixturesTeardownBudget(t *gotest.
 	cache := warmBench(t, "../testdata/fixabenchbudget/")
 	began := time.Now()
 	// One iteration each: the benchmarks' own time is no part of the bound.
-	run, err := testkit.RunCLIWithEnv(t.Context(), ".", append(cache, "GOTEST_TIMEOUT_SCALE=0.2"), "bench", "../testdata/fixabenchbudget/", "-benchtime=1x")
+	run, err := testkit.RunCLIWithEnv(t.Context(), ".", append(cache, "GOTEST_TIMEOUT_SCALE=0.2"), "bench", "../testdata/fixabenchbudget/", "-benchtime=1x", testkit.SetupAllowance)
 	elapsed := time.Since(began)
 	gotest.NoError(t, err)
 	t.When("GOTEST_TIMEOUT_SCALE is 0.2 and a shared fixture started for a bench slot declares a 10s Timeout and its AfterAll never returns", func(w *gotest.T) {

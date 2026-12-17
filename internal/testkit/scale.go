@@ -15,3 +15,8 @@ import (
 func Scaled(d time.Duration) time.Duration {
 	return gotestruntime.ScaleDuration(d)
 }
+
+// SetupAllowance is the flag for a run that scales its budgets down to check
+// a teardown: without it the wait for the fixture process to start shrinks to
+// a few seconds too, and a Windows runner can take longer to start one.
+const SetupAllowance = "--setup-timeout=1m"

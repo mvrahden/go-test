@@ -4,6 +4,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mvrahden/go-test/internal/testkit"
 	"github.com/mvrahden/go-test/pkg/gotest"
 )
 
@@ -32,7 +33,7 @@ func (s *CanaryBudgetsTestSuite) TestALateFixtureIsReleasedUnderItsDeclaredBudge
 		fatalf(t, "prepare latebudget: exit %d: %s", r.code, r.stderr)
 	}
 	began := time.Now()
-	r := s.checkWith(t, "latebudget", dir, []string{"GOTEST_TIMEOUT_SCALE=0.2"})
+	r := s.checkWith(t, "latebudget", dir, []string{"GOTEST_TIMEOUT_SCALE=0.2"}, testkit.SetupAllowance)
 	if !strings.Contains(r.stderr, "force-killed after 8s;") {
 		t.Errorf("latebudget: the late fixture was not released under its 8s teardown budget:\n%s", r.stderr)
 	}
@@ -96,7 +97,7 @@ func (s *CanaryBudgetsTestSuite) TestBudgetsScaledForASlowMachine(t *gotest.T) {
 // its scaled 2s: 5s.
 func (s *CanaryBudgetsTestSuite) TestTheScaleReachesTheTeardownHeadroom(t *gotest.T) {
 	want := s.expected["scaledbudget"]
-	r := s.runWith(t, "scaledbudget", t.TempDir(), []string{"GOTEST_TIMEOUT_SCALE=0.1", "SCALEDBUDGET_TIMEOUT=20s", "SCALEDBUDGET_HANG=1"})
+	r := s.runWith(t, "scaledbudget", t.TempDir(), []string{"GOTEST_TIMEOUT_SCALE=0.1", "SCALEDBUDGET_TIMEOUT=20s", "SCALEDBUDGET_HANG=1"}, testkit.SetupAllowance)
 	if r.code != want.exit {
 		t.Errorf("scaledbudget: exit code %d, want %d", r.code, want.exit)
 	}

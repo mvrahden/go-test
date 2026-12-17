@@ -35,7 +35,7 @@ func (s *FixtureReleaseOrderTestSuite) TestReleasesRunTogether(t *gotest.T) {
 }
 
 func (s *FixtureReleaseOrderTestSuite) TestTheBudgetIsTheLongestChain(t *gotest.T) {
-	run, err := testkit.RunPackageWithEnv(t.Context(), t.TempDir(), []string{"GOTEST_TIMEOUT_SCALE=0.1", "FIXADAG_HANG=1"}, "../testdata/fixadag/")
+	run, err := testkit.RunPackageWithEnv(t.Context(), t.TempDir(), []string{"GOTEST_TIMEOUT_SCALE=0.1", "FIXADAG_HANG=1"}, "../testdata/fixadag/", testkit.SetupAllowance)
 	gotest.NoError(t, err)
 	t.When("GOTEST_TIMEOUT_SCALE is 0.1 and shared fixtures declaring 20s, 30s on a 20s one, and a released 100s one are resident and an AfterAll never returns", func(w *gotest.T) {
 		w.It("their process is force-killed after 3s plus the longest chain still resident, 8s, and the run fails", func(it *gotest.T) {
