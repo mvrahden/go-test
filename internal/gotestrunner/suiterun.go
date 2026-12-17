@@ -33,16 +33,17 @@ type SuiteSpec struct {
 // to run in its own subprocess.
 type SuiteTarget struct {
 	SuiteSpec
-	BinaryPath   string   // path to compiled test binary
-	RunFlags     []string // test binary flags (with -test. prefix)
-	CoverProfile string   // per-suite cover profile path (empty if no -coverprofile)
-	Bench        bool     // when true, run the Benchmark<SuiteName> wrapper instead of the suite's tests
-	BenchFilter  string   // raw -test.bench value carrying the user's sub-benchmark segments (empty = the exact Benchmark<SuiteName> wrapper)
-	Exclusive    bool     // SuiteConfig{Exclusive: true}: dispatched strictly alone, after every non-exclusive suite of its group
-	Group        string   // SuiteConfig.ExclusiveGroup: the scope the suite runs in, "" for the default group
-	FuzzFuncs    []string // generated Fuzz<Suite>_<Method> wrapper names whose seed corpus replays alongside SuiteName in a plain run (ignored when Bench is true or RunFilter is set)
-	Exec         []string // go test's -exec: the command the binary runs under (empty = the binary itself)
-	CountsDir    string   // where a text run's process writes its leaves' assertion counts (empty = it writes none)
+	BinaryPath   string    // path to compiled test binary
+	RunFlags     []string  // test binary flags (with -test. prefix)
+	CoverProfile string    // per-suite cover profile path (empty if no -coverprofile)
+	Bench        bool      // when true, run the Benchmark<SuiteName> wrapper instead of the suite's tests
+	BenchFilter  string    // raw -test.bench value carrying the user's sub-benchmark segments (empty = the exact Benchmark<SuiteName> wrapper)
+	Exclusive    bool      // SuiteConfig{Exclusive: true}: dispatched strictly alone, after every non-exclusive suite of its group
+	Group        string    // SuiteConfig.ExclusiveGroup: the scope the suite runs in, "" for the default group
+	FuzzFuncs    []string  // generated Fuzz<Suite>_<Method> wrapper names whose seed corpus replays alongside SuiteName in a plain run (ignored when Bench is true or RunFilter is set)
+	Exec         []string  // go test's -exec: the command the binary runs under (empty = the binary itself)
+	CountsDir    string    // where a text run's process writes its leaves' assertion counts (empty = it writes none)
+	Observe      *Observer // digests what the process reads (nil = it is not observed)
 }
 
 // SuiteResult holds the output from running a single suite subprocess.
@@ -67,6 +68,11 @@ type SuiteResult struct {
 	// for none; Ended its done lines in order.
 	Hello int
 	Ended []control.Line
+	// Spawned reports that the process said it started a program.
+	Spawned bool
+	// Inputs are what the process was seen to read; nil when it was not
+	// observed.
+	Inputs *protocol.ObservedInputs
 	// Counts holds the protocol.LeafCount lines a text run's process wrote;
 	// nil when none was asked for or none was written.
 	Counts []byte
@@ -313,6 +319,8 @@ func RunSingleSuite(ctx context.Context, target SuiteTarget, env []string, test2
 func runSuiteProcess(ctx context.Context, target SuiteTarget, env []string, test2json bool, live *liveSuite) SuiteResult { //nolint:gocritic // hugeParam: as RunSingleSuite
 	counts, env := askCounts(target, env, test2json)
 	defer removeCounts(counts)
+	testlog, blind := askTestLog(&target, env)
+	defer removeCounts(testlog)
 	start := time.Now()
 	s, err := suiteStart(ctx, target, env, test2json, live)
 	for retry := time.Duration(0); errors.Is(err, syscall.ETXTBSY) && retry < startRetryLimit; {
@@ -359,7 +367,7 @@ func runSuiteProcess(ctx context.Context, target SuiteTarget, env []string, test
 	// A method the stop ended may still return and pass: the suite did not
 	// finish.
 	deadlineCut := cutShort.Load() && errors.Is(ctx.Err(), context.DeadlineExceeded)
-	return SuiteResult{
+	r := SuiteResult{
 		Target:      target,
 		Stdout:      stdout.Bytes(),
 		Stderr:      stderr.Bytes(),
@@ -371,8 +379,31 @@ func runSuiteProcess(ctx context.Context, target SuiteTarget, env []string, test
 		StoppedBy:   mp.StoppedBy(),
 		Hello:       mp.Hello(),
 		Ended:       mp.Ended(),
+		Spawned:     mp.Spawned(),
 		Counts:      readCounts(counts),
 	}
+	switch {
+	case blind != "":
+		r.Inputs = &protocol.ObservedInputs{Blind: blind}
+	case testlog != "":
+		r.Inputs = target.Observe.observed(&target, env, testlog, &r)
+	}
+	return r
+}
+
+// askTestLog names the test log a process of an observed target writes and
+// adds it to its flags; "" for none, with why it is not observed when that
+// is known before it starts.
+func askTestLog(target *SuiteTarget, env []string) (path, blind string) {
+	if target.Observe == nil {
+		return "", ""
+	}
+	if blind := blindBefore(target, env); blind != "" {
+		return "", blind
+	}
+	path = target.Observe.logFile()
+	target.RunFlags = append([]string{"-test.testlogfile=" + path}, target.RunFlags...)
+	return path, ""
 }
 
 // askCounts creates the file a text run's suite process writes its leaves'

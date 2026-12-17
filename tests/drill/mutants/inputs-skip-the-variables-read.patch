@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLIObservedInputs .* / runs that test's package again and exits 1, leaving the others out / 
+Clause: when --changed follows a passing run, after an environment variable, a file beside a test or a file elsewhere in the module that one test read changed → runs that test's package again and exits 1, leaving the others out
+--- a/internal/gotestrunner/observe.go
++++ b/internal/gotestrunner/observe.go
+@@ -184,7 +184,7 @@
+ 		}
+ 		switch op {
+ 		case "getenv":
+-			if !runEnv[name] {
++			if !runEnv[name] && name == "" {
+ 				in.Env[name] = envDigest(o.key, env, name)
+ 			}
+ 			continue

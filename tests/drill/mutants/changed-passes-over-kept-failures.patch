@@ -1,0 +1,13 @@
+Judge: ./cmd/gotest RecordStampTestSuite/TestWhatTheKeptVerdictsHold
+Expect: ^FAIL .*cmd/gotest RecordStamp / WhatTheKeptVerdictsHold / a failure before a pass \(
+--- a/cmd/gotest/recordstamp.go
++++ b/cmd/gotest/recordstamp.go
+@@ -111,7 +111,7 @@
+ 	for i := range kept {
+ 		k := &kept[i]
+ 		if k.Verdict == "fail" {
+-			return false, true, againNot, ""
++			continue
+ 		}
+ 		v := protocol.PackageVerdict{Verdict: k.Verdict, InputHash: hash, Mode: k.Mode, Inputs: k.Inputs}
+ 		ok, w, d := judgeVerdict(&v, hash, mode, inputsNow)

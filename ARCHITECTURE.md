@@ -845,6 +845,27 @@ a saved stream later (`--check-fresh`, `gotest runs`, the audit's evidence)
 lists only that graph, `go list` without type-checking, and digests it
 again; nothing is skipped because of a hash.
 
+What a test reads beyond its source is seen through the test log go test
+uses for its own cache: each suite process of a test run is given
+`-test.testlogfile` in the run's work directory, and as the process ends
+`gotestrunner.Observer` digests the variables, files and directories the log
+names in the module, variables by a key kept in the cache so no value is
+stored; the collector unites a package's processes, and the record keeps
+the union beside the verdict for `--changed` to compare. The log cannot see
+a program the test starts, so the runtime says `spawned` on its channel
+before a `done` line once its process has had a child, which it reads from
+`RUSAGE_CHILDREN`, `waitid` and, on Windows, its job, which holds its
+console host from the start
+([What a run sees its tests read](specs/cli/spec.md#requirement-what-a-run-sees-its-tests-read)).
+
+Beside them every recorded run keeps each package's verdict in
+`verdicts/<2 hex>/<key>.json`, the key a digest of the import path and the
+input hash, for every checkout of the module: `--changed` reads those first
+and the checkout's record only when none is kept. Writers hold
+`verdicts/lock` and write by a rename; a failure drops the passes of runs
+that started before it
+([Verdicts kept by their inputs](specs/cli/spec.md#requirement-verdicts-kept-by-their-inputs)).
+
 A checkout's records live in `runs/<key>/` under the gotest cache:
 `last.json`, which `--failed` and `--changed` read and a `--changed` run
 merges into, and `history/`, one file per run named by its time, pruned on

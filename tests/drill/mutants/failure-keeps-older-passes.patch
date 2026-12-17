@@ -1,0 +1,13 @@
+Judge: ./internal/gotestrunner KeptVerdictsTestSuite/TestWhatAFailureDrops
+Expect: ^FAIL .*internal/gotestrunner KeptVerdicts / WhatAFailureDrops \(
+--- a/internal/gotestrunner/keptverdicts.go
++++ b/internal/gotestrunner/keptverdicts.go
+@@ -112,7 +112,7 @@
+ // KeptAge.
+ func addKept(vs []KeptVerdict, v KeptVerdict, now time.Time) []KeptVerdict { //nolint:gocritic // hugeParam: once per package of a run
+ 	out := slices.DeleteFunc(slices.Clone(vs), func(k KeptVerdict) bool {
+-		return now.Sub(k.Time) > KeptAge || v.Verdict == "fail" && k.Verdict != "fail" && k.Started.Before(v.Started)
++		return now.Sub(k.Time) > KeptAge
+ 	})
+ 	out = append(out, v)
+ 	slices.SortStableFunc(out, func(a, b KeptVerdict) int { return a.Started.Compare(b.Started) })

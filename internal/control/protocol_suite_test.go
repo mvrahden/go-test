@@ -36,6 +36,7 @@ func (s *ProtocolTestSuite) TestParse(t *gotest.T) {
 		{Desc: "a done line", line: "done 00000000000000ff failed", want: control.Line{Kind: control.Done, Func: 0xff, Ended: control.EndedFailed}},
 		{Desc: "a done line of a function that passed", line: "done ffffffffffffffff ok", want: control.Line{Kind: control.Done, Func: 0xffffffffffffffff, Ended: control.EndedOK}},
 		{Desc: "a done line of a function that was skipped", line: "done 0123456789abcdef skipped", want: control.Line{Kind: control.Done, Func: 0x0123456789abcdef, Ended: control.EndedSkipped}},
+		{Desc: "a spawned", line: "spawned", want: control.Line{Kind: control.Spawned}},
 	}
 	for t, e := range gotest.Each(t, entries) {
 		got, ok := control.Parse(e.line)
@@ -57,6 +58,7 @@ func (s *ProtocolTestSuite) TestParse_Malformed(t *gotest.T) {
 		{Desc: "a hello with pid zero", line: "hello 1 0"},
 		{Desc: "a hello spaced twice", line: "hello  1 4242"},
 		{Desc: "a hello with a trailing space", line: "hello 1 4242 "},
+		{Desc: "a spawned with a word after it", line: "spawned 1"},
 		{Desc: "a budget without a duration", line: "budget"},
 		{Desc: "a budget that is no duration", line: "budget soon"},
 		{Desc: "a negative budget", line: "budget -1s"},
@@ -162,12 +164,13 @@ func (s *ProtocolTestSuite) TestFormat(t *gotest.T) {
 		line control.Line
 		want string
 	}{
-		{Desc: "a hello", line: control.Line{Kind: control.Hello, Version: control.Version, PID: 4242}, want: "hello 3 4242\n"},
+		{Desc: "a hello", line: control.Line{Kind: control.Hello, Version: control.Version, PID: 4242}, want: "hello 4 4242\n"},
 		{Desc: "a budget", line: control.Line{Kind: control.Budget, Duration: 5*time.Minute + 30*time.Second}, want: "budget 5m30s\n"},
 		{Desc: "a budget in microseconds, in ASCII", line: control.Line{Kind: control.Budget, Duration: 1500 * time.Nanosecond}, want: "budget 1.5us\n"},
 		{Desc: "a stopped", line: control.Line{Kind: control.Stopped, Reason: "runner-gone"}, want: "stopped runner-gone\n"},
 		{Desc: "a stop", line: control.Line{Kind: control.Stop}, want: "stop\n"},
 		{Desc: "a force", line: control.Line{Kind: control.Force}, want: "force\n"},
+		{Desc: "a spawned", line: control.Line{Kind: control.Spawned}, want: "spawned\n"},
 		{Desc: "a done line", line: control.Line{Kind: control.Done, Func: control.FuncID("TestFooTestSuite"), Ended: control.EndedOK}, want: "done " + fmt.Sprintf("%016x", control.FuncID("TestFooTestSuite")) + " ok\n"},
 	}
 	for t, e := range gotest.Each(t, entries) {

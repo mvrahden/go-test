@@ -132,7 +132,7 @@ func (c *OutputCollector) packageVerdicts() []protocol.PackageVerdict {
 		if c.starts == nil || c.starts.run == nil {
 			return nil
 		}
-		return c.narrowUncounted(c.starts.run.verdicts(c.runLevel))
+		return c.withInputs(c.narrowUncounted(c.starts.run.verdicts(c.runLevel)))
 	}
 	missed := map[string]bool{}
 	for _, m := range c.missing {
@@ -164,7 +164,7 @@ func (c *OutputCollector) packageVerdicts() []protocol.PackageVerdict {
 		}
 		out = append(out, v)
 	}
-	return c.narrowUncounted(out)
+	return c.withInputs(c.narrowUncounted(out))
 }
 
 // noteUncounted keeps, for a test run the census does not judge because it

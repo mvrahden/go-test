@@ -1,5 +1,9 @@
 Expect: ^FAIL .*conformance/cli CLIAgentOutput .* / fails with exit 2, naming on stderr the suite's declared test as never ran / a TestMain that never calls m.Run \(
 Clause: when a text run's suite binary exits 0 having run nothing, under a TestMain that never calls m.Run or under -exec true → fails with exit 2, naming on stderr the suite's declared test as never ran
+Expect: ^FAIL .*conformance/cli CLIRecordTrust .* / runs both again, leaves out the third that passed, and exits 2, naming the test that never ran \(
+Clause: when --changed follows a run that a test failed, beside a package whose binary ran none of its tests, the failing test fixed since → runs both again, leaves out the third that passed, and exits 2, naming the test that never ran
+Expect: ^FAIL .*conformance/cli CLIRecordTrust .* / a further --changed run runs that package alone and exits 2 \(
+Clause: when --changed follows a run that a test failed, beside a package whose binary ran none of its tests, the failing test fixed since → a further --changed run runs that package alone and exits 2
 --- a/internal/gotestrunner/census.go
 +++ b/internal/gotestrunner/census.go
 @@ -417,7 +417,7 @@ func missingUnits(declared, executed []CensusCase) []CensusCase {

@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLIObservedInputs .* / keeps both files by their place in the module and no file outside it \(
+Clause: when a run's test reads an environment variable, a file beside it and a file elsewhere in its module → keeps both files by their place in the module and no file outside it
+--- a/internal/gotestrunner/observe.go
++++ b/internal/gotestrunner/observe.go
+@@ -200,7 +200,7 @@
+ 		}
+ 		rel, inside := relTo(root, abs)
+ 		if !inside {
+-			continue
++			rel = filepath.ToSlash(abs)
+ 		}
+ 		sum, recent := o.pathDigest(op, abs, started)
+ 		if recent {

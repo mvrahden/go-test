@@ -30,6 +30,7 @@ func claimLink() *control.Endpoint {
 	ep := control.Claim()
 	if ep != nil {
 		_ = ep.Hello(os.Getpid())
+		noteStart()
 	}
 	return ep
 }

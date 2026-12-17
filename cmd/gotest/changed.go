@@ -93,10 +93,9 @@ type runPlan struct {
 }
 
 // planRun hashes the loaded packages and, under --changed, keeps only
-// those whose verdict the checkout's record does not hold as current:
-// their hash differs, or the record holds no verdict, a failed one or one
-// of a part of their tests. It reports false when it said on stderr why
-// the run cannot go on.
+// those of which no kept verdict, nor the checkout's record, holds a pass
+// as current. It reports false when it said on stderr why the run cannot
+// go on.
 func planRun(cfg *ExecConfig, pkgs *gotestgen.RunPackages) (*runPlan, bool) {
 	classified := gotestrunner.ClassifyGoTestArgs(cfg.GoTestArgs)
 	plan := &runPlan{inputs: startInputs(pkgs, classified.BuildFlags), mode: runMode(cfg), focused: cfg.Focused}
@@ -116,41 +115,49 @@ func planRun(cfg *ExecConfig, pkgs *gotestgen.RunPackages) (*runPlan, bool) {
 		return nil, false
 	}
 	rec, err := gotestrunner.ReadRunRecord(dir)
-	if errors.Is(err, os.ErrNotExist) || err == nil && rec.Packages == nil {
+	noRecord := errors.Is(err, os.ErrNotExist) || err == nil && rec.Packages == nil
+	if err != nil && !noRecord {
+		fmt.Fprintf(os.Stderr, "FAIL: --changed: reading the last run's record: %s\n", err)
+		return nil, false
+	}
+	hashes := plan.inputs.all()
+	kept := map[string][]gotestrunner.KeptVerdict{}
+	for _, pkg := range pkgs.Order {
+		if vs := gotestrunner.KeptVerdictsOf(pkg, hashes[pkg]); len(vs) > 0 {
+			kept[pkg] = vs
+		}
+	}
+	if noRecord && len(kept) == 0 {
 		fmt.Fprintf(os.Stderr, "gotest: --changed: no run of %s is recorded, so every package runs\n", dir)
 		plan.changed = narrowedTo(pkgs.Order, 0)
 		plan.changed.NoRecord = true
 		plan.setManifest(cfg)
 		return plan, true
 	}
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "FAIL: --changed: reading the last run's record: %s\n", err)
-		return nil, false
-	}
-	hashes := plan.inputs.all()
 	recorded := map[string]protocol.PackageVerdict{}
 	for _, p := range rec.Packages {
 		recorded[p.Package] = p
 	}
 	failedOnly := map[string]bool{}
 	keep := map[string]bool{}
-	otherMode := 0
+	dirs := packageDirs(pkgs)
+	env := gotestrunner.SuiteEnv(cfg.UpdateSnapshots, cfg.CI)
+	inputsNow := func(pkg string) func(*protocol.ObservedInputs) string {
+		return func(in *protocol.ObservedInputs) string { return gotestrunner.InputsChanged(in, dirs[pkg], env) }
+	}
+	var again rerunReasons
 	for _, pkg := range pkgs.Order {
 		r := recorded[pkg]
-		current, other := heldCurrent(r, hashes[pkg], plan.mode)
-		if other {
-			otherMode++
-		}
+		held, failed, why, detail := judgeKept(kept[pkg], &r, hashes[pkg], plan.mode, inputsNow(pkg))
 		switch {
-		case !current:
-			keep[pkg] = true
-		case r.Verdict == "fail":
+		case failed:
 			keep[pkg], failedOnly[pkg] = true, true
+		case !held:
+			keep[pkg] = true
+			again.note(why, detail)
 		}
 	}
-	if otherMode > 0 {
-		fmt.Fprintf(os.Stderr, "gotest: --changed: %d unchanged package(s) run again: the record does not hold their verdict under this run's -short and --ci\n", otherMode)
-	}
+	again.say(os.Stderr)
 	if cfg.ChangedFailed {
 		only := gotestrunner.RerunSelection(rec.Failed)
 		cfg.Only = map[string]string{}
@@ -169,6 +176,20 @@ func planRun(cfg *ExecConfig, pkgs *gotestgen.RunPackages) (*runPlan, bool) {
 	plan.changed = narrowedTo(pkgs.Order, unchanged)
 	plan.setManifest(cfg)
 	return plan, true
+}
+
+// packageDirs are the directories of the packages pkgs lists.
+func packageDirs(pkgs *gotestgen.RunPackages) map[string]string {
+	out := map[string]string{}
+	for _, p := range pkgs.Graph {
+		if p.Dir != "" {
+			out[inputhash.PackageOf(p)] = p.Dir
+		}
+	}
+	for _, lr := range pkgs.Loaded {
+		out[lr.PkgPath] = lr.PkgDir
+	}
+	return out
 }
 
 // narrowedTo is the narrowing of a run that runs pkgs and left out
@@ -265,8 +286,12 @@ func saveRun(result *gotestrunner.PipelineResult, code int, manifest *protocol.M
 	ctx, stop := signal.NotifyContext(context.Background(), shutdownSignals...)
 	defer stop()
 	opts.stream.End(code)
-	if err := gotestrunner.SaveRun(ctx, os.Stderr, rec, merge, time.Now(), opts.stream); err != nil {
+	now := time.Now()
+	if err := gotestrunner.SaveRun(ctx, os.Stderr, rec, merge, now, opts.stream); err != nil {
 		fmt.Fprintf(os.Stderr, "gotest: the run is not recorded for --failed: %s\n", err)
+	}
+	if err := gotestrunner.KeepVerdicts(ctx, os.Stderr, rec.Packages, processStart, now); err != nil {
+		fmt.Fprintf(os.Stderr, "gotest: the run's verdicts are not kept for --changed: %s\n", err)
 	}
 	return result.Failed
 }

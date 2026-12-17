@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLIRecordTrust .* / runs every package given once, saying on stderr that the record keeps none \(
+Clause: when --changed reads a record whose packages carry no Inputs → runs every package given once, saying on stderr that the record keeps none
+--- a/cmd/gotest/recordstamp.go
++++ b/cmd/gotest/recordstamp.go
+@@ -85,7 +85,7 @@
+ 	case !r.Mode.Covers(mode):
+ 		return false, againMode, ""
+ 	case r.Inputs == nil:
+-		return false, againBlind, "the record keeps none"
++		return true, againNot, ""
+ 	case r.Inputs.Blind != "":
+ 		return false, againBlind, r.Inputs.Blind
+ 	}

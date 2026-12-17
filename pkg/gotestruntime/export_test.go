@@ -86,3 +86,6 @@ func ExportSetTimeoutScale(f float64) (restore func()) {
 // ExportUserFrameAtPanic reads a goroutine traceback as AfterEach does when
 // it carries a method's panic.
 var ExportUserFrameAtPanic = userFrameAtPanic
+
+// ExportStartedProgram reports whether this process has had a child.
+var ExportStartedProgram = startedProgram

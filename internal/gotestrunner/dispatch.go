@@ -76,7 +76,9 @@ type streamRun struct {
 	coverDir      string
 	// countsDir holds the files a text run's processes write their leaves'
 	// assertion counts to; "" for a run that reads them from its stream.
-	countsDir    string
+	countsDir string
+	// observer has each suite process write a test log and digests it.
+	observer     *Observer
 	coverTargets []SuiteTarget
 	// anyTargets: a package built and dispatched a suite; nothingToRun: a
 	// package built but none of its suites run.
@@ -204,6 +206,7 @@ func newStreamRun(ctx context.Context, cfg PipelineConfig, overlay *OverlayResul
 		r.countsDir = filepath.Join(overlay.WorkDir, "counts")
 	}
 
+	r.observer = newObserver(filepath.Join(overlay.WorkDir, "testlog"))
 	setupTimeout := resolveSetupTimeout(cfg.SetupTimeout)
 	r.baseEnv = buildBaseEnv(cfg)
 
@@ -360,6 +363,7 @@ func (r *streamRun) take(outcome CompileOutcome, held map[string]*scopeQueue) { 
 	}
 	for j := range targets {
 		targets[j].CountsDir = r.countsDir
+		targets[j].Observe = r.observer
 	}
 
 	r.collector.Register(cr.Package, len(targets))

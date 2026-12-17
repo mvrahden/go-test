@@ -1119,3 +1119,25 @@ func ExportStreamCensus(stream string, declared DeclaredUnits) *protocol.RunResu
 	res, _ := c.judged()
 	return res
 }
+
+// ExportDigestTestLog reads a test log as a process of dir that started at
+// started under env wrote it, its variables digested with key.
+func ExportDigestTestLog(key []byte, log, dir string, env []string, started time.Time) (*protocol.ObservedInputs, bool) {
+	return (&Observer{key: key}).digest([]byte(log), dir, env, started)
+}
+
+var (
+	ExportUnite         = unite
+	ExportInputsChanged = inputsChanged
+	ExportInputsKeyIn   = inputsKeyIn
+	ExportBlindBefore   = blindBefore
+)
+
+var (
+	ExportKeepVerdictsIn = keepVerdictsIn
+	ExportKeptVerdictsIn = keptVerdictsIn
+	ExportPruneKept      = pruneKept
+	ExportClearKeptIn    = clearKeptIn
+	ExportKeptPath       = keptPath
+	ExportLockKept       = lockKept
+)

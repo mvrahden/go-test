@@ -1064,3 +1064,14 @@ What v1.43 changes:
    `-race` holds
    ([build constraints](https://github.com/mvrahden/go-test/blob/main/specs/discovery/spec.md#requirement-stale-generated-files-and-build-constraints)).
    Below v1.44 the flag is passed over.
+3. **`--changed` sees what tests read** — a package runs again when an
+   environment variable its tests read, or a file they read anywhere in the
+   module, differs from its last pass, and always when a test starts a
+   program, when it binds a shared fixture or under `-exec`
+   ([what a run sees](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-what-a-run-sees-its-tests-read)).
+   Below v1.44 such a package is left out although its test may now fail.
+4. **`--changed` forgets no pass** — verdicts are kept in the cache by
+   package and input hash for every checkout, so a run of one package, a
+   `-run` run, an edit undone or a second worktree makes nothing run again
+   ([kept verdicts](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-verdicts-kept-by-their-inputs)).
+   The first `--changed` after the upgrade runs everything once.

@@ -3,11 +3,12 @@ Judge: ./tests/canary CanaryTestSuite/TestASuiteHidingItsResultLineIsCounted
 Clause: when a text run's passing suite hides its result line → passes each with exit 0 and no census failure
 --- a/pkg/gotestruntime/receipt.go
 +++ b/pkg/gotestruntime/receipt.go
-@@ -15,9 +15,7 @@
+@@ -17,10 +17,7 @@
  		return
  	}
  	tb.Cleanup(func() {
 -		if line, ok := endOf(tb.Name(), tb.Failed(), tb.Skipped()); ok {
+-			reportSpawned()
 -			_ = link.Done(line.Func, line.Ended)
 -		}
 +		_, _ = endOf(tb.Name(), tb.Failed(), tb.Skipped())

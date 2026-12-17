@@ -1,0 +1,15 @@
+Judge: ./internal/gotestrunner KeptVerdictsTestSuite/TestWhatIsNotKept
+Expect: ^FAIL .*internal/gotestrunner KeptVerdicts / WhatIsNotKept \(
+Expect: ^FAIL .*conformance/cli CLIChanged .* / runs again the packages the narrowed run ran, and none it left out \(
+Clause: when --changed follows a --changed run that -run narrowed → runs again the packages the narrowed run ran, and none it left out
+--- a/internal/gotestrunner/keptverdicts.go
++++ b/internal/gotestrunner/keptverdicts.go
+@@ -73,7 +73,7 @@
+ func keepVerdictsIn(ctx context.Context, stderr io.Writer, root string, pkgs []protocol.PackageVerdict, started, now time.Time) error {
+ 	var keep []protocol.PackageVerdict
+ 	for _, p := range pkgs {
+-		if p.InputHash != "" && (p.Verdict == "fail" || !p.Narrowed) {
++		if p.InputHash != "" {
+ 			keep = append(keep, p)
+ 		}
+ 	}

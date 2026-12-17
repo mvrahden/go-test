@@ -1,0 +1,15 @@
+Expect: a child not reaped yet is not seen
+Judge: ./pkg/gotestruntime SpawnedUnreapedTestSuite/TestSeesAChildNotReaped
+--- a/pkg/gotestruntime/spawned_linux.go
++++ b/pkg/gotestruntime/spawned_linux.go
+@@ -12,8 +12,8 @@
+ // yet makes waitid find a child. Either check failing reads as a child.
+ func startedProgram() bool {
+ 	var ru syscall.Rusage
+-	if syscall.Getrusage(syscall.RUSAGE_CHILDREN, &ru) != nil || ru.Maxrss > 0 {
+-		return true
++	if syscall.Getrusage(syscall.RUSAGE_CHILDREN, &ru) != nil || ru.Maxrss > 0 || true {
++		return ru.Maxrss > 0
+ 	}
+ 	const pAll = 0
+ 	var info [128]byte // siginfo_t

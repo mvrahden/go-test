@@ -41,6 +41,22 @@ type PackageVerdict struct {
 	// Mode is the mode the verdict was taken under; nil in a record
 	// written before modes, which covers no run.
 	Mode *VerdictMode `json:"Mode,omitempty"`
+	// Inputs are what the package's suite processes were seen to read; nil
+	// in a record written before they were kept, which covers no run.
+	Inputs *ObservedInputs `json:"Inputs,omitempty"`
+}
+
+// ObservedInputs are what a package's suite processes read in its module,
+// as their test logs name it, each with a digest of what was read.
+type ObservedInputs struct {
+	// Blind says why what they read cannot all be seen; "" when it can.
+	Blind string `json:"Blind,omitempty"`
+	// Env maps each variable read to a digest keyed by the gotest cache
+	// of its value, never the value.
+	Env map[string]string `json:"Env,omitempty"`
+	// Files maps "<op> <path>", the path slash-separated and relative to
+	// the module, to a digest of what is there: op is open, stat or chdir.
+	Files map[string]string `json:"Files,omitempty"`
 }
 
 // VerdictMode is what a run's flags and environment make of a verdict
