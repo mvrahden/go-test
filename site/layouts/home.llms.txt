@@ -2,17 +2,21 @@
 
 > {{ .Site.Params.tagline }}
 
-gotest is a code-generation framework for Go test suites: you write `*TestSuite` structs with lifecycle methods, and `go tool gotest` generates the harness. Run it via Go's tool directive (`go get -tool github.com/mvrahden/go-test/cmd/gotest@<version>`, then `go tool gotest`), never a global binary. `go test` alone does not run suites.
+gotest is a code-generation framework for Go test suites: you write `*TestSuite` structs with lifecycle methods, and `go tool gotest` generates the harness. Run it via Go's tool directive (`go get -tool github.com/mvrahden/go-test/cmd/gotest@<version>`, then `go tool gotest`), never a global binary. Without that harness `go test` finds no suites and can still report `ok`.
 
 ## Docs
 
+- [Guides]({{ "guides/" | absURL }}): tutorials and migration paths
+- [Start here]({{ "start/" | absURL }}): a first suite, then gotest in an existing module
+- [Is it for you?]({{ "compare/" | absURL }}): compared with testing, testify/suite and Ginkgo, costs included
+- [Audit example]({{ "blog/review-a-passing-change/" | absURL }}): what a passing change can hide
 - [README]({{ .Site.Params.repoURL }}/blob/main/README.md): install, suites, fixtures, assertions, CLI, CI
 - [Agent reference]({{ .Site.Params.repoURL }}/blob/main/skills/writing-gotest-tests/reference/api.md): assertion, lifecycle and fixture signatures with their rules
 - [Reference]({{ "reference/" | absURL }}): naming conventions, lifecycle, fixture model, assertions, coverage
 - [Agent skill]({{ .Site.Params.repoURL }}/tree/main/skills/writing-gotest-tests): `writing-gotest-tests`, installable with `npx skills add mvrahden/go-test` or, from v1.35.0, `go tool gotest skill install`, which writes the copy matching the pinned version
 - [API]({{ "https://pkg.go.dev/github.com/mvrahden/go-test" }}): package documentation
 
-## Blog
+## Guides and blog
 {{ range (where .Site.RegularPages "Section" "blog").ByDate.Reverse }}
 - [{{ .Title }}]({{ .Permalink }}): {{ .Description }}
 {{- end }}

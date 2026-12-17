@@ -1,0 +1,8 @@
+<dialog id="search" aria-label="Search" data-index="{{ "search.json" | relURL }}">
+  <form role="search" method="dialog">
+    <label for="q">What are you looking for?</label>
+    <div><input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="postgres, ErrorIs, --ci, testify" role="combobox" aria-expanded="true" aria-controls="hits"><button value="close">Close</button></div>
+  </form>
+  <ul id="hits" role="listbox" aria-label="Results"></ul>
+  <p role="status"></p>
+</dialog>

@@ -718,10 +718,17 @@ func (s *AssertionTypingTestSuite) TestJSONText(t *gotest.T) {
 	})
 }
 
-// missing is an error whose Error method reads through its receiver.
+// missing is an error whose Error method panics on a nil receiver. It panics
+// outright: recovering a real nil dereference can crash the process on
+// Windows (golang/go#81238).
 type missing struct{ what string }
 
-func (e *missing) Error() string { return e.what }
+func (e *missing) Error() string {
+	if e == nil {
+		panic("nil pointer dereference")
+	}
+	return e.what
+}
 
 func (s *AssertionTypingTestSuite) TestValuesAnAssertionCannotRead(t *gotest.T) {
 	t.When("NoError is given a non-nil error holding a nil pointer whose Error method panics", func(w *gotest.T) {

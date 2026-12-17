@@ -1,10 +1,13 @@
 ---
-title: "Readable Go Tests with BDD-Style Subtests"
+title: "Readable Go tests with BDD-style subtests"
 date: 2026-07-08
 description: "Test names like TestCreateUser_WhenEmailInvalid_ReturnsError are hard to scan. BDD-style labeled subtests turn Go tests into living documentation."
+desk: "Guides"
+topic: "Writing tests"
+floor: 3
+short: "Name conditions and behaviors with When and It."
 tags: ["Testing"]
 keywords: ["go bdd", "bdd go testing", "readable go tests", "go subtests", "ginkgo alternative"]
-cta_text: "Turn your next test suite into a readable spec with gotest spec."
 aliases: ["/blog/readable-tests-with-bdd.html"]
 ---
 
@@ -17,7 +20,7 @@ When a test fails in CI, the first thing you read is its name. And for most Go p
 
 You can decode it. `TestCreateUser` is the subject, `WhenEmailInvalid` is the condition, `ReturnsError` is the expectation. But it takes a moment. And when you're scanning twenty failures across five packages, those moments add up.
 
-This post looks at why Go test output is hard to read at scale, how BDD-style structure helps, and what it takes to turn test runs into something that reads like a specification.
+Try reading a failure without opening the test file. Can you tell which input triggered it and what should have happened?
 
 ## The Go test naming problem
 

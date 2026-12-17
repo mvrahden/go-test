@@ -1,10 +1,13 @@
 ---
-title: "Go Test Lifecycle: Setup, Teardown, and Execution Order"
+title: "Which setup runs before each Go test?"
 date: 2026-07-14
 description: "Go test setup and teardown, in order: suite hooks, fixture hooks, cleanup guarantees, and retries — the full gotest lifecycle from BeforeAll to AfterAll."
+desk: "Guides"
+topic: "Setup and isolation"
+floor: 1
+short: "Which hook runs when, and what still runs after a panic."
 tags: ["Patterns"]
 keywords: ["go test setup teardown", "go test lifecycle", "beforeeach aftereach go", "go test cleanup order"]
-cta_text: "See these lifecycle guarantees in your own suite."
 faq:
   - q: "Does AfterEach run after t.Fatal?"
     a: "Yes. AfterEach is deferred within each test's scope, so it runs even if the test method calls t.Fatal, panics, or fails an assertion that stops execution."
@@ -18,7 +21,7 @@ faq:
 
 Every test framework has setup and teardown. The interesting question is not *whether* they exist, but what guarantees the lifecycle gives you. Can `AfterAll` run if `BeforeAll` panics? Does `AfterEach` still execute on `t.Fatal`? Where do fixture hooks fit relative to suite hooks? If you have ever guessed at these answers while debugging a leaked database connection, this post is for you.
 
-Other posts in this series cover [fixture patterns]({{< ref "/blog/test-fixtures-in-go" >}}) and [getting started with suites]({{< ref "/blog/zero-to-suite" >}}). This post is different. It maps the full lifecycle from the inside out, so you build the correct mental model once and stop guessing.
+Trace one run from fixture setup through the final teardown. Pay attention to what survives between two methods.
 
 ## The four suite lifecycle hooks
 
@@ -120,10 +123,10 @@ Fixtures have their own set of lifecycle hooks: `BeforeAll`, `AfterAll`, `Before
 
 ```diagram
 Fixture.BeforeAll
-  └── Suite.BeforeAll
-        ├── Fixture.BeforeEach → Suite.BeforeEach → Test → Suite.AfterEach → Fixture.AfterEach
-        ├── Fixture.BeforeEach → Suite.BeforeEach → Test → Suite.AfterEach → Fixture.AfterEach
-        └── ...
+  ├── Suite.BeforeAll
+  │     ├── Fixture.BeforeEach → Suite.BeforeEach → Test → Suite.AfterEach → Fixture.AfterEach
+  │     ├── Fixture.BeforeEach → Suite.BeforeEach → Test → Suite.AfterEach → Fixture.AfterEach
+  │     └── ...
   └── Suite.AfterAll
 Fixture.AfterAll
 ```
@@ -176,14 +179,14 @@ type ServiceFixture struct {
 The generator resolves the dependency graph at build time and orders startup accordingly. Leaf dependencies start first, composed fixtures start after their dependencies are ready, and teardown happens in reverse:
 
 ```diagram
-DatabaseFixture.BeforeAll ──┐
+DatabaseFixture.BeforeAll ─┐
 CacheFixture.BeforeAll ────┤
                            └── ServiceFixture.BeforeAll
-                                 └── Suite.BeforeAll
-                                       └── tests...
+                                 ├── Suite.BeforeAll
+                                 │     └── tests...
                                  └── Suite.AfterAll
-                           └── ServiceFixture.AfterAll
-CacheFixture.AfterAll ─────┘
+                           ┌── ServiceFixture.AfterAll
+CacheFixture.AfterAll ─────┤
 DatabaseFixture.AfterAll ──┘
 ```
 

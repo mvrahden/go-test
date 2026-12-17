@@ -1,12 +1,20 @@
 {{ define "main" }}
-  <header class="blog-header">
-    <h1>Blog</h1>
-    <p>Thinking about Go testing: patterns, trade-offs, and the ideas behind gotest.</p>
-  </header>
-
-  <main class="post-list">
-    {{ range .Pages.ByDate.Reverse }}
-    {{ partial "post-entry.html" . }}
-    {{ end }}
-  </main>
+{{ $posts := (where .Pages "Params.desk" "ne" "Guides").ByDate.Reverse }}
+<main id="content">
+<section class="head hub"><div class="art" aria-hidden="true"></div><div class="wrap"><h1>Blog</h1><p>How Go projects test, what we learned building a runner, and opinions you can check. Looking for instructions? They are in the <a href="{{ "guides/" | relURL }}">guides</a>.</p></div></section>
+{{ with .Site.GetPage "/blog/how-go-actually-tests" }}
+<div class="wrap"><section class="box study">
+  <div><h2><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2><p>We parsed 720,118 test functions from the most-starred Go repositories and counted what they do. The data and the counting tool are public.</p></div>
+  <dl>
+    <div><dt>of repositories call <code>t.Parallel()</code> somewhere</dt><dd style="--v:46%">46%</dd></div>
+    <div><dt>of test functions do</dt><dd style="--v:11.2%">11.2%</dd></div>
+    <div><dt>of repositories import testify/suite</dt><dd style="--v:10%">10%</dd></div>
+  </dl>
+</section></div>{{ end }}
+<div class="wrap posts">
+  {{ range $posts }}{{ if ne .File.ContentBaseName "how-go-actually-tests" }}
+  <article><h2><a href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a></h2><p>{{ .Description }}</p><p class="when"><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 January 2006" }}</time>, {{ .ReadingTime }} minutes</p></article>{{ end }}{{ end }}
+  <p><a href="{{ "blog/feed.xml" | relURL }}">Follow by RSS</a></p>
+</div>
+</main>
 {{ end }}

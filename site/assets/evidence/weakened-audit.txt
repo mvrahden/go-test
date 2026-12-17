@@ -1,0 +1,14 @@
+note: 1 test(s) passed without an assertion (example.com/shop/cart TestCartTestSuite/TestTotal/adds_different_items) — assert, or declare the means with t.AssertsBy(reason); --ci fails the run
+gotest audit: base HEAD b372d51 → head b372d51 with uncommitted changes
+evidence: 1 stream, 1 current
+  current  this audit's run of b372d51, exit 0
+
+weakenings: 1
+  assertions   vacuous      ./cart Cart / Total / adds different items: 1 → 0 (run time ? → 0) (cart/cart_test.go:11)
+
+behaviors: 0 added, 0 removed, 0 reworded, 0 moved, 2 changed
+  changed    vacuous      ./cart Cart / Total / adds different items (cart/cart_test.go:11)
+  changed    pass 1       ./cart Cart / Total / adds two apples (cart/cart_test.go:8)
+
+gotest audit: PASS exit 0 | weakenings: 1 (assertions 1) | behaviors: 0 added, 0 removed, 0 reworded, 0 moved, 2 changed | evidence: 2 (failing 0, not run 0, vacuous 1, stale 0)
+[exit 0]

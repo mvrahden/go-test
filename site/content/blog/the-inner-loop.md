@@ -1,13 +1,16 @@
 ---
-title: "Go Test Watch Mode and Focused Tests: The Inner Loop"
+title: "Rerun fewer Go tests while editing"
 date: 2026-07-15
-description: "Go test watch mode, F_ focus prefixes, and spec output: how gotest compresses the change-test-read cycle from 30 seconds to under one."
+description: "Use gotest watch, focus prefixes and behavior reports to rerun fewer Go suites while editing."
+desk: "Guides"
+topic: "Tools and migration"
+floor: 2
+short: "Watch mode, focus and rerunning only what failed."
 tags: ["Workflow"]
 keywords: ["go test watch mode", "gotest watch", "go focused tests", "fast go test feedback"]
-cta_text: "Compress your inner loop with watch mode."
 ---
 
-The "inner loop" is the cycle a developer repeats hundreds of times a day: change code, run tests, read results. The speed of this loop directly affects how you write code. A 30-second cycle means you batch changes and debug in your head. A 1-second cycle means you try things.
+When you edit one method, which packages need another run?
 
 gotest has three features that compress the inner loop: watch mode for automatic re-runs, focus prefixes for narrowing scope, and spec output for readable results. Separately, each one removes a specific friction point. Together, they change how you develop.
 
@@ -54,7 +57,7 @@ That is the entire setup. After this command, your tests run once. Every time yo
 
 Under the hood, watch mode uses fsnotify to monitor your source tree for `.go` file changes. When a file changes, it waits 200 milliseconds for the save to settle (this debounce is configurable via `--debounce`), then re-runs the changed file's package and the packages that depend on it.
 
-That last point matters. If you have 20 packages and change a file in `pkg/user`, `pkg/user` and the packages that import it re-run. The rest are not recompiled or re-executed. In a large project, this is the difference between a 1-second feedback cycle and a 15-second one.
+That last point matters. If you have 20 packages and change a file in `pkg/user`, `pkg/user` and the packages that import it re-run. The rest are not recompiled or re-executed.
 
 The workflow becomes: edit code, save, glance at the terminal. The results are already there. There is no command to type, no package path to remember, no compilation wait for unrelated code.
 
@@ -109,14 +112,12 @@ Watch mode and focus prefixes are useful independently, but the real shift happe
 1. Start watch mode: `gotest watch ./...`
 1. Add `F_` to the test you are working on.
 1. Save. Watch mode re-runs. Only the focused test executes.
-1. Change the production code. Save. Results appear in about a second.
+1. Change the production code. Save. Read the new result.
 1. Iterate: change, save, read. No commands to type.
 1. When the test passes, remove the `F_` prefix. Save. All tests in the package run.
 1. Fix anything that broke. Remove the watch when you are done.
 
-This is a sub-second feedback loop for a single test, with zero manual commands after the initial `gotest watch`. The scope narrows and widens by editing the test file, not by retyping shell commands. The terminal becomes a passive display: you glance at it, you never type into it.
-
-This changes how you work. With a 1-second loop, you write smaller increments. You run the test before you think you are done, not after. You catch typos and logic errors immediately, while the context is still in your head. The test becomes part of the editing flow, not a separate step you do afterward.
+The cost of each rerun depends on compilation, fixture startup and the selected tests.
 
 ## The CI guard
 
@@ -193,12 +194,8 @@ The CLI workflow described above is complete on its own. You do not need an edit
 
 This is optional. Everything the extension does maps to a CLI command. The extension makes it faster for developers who prefer to stay in their editor.
 
-## The loop, compressed
+## Before committing
 
-The inner loop matters because it is where developers spend most of their time. Not in architecture meetings, not in code review, but in the tight cycle of change-test-read that produces working code.
-
-Watch mode eliminates manual re-runs. You save, results appear. Focus prefixes eliminate waiting for irrelevant tests. You add two characters, and only the test you care about runs. Spec output eliminates scanning for failures. The results render as a readable tree, not a wall of flat text. The CI guard ensures that focus prefixes stay a development tool and never reach production.
-
-Separately, each feature removes one friction point. Together, they compress the inner loop from a 30-second manual process to a sub-second automatic one. The shift is not just in speed. It is in how you think. When feedback is instant, you write differently: smaller steps, more experiments, fewer assumptions carried in your head.
+Clear any focus prefixes and run all suites in CI mode. Keep a separate step for ordinary Go tests.
 
 If you are new to gotest, [Your First Go Test Suite in 10 Minutes]({{< ref "/blog/zero-to-suite" >}}) walks through setting up your first test suite. For CI integration, [gotest in CI]({{< ref "/blog/gotest-in-ci" >}}) covers the `--ci` flag, coverage thresholds, and PR annotations in detail. And the [VS Code extension](https://marketplace.visualstudio.com/items?itemName=mvrahden.gotest) brings the entire workflow into your editor.

@@ -1,0 +1,24 @@
+{{- /* The same tests for both frameworks, with the recorded output of each. */ -}}
+{{- $fails := slice "--- FAIL" "_test.go:\\d+: *$" "expected" "actual" -}}
+{{- $cases := slice
+  (dict "dir" "dropped" "patch" true "name" "Drops a check" "what" "The agent breaks the discount, then deletes the test that caught it." "more" "What is left passes." "why" "With the plugin, Claude Code or Codex gets this before it can finish. It is asked to undo the change or tell you what got weaker and why."
+    "l" "ok" "lpick" (slice "^ok") "r" "reported" "rpick" (slice "^gotest audit" "^- removed" "^For each") "told" "Handed to the agent as it ends its turn")
+  (dict "dir" "empty" "file" "cart" "from" "func \\(s" "name" "Checks nothing" "what" "The total is computed, then dropped." "more" "Nothing compares it with anything." "why" "gotest counts assertions. With --ci, a pass that made none fails the run."
+    "l" "ok" "lpick" (slice "^ok") "r" "FAIL" "rpick" (slice "^FAIL: 1" "^  example") "flag" "--ci ")
+  (dict "dir" "parallel" "file" "stock" "from" "type Stock" "upto" "\nfunc TestStock" "name" "Runs in parallel" "what" "Two correct tests, switched to parallel." "more" "testify documents that its suites do not support this. Its entry function is left out here." "why" "In gotest every parallel test gets the value its own BeforeEach returned."
+    "l" "FAIL" "lpick" $fails "r" "ok" "rpick" (slice "^ok" "^gotest: PASS")) -}}
+<div class="console" id="tour">
+  <div class="bar"><fieldset class="tabs" aria-label="Example">{{ range $i, $c := $cases }}<label><input type="radio" name="case" value="{{ $i }}"{{ if not $i }} checked{{ end }}><span>{{ .name }}</span></label>{{ end }}</fieldset>
+    <button class="fire" type="button"><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M0 0l10 6-10 6z" fill="currentColor"/></svg>Run tests</button></div>
+  <fieldset class="pane" aria-label="Show"><label><input type="radio" name="pane" value="l" checked><span>testify/suite<em class="chip"></em></span></label><label><input type="radio" name="pane" value="r"><span>gotest<em class="chip"></em></span></label></fieldset>
+  <div class="panels" data-p="l">
+  {{- range $i, $c := $cases }}
+  <div class="case{{ if not $i }} on{{ end }}" data-why="{{ .why }}" data-l="{{ .l }}" data-r="{{ .r }}"><p class="brief">{{ .what }} <span>{{ .more }}</span></p><div class="split">
+    <div class="side l"><p>testify/suite<b>v1.12.1</b></p><div class="src">{{ if .patch }}{{ partial "patch.html" "dropped/testify/change.patch" }}{{ else }}{{ partial "source.html" (dict "file" (printf "%s/testify/%s_test.go" .dir .file) "from" .from "upto" .upto) }}{{ end }}</div>
+      <div class="res"><code>$ go test ./{{ .dir }}/testify</code><pre>{{ partial "lines.html" (dict "file" (printf "%s-testify" .dir) "pick" .lpick "class" (cond (eq .l "ok") "ok" "no")) }}</pre></div></div>
+    <div class="side r"><p>gotest<b>{{ site.Params.version }}</b></p><div class="src">{{ if .patch }}{{ partial "patch.html" "dropped/gotest/change.patch" }}{{ else }}{{ partial "source.html" (dict "file" (printf "%s/gotest/%s_test.go" .dir .file) "from" .from) }}{{ end }}</div>
+      <div class="res">{{ with .told }}<em>{{ . }}</em>{{ else }}<code>$ go tool gotest {{ .flag }}./{{ .dir }}/gotest</code>{{ end }}<pre>{{ partial "lines.html" (dict "file" (printf "%s-gotest" .dir) "pick" .rpick "class" (cond (eq .r "ok") "ok" "no")) }}</pre></div></div>
+  </div></div>{{ end }}
+  </div>
+  <p class="why" role="status">The same tests, written for both. Run them.</p>
+</div>

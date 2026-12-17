@@ -1,16 +1,19 @@
 ---
-title: "Test Fixtures in Go: Patterns That Scale"
+title: "Test fixtures in Go: patterns that scale"
 date: 2026-07-07
 description: "Every growing Go project needs shared test infrastructure. Fixture patterns from global vars to DAG-based lifecycle management, and when to use each."
+desk: "Guides"
+topic: "Setup and isolation"
+floor: 2
+short: "From a global variable to a fixture that knows its dependencies."
 tags: ["Patterns"]
 keywords: ["go test fixtures", "testmain go", "sync.once test setup", "shared test database go", "go test setup teardown"]
-cta_text: "Share one Postgres container across every test package with gotest fixtures."
 aliases: ["/blog/test-fixtures-in-go.html"]
 ---
 
 Most Go projects eventually need shared test infrastructure: a database connection, a message queue, a container that takes seconds to start. The stdlib doesn't have a built-in answer for this. So every team invents its own fixture pattern, and most of those patterns quietly break the day you add `t.Parallel()` or a second package that needs the same Postgres.
 
-This post looks at the common approaches, where each one breaks down, and what a fixture system needs to handle the cases that real projects run into.
+The first decision is who should close the resource when a test fails.
 
 ## The fixture lifecycle problem
 

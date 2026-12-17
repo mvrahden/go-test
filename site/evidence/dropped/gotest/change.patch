@@ -1,0 +1,21 @@
+--- a/dropped/gotest/cart.go
++++ b/dropped/gotest/cart.go
+@@ -3,7 +3,7 @@
+ // Total takes a tenth off orders above 100.
+ func Total(sum float64) float64 {
+ 	if sum > 100 {
+-		return sum * 0.9
++		return sum - 0.9
+ 	}
+ 	return sum
+ }
+--- a/dropped/gotest/cart_test.go
++++ b/dropped/gotest/cart_test.go
+@@ -7,7 +7,3 @@
+ func (s *CartTestSuite) TestSmallOrder(t *gotest.T) {
+ 	gotest.Equal(t, 50.0, Total(50))
+ }
+-
+-func (s *CartTestSuite) TestDiscount(t *gotest.T) {
+-	gotest.Equal(t, 180.0, Total(200))
+-}

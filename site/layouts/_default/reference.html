@@ -1,0 +1,2 @@
+{{ define "main" }}<main id="content" class="ref">{{ .Content }}</main>{{ end }}
+{{ define "scripts" }}{{ $js := resources.Get "js/reference.js" | minify | fingerprint }}<script src="{{ $js.RelPermalink }}" defer></script>{{ end }}

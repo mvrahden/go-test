@@ -1,0 +1,4 @@
+ok  	example.com/shop/cart	0.015s
+note: 1 test(s) passed without an assertion (example.com/shop/cart TestCartTestSuite/TestTotal/adds_different_items) — assert, or declare the means with t.AssertsBy(reason); --ci fails the run
+gotest: PASS exit 0 | tests: 2 passed, 0 failed, 0 skipped, 0 not run, 1 vacuous | packages: 1 passed, 0 failed, 0 skipped
+[exit 0]

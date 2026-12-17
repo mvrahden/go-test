@@ -1,247 +1,90 @@
 {{ define "main" }}
-  <main>
-    <!-- Hero -->
-    <section class="hero">
-      <div class="container">
-        <h1>gotest</h1>
-        <p class="tagline">Specification-driven test suites for Go.</p>
-        <p class="bridge">A <code>go test</code> code generator &mdash; you write structs with naming conventions, it handles the wiring.</p>
-        <div class="pills">
-          <span class="pill">Built on <code>go test</code></span>
-          <span class="pill">Stdlib-only runtime</span>
-          <span class="pill">No reflection in discovery</span>
-          <span class="pill">Generated wiring</span>
-        </div>
-        <img src="{{ "gopher.png" | absURL }}" alt="gotest gopher" class="hero-gopher" width="360">
-        <div class="install-cmd">
-          <code>go get -tool github.com/mvrahden/go-test/cmd/gotest@latest</code>
-          <button onclick="navigator.clipboard.writeText('go get -tool github.com/mvrahden/go-test/cmd/gotest@latest').then(()=>{this.textContent='Copied!';setTimeout(()=>this.textContent='Copy',1500);gtag('event','copy_install_command')})" aria-label="Copy install command">Copy</button>
-        </div>
-        <div class="hero-meta">
-          <span id="release-indicator"></span>
-          <span class="sep">&middot;</span>
-          <span class="trust-badges">
-            <a href="https://github.com/mvrahden/go-test/actions/workflows/test.yml"><img src="https://github.com/mvrahden/go-test/actions/workflows/test.yml/badge.svg" alt="CI"></a>
-            <a href="https://goreportcard.com/report/github.com/mvrahden/go-test"><img src="https://goreportcard.com/badge/github.com/mvrahden/go-test" alt="Go Report Card"></a>
-          </span>
-        </div>
-      </div>
-    </section>
+{{ $repo := .Site.Params.repoURL }}{{ $fig := .Site.Data.figures }}
+<main id="content">
+<div class="hero"><div class="art" role="img" aria-label="The gotest gopher at the desk of a control room, a hand on the Run Tests button"></div><div class="wrap"><div class="pitch">
+  <h1>Your agent says the tests pass. Look closer.</h1>
+  <p class="lead">gotest is a test-suite framework and runner for Go. It names passes that checked nothing, tells your agent when it removed, skipped or emptied a test, and lists the other tests it changed.</p>
+  <div class="cmd" data-copy><code><span>go get -tool</span> <span>github.com/mvrahden/</span><wbr><span>go-test/cmd/</span><wbr><span>gotest@latest</span></code><button type="button" hidden>Copy</button></div>
+  <div class="acts"><a class="btn" href="{{ "start/" | relURL }}">Write your first suite</a><a class="txt" href="#agent">Set up your agent</a></div>
+</div></div></div>
 
-    <!-- Spec View -->
-    <section class="spec-section">
-      <div class="container">
-        <div class="terminal">
-          <div class="terminal-header">
-            <span class="terminal-dot r"></span>
-            <span class="terminal-dot y"></span>
-            <span class="terminal-dot g"></span>
-            <span class="terminal-title">gotest spec ./pkg/user</span>
-          </div>
-          <pre class="terminal-body"><span class="t-prompt">$</span> <span class="t-cmd">gotest spec ./pkg/user</span>
+<div class="wrap" id="green">{{ partial "console.html" . }}<p class="cap">Recorded output, shortened. <a href="{{ $repo }}/tree/main/site/evidence">One script repeats every run on this page.</a></p></div>
 
-=== pkg/user &#8212; 4 passed, 1 skipped ===
+<section class="st" id="suite"><div class="wrap">
+  <div class="intro"><h2>Read what the tests claim, in sentences</h2><p class="lead"><code>go tool gotest spec</code> turns the names in a suite into a report, so you can read what an agent covered before you read how. Pick a name to find it on the other side.</p></div>
+  <div class="console"><div class="say">{{ partial "suite-words.html" . }}<pre class="report" aria-label="Report"><mark data-w="0">Settings</mark>
+  <mark data-w="1">Parse</mark>
+    when <mark data-w="2">the value contains an equals sign</mark>
+      <b class="ok">✓</b> <mark data-w="3">reads the key</mark>
+      <b class="ok">✓</b> <mark data-w="4">keeps the complete value</mark></pre></div></div>
+  <p class="cap">A sentence is what the author claims. The assertion under it is what gets checked. A suite is a plain struct, and <code>When</code> and <code>It</code> are optional.</p>
+</div></section>
 
-<span class="t-suite">UserService</span> &#8212; 4 passed, 1 skipped <span class="t-time">(134ms)</span>
-  <span class="t-test">Create</span> <span class="t-time">(128ms)</span>
-    <span class="t-when">when email is valid</span>
-      <span class="t-pass">&#10003;</span> creates the user
-      <span class="t-pass">&#10003;</span> sends a welcome email
-    <span class="t-when">when email already exists</span>
-      <span class="t-pass">&#10003;</span> returns ErrDuplicate
-  <span class="t-test">Delete</span> <span class="t-time">(5ms)</span>
-    <span class="t-pass">&#10003;</span> soft-deletes the user
-    <span class="t-skip">&#8211;</span><span class="t-skip"> hard-deletes after 30 days &#8212; SKIPPED: needs a clock</span>
+<section class="st" id="audit"><div class="wrap">
+  <div class="intro"><h2>See what the change did to your tests</h2><p class="lead">Both tests below still pass. <code>gotest audit</code> compares the suites on your branch with their base and lists every test that was added, removed, changed or weakened.</p></div>
+  <div class="console"><div class="say stack">{{ highlight `-	gotest.Equal(it, 3.00, Total("apple", "apple"))
++	gotest.GreaterOrEqual(it, Total("apple", "apple"), 0.0)
 
-<span class="t-summary">1 suite, 5 behaviors: <span class="t-pass">4 passed</span>, <span class="t-skip">1 skipped</span></span></pre>
-        </div>
-        <p class="caption">It compiles with <code>go test</code> and prints <code>go test</code> output. On the surface, your suites read as specifications.</p>
-      </div>
-    </section>
+-	gotest.Equal(it, 4.50, Total("apple", "bread"))` "diff" "" }}{{ partial "evidence.html" (dict "file" "weakened-audit" "cmd" "go tool gotest audit --base=HEAD --run ./cart" "pick" (slice "^weakenings" "^  assertions" "pass 1 ")) }}</div></div>
+  <p class="cap">The lost assertion is reported as a weakening. The looser one is only listed as changed: whether a total of zero is right is yours to judge. <a href="{{ "blog/review-a-passing-change/" | relURL }}">Walk through a review</a></p>
+</div></section>
 
-    <!-- Features -->
-    <section class="features">
-      <div class="container">
-        <h2>Tests that verify. Specifications that document.</h2>
-        <p class="subtitle">Convention-driven suites that read as documentation. Structured output for humans and machines.</p>
-        <div class="feature-grid">
-          <div class="feature-card">
-            <h3><span class="check">&#10003;</span> Behavioral Specifications</h3>
-            <p><code>When</code> groups context, <code>It</code> specifies behavior. Your tests are the documentation — always in sync, never stale.</p>
-          </div>
-          <div class="feature-card">
-            <h3><span class="check">&#10003;</span> Lifecycle Hooks</h3>
-            <p>Setup and teardown at the suite or test level. Define it once, every test gets it. No more copy-pasted boilerplate.</p>
-          </div>
-          <div class="feature-card">
-            <h3><span class="check">&#10003;</span> Type-Safe Assertions</h3>
-            <p>Generic assertions that catch type mismatches at compile time. Equality failures include diffs. Failures trace back to the test call site automatically — no <code>t.Helper()</code> needed.</p>
-          </div>
-          <div class="feature-card">
-            <h3><span class="check">&#10003;</span> Snapshot Testing</h3>
-            <p>Capture expected output once, catch regressions automatically. Snapshots are created on first run and verified on every run after.</p>
-          </div>
-          <div class="feature-card">
-            <h3><span class="check">&#10003;</span> Fixtures</h3>
-            <p>Share expensive setup like databases or containers across test suites, even across packages. Fixtures nest and compose naturally.</p>
-          </div>
-          <div class="feature-card">
-            <h3><span class="check">&#10003;</span> Watch Mode</h3>
-            <p>Save a file, see results instantly. Only affected packages re-run. Focus on a single test for a tight feedback loop.</p>
-          </div>
-          <div class="feature-card">
-            <h3><span class="check">&#10003;</span> Benchmark Gates</h3>
-            <p>Benchmarks are suite methods too. Save a baseline, compare a branch against it, and fail the build when a number moves the wrong way.</p>
-          </div>
-          <div class="feature-card">
-            <h3><span class="check">&#10003;</span> Fuzzing With Types</h3>
-            <p>Fuzz a struct, not a byte slice. Seeds stay readable Go literals, and a crasher becomes a regression test in one command.</p>
-          </div>
-        </div>
-      </div>
-    </section>
+<section class="st" id="loop"><div class="wrap">
+  <div class="intro"><h2>Keep the agent’s loop short</h2><p class="lead">An agent runs your tests again and again. Suites run side by side, the database starts once, and the output holds only what failed.</p></div>
+  <div class="console"><div class="say">{{ partial "source.html" (dict "file" "shared/gotest/orders/orders_test.go" "from" "type OrdersTestSuite") }}<div class="runs">{{ partial "evidence.html" (dict "file" "agent-run" "cmd" "go tool gotest ./shared/gotest/..." "pick" (slice "_test.go" "expected" "actual" "^--- FAIL: .*/" "^gotest: FAIL")) }}{{ partial "evidence.html" (dict "file" "agent-rerun" "cmd" "go tool gotest --failed" "pick" (slice "^gotest: FAIL")) }}</div></div></div>
+  <dl class="costs facts">
+    <div><dt>One server for every package</dt><dd>Four packages started it {{ $fig.starts.testmain }} times with <code>TestMain</code>, and {{ cond (eq (int $fig.starts.fixture) 1) "once" (printf "%v times" $fig.starts.fixture) }} with a shared fixture. A small HTTP server stands in for the database here. <a href="{{ "blog/shared-fixtures/" | relURL }}">Share a container</a></dd></div>
+    <div><dt>Parallel without shared state</dt><dd>Each suite is a process of its own. In a parallel suite, <code>BeforeEach</code> hands every test its own value. Rows in a shared database still need their own keys.</dd></div>
+    <div><dt>Only what failed</dt><dd>gotest recognises common agents and prints failures, then one line with the verdict and the command to rerun them. <a href="{{ "blog/the-inner-loop/" | relURL }}">Work in short loops</a></dd></div>
+  </dl>
+</div></section>
 
-    <!-- Code Example -->
-    <section class="code-section">
-      <div class="container">
-        <h2>Write structs. Get tests.</h2>
-        <p class="subtitle">The naming conventions are the API. Your test structure is the specification.</p>
-        <div class="code-block">
-          <div class="code-header">user_service_suite_test.go</div>
-          <pre class="code-body"><span class="kw">type</span> <span class="tp">UserServiceTestSuite</span> <span class="kw">struct</span> {
-    svc *UserService
-}
+<section class="st" id="agent"><div class="wrap">
+  <div class="intro"><h2>Set up your agent</h2><p class="lead">A skill teaches it how to write suites. In Claude Code and Codex the plugin also speaks up while the agent works.</p></div>
+  <div class="box agents">
+    <div><h3>Claude Code</h3>{{ partial "copy.html" "/plugin marketplace add mvrahden/go-test" }}{{ partial "copy.html" "/plugin install gotest@go-test" }}</div>
+    <div><h3>Codex</h3>{{ partial "copy.html" "codex plugin marketplace add mvrahden/go-test" }}{{ partial "copy.html" "codex plugin add gotest@go-test" }}<p>Then trust its hooks with <code>/hooks</code>.</p></div>
+    <div><h3>Cursor, Copilot, Gemini CLI and others</h3>{{ partial "copy.html" "go tool gotest skill install" }}<p>The skill only, for the version in your <code>go.mod</code>.</p></div>
+  </div>
+  <dl class="costs facts">
+    <div><dt>It edits a test</dt><dd>The plugin hands it the lint findings for that package.</dd></div>
+    <div><dt>It runs <code>go test</code></dt><dd>Without the harness gotest generates, <code>go test</code> finds no suites. The plugin names the command that runs them.</dd></div>
+    <div><dt>It wants to finish</dt><dd>The plugin lists the tests it removed, skipped, excluded or emptied, and asks it to undo each one or tell you why.</dd></div>
+  </dl>
+  <p class="cap">The hooks run on your machine and download nothing. <a href="{{ "blog/teach-your-coding-agent-gotest/" | relURL }}">What the skill teaches</a></p>
+</div></section>
 
-<span class="kw">func</span> (s *<span class="tp">UserServiceTestSuite</span>) <span class="fn">BeforeEach</span>(t *gotest.T) {
-    s.svc = NewUserService()
-}
+<section class="st" id="move"><div class="wrap">
+  <div class="intro"><h2>Coming from testify/suite</h2><p class="lead">See every change before anything is written. The result is type-checked, and what cannot be translated gets a TODO.</p></div>
+  <div class="box"><table>
+    <tr><th>Compared</th><th>testify/suite</th><th>gotest</th></tr>
+    <tr><td>A process for itself</td><td>each package</td><td>each suite</td></tr>
+    <tr><td>Parallel tests in a suite</td><td>not supported</td><td>opt-in</td></tr>
+    <tr><td>One server for many packages</td><td>nothing built in</td><td>shared fixture</td></tr>
+    <tr><td>A pass without assertions</td><td><code>ok</code></td><td>reported, fails with <code>--ci</code></td></tr>
+    <tr><td>Runs under plain <code>go test</code></td><td>yes</td><td>once <code>gotest generate</code> has written the harness; not with shared fixtures</td></tr>
+    <tr><td>Unchanged packages</td><td>cached result</td><td>run again</td></tr>
+  </table></div>
+  <div class="after">{{ partial "copy.html" "go tool gotest migrate --dry-run ./..." }}<a class="txt" href="{{ "blog/testify-migration-guide/" | relURL }}">Migration guide</a><a class="txt" href="{{ "compare/" | relURL }}">Compare with testing and Ginkgo</a></div>
+</div></section>
 
-<span class="kw">func</span> (s *<span class="tp">UserServiceTestSuite</span>) <span class="fn">TestCreate</span>(t *gotest.T) {
-    t.When(<span class="st">"email is valid"</span>, <span class="kw">func</span>(w *gotest.T) {
-        w.It(<span class="st">"creates the user"</span>, <span class="kw">func</span>(it *gotest.T) {
-            err := s.svc.Create(<span class="st">"alice@example.com"</span>)
-            gotest.NoError(it, err)
-        })
-    })
-}</pre>
-        </div>
-        <div class="code-steps">
-          <div class="code-step">
-            <strong>You write</strong>
-            Struct + methods with naming conventions
-          </div>
-          <span class="step-arrow">&#8594;</span>
-          <div class="code-step">
-            <strong>gotest generates</strong>
-            The test functions that hand your suite to the runtime
-          </div>
-          <span class="step-arrow">&#8594;</span>
-          <div class="code-step">
-            <strong>gotest runs</strong>
-            One process per suite, standard <code>go test</code> output. Your source tree stays clean.
-          </div>
-        </div>
-      </div>
-    </section>
+<section class="st" id="costs"><div class="wrap">
+  <div class="intro"><h2>What it costs you</h2><p class="lead">Read this before you move a real project.</p></div>
+  <dl class="costs">
+    <div><dt>A generated harness</dt><dd>Suites become ordinary Go tests through a harness that <code>go tool gotest</code> generates on each run. Without it, <code>go test</code> finds no suites and still says <code>ok</code>. While you have both kinds of tests, run both commands, in CI too.</dd></div>
+    <div><dt>The audit starts after you move</dt><dd>It reads gotest suites only. It cannot compare the testify or <code>testing</code> tests you have today.</dd></div>
+    <div><dt>Every suite, every time</dt><dd>Builds are cached, results are not, and each suite starts a process. Many small suites pay for that. Measure your own.</dd></div>
+    <div><dt>Go 1.26</dt><dd>That is the oldest version it supports. The tool adds indirect requirements to <code>go.mod</code>.</dd></div>
+    <div><dt>One maintainer</dt><dd>MIT licensed and in development since January 2024.</dd></div>
+    <div><dt>Moving out</dt><dd><code>gotest generate</code> writes the harness to disk, and <code>go test</code> runs your suites from it. You keep gotest as a library, replace shared fixtures yourself, and update the harness when you add a test.</dd></div>
+  </dl>
+  <p class="cap" id="proof">How gotest is tested: its source holds {{ lang.FormatNumber 0 $fig.mutants }} <a href="{{ $repo }}/tree/main/tests/drill">deliberate bugs</a> its own tests must catch, and each of its {{ $fig.scenarios }} <a href="{{ $repo }}/tree/main/specs">specified scenarios</a> is bound to a test.</p>
+</div></section>
 
-    <!-- Comparison -->
-    <section class="comparison">
-      <div class="container">
-        <h2>Coming from testify/suite?</h2>
-        <p class="subtitle">Same test organization, different mechanism.</p>
-        <table class="comparison-table">
-          <thead>
-            <tr>
-              <th></th>
-              <th>testify/suite</th>
-              <th>gotest</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Third-party runtime dependencies</td>
-              <td class="yes">Yes</td>
-              <td class="no">None</td>
-            </tr>
-            <tr>
-              <td>Reflection to find and call tests</td>
-              <td class="yes">Yes</td>
-              <td class="no">None</td>
-            </tr>
-            <tr>
-              <td>Registration boilerplate</td>
-              <td class="yes">suite.Run(t, new(...))</td>
-              <td class="no">None</td>
-            </tr>
-            <tr>
-              <td>Runs under plain <code>go test</code></td>
-              <td>Yes</td>
-              <td>No &mdash; suites run under <code>go tool gotest</code></td>
-            </tr>
-            <tr>
-              <td>BDD vocabulary</td>
-              <td>&mdash;</td>
-              <td class="no">When / It</td>
-            </tr>
-            <tr>
-              <td>Snapshot testing</td>
-              <td>&mdash;</td>
-              <td class="no">Built-in</td>
-            </tr>
-          </tbody>
-        </table>
-        <div class="migrate-cmd">
-          <code>gotest migrate ./...</code>
-          <p>Automatic migration: renames hooks, rewrites assertions, removes testify imports.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Ecosystem -->
-    <section class="ecosystem">
-      <div class="container">
-        <h2>Full ecosystem</h2>
-        <div class="eco-grid">
-          <div class="eco-item">
-            <strong>CLI</strong>
-            <code>gotest ./... -v -race</code>
-            <p>Generate and test in one command</p>
-          </div>
-          <div class="eco-item">
-            <strong>Linter</strong>
-            <code>gotest lint ./...</code>
-            <p>Catch common mistakes before they reach CI</p>
-          </div>
-          <div class="eco-item">
-            <strong>VS Code</strong>
-            <code>mvrahden.gotest</code>
-            <p>Spec View, Test Explorer, coverage, debug</p>
-          </div>
-          <div class="eco-item">
-            <strong>GitHub Action</strong>
-            <code>mvrahden/go-test@v1</code>
-            <p>PR annotations, step summaries, coverage reports</p>
-          </div>
-          <div class="eco-item">
-            <strong>Agent skill</strong>
-            <code>gotest skill install</code>
-            <p>Teaches coding agents gotest's rules (v1.35.0+)</p>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
+<section class="end"><div class="wrap">
+  <div><h2>Try it on one package</h2><p class="lead">Your other tests stay as they are. Or start without the runner: the assertions and <code>Eventually</code> are ordinary functions and work in any <code>func TestX(t *testing.T)</code>.</p></div>
+  <div>{{ partial "install.html" . }}<a class="btn" href="{{ "start/" | relURL }}">Write your first suite</a><p class="links"><a href="{{ "compare/" | relURL }}">Is it for you?</a><a href="{{ "reference/" | relURL }}#assertions">All assertions</a></p></div>
+</div></section>
+</main>
 {{ end }}
-
-{{ define "scripts" }}
-  <script>
-  fetch('https://api.github.com/repos/mvrahden/go-test/releases/latest')
-    .then(r => r.ok ? r.json() : Promise.reject())
-    .then(d => {
-      const el = document.getElementById('release-indicator');
-      const date = new Date(d.published_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-      el.innerHTML = `<a href="${d.html_url}">${d.tag_name}</a> &middot; ${date}`;
-    })
-    .catch(() => {});
-  </script>
-{{ end }}
+{{ define "scripts" }}{{ $js := resources.Get "js/home.js" | minify | fingerprint }}<script src="{{ $js.RelPermalink }}" defer></script>{{ end }}

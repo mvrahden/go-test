@@ -1,36 +1,43 @@
 ---
-title: "gotest Reference — Naming Conventions, Lifecycle, Assertions & More"
+title: "Reference"
 description: "Technical reference for gotest: naming conventions, suite lifecycle, fixture model, type-safe assertions, coverage, and CLI commands for Go test suites."
 keywords: "go test lifecycle hooks, go bdd naming conventions, go test assertions, go coverage calculation, go test suite reference, gotest"
-layout: "single"
+layout: "reference"
 aliases: ["/reference.html"]
 ---
 
   <div class="page">
-    <header class="page-header">
+    <header class="head"><div class="wrap">
       <h1>Reference</h1>
-      <p>The mental model behind gotest. Learn the conventions once — the rest follows.</p>
-    </header>
+      <p>Hooks, assertions, configuration, flags and lint rules of v1.43. Examples write <code>gotest</code> where you type <code>go tool gotest</code>. Signatures in full are on <a href="https://pkg.go.dev/github.com/mvrahden/go-test/pkg/gotest">pkg.go.dev</a>.</p>
+    </div></header>
 
-    <div class="toc">
-      <div class="toc-title">Contents</div>
+    <div class="wrap cols">
+    <aside class="toc">
+      <div id="finder" hidden>
+        <label for="lookup">Filter by name</label>
+        <input id="lookup" type="search" placeholder="Equal, --ci, BeforeAll" />
+        <p id="matches" role="status"></p>
+      </div>
+      <details open><summary>Contents</summary>
       <ol>
-        <li><a href="#conceptual-model">Conceptual Model</a> <span class="toc-desc">— how Go constructs map to spec concepts</span></li>
-        <li><a href="#naming-conventions">Naming Conventions</a> <span class="toc-desc">— suffixes, prefixes, and lifecycle methods</span></li>
-        <li><a href="#lifecycle">Suite Lifecycle</a> <span class="toc-desc">— execution order, hooks, and parallel modes</span></li>
-        <li><a href="#test-dsl">Test DSL</a> <span class="toc-desc">— When/It, data-driven tests, snapshots, polling</span></li>
-        <li><a href="#fixtures">Fixtures</a> <span class="toc-desc">— package fixtures, DAG ordering, shared fixtures</span></li>
-        <li><a href="#assertions">Assertions</a> <span class="toc-desc">— type-safe generics for equality, errors, collections</span></li>
-        <li><a href="#configuration">Configuration</a> <span class="toc-desc">— project file, suite config, fixture config</span></li>
-        <li><a href="#coverage">Coverage</a> <span class="toc-desc">— statement-weighted calculation and thresholds</span></li>
-        <li><a href="#benchmarking">Benchmarking</a> <span class="toc-desc">— benchmark suites, baselines, deltas, and the gate</span></li>
-        <li><a href="#fuzzing">Fuzzing</a> <span class="toc-desc">— fuzz targets, struct inputs, sessions, crashers</span></li>
-        <li><a href="#cli">CLI Reference</a> <span class="toc-desc">— commands, flags, go test passthrough</span></li>
-        <li><a href="#linter">Linter</a> <span class="toc-desc">— rule tiers, suppression, exit codes</span></li>
-        <li><a href="#ci-integration">CI Integration</a> <span class="toc-desc">— summary output, GitHub Action, PR annotations</span></li>
-      </ol>
-    </div>
+        <li><a href="#conceptual-model">Conceptual Model</a></li>
+        <li><a href="#naming-conventions">Naming Conventions</a></li>
+        <li><a href="#lifecycle">Suite Lifecycle</a></li>
+        <li><a href="#test-dsl">Test DSL</a></li>
+        <li><a href="#fixtures">Fixtures</a></li>
+        <li><a href="#assertions">Assertions</a></li>
+        <li><a href="#configuration">Configuration</a></li>
+        <li><a href="#coverage">Coverage</a></li>
+        <li><a href="#benchmarking">Benchmarking</a></li>
+        <li><a href="#fuzzing">Fuzzing</a></li>
+        <li><a href="#cli">CLI Reference</a></li>
+        <li><a href="#linter">Linter</a></li>
+        <li><a href="#ci-integration">CI Integration</a></li>
+      </ol></details>
+    </aside>
 
+    <div class="ref-content">
     <!-- 1. Conceptual Model -->
     <section class="ref-section" id="conceptual-model">
       <h2>Conceptual Model</h2>
@@ -51,7 +58,7 @@ aliases: ["/reference.html"]
 
       <p>Naming conventions at the struct and method level, plus string descriptions in <code>When</code> and <code>It</code>, form a complete specification. The tool generates the wiring and can render the full spec in human-readable form:</p>
 
-      <div class="diagram">UserService
+      <pre class="diagram" tabindex="0">UserService
   Create
     when email is new
       <span class="g">&#10003;</span> creates the user
@@ -59,7 +66,7 @@ aliases: ["/reference.html"]
     when email already exists
       <span class="g">&#10003;</span> returns ErrDuplicate
   Delete
-    <span class="g">&#10003;</span> soft-deletes the user</div>
+    <span class="g">&#10003;</span> soft-deletes the user</pre>
 
       <p>This isn't a separate reporting layer — it's the same test hierarchy rendered differently. The spec view and the test output always agree because they come from the same source.</p>
     </section>
@@ -122,11 +129,11 @@ aliases: ["/reference.html"]
       <p class="lead">Predictable execution order with guaranteed cleanup — even on panics and fatal errors.</p>
 
       <h3>Execution order</h3>
-      <div class="diagram">BeforeAll
+      <pre class="diagram" tabindex="0">BeforeAll
 <span class="d">├──</span> BeforeEach <span class="d">→</span> Test A <span class="d">→</span> AfterEach <span class="d">(deferred)</span>
 <span class="d">├──</span> BeforeEach <span class="d">→</span> Test B <span class="d">→</span> AfterEach <span class="d">(deferred)</span>
 <span class="d">├──</span> BeforeEach <span class="d">→</span> Test C <span class="d">→</span> AfterEach <span class="d">(deferred)</span>
-AfterAll <span class="d">(via t.Cleanup — always runs)</span></div>
+AfterAll <span class="d">(via t.Cleanup — always runs)</span></pre>
 
       <p>All hooks are optional. Unimplemented hooks are no-ops. <code>AfterAll</code> is registered before <code>BeforeAll</code> runs, so cleanup happens even if setup fails. <code>AfterEach</code> is deferred, so it runs even on <code>t.Fatal()</code>.</p>
 
@@ -268,9 +275,9 @@ gotest.MatchSnapshot(t, render(other), <span class="st">"variant"</span>)  <span
       <p>A package fixture lives as long as the suite that binds it: set up before the suite's <code>BeforeAll</code>, torn down after its <code>AfterAll</code>, also when a test panics or the run is stopped. Setup that must happen once per run belongs in a shared fixture. A suite sets up only the fixtures it binds and their dependencies, so a fixture it does not use never delays or fails it.</p>
 
       <p>Package fixtures support all four lifecycle hooks. <code>BeforeEach</code>/<code>AfterEach</code> wrap every individual test case, running outside the suite's own hooks:</p>
-      <div class="diagram">Fixture.BeforeEach
+      <pre class="diagram" tabindex="0">Fixture.BeforeEach
   <span class="d">└──</span> Suite.BeforeEach <span class="d">→</span> Test <span class="d">→</span> Suite.AfterEach
-Fixture.AfterEach</div>
+Fixture.AfterEach</pre>
 
       <h3>Nesting</h3>
       <p>Fixtures compose through named pointer fields — the same pattern suites use to reference fixtures. A fixture can depend on multiple other fixtures. The generator resolves dependencies and wires the lifecycle automatically:</p>
@@ -306,15 +313,15 @@ Fixture.AfterEach</div>
 }</pre>
       </div>
       <p>Dependencies are set up first. Independent fixtures set up in parallel; teardown runs in reverse:</p>
-      <div class="diagram">DBFixture.BeforeAll <span class="d">───┐</span>
+      <pre class="diagram" tabindex="0">DBFixture.BeforeAll <span class="d">───┐</span>
                        <span class="d">├──</span> APIFixture.BeforeAll
-CacheFixture.BeforeAll <span class="d">┘</span>
-                             <span class="d">└──</span> Suite.BeforeAll
-                                   <span class="d">├──</span> Suite.BeforeEach <span class="d">→</span> Test <span class="d">→</span> Suite.AfterEach
+CacheFixture.BeforeAll <span class="d">┘</span>     <span class="d">│</span>
+                             <span class="d">├──</span> Suite.BeforeAll
+                             <span class="d">│</span>     <span class="d">└──</span> Suite.BeforeEach <span class="d">→</span> Test <span class="d">→</span> Suite.AfterEach
                              <span class="d">└──</span> Suite.AfterAll
                        <span class="d">┌──</span> APIFixture.AfterAll
-DBFixture.AfterAll <span class="d">────┘</span>
-CacheFixture.AfterAll <span class="d">─┘</span></div>
+DBFixture.AfterAll <span class="d">────┤</span>
+CacheFixture.AfterAll <span class="d">─┘</span></pre>
 
       <h3>Shared fixtures</h3>
       <p>Structs ending in <code>SharedFixture</code> run in a subprocess and share state across packages via JSON serialization. Resources that can't serialize (connection pools, caches) are reconstructed in each test process via <code>Hydrate</code>:</p>
@@ -472,11 +479,11 @@ CacheFixture.AfterAll <span class="d">─┘</span></div>
       <h3>Precedence</h3>
       <p>There are two independent configuration scopes:</p>
       <p><strong>Project scope</strong> — CLI flags override the project file. These control the test runner itself:</p>
-      <div class="diagram">1. CLI flags            <span class="d">--setup-timeout=2m, --min=80, --debounce=500ms</span>
-2. Project file         <span class="d">.gotest.yml — checked into the repo</span></div>
+      <pre class="diagram" tabindex="0">1. CLI flags            <span class="d">--setup-timeout=2m, --min=80, --debounce=500ms</span>
+2. Project file         <span class="d">.gotest.yml — checked into the repo</span></pre>
       <p><strong>Code scope</strong> — marker methods override built-in presets. These control individual suites and fixtures:</p>
-      <div class="diagram">1. In-code config       <span class="d">SuiteConfig(), FixtureConfig(), SharedFixtureConfig()</span>
-2. Built-in defaults    <span class="d">DefaultSuiteConfig(), DefaultFixtureConfig()</span></div>
+      <pre class="diagram" tabindex="0">1. In-code config       <span class="d">SuiteConfig(), FixtureConfig(), SharedFixtureConfig()</span>
+2. Built-in defaults    <span class="d">DefaultSuiteConfig(), DefaultFixtureConfig()</span></pre>
       <p>The two scopes are independent — they don't override each other. For shared fixture timeouts specifically, <code>--setup-timeout</code> is an outer wall-clock budget on the entire setup phase, while <code>SharedFixtureConfig().Timeout</code> is an inner per-fixture deadline. Both run concurrently — whichever fires first wins. When <code>--setup-timeout</code> is omitted, the outer budget is the fixtures' declared budgets, 30s until the first reports; set it to <code>0</code> to disable the outer budget and let only the per-fixture timeouts govern.</p>
 
       <h3>Project file — <code>.gotest.yml</code></h3>
@@ -555,9 +562,9 @@ lint:
       <h3>How it's calculated</h3>
       <p>The Go compiler instruments code into basic blocks. Each block records how many statements it contains and how many times it was executed. Coverage at any scope — file, directory, workspace — is:</p>
 
-      <div class="diagram">covered = statements in blocks executed at least once
+      <pre class="diagram" tabindex="0">covered = statements in blocks executed at least once
 total   = all instrumented statements
-percentage = covered / total</div>
+percentage = covered / total</pre>
 
       <p>A directory's percentage is the weighted sum of its children, weighted by statement count. This means a parent's number is always derivable from its children — no rounding surprises, no averaging artifacts.</p>
 
@@ -953,7 +960,7 @@ FAIL  pkg/bar TestProcessOrder / concurrent writes (1.2s)
 
       <h3>Version resolution</h3>
       <p>By default (<code>version: gomod</code>), the action runs the gotest your project's <code>go.mod</code> selects: <code>go&nbsp;tool</code> when the tool is declared there, <code>go&nbsp;run</code> otherwise. This keeps the CLI version in sync with the library you already depend on — no version drift between CI and local development.</p>
-      <p>Set <code>version: latest</code> or a specific tag (e.g. <code>v1.2.0</code>) to install a standalone binary via <code>go install</code> instead. This is useful when your project doesn't depend on go-test as a library.</p>
+      <p>Prefer the module pin. If you need a standalone CLI, set <code>version</code> to the matching release tag (for example <code>v1.43.0</code>).</p>
 
       <div class="callout">
         To use the <code>gomod</code> default, ensure gotest is in your <code>go.mod</code>: declare it as a tool with <code>go get -tool github.com/mvrahden/go-test/cmd/gotest@&lt;version&gt;</code>, naming a release whose go line your module takes (a bare or <code>@latest</code> <code>go get</code> can raise your module's go line).
@@ -969,4 +976,6 @@ FAIL  pkg/bar TestProcessOrder / concurrent writes (1.2s)
         <pre>go test -json ./... | gotest summary --input=-</pre>
       </div>
     </section>
+  </div>
+  </div>
   </div>

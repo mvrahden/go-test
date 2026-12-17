@@ -1,10 +1,13 @@
 ---
-title: "Failing a Pull Request on a Go Benchmark Regression"
+title: "Failing a pull request on a Go benchmark regression"
 date: 2026-09-16
 description: "Turn Go benchmarks into a CI gate: save a baseline, compare a branch against it, and fail the build when a regression is statistically real."
+desk: "Guides"
+topic: "Performance and fuzzing"
+floor: 3
+short: "Fail a pull request when a slowdown is real."
 tags: ["Performance"]
 keywords: ["go benchmark regression ci", "benchmark gate pull request go", "continuous benchmarking go", "benchstat alternative"]
-cta_text: "Put a benchmark gate on your next pull request."
 ---
 
 Most Go repositories have benchmarks. Far fewer have an answer to the question a reviewer actually asks: *is this pull request slower than main?*
@@ -186,4 +189,4 @@ A gate's job is not to notice every change. It is to make the specific regressio
 
 ## Further reading
 
-For the CI setup this builds on — summaries, annotations, coverage thresholds — see [Go Tests in GitHub Actions]({{< ref "/blog/gotest-in-ci" >}}). For the fixture model the benchmark suites above rely on, [Test Fixtures in Go]({{< ref "/blog/test-fixtures-in-go" >}}) covers the fundamentals. And if your performance work is about the whole suite rather than one hot path, [Why Your Go Tests Are Slow]({{< ref "/blog/go-testing-at-scale" >}}) looks at the run itself. The full flag surface lives in the [Benchmarking reference](/reference/#benchmarking).
+For the CI setup this builds on — summaries, annotations, coverage thresholds — see [Go Tests in GitHub Actions]({{< ref "/blog/gotest-in-ci" >}}). For the fixture model the benchmark suites above rely on, [Test Fixtures in Go]({{< ref "/blog/test-fixtures-in-go" >}}) covers the fundamentals. And if your performance work is about the whole suite rather than one hot path, [Why Your Go Tests Are Slow]({{< ref "/blog/go-testing-at-scale" >}}) looks at the run itself. The full flag surface lives in the [Benchmarking reference](../../reference/#benchmarking).

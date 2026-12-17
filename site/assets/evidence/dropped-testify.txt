@@ -1,0 +1,2 @@
+ok  	example.com/shop/dropped/testify	0.005s
+[exit 0]

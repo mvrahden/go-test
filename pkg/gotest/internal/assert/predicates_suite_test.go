@@ -383,10 +383,17 @@ func (s *PredicatesTestSuite) TestJSONEqual(t *gotest.T, _ *predicatesCtx) {
 	}
 }
 
-// nilErr is an error whose Error method reads through its receiver.
+// nilErr is an error whose Error method panics on a nil receiver. It panics
+// outright: recovering a real nil dereference can crash the process on
+// Windows (golang/go#81238).
 type nilErr struct{ msg string }
 
-func (e *nilErr) Error() string { return e.msg }
+func (e *nilErr) Error() string {
+	if e == nil {
+		panic("nil pointer dereference")
+	}
+	return e.msg
+}
 
 func (s *PredicatesTestSuite) TestErrorText(t *gotest.T, _ *predicatesCtx) {
 	t.AssertsBy(rawCheck)

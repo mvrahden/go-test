@@ -1,7 +1,7 @@
 {{- if eq .Type "diagram" -}}
-<div class="diagram">{{ .Inner }}</div>
+<pre class="diagram" tabindex="0">{{ .Inner }}</pre>
 {{- else -}}
-<div class="code-block">
+<div class="code-block"{{ if or .Attributes.title (in (slice "sh" "bash") .Type) }} data-copy{{ end }}>
   {{- with .Attributes.title }}<span class="code-label">{{ . }}</span>{{ end }}
   {{- $result := transform.HighlightCodeBlock . }}{{ $result.Wrapped }}
 </div>

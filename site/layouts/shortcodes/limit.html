@@ -1,0 +1,2 @@
+<div class="box plot"><svg role="img" aria-label="Order totals from 1 to 99 with the planted limit and the two tests"></svg><input type="range" min="1" max="99" value="66" aria-label="Order total from which delivery is free"><p role="status">With the limit at 66, both tests pass and orders from 50 to 65 are charged wrong.</p></div>
+{{ $js := resources.Get "js/limit.js" | minify | fingerprint }}<script src="{{ $js.RelPermalink }}" defer></script>

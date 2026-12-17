@@ -1,22 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  {{- partial "head.html" . -}}
-</head>
-<body>
-  {{- partial "nav.html" . -}}
-  {{- block "main" . }}{{ end -}}
-  {{- partial "footer.html" . -}}
-  <script>
-  fetch('https://api.github.com/repos/mvrahden/go-test')
-    .then(r => r.ok ? r.json() : Promise.reject())
-    .then(d => {
-      if (d.stargazers_count >= 10) {
-        document.getElementById('star-count').textContent = ` ${d.stargazers_count}`;
-      }
-    })
-    .catch(() => {});
-  </script>
-  {{- block "scripts" . }}{{ end -}}
+<head>{{ partial "head.html" . }}</head>
+<body{{ with .Params.page }} class="p-{{ . }}"{{ else }}{{ if .IsHome }} class="p-home"{{ end }}{{ end }}>
+  <a class="skip" href="#content">Skip to content</a>
+  {{ partial "nav.html" . }}
+  {{ block "main" . }}{{ end }}
+  {{ partial "footer.html" . }}
+  {{ partial "search.html" . }}
+  {{ $js := resources.Get "js/site.js" | minify | fingerprint }}
+  <script src="{{ $js.RelPermalink }}" defer></script>
+  {{ block "scripts" . }}{{ end }}
 </body>
 </html>

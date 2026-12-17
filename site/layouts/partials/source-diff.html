@@ -1,0 +1,4 @@
+{{- /* The recorded migration: its diff, without the file header. */ -}}
+{{- $t := (resources.Get "evidence/migrate.txt").Content -}}
+{{- $d := index (findRE `(?s)\n type UserSuite.*?\nWould|(?s)-type UserSuite.*?\nWould` $t 1) 0 | strings.TrimSuffix "\nWould" -}}
+{{- highlight $d "diff" "" -}}

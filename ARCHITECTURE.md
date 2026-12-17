@@ -1618,7 +1618,7 @@ Rules that hold, and what holds them:
 5. `internal/gotestspec` reads the event stream and imports neither the generator nor the runner, so a saved stream renders without either.
 6. No production package imports `internal/testkit`, `internal/speccatalog` or `internal/drill`.
 
-What the overlay design asks of a consumer: the suites run only under `gotest`; nothing on disk imports `pkg/gotestruntime`, so `go mod vendor` copies it only through the CLI's tool declaration; and a `go get -tool` declaration brings the CLI's dependencies into the consumer's `go.mod` as indirect requirements.
+What the overlay design asks of a consumer: `go test` finds the suites only through a harness gotest generates, for each run or once with `gotest generate`, and a suite that binds a shared fixture needs gotest's runner; nothing on disk imports `pkg/gotestruntime`, so `go mod vendor` copies it only through the CLI's tool declaration; and a `go get -tool` declaration brings the CLI's dependencies into the consumer's `go.mod` as indirect requirements.
 
 ## Failure Locations Without t.Helper()
 

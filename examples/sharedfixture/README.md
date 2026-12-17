@@ -46,7 +46,7 @@ Transfers — 3 passed (3ms)
 - The server starts once and both packages read it: `BeforeAll` runs in the fixture process, `Hydrate` in each suite process.
 - `URL` and `PID` cross the process boundary as JSON. `Client` is assigned in `Hydrate`, so it is rebuilt in each suite process, and `srv`, unexported, never leaves the fixture process.
 - Accounts are named after the test that uses them, because the ledger is shared by two packages and by parallel methods.
-- Under plain `go test` these suites do not run: `go test ./examples/sharedfixture/...` prints `[no tests to run]`. The shared fixture needs the gotest runner.
+- `go test ./examples/sharedfixture/...` prints `[no tests to run]`, because the generated harness is missing. With `gotest generate` the suites start and fail, naming the fixture: a shared fixture needs the gotest runner.
 
 ## From here to a database
 

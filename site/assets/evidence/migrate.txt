@@ -1,0 +1,45 @@
+--- a/migrate/user_test.go
++++ b/migrate/user_test.go
+@@ -1,28 +1,21 @@
+ package user
+ 
+-import (
+-	"testing"
++import "github.com/mvrahden/go-test/pkg/gotest"
+ 
+-	"github.com/stretchr/testify/suite"
+-)
+-
+-type UserSuite struct {
+-	suite.Suite
++type UserTestSuite struct {
+ 	store *Store
+ }
+ 
+-func (s *UserSuite) SetupTest() {
++func (s *UserTestSuite) BeforeEach(t *gotest.T) {
+ 	s.store = NewStore()
+ 	s.store.Add("1", "Ada")
+ }
+ 
+-func (s *UserSuite) TestFind() {
++func (s *UserTestSuite) TestFind(t *gotest.T) {
+ 	name, err := s.store.Find("1")
+-	s.Require().NoError(err)
+-	s.Equal("Ada", name)
++	gotest.NoError(t, err)
++	gotest.Equal(t, "Ada", name)
+ 
+ 	_, err = s.store.Find("2")
+-	s.ErrorIs(err, ErrNotFound)
++	gotest.ErrorIs(t, err, ErrNotFound)
+ }
+-
+-func TestUserSuite(t *testing.T) { suite.Run(t, new(UserSuite)) }
+Would migrate 1 suites:
+  migrate/user_test.go: UserSuite → UserTestSuite
+Not kept, check by hand:
+  assertions that let a test go on after failing and now stop it (s.X, s.Assert().X, assert.X): 2
+  go test ids that changed, so a -run filter or a CI step naming the old one matches nothing:
+    TestUserSuite → TestUserTestSuite
+[exit 0]

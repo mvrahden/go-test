@@ -10,31 +10,57 @@ enableGitInfo = true
   lastmod = ['lastmod', ':git', 'date']
 
 [params]
-  description = 'Specification-Driven Test Suites for Go'
-  tagline = 'A go test code generator. Struct-based suites with lifecycle hooks, BDD structure, and spec output for AI-assisted workflows. Zero reflection, zero runtime deps.'
+  description = 'Go test suites for working with coding agents'
+  tagline = 'gotest is a test-suite framework and runner for Go. It names passes that checked nothing and tells your agent when it removed, skipped or emptied a test.'
   gaID = 'G-7WHJ67Z1J0'
   repoURL = 'https://github.com/mvrahden/go-test'
-  ogImage = 'gopher.png'
+  module = 'github.com/mvrahden/go-test'
+  version = 'v1.43.0'
   author = 'Menno van Rahden'
   authorURL = 'https://github.com/mvrahden'
+  # The subjects of the guides page, in order: front matter topic, then the
+  # heading a reader sees. A guide joins by its topic and sorts by its floor.
+  [[params.topics]]
+    topic = 'Writing tests'
+    title = 'Write a suite'
+  [[params.topics]]
+    topic = 'Setup and isolation'
+    title = 'Share and isolate setup'
+  [[params.topics]]
+    topic = 'Change review'
+    title = 'Review a change'
+  [[params.topics]]
+    topic = 'Tools and migration'
+    title = 'Migrate, automate and work faster'
+  [[params.topics]]
+    topic = 'Performance and fuzzing'
+    title = 'Fuzz and benchmark'
 
 [markup]
   [markup.highlight]
-    style = 'github-dark'
-    noClasses = true
+    noClasses = false
     lineNos = false
-    guessSyntax = true
+    guessSyntax = false
   [markup.goldmark]
     [markup.goldmark.renderer]
       unsafe = true
+  [markup.tableOfContents]
+    startLevel = 2
+    endLevel = 2
 
 [outputs]
-  home = ['HTML', 'llms']
+  home = ['HTML', 'llms', 'search']
   section = ['HTML', 'RSS']
 
 [outputFormats.llms]
   mediaType = 'text/plain'
   baseName = 'llms'
+  isPlainText = true
+  notAlternative = true
+
+[outputFormats.search]
+  mediaType = 'application/json'
+  baseName = 'search'
   isPlainText = true
   notAlternative = true
 
@@ -49,23 +75,40 @@ enableGitInfo = true
 [taxonomies]
   tag = 'tags'
 
-[related]
-  includeNewer = true
-  threshold = 20
-  toLower = true
-  [[related.indices]]
-    name = 'tags'
-    weight = 80
-  [[related.indices]]
-    name = 'keywords'
-    weight = 100
+# What search offers before anyone types, and the words people use for it.
+[[params.doors]]
+  t = 'Write your first suite'
+  d = 'From an empty directory to a passing suite'
+  u = 'start/'
+  k = 'install setup quickstart tutorial getting started hello'
+[[params.doors]]
+  t = 'Share one Postgres across packages'
+  d = 'Start a container or server once for the whole run'
+  u = 'blog/shared-fixtures/'
+  k = 'docker container testcontainers database db redis testmain shared fixture integration'
+[[params.doors]]
+  t = 'Move from testify/suite'
+  d = 'What the migration rewrites and what to check by hand'
+  u = 'blog/testify-migration-guide/'
+  k = 'migrate convert suite.Run SetupTest SetupSuite TearDownTest'
+[[params.doors]]
+  t = 'Run it in CI'
+  d = 'GitHub Actions, GitLab and everything else'
+  u = 'blog/gotest-in-ci/'
+  k = 'github actions gitlab pipeline junit workflow coverage annotations'
+[[params.doors]]
+  t = 'Review what a branch did to the tests'
+  d = 'Find removed and weakened checks with gotest audit'
+  u = 'blog/review-a-passing-change/'
+  k = 'audit weakened assertion mutation mutate pull request review agent ai'
+[[params.doors]]
+  t = 'Decide whether you need it'
+  d = 'Compared with testing, testify and Ginkgo, with the costs'
+  u = 'compare/'
+  k = 'ginkgo gomega vs versus alternatives comparison cost drawbacks trade-offs testo'
 
-[menus]
-  [[menus.main]]
-    name = 'Blog'
-    url = '/blog/'
-    weight = 1
-  [[menus.main]]
-    name = 'Reference'
-    url = '/reference/'
-    weight = 2
+[[params.doors]]
+  t = 'Use it in your editor'
+  d = 'VS Code has an extension; other editors run the generated functions'
+  u = 'start/#when-something-looks-wrong'
+  k = 'goland intellij neovim vim emacs jetbrains ide debug vscode gopls'

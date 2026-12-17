@@ -1,0 +1,5 @@
+{{- /* A file of evidence/, from the line that matches .from. */ -}}
+{{- $s := readFile (printf "evidence/%s" .file) -}}
+{{- with .from }}{{ $s = index (findRE (printf `(?ms)^%s.*` .) $s 1) 0 }}{{ end -}}
+{{- with .upto }}{{ $s = index (split $s .) 0 }}{{ end -}}
+{{- highlight (strings.TrimSpace $s) (default "go" .lang) "" -}}

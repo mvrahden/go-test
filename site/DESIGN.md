@@ -1,0 +1,28 @@
+# Design of the website
+
+The gopher in the control room is the one illustrated thing. Everything around it is a quiet, precise interface.
+
+## Rules
+
+- **Artwork.** `static/images/room.webp` is the scene. `.art` fades it into the page: dimmed in the dark theme, bright in the light one. It appears on the homepage, Guides, Blog and the 404 page, never inside an article. Do not redraw the gopher.
+- **Type.** Geist for words, Geist Mono for code, commands and names that appear in code. Weights 400, 500 and 600.
+- **Colour.** Tokens sit at the top of `assets/css/base.css`, once for each theme. `--accent` marks links and the current place. Green and red belong to verdicts, and a verdict always has its word beside it.
+- **Dark panels.** Code and output sit on a dark panel in both themes. Prose, tables and charts follow the theme.
+- **Sections.** On the homepage: a claim on the left, the reason on the right, one exhibit below.
+- **Width.** One column of 1216 px, gutters included. Text stays under 43 rem.
+
+## Responsive
+
+- The console, tables and panels answer to their own width with container queries, so they work wherever they stand.
+- Up to 780 px of panel width the console shows one framework at a time, as two tabs.
+- Up to 860 px of screen the scene sits above the words. A phone on its side keeps two columns.
+- Touch targets are at least 40 px high.
+- Without JavaScript all three examples and their output show, and the navigation is open.
+
+## Evidence
+
+Code and output on the homepage come from `evidence/` and `assets/evidence/`. `evidence/record.sh` records them again. The build fails when a recording no longer holds a line a page shows. Never type output by hand.
+
+## Pictures for links
+
+`layouts/partials/card.html` sets each page's title beside the scene, from `assets/og/`. `static/gopher.png` is for the project README and `static/gopher-vscode.png` for the extension; both READMEs load them from `main`, so keep the paths.

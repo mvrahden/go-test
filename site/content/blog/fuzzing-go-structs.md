@@ -1,10 +1,13 @@
 ---
-title: "Fuzzing Go Structs: Past the Fifteen Types the Engine Accepts"
+title: "Fuzzing Go structs: past the fifteen types the engine accepts"
 date: 2026-09-18
 description: "Go's fuzzing engine takes fifteen primitive types, none of them a struct. How gotest fans a struct into engine arguments and keeps seeds readable."
+desk: "Guides"
+topic: "Performance and fuzzing"
+floor: 1
+short: "Fuzz a struct, not fifteen primitive types."
 tags: ["Deep Dive"]
 keywords: ["go fuzzing struct", "go fuzz complex types", "structure aware fuzzing go", "go test fuzz struct input"]
-cta_text: "Fuzz your own types with gotest."
 ---
 
 Go's fuzzing engine accepts fifteen argument types: `string`, `[]byte`, `bool`, `int` and `uint` with their sized forms, and the two floats. That list is the entire contract of `f.Fuzz`. Your domain types are not on it.
@@ -136,4 +139,4 @@ When the bridge to your types is generated instead of hand-written, the set of t
 
 ## Further reading
 
-For what to do with what the fuzzer finds, [From Crasher to Regression Test]({{< ref "/blog/fuzz-crasher-triage" >}}) covers `triage`, `promote`, and why a re-run that produced no verdict is reported as unverified. For the suite model these targets live in — fixtures, hooks, and why `BeforeEach` runs around every fuzz execution — start with [Your First Go Test Suite in 10 Minutes]({{< ref "/blog/zero-to-suite" >}}) and [Go Test Lifecycle]({{< ref "/blog/go-test-lifecycle" >}}). The flags, session rules and rejection list are in the [Fuzzing reference](/reference/#fuzzing).
+For what to do with what the fuzzer finds, [From Crasher to Regression Test]({{< ref "/blog/fuzz-crasher-triage" >}}) covers `triage`, `promote`, and why a re-run that produced no verdict is reported as unverified. For the suite model these targets live in — fixtures, hooks, and why `BeforeEach` runs around every fuzz execution — start with [Your First Go Test Suite in 10 Minutes]({{< ref "/blog/zero-to-suite" >}}) and [Go Test Lifecycle]({{< ref "/blog/go-test-lifecycle" >}}). The flags, session rules and rejection list are in the [Fuzzing reference](../../reference/#fuzzing).

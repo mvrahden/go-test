@@ -1,10 +1,13 @@
 ---
-title: "From Crasher to Regression Test: Triaging Go Fuzz Failures"
+title: "From crasher to regression test: triaging Go fuzz failures"
 date: 2026-09-20
 description: "A Go fuzz session found something. What the corpus file is, how to re-run it, why an unverified re-run proves nothing, and how to promote it to a seed."
+desk: "Guides"
+topic: "Performance and fuzzing"
+floor: 2
+short: "Turn a crasher into a test that stays."
 tags: ["Workflow"]
 keywords: ["go fuzz crasher", "reproduce go fuzz failure", "go fuzz testdata corpus", "go fuzz regression test"]
-cta_text: "Turn your next crasher into a regression test."
 ---
 
 A fuzz session ends with a line like this:
@@ -159,4 +162,4 @@ Step four is the point of the whole exercise. The pull request that fixes the bu
 
 ## Further reading
 
-For why a struct-typed target's corpus arrives as separate leaves — and why seeds do not — see [Fuzzing Go Structs]({{< ref "/blog/fuzzing-go-structs" >}}). For the CI wiring around this, including summaries and annotations, see [Go Tests in GitHub Actions]({{< ref "/blog/gotest-in-ci" >}}). The commands, flags and exit codes are in the [Fuzzing reference](/reference/#fuzzing).
+For why a struct-typed target's corpus arrives as separate leaves — and why seeds do not — see [Fuzzing Go Structs]({{< ref "/blog/fuzzing-go-structs" >}}). For the CI wiring around this, including summaries and annotations, see [Go Tests in GitHub Actions]({{< ref "/blog/gotest-in-ci" >}}). The commands, flags and exit codes are in the [Fuzzing reference](../../reference/#fuzzing).

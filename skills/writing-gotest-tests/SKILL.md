@@ -47,7 +47,8 @@ needs that release; skip it on older ones.
 
 ## The Two Runners — a complete run is BOTH commands
 
-`go test` ignores gotest suites (signature incompatibility, by design).
+A suite runs through a `func Test*` harness that `gotest` generates for each
+run; `go test` without it finds no suites and can still say `ok`.
 `gotest` runs suites and never runs stdlib tests — it prints a stderr
 `note: N stdlib test(s) … not run` when it skips them (and `[no suites]`
 for a package holding nothing else). Running only one command silently

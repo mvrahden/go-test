@@ -2,15 +2,17 @@
 title: "Migrating from `testify/suite` to gotest"
 date: 2026-07-10
 description: "A practical guide to migrating Go test suites from testify/suite to gotest: before-and-after examples, automated migration, and what needs manual review."
+desk: "Guides"
+topic: "Tools and migration"
+floor: 1
+short: "What the tool rewrites and what you check by hand."
 tags: ["Migration"]
 keywords: ["migrate from testify", "testify suite alternative", "testify to gotest", "gotest migrate", "go test suite migration"]
-cta_text: "Run gotest migrate on your first testify suite today."
-cta_command: "gotest migrate ./..."
 howto:
   name: "Migrate a testify/suite codebase to gotest"
   steps:
     - name: "Start from a clean tree"
-      text: "Commit or stash first — the tool rewrites files in place, so git diff is your preview and git checkout your undo."
+      text: "Start with a clean branch and preview the changes with go tool gotest migrate --dry-run ./pkg/user."
     - name: "Migrate one package"
       text: "Run gotest migrate ./pkg/user on a package with a few well-understood suites and verify the tests still pass."
     - name: "Resolve manual-review TODOs"
@@ -28,7 +30,7 @@ aliases: ["/blog/testify-migration-guide.html"]
 
 `testify/suite` is the most widely used Go test suite framework, and for good reason. It gives you struct-based test grouping and lifecycle hooks on top of the standard library. Many teams have hundreds of suites built on it. This guide is for teams that have decided to try gotest alongside or in place of those suites.
 
-> This is not a case for why you should migrate. If you're still evaluating, [Why Go's testing Package Needs a Suite Layer]({{< ref "/blog/why-gotest" >}}) and [Code Generation vs Reflection in Go Test Frameworks]({{< ref "/blog/code-generation-not-reflection" >}}) cover the design differences. This post assumes you've already decided to give it a try. If you're starting fresh rather than migrating, [Your First Go Test Suite in 10 Minutes]({{< ref "/blog/zero-to-suite" >}}) is the better entry point.
+> [Compare the costs](https://github.com/mvrahden/go-test#what-it-costs) before converting a package. Start with a dry run on a clean branch.
 
 ## What won't migrate automatically
 
@@ -181,21 +183,18 @@ Once a suite is migrated, several things change beyond the syntax:
 - **BDD structure.** Test methods can use `t.When()` and `t.It()` to create labeled subtests. Combined with `gotest spec`, your test hierarchy renders as a behavioral specification. [More on BDD-style tests.]({{< ref "/blog/readable-tests-with-bdd" >}})
 - **Process isolation.** Each suite runs as a separate OS process. A panicking test in one suite cannot crash another. Suite-level parallelism is safe by default.
 - **Fixtures.** gotest's fixture system supports dependency DAGs, cross-package sharing via serialization, and automatic lifecycle management. [More on fixtures]({{< ref "/blog/test-fixtures-in-go" >}}), and [Advanced Go Test Fixtures]({{< ref "/blog/advanced-fixture-patterns" >}}) for the DAG and sharing patterns.
-- **No runtime dependency.** The `gotest` package has zero transitive dependencies beyond the standard library. The code generator runs at build time. What executes at test time is standard `go test`.
+- **Runtime dependencies.** The generated code calls gotest’s runtime, which uses only the standard library and gotest itself. The gotest runner starts a process per suite.
 
 ## Running the migration tool
 
-`gotest migrate` automates the mechanical parts of this transformation. Point it at your packages and it rewrites the source files in place:
+Start from a clean branch and [add the tool]({{< ref "/start" >}}) first. Pick a package and record its current result.
 
 ```sh
-# migrate all packages
-$ gotest migrate ./...
-
-# migrate a specific package
-$ gotest migrate ./pkg/user
+go test ./pkg/user
+go tool gotest migrate --dry-run ./pkg/user
 ```
 
-`--dry-run` prints the diff of every edit without writing anything. Otherwise the tool writes rewritten files directly, so run it on a clean git tree and use `git diff` to review every change (and `git checkout` to back out). The module needs gotest as a dependency first (`go get -tool github.com/mvrahden/go-test/cmd/gotest@<version>`): the migrated imports resolve through it.
+Read the proposed diff. Check hook order, assertions and helper calls. To apply the conversion, run `go tool gotest migrate ./pkg/user`. Inspect `git diff`, resolve every marker and run both `go test ./pkg/user` and `go tool gotest ./pkg/user`.
 
 The tool performs an AST-level transformation, not a text find-and-replace. It type-checks your test packages, identifies testify/suite patterns, and rewrites them while preserving comments, formatting, and non-suite code in the same file. A package is migrated as a whole: hooks, test methods and helpers are converted in whichever test file declares them, not only in the file that declares the suite struct. Test files behind a `//go:build` tag are checked in a build with that tag; a file only another OS builds is refused, so run the tool on each platform whose test files differ.
 
@@ -256,7 +255,7 @@ Another difference: gotest assertions are generic. `gotest.Equal[V any](t, expec
 You don't have to migrate everything at once. gotest suites and `func Test*` functions coexist in the same package. A practical approach for larger codebases:
 
 1. **Start with one package.** Pick a package with a few well-understood suites. Run `gotest migrate ./pkg/user` and verify the tests pass.
-1. **Run both side by side.** Unmigrated packages keep using testify under `go test`. Migrated suites run under `gotest` — the two runners partition the work and ignore each other's tests, so a complete run is both commands: `go test ./...` for the stdlib/testify half, `gotest ./...` for the suites.
+1. **Run both side by side.** Unmigrated packages keep using testify under `go test`. Migrated suites run through the harness `gotest` generates — the two runners partition the work and ignore each other's tests, so a complete run is both commands: `go test ./...` for the stdlib/testify half, `gotest ./...` for the suites.
 1. **Migrate package by package.** There's no deadline. Each package is independent. A half-migrated codebase works fine.
 1. **Remove testify when ready.** Once the last suite is migrated, drop the `testify` dependency from `go.mod`.
 

@@ -1,4 +1,4 @@
 ---
-title: "Blog"
-description: "Articles on Go testing patterns, test suite design, and specification-driven development. From the makers of gotest."
+title: "Go Testing Journal"
+description: "Research on how Go projects test, engineering case studies and a look inside the gotest runner."
 ---

@@ -1,0 +1,8 @@
+{{- /* The picture a shared link shows: the page's title beside the scene.
+       The title goes on a panel of its own, so it wraps before the artwork. */ -}}
+{{- $base := resources.Get "og/card.png" }}{{ $font := resources.Get "og/geist-600.ttf" -}}
+{{- $title := cond .IsHome "Your agent says the tests pass. Look closer." (.Title | markdownify | plainify | htmlUnescape) -}}
+{{- $size := cond (gt (len $title) 52) 46 (cond (gt (len $title) 34) 52 60) -}}
+{{- $panel := (resources.Get "og/panel.png") | images.Filter (images.Text $title (dict "color" "#eaf1f7" "size" $size "linespacing" 10 "x" 56 "y" 315 "aligny" "center" "font" $font)) -}}
+{{- $card := $base | images.Filter (images.Overlay $panel 0 0) -}}
+{{- return $card -}}

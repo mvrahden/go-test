@@ -1,15 +1,18 @@
 ---
-title: "Advanced Go Test Fixtures: Composition, Containers, Config"
+title: "Compose fixtures and isolate their data"
 date: 2026-07-20
 description: "Go test fixture patterns at scale: composition, container-backed fixtures, per-test isolation, thread-safe state, and per-environment configuration."
+desk: "Guides"
+topic: "Setup and isolation"
+floor: 4
+short: "Layer fixtures and keep the data of each test apart."
 tags: ["Deep Dive"]
 keywords: ["go test fixtures", "testcontainers go", "go fixture composition", "go test per-test isolation"]
-cta_text: "Compose your first fixture DAG."
 ---
 
 A single fixture gets you started: start a thing, stop a thing, point your tests at it. Real projects need more. Fixtures that compose into dependency graphs, containers that survive flaky startup, per-test isolation that keeps parallel tests from stepping on each other, and configuration that adapts to each environment. These are the patterns that emerge when fixtures grow beyond a single struct with two hooks.
 
-If you are new to gotest fixtures, [Test Fixtures in Go]({{< ref "/blog/test-fixtures-in-go" >}}) covers the fundamentals: struct types with lifecycle hooks, automatic dependency resolution, DAG-based ordering. [Sharing Test Fixtures Across Go Packages]({{< ref "/blog/shared-fixtures" >}}) covers cross-package sharing through JSON state transfer and subprocess lifecycle management. This post assumes you have built your first fixture.
+If you are new to gotest fixtures, [Test Fixtures in Go]({{< ref "/blog/test-fixtures-in-go" >}}) covers the fundamentals: struct types with lifecycle hooks, automatic dependency resolution, DAG-based ordering. [Sharing Test Fixtures Across Go Packages]({{< ref "/blog/shared-fixtures" >}}) covers cross-package sharing through JSON state transfer and subprocess lifecycle management.
 
 ## Fixture composition
 
@@ -35,12 +38,11 @@ The key insight: `f.DB` and `f.Cache` are fully initialized by the time `Service
 This scales to deeper graphs. Consider a three-level composition:
 
 ```diagram
-DatabaseFixture ──┐
-                   ├── ServiceFixture
-CacheFixture ─────┘        │
-                      ┌────┘
-                      ├── APITestSuite
-                      └── WorkerTestSuite
+DatabaseFixture ─┐
+                 ├── ServiceFixture
+CacheFixture ────┘     │
+                       ├── APITestSuite
+                       └── WorkerTestSuite
 ```
 
 Multiple suites can reference the same fixture graph. Each suite runs in its own test process, so each suite constructs its own instances and pays its own `BeforeAll` — `APITestSuite` and `WorkerTestSuite` each get a `ServiceFixture` wired to its own `DatabaseFixture` and `CacheFixture`. The wiring is declared once and there is no coordination code; when the setup cost must be paid once for the whole run, promote the fixture to a `SharedFixture`.
