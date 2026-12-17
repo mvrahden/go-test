@@ -3,6 +3,8 @@
    A verdict is always a word, never only a colour. */
 @font-face{font-family:Sans;src:url("../fonts/geist.woff2") format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:Mono;src:url("../fonts/geist-mono.woff2") format("woff2");font-weight:100 900;font-display:swap}
+/* Arrows and box drawing, as wide as the letters: a fallback font's are not. */
+@font-face{font-family:Mono;src:url("../fonts/geist-mono-lines.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+2190-2193,U+2500-257F}
 :root{
   color-scheme:light dark;
   --bg:#fff;--bg2:#f6f8fb;--card:#fff;--text:#0c1722;--soft:#51606f;--faint:#5f6e7b;--line:#0c172217;--line2:#0c17222b;
