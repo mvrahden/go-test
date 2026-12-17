@@ -46,7 +46,7 @@ There are newer choices too. [Testo](https://github.com/ozontech/testo) has stru
 
 **A generated harness.** `go test` runs `func TestX`, and a suite gets its one from gotest. `go tool gotest` generates it for each run and leaves nothing in your tree. Without it `go test` finds no suites and still says `ok`. So while a module has both kinds of test you run `go test ./...` and `go tool gotest ./...`, locally, in hooks and in CI.
 
-**Every suite runs every time.** Builds are cached, results are not. While you iterate, `go tool gotest --changed ./...` skips packages that passed in your last run and whose source and `testdata` are unchanged. It does not notice environment variables or other files a test reads, so run everything before you merge.
+**Every suite runs every time.** Builds are cached, results are not. While you iterate, `go tool gotest --changed ./...` skips packages that passed and whose source and `testdata` are unchanged. From v1.44 it also notices when an environment variable or a file in the module that a test read has changed; v1.43 does not. No version sees a database, the network or files outside the module, so run everything before you merge.
 
 **Processes take time to start.** {{< timing >}} Package initialization and `TestMain` run once per suite. Measure your own, especially where a virus scanner inspects new binaries.
 

@@ -1204,7 +1204,7 @@ Inputs, outputs, the event stream, the fuzz and bench steps and the coverage bad
 ```bash
 gotest ./... -v -race          # generate overlays and run tests (default)
 gotest --failed               # rerun only what the last run here failed
-gotest --changed ./...        # skip the packages that passed and whose source is unchanged
+gotest --changed ./...        # skip the packages that passed and did not change since
 gotest runs                    # list the runs made here, and what is still current
 gotest bench ./...             # run BenchmarkX suite methods, serially
 gotest fuzz ./... --for=5m     # run FuzzX suite methods, budgeted
