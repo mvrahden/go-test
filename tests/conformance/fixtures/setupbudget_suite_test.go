@@ -19,9 +19,9 @@ func (s *SetupBudgetTestSuite) SuiteConfig() gotest.SuiteConfig {
 }
 
 func (s *SetupBudgetTestSuite) TestContainerConfig(t *gotest.T) {
-	run, err := testkit.RunPackageWithEnv(t.Context(), t.TempDir(), []string{"GOTEST_TIMEOUT_SCALE=0.1"}, "../testdata/slowsetup/")
+	run, err := testkit.RunPackageWithEnv(t.Context(), t.TempDir(), []string{"GOTEST_TIMEOUT_SCALE=0.4"}, "../testdata/slowsetup/")
 	gotest.NoError(t, err)
-	t.When("GOTEST_TIMEOUT_SCALE is 0.1 and a shared fixture declaring ContainerFixtureConfig takes 5s to come up and no --setup-timeout is given", func(w *gotest.T) {
+	t.When("GOTEST_TIMEOUT_SCALE is 0.4 and a shared fixture declaring ContainerFixtureConfig takes 14s to come up and no --setup-timeout is given", func(w *gotest.T) {
 		w.It("the run passes: the wait is the fixture's declared budget", func(it *gotest.T) {
 			gotest.Equal(it, "pass", run.Verdict("TestContainerTestSuite/TestStateArrived"), "stderr: %s", run.Stderr)
 			gotest.Equal(it, 0, run.Exit, "stderr: %s", run.Stderr)

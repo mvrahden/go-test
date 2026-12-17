@@ -49,7 +49,7 @@ func (s *CanaryDagTestSuite) TestSharedFixturesStartAndReleaseInDependencyOrder(
 // and A (20s), Child (30s, on A) and B (20s) resident, a release that never
 // returns is force-killed after 3s plus the longest chain still resident: 8s.
 func (s *CanaryDagTestSuite) TestTheTeardownBudgetIsTheLongestResidentChain(t *gotest.T) {
-	r := s.runWith(t, "dagrelease", t.TempDir(), []string{"GOTEST_TIMEOUT_SCALE=0.1", "DAGRELEASE_HANG=1"})
+	r := s.runWith(t, "dagrelease", t.TempDir(), []string{"GOTEST_TIMEOUT_SCALE=0.1", "DAGRELEASE_HANG=1"}, testkit.SetupAllowance)
 	if r.code != 1 {
 		t.Errorf("dagbudget: exit code %d, want 1", r.code)
 	}

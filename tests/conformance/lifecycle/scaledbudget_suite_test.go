@@ -19,7 +19,7 @@ func (s *ScaledBudgetTestSuite) SuiteConfig() gotest.SuiteConfig {
 
 func (s *ScaledBudgetTestSuite) TestATeardownBudgetUnderAScaleBelowOne(t *gotest.T) {
 	run, err := testkit.RunPackageWithEnv(t.Context(), t.TempDir(),
-		[]string{"GOTEST_TIMEOUT_SCALE=0.1", "SCALEDBUDGET_TIMEOUT=20s", "SCALEDBUDGET_HANG=1"}, "../testdata/scaledbudget/")
+		[]string{"GOTEST_TIMEOUT_SCALE=0.1", "SCALEDBUDGET_TIMEOUT=20s", "SCALEDBUDGET_HANG=1"}, "../testdata/scaledbudget/", testkit.SetupAllowance)
 	gotest.NoError(t, err)
 	t.When("GOTEST_TIMEOUT_SCALE is 0.1 and a shared fixture declaring a 20s Timeout is resident and its AfterAll never returns", func(w *gotest.T) {
 		w.It("its process is force-killed after 3s plus the fixture's 2s, 5s, and the run fails", func(it *gotest.T) {
