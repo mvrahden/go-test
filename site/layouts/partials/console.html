@@ -9,7 +9,7 @@
     "l" "FAIL" "lpick" $fails "r" "ok" "rpick" (slice "^ok" "^gotest: PASS")) -}}
 <div class="console" id="tour">
   <div class="bar"><fieldset class="tabs" aria-label="Example">{{ range $i, $c := $cases }}<label><input type="radio" name="case" value="{{ $i }}"{{ if not $i }} checked{{ end }}><span>{{ .name }}</span></label>{{ end }}</fieldset>
-    <button class="fire" type="button"><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M0 0l10 6-10 6z" fill="currentColor"/></svg>Run tests</button></div>
+    <button class="fire" type="button"><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M0 0l10 6-10 6z" fill="currentColor"/></svg>Show results</button></div>
   <fieldset class="pane" aria-label="Show"><label><input type="radio" name="pane" value="l" checked><span>testify/suite<em class="chip"></em></span></label><label><input type="radio" name="pane" value="r"><span>gotest<em class="chip"></em></span></label></fieldset>
   <div class="panels" data-p="l">
   {{- range $i, $c := $cases }}
@@ -20,5 +20,5 @@
       <div class="res">{{ with .told }}<em>{{ . }}</em>{{ else }}<code>$ go tool gotest {{ .flag }}./{{ .dir }}/gotest</code>{{ end }}<pre>{{ partial "lines.html" (dict "file" (printf "%s-gotest" .dir) "pick" .rpick "class" (cond (eq .r "ok") "ok" "no")) }}</pre></div></div>
   </div></div>{{ end }}
   </div>
-  <p class="why" role="status">The same tests, written for both. Run them.</p>
+  <p class="why" role="status">Choose an example to compare the recorded results.</p>
 </div>

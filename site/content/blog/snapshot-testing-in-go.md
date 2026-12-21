@@ -1,11 +1,11 @@
 ---
 title: "Snapshot testing in Go"
 date: 2026-07-17
-description: "Snapshot testing in Go without boilerplate: gotest.MatchSnapshot stores golden files, diffs on mismatch, works in parallel tests, and is read-only in CI."
+description: "Save expected output in a golden file, inspect the diff when it changes and update the snapshot after review."
 desk: "Guides"
 topic: "Writing tests"
 floor: 5
-short: "Golden files that are kept, compared and updated for you."
+short: "Compare output with a golden file and review changes before updating it."
 tags: ["Patterns"]
 keywords: ["snapshot testing go", "golden files go", "go test golden file", "gotest matchsnapshot"]
 ---

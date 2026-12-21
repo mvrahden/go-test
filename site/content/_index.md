@@ -1,4 +1,4 @@
 ---
 title: "gotest"
-description: "A test-suite framework and runner for Go. It names passes that checked nothing and tells your agent when it removed, skipped or emptied a test."
+description: "A test-suite framework and runner for Go. See which tests a branch changed or removed and which passed without recording an assertion."
 ---

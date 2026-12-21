@@ -11,7 +11,7 @@ enableGitInfo = true
 
 [params]
   description = 'Go test suites for working with coding agents'
-  tagline = 'gotest is a test-suite framework and runner for Go. It names passes that checked nothing and tells your agent when it removed, skipped or emptied a test.'
+  tagline = 'gotest is a test-suite framework and runner for Go. See which tests a branch changed or removed and which passed without recording an assertion.'
   gaID = 'G-7WHJ67Z1J0'
   repoURL = 'https://github.com/mvrahden/go-test'
   module = 'github.com/mvrahden/go-test'
@@ -82,7 +82,7 @@ enableGitInfo = true
   u = 'start/'
   k = 'install setup quickstart tutorial getting started hello'
 [[params.doors]]
-  t = 'Share one Postgres across packages'
+  t = 'Share a PostgreSQL server across packages'
   d = 'Start a container or server once for the whole run'
   u = 'blog/shared-fixtures/'
   k = 'docker container testcontainers database db redis testmain shared fixture integration'

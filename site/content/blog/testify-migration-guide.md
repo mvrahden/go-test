@@ -1,7 +1,7 @@
 ---
 title: "Migrating from `testify/suite` to gotest"
 date: 2026-07-10
-description: "A practical guide to migrating Go test suites from testify/suite to gotest: before-and-after examples, automated migration, and what needs manual review."
+description: "Preview the changes to a testify suite, review the cases that need your judgment and migrate one package at a time."
 desk: "Guides"
 topic: "Tools and migration"
 floor: 1
@@ -26,11 +26,13 @@ howto:
 aliases: ["/blog/testify-migration-guide.html"]
 ---
 
-`gotest migrate ./...` rewrites most of a testify/suite codebase automatically: struct renames, lifecycle hooks, assertion calls, imports, and the `suite.Run` boilerplate. The catch is a handful of patterns it can't convert safely and leaves for manual review. This guide shows what the tool converts, what it leaves for you, and how to migrate package by package without breaking the rest of the codebase.
+On a clean branch, preview the changes to your testify suites:
 
-`testify/suite` is the most widely used Go test suite framework, and for good reason. It gives you struct-based test grouping and lifecycle hooks on top of the standard library. Many teams have hundreds of suites built on it. This guide is for teams that have decided to try gotest alongside or in place of those suites.
+```sh
+go tool gotest migrate --dry-run ./...
+```
 
-> [Compare the costs](https://github.com/mvrahden/go-test#what-it-costs) before converting a package. Start with a dry run on a clean branch.
+Look at the proposed edits to suite names, hooks and assertions. Where the tool needs your judgment, it leaves a `TODO(gotest-migrate)` comment. [Compare the costs](../../compare/) before choosing a package to migrate.
 
 ## What won't migrate automatically
 
