@@ -1,6 +1,6 @@
 {{ define "main" }}
 <main id="content">
-<section class="head hub"><div class="art" aria-hidden="true"></div><div class="wrap"><h1>Guides</h1><p>Each subject starts with the guide to read first. <a href="{{ "start/" | relURL }}">Never run gotest before?</a></p></div></section>
+<section class="head hub"><div class="art" aria-hidden="true"></div><div class="wrap"><h1>Guides</h1><p>New to gotest? <a href="{{ "start/" | relURL }}">Write and run your first suite in five minutes.</a></p></div></section>
 <div class="wrap">
   {{ range .Site.Params.topics }}
   <section class="shelf" aria-labelledby="{{ .title | urlize }}">

@@ -5,7 +5,7 @@
   // The console: pick an example, run it. On a narrow screen one framework shows at a time.
   const tour = $('#tour'), why = $('.why', tour), panels = $('.panels', tour), cases = $$('.case', tour);
   const pane = side => { panels.dataset.p = side; $(`[name=pane][value=${side}]`, tour).checked = true; };
-  const rest = () => { tour.classList.remove('ran'); why.textContent = 'The same tests, written for both. Run them.'; };
+  const rest = () => { tour.classList.remove('ran'); why.textContent = 'Choose an example to compare the recorded results.'; };
   for (const input of $$('[name=case]', tour)) {
     const show = () => { if (input.checked) cases.forEach((c, i) => c.classList.toggle('on', i === +input.value)); };
     input.addEventListener('change', () => { show(); rest(); });

@@ -1,7 +1,7 @@
 ---
 title: "Contract testing Go interfaces with generic test suites"
 date: 2026-07-21
-description: "Go interface contract testing with generics: define the contract in one test suite, instantiate it for every implementation, and catch drift as it happens."
+description: "Run the same Get, Put and Delete checks against each storage implementation using a generic Go test suite."
 desk: "Guides"
 topic: "Writing tests"
 floor: 6

@@ -1,5 +1,5 @@
 ---
-title: "Is it for you?"
+title: "When to choose gotest for Go tests"
 description: "gotest compared with Go's testing package, testify/suite and Ginkgo: what each runs, shares and reports, and what gotest costs you."
 lead: "gotest earns its place when suites share expensive setup, or when you need to know what a pass was worth. For many packages `go test` is enough."
 page: compare
@@ -15,7 +15,9 @@ Keep Ginkgo if your team likes writing specs as nested closures. It is mature, a
 
 Keep a database from Docker Compose if a long-running server with one template database per test already serves you. [pgtestdb](https://github.com/peterldowns/pgtestdb) does this well and needs no new runner.
 
-## Move in
+<a id="move-in"></a>
+
+## When a suite runner helps
 
 **Your testify suites should run in parallel.** testify's `suite` [does not support parallel tests](https://github.com/stretchr/testify#suite-package). Its maintainer [says it will not be fixed in v1](https://github.com/stretchr/testify/issues/187#issuecomment-2114844911) and recommends building a parallel suite package elsewhere. In gotest you turn it on per suite, and `BeforeEach` gives each test its own context.
 
@@ -31,7 +33,7 @@ Keep a database from Docker Compose if a long-running server with one template d
 |---|---|---|---|---|
 | **Runs under `go test`** | suites: **once the harness is generated**, not with shared fixtures; assertions: yes | yes | yes | yes, its CLI is optional |
 | **A test is** | a method, on a plain struct | a function | a method, on a struct that embeds `suite.Suite` | a closure |
-| **Has a process for itself** | each suite | each package | each package | each package, or N workers with `-p` |
+| **Process isolation** | each suite | each package | each package | each package, or N workers with `-p` |
 | **Parallel inside a suite** | opt-in; `BeforeEach` gives each test its own context | `t.Parallel` | not supported | across worker processes |
 | **One resource for many packages** | shared fixture | nothing built in | nothing built in | not in its documentation |
 | **Unchanged packages** | run again | cached result | cached result | cached result under `go test`; its CLI runs them again |

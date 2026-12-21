@@ -1,11 +1,11 @@
 ---
 title: "From crasher to regression test: triaging Go fuzz failures"
 date: 2026-09-20
-description: "A Go fuzz session found something. What the corpus file is, how to re-run it, why an unverified re-run proves nothing, and how to promote it to a seed."
+description: "Replay the input that failed, check whether it still triggers the bug and keep it as a regression seed."
 desk: "Guides"
 topic: "Performance and fuzzing"
 floor: 2
-short: "Turn a crasher into a test that stays."
+short: "Replay a failing input and keep it as a regression seed."
 tags: ["Workflow"]
 keywords: ["go fuzz crasher", "reproduce go fuzz failure", "go fuzz testdata corpus", "go fuzz regression test"]
 ---

@@ -5,7 +5,7 @@ lead: "Write one suite, run it, then break it on purpose. You need Go 1.26 or ne
 page: start
 ---
 
-Working in a module that already has tests? The first three steps are the same there, except `go mod init`. Read [add it to your own module](#add-it-to-your-own-module) before you commit.
+Working in a module that already has tests? From the module root, run only the `go get` command in step 1, then continue with step 2. Read [add it to your own module](#add-it-to-your-own-module) before you commit.
 
 <a id="1-create-a-module"></a><a id="try-it-without-changing-your-project"></a>
 
