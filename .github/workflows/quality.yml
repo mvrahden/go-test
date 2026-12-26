@@ -36,13 +36,13 @@ jobs:
         id: golangci
         run: echo "version=$(make -s golangci-version)" >> "$GITHUB_OUTPUT"
       - name: Lint
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           version: ${{ steps.golangci.outputs.version }}
           install-mode: goinstall
           args: --allow-parallel-runners ./... ./examples/...
       - name: Lint (windows)
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         env:
           GOOS: windows
         with:
@@ -50,7 +50,7 @@ jobs:
           install-mode: none
           args: --allow-parallel-runners ./... ./examples/...
       - name: Lint (darwin)
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         env:
           GOOS: darwin
         with:
@@ -63,7 +63,7 @@ jobs:
         run: make runtime-compat
       - name: Golangci plugin module
         run: make lint-plugin
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
       - name: OpenSpec validate
