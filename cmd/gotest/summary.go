@@ -200,7 +200,7 @@ func runSummaryFromInput(input, format, output, coverageProfile string, noColor,
 	}
 	defer closeInput()
 
-	events, err := gotestspec.ParseEvents(r)
+	events, digest, err := replayEvents(r, checkFresh)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "FAIL: parsing test events: %s\n", err)
 		return 2
@@ -208,7 +208,7 @@ func runSummaryFromInput(input, format, output, coverageProfile string, noColor,
 
 	tree := gotestspec.BuildTree(events, gotestspec.WithDeclarations(declarationsForStream(events, nil)))
 	if checkFresh {
-		if err := markFreshness(context.Background(), tree, events); err != nil {
+		if err := markReplayFreshness(context.Background(), tree, events, digest); err != nil {
 			fmt.Fprintf(os.Stderr, "FAIL: %s\n", err)
 			return 2
 		}

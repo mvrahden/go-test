@@ -325,7 +325,7 @@ func runSpecFromInput(input, format, output string, noColor, renderOnly, checkFr
 	}
 	defer closeInput()
 
-	events, err := gotestspec.ParseEvents(r)
+	events, digest, err := replayEvents(r, checkFresh)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "FAIL: parsing test events: %s\n", err)
 		return 2
@@ -340,7 +340,7 @@ func runSpecFromInput(input, format, output string, noColor, renderOnly, checkFr
 		return 2
 	}
 	if checkFresh {
-		if err := markFreshness(context.Background(), tree, events); err != nil {
+		if err := markReplayFreshness(context.Background(), tree, events, digest); err != nil {
 			fmt.Fprintf(os.Stderr, "FAIL: %s\n", err)
 			return 2
 		}

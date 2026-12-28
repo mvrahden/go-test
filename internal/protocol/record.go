@@ -21,6 +21,8 @@ type RunRecord struct {
 	// the stream kept gzipped beside the record, or the stream an import
 	// read.
 	EventsFile string `json:"EventsFile,omitempty"`
+	// StreamDigest identifies the stream body in the local record only.
+	StreamDigest string `json:"StreamDigest,omitempty"`
 	// Imported marks a record read from a saved stream, not left by a run.
 	Imported bool `json:"Imported,omitempty"`
 }

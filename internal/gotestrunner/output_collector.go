@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"hash"
 	"io"
 	"maps"
 	"os"
@@ -692,7 +693,7 @@ func (c *OutputCollector) jsonTarget() io.Writer {
 		if c.events != nil {
 			w = io.MultiWriter(w, c.events)
 		}
-		c.starts = &startWriter{w: w, started: map[string]bool{}, gate: c.gate, runLevel: c.runLevel, inputs: c.inputs}
+		c.starts = &startWriter{w: w, body: w, started: map[string]bool{}, gate: c.gate, runLevel: c.runLevel, inputs: c.inputs}
 		if c.manifest != nil {
 			c.starts.open(c.manifest)
 		}
@@ -709,6 +710,8 @@ func (c *OutputCollector) jsonTarget() io.Writer {
 // comes before or after it, never between stdout and the events file.
 type startWriter struct {
 	w       io.Writer
+	body    io.Writer // the stream before its closing event
+	digest  hash.Hash // also receives body for a run with a manifest
 	buf     []byte
 	started map[string]bool
 	gate    *writeGate
@@ -775,12 +778,12 @@ func (s *startWriter) writeLine(line []byte) {
 			if s.runLevel[ev.Package] {
 				start["RunLevel"] = true
 			}
-			writeJSONLine(s.w, start)
+			writeJSONLine(s.body, start)
 		case ev.Action == "start":
 			return
 		}
 	}
-	_, _ = s.w.Write(line)
+	_, _ = s.body.Write(line)
 }
 
 func isVerdict(action string) bool {

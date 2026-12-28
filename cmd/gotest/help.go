@@ -320,7 +320,7 @@ Flags:
   --render-only           With --input, exit 0 on a failing or incomplete
                           stream: report whether rendering succeeded, not the
                           test verdict
-  --check-fresh           With --input, mark the packages changed since the run stale
+  --check-fresh           With --input, check source freshness and local pass reuse
   --stamp                 With --input, write the stream back with each test
                           event placed as gotest -json places it, instead of
                           rendering it: for a stream of an older gotest or of
@@ -423,7 +423,7 @@ Flags:
   --render-only           With --input, exit 0 on a failing or incomplete
                           stream: report whether rendering succeeded, not the
                           test verdict
-  --check-fresh           With --input, mark the packages changed since the run stale
+  --check-fresh           With --input, check source freshness and local pass reuse
   --no-color              Disable ANSI color codes
   --github                GitHub CI mode: emit annotations and step summary
                           (auto-detected via $GITHUB_ACTIONS)
@@ -1104,7 +1104,7 @@ Lists the runs made in the working directory, newest first, from the
 records each run keeps in the gotest cache: when, its exit code, its
 commit, agent and arguments, and how many of its packages are current
 (their input hash is the working tree's now), stale or unknown (no hash).
-Shows each suite's scope.
+Shows each suite's scope and whether a previous pass is locally reusable.
 The newest 50 records are kept, none longer than 30 days.
 
 Flags:

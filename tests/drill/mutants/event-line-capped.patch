@@ -4,13 +4,13 @@ Expect: ^FAIL .*conformance/spec SpecLongLine / ALineLongerThanAMebibyte / when 
 Clause: when a saved stream holds an event line longer than a mebibyte → spec renders the stream, the long line's test with its verdict
 --- a/internal/gotestspec/event.go
 +++ b/internal/gotestspec/event.go
-@@ -65,6 +65,9 @@
+@@ -91,6 +91,9 @@
+ 		if err != nil && err != io.EOF {
  			return events, err
  		}
- 		line = bytes.TrimRight(line, "\r\n")
-+		if len(line) > 1<<20 {
++		if len(bytes.TrimRight(line, "\r\n")) > 1<<20 {
 +			return events, bufio.ErrTooLong
 +		}
- 		if len(line) > 0 {
+ 		var closing bool
+ 		if trimmed := bytes.TrimRight(line, "\r\n"); len(trimmed) > 0 {
  			var ev TestEvent
- 			if json.Unmarshal(line, &ev) == nil {

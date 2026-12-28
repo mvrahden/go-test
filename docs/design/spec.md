@@ -162,7 +162,7 @@ gotest [subcommand] [packages...] [go-test-flags...] [--gotest-flags...]
 | `--coverage=<path>` | Coverage profile path for the `summary` subcommand; for `audit`, the profile the unproven lines are read from ([Unproven lines](../../specs/audit/spec.md#requirement-unproven-lines)) |
 | `--badge=<path>` | Write a self-contained coverage badge SVG (`summary`); adds `-coverprofile` when neither the caller nor `--min` did |
 | `--render-only` | With `--input`, exit 0 on a failing or incomplete stream: the code reports whether rendering succeeded, not whether the tests passed |
-| `--check-fresh` | With `--input`, mark each package current, stale or unknown by its verdict's input hash against the working tree (`spec`, `summary`); changes no exit code ([Checking a stream against the tree](../../specs/cli/spec.md#requirement-checking-a-stream-against-the-tree)) |
+| `--check-fresh` | Review a stream against the working tree in `spec` or `summary`. See [source freshness](../../specs/cli/spec.md#requirement-checking-a-stream-against-the-tree) and [local reuse](../../specs/cli/spec.md#requirement-reusing-a-historical-pass-locally). |
 | `--import=<file>` | Keep the run a saved `-json` stream holds among the working directory's run records (`runs`) ([Importing a run](../../specs/cli/spec.md#requirement-importing-a-run)) |
 | `--stamp` | With `--input`, write the stream back with each test event placed as `gotest -json` places it, instead of rendering it (`spec`) |
 | `--static` | Render the specification from source without running the suites (`spec`); nodes carry no verdict, and methods whose behaviors depend on runtime values are reported as incomplete on stderr |

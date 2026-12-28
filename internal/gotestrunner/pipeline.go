@@ -138,6 +138,9 @@ func bookNoSuites(c *OutputCollector, overlay *OverlayResult, noSuite, order []s
 type PipelineResult struct {
 	ExitCode     int
 	CapturedJSON []byte
+	// StreamDigest identifies the bytes written before the closing event,
+	// whose timing can vary between copies kept and printed.
+	StreamDigest string
 	// Groups is what each named group that ran took, by name.
 	Groups []GroupRun
 	// CompileSpan runs from the compile stage's start to its last outcome;

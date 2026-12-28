@@ -1140,6 +1140,14 @@ A test run SHALL record wrapper scope and reason in the closing event's `Result.
 - **WHEN** spec and summary render a passing stream whose run holds no suite scopes
 - **THEN** they show unknown suite scope
 
+### Requirement: Reusing a historical pass locally
+Spec and summary with --input and --check-fresh, and runs, SHALL report local reuse separately from source freshness. Local passes SHALL use --changed's scope, mode and observed-input rules. Reuse without a matching local record SHALL be unavailable. A pass that cannot be reused SHALL explain why and give a package rerun command with the recorded build flags. Checks SHALL preserve exit codes. Portable events SHALL carry no local observations.
+
+#### Scenario: A local test input changes
+- **WHEN** a saved passing stream and its local record are inspected before and after changing only an observed environment variable
+- **THEN** source freshness still matches but all three views recommend rerunning the package because its inputs changed, as --changed does
+- **AND** a copy inspected without the local record has unavailable local reuse
+
 ### Requirement: Running what changed
 --changed SHALL run, of the packages given, those of which neither a kept verdict nor the working directory's record holds a verdict as current: of their input hash, of all their tests, passed, under a mode that covers the run's, with inputs unchanged. Without a record or a kept verdict of a package given it SHALL run every package and say so on stderr. Beside --failed a package chosen only for its failure SHALL rerun only what failed. It SHALL work in a text or -json run, spec and summary.
 

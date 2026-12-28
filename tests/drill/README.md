@@ -1472,6 +1472,8 @@ shards of one run do not add up to every mutant exactly once.
 | `suite-scope-forgets-guard` | a wrapper its guard skipped is recorded as exercised | CLI conformance: the guard's scope and reason disappear |
 | `suite-scope-forgets-deadline` | the runner records a deadline as a generic omission | CLI conformance: the saved wrapper lacks interrupted scope |
 | `suite-scope-assumes-old-complete` | an old stream's wrapper is assumed to have run in full | CLI conformance: the rendered scope is not unknown |
+| `historical-reuse-ignores-input-change` | historical passes are reused without checking their observed inputs | CLI conformance: the package's changed variable leaves its pass reusable |
+| `historical-reuse-assumes-portable-pass` | an imported or unrecorded pass is treated as locally reusable | CLI conformance: the unchecked pass is reported as reusable |
 
 ## Adding a mutant
 

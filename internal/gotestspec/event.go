@@ -3,6 +3,8 @@ package gotestspec
 import (
 	"bufio"
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"io"
 	"time"
@@ -70,6 +72,18 @@ type TestEvent struct {
 // ParseEvents reads one event per line, a line of any length; blank and
 // malformed lines are skipped. Only a read error is returned.
 func ParseEvents(r io.Reader) ([]TestEvent, error) {
+	return parseEvents(r, nil)
+}
+
+// ParseReplay returns a stream and the digest of its body used to find the
+// local run record. The closing event's timing can vary between stream copies.
+func ParseReplay(r io.Reader) ([]TestEvent, string, error) {
+	h := sha256.New()
+	events, err := parseEvents(r, h)
+	return events, hex.EncodeToString(h.Sum(nil)), err
+}
+
+func parseEvents(r io.Reader, body io.Writer) ([]TestEvent, error) {
 	var events []TestEvent
 	br := bufio.NewReaderSize(r, 64*1024)
 	for {
@@ -77,12 +91,16 @@ func ParseEvents(r io.Reader) ([]TestEvent, error) {
 		if err != nil && err != io.EOF {
 			return events, err
 		}
-		line = bytes.TrimRight(line, "\r\n")
-		if len(line) > 0 {
+		var closing bool
+		if trimmed := bytes.TrimRight(line, "\r\n"); len(trimmed) > 0 {
 			var ev TestEvent
-			if json.Unmarshal(line, &ev) == nil {
+			if json.Unmarshal(trimmed, &ev) == nil {
 				events = append(events, ev)
+				closing = isRunEvent(&ev) && ev.Result != nil
 			}
+		}
+		if body != nil && !closing {
+			_, _ = body.Write(line)
 		}
 		if err == io.EOF {
 			return events, nil

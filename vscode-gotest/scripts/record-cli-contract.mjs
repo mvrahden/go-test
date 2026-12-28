@@ -1176,6 +1176,7 @@ const runs = {};
       packages: d.packages.map((p) => ({
         path: p.path,
         freshness: p.freshness,
+        reuse: p.reuse,
         inputHash: p.inputHash ? "<hash>" : undefined,
       })),
       stale: d.stats.stale,
