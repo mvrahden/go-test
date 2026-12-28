@@ -398,6 +398,10 @@ details.ti[open] > summary .chev { transform: rotate(90deg); }
 .run-card { border: 1px solid var(--vscode-panel-border); border-radius: 6px; padding: 12px 14px; display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; }
 .run-card.chosen { border-left: 3px solid var(--vscode-focusBorder); }
 .run-card.inner { border-style: dashed; }
+.run-card .qualification { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.suite-review { overflow-wrap: anywhere; }
+.suite-review p:last-child { margin-bottom: 0; }
+.suite-review code { user-select: text; }
 .run-card .title { overflow-wrap: anywhere; min-width: 0; }
 .run-card .verdict { font-weight: 600; text-align: right; }
 .run-card .right { text-align: right; }

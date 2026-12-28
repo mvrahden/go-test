@@ -85,7 +85,8 @@ export function renderRuns(h: Helpers) {
     ].join("");
     return `<article class="run-card${inner ? " inner" : ""}${c.evidence !== "none" ? " chosen" : ""}" aria-label="${esc(c.time)} ${esc(c.title)}">
 <span class="mono strong">${esc(c.time)}</span><span class="strong title">${esc(c.title)}</span><span class="verdict t-${c.tone}">${esc(c.verdict)}</span>
-<span class="dim">${esc(c.day)}${other && c.commit ? ` <span class="mono">${esc(c.commit)}</span>` : ""}</span><span class="dim">${esc(c.who)} · ${esc(c.counts)}</span><span class="t-${c.freshTone} right">${esc(c.fresh)}</span>
+<span class="dim">${esc(c.day)}${other && c.commit ? ` <span class="mono">${esc(c.commit)}</span>` : ""}</span><span class="dim">${esc(c.who)} · ${esc(c.counts)}</span><span class="t-${c.freshTone} right">Source · ${esc(c.fresh)}</span>
+${c.qualification?.length ? `<div class="qualification dim">${c.qualification.slice(0, 2).map(esc).join("<br>")}${c.qualification.length > 2 ? `<details><summary>${c.qualification.length - 2} more</summary>${c.qualification.slice(2).map(esc).join("<br>")}</details>` : ""}</div>` : ""}
 <span></span><span class="acts">${acts}</span><span></span>${
       cmd
         ? `<span></span><code class="cmd">${esc(c.command)}</code><span></span>`

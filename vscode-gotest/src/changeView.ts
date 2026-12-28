@@ -53,6 +53,7 @@ export interface ChangeView {
   evidence: { id: string; label: string; missing: boolean; auto?: boolean }[];
   // The folder's base as the user chose it.
   baseLabel?: string;
+  artifact?: { name: string; missing: boolean };
   // Said above the document, such as an audit that was stopped.
   notice?: string;
   // Which rows' buttons do something here.
@@ -215,7 +216,7 @@ function evidenceLine(
   view: ChangeView,
   doc: AuditDocument | undefined,
 ): ChangeTab["evidence"] {
-  const streams = doc?.streams ?? [];
+  const streams = doc?.streams.filter((s) => s.side !== "base") ?? [];
   // The audit's own run proves too, though no run was taken.
   const labels = [
     ...view.evidence.filter((e) => !e.missing).map((p) => p.label),
@@ -366,6 +367,75 @@ export function failedChangeTab(error: string): ChangeTab {
 }
 
 // buildChangeTab lays the tab out from what the scope holds.
+// These are observations, separate from policy decisions and acceptance.
+function reviewOf(view: ChangeView, doc: AuditDocument): ChangeTab["review"] {
+  const r = doc.review;
+  if (!r) return undefined;
+  const links: NonNullable<ChangeTab["review"]>["links"] = [];
+  for (const h of doc.helperReviews ?? []) {
+    const key = "helper:" + h.id;
+    const losses = h.measuredLosses?.length;
+    const count = h.possibleCallers.length;
+    const callers =
+      count === 1 ? "1 possible caller" : count + " possible callers";
+    links.push({
+      key,
+      label:
+        h.helper +
+        " · " +
+        callers +
+        (losses ? ` · ${losses} with fewer assertions` : ""),
+      diff: true,
+      canOpen: view.canOpen(key),
+    });
+  }
+  for (const [i, sc] of (r.scenarios ?? []).entries()) {
+    const key = "scenario:" + i;
+    links.push({
+      key,
+      label: sc.title + " · " + sc.file + ":" + sc.line,
+      diff: false,
+      canOpen: view.canOpen(key),
+    });
+  }
+  return {
+    checks: r.checks,
+    changes: r.changes,
+    evidence: r.evidence,
+    next: r.next,
+    rerun: r.rerun,
+    canRun: view.canRun("review"),
+    artifact: view.artifact,
+    links,
+  };
+}
+
+function runtimeLists(doc: AuditDocument): ChangeTab["lists"] {
+  const c = doc.runtimeComparison;
+  const cases: string[] = [],
+    declines: string[] = [],
+    limits: string[] = [];
+  for (const row of c?.rows ?? []) {
+    for (const test of row.missing ?? [])
+      cases.push(`Missing · ${test.package} · ${test.test}`);
+    for (const test of row.new ?? [])
+      cases.push(`New · ${test.package} · ${test.test}`);
+  }
+  for (const m of c?.moves ?? [])
+    cases.push(`Moved · ${m.base.test} → ${m.head.test}`);
+  for (const d of c?.declines ?? [])
+    declines.push(`${d.base} → ${d.head} · ${d.package} · ${d.test}`);
+  for (const u of c?.unavailable ?? [])
+    limits.push(
+      [u.side, u.package, u.test, u.reason].filter(Boolean).join(" · "),
+    );
+  return [
+    { title: "Observed case changes", items: cases },
+    { title: "Fewer assertions", items: declines },
+    { title: "Runtime comparison limits", items: limits },
+  ];
+}
+
 export function buildChangeTab(view: ChangeView): ChangeTab {
   const s = view.state;
   switch (s.kind) {
@@ -483,7 +553,11 @@ export function buildChangeTab(view: ChangeView): ChangeTab {
   const open = decisions.length;
   const headline =
     open === 0
-      ? "No change needs your decision"
+      ? doc.helperReviews?.length ||
+        doc.runtimeComparison?.rows?.length ||
+        doc.runtimeComparison?.declines?.length
+        ? "Review the suite changes"
+        : "No change needs your decision"
       : `${open} ${open === 1 ? "change needs" : "changes need"} your decision`;
   const sm = doc.summary;
   const sub =
@@ -501,6 +575,7 @@ export function buildChangeTab(view: ChangeView): ChangeTab {
   else if (s.exitCode !== 0 && s.exitCode !== null) exit = `exit ${s.exitCode}`;
 
   const lists = [
+    ...runtimeLists(doc),
     { title: "Information", items: information },
     { title: "Could not be compared", items: m.incomplete },
     { title: "Notes", items: m.notes },
@@ -515,6 +590,7 @@ export function buildChangeTab(view: ChangeView): ChangeTab {
     head: m.headBranch ?? m.head,
     base: view.baseLabel ?? m.base,
     evidence: evidenceLine(view, doc),
+    review: reviewOf(view, doc),
     headline,
     sub,
     decisions,

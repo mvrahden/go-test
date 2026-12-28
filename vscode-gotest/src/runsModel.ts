@@ -41,6 +41,12 @@ export interface RunsEntry {
     // The tests that had no tests of their own; absent for a run that could
     // not count them, and from a record an older CLI wrote.
     behaviors?: RunsTally;
+    suites?: {
+      package: string;
+      test: string;
+      status: string;
+      reason?: string;
+    }[];
     notRun?: number;
     vacuous?: number;
   };
@@ -48,7 +54,12 @@ export interface RunsEntry {
   failed: { package: string; test?: string }[];
   // Each package the run ran, with the hash of its inputs; absent from a
   // record an older CLI wrote.
-  ran?: { package: string; status: string; inputHash?: string }[];
+  ran?: {
+    package: string;
+    status: string;
+    inputHash?: string;
+    reuse?: { status: string; reason?: string; rerun?: string };
+  }[];
   // The record's packages by whether their verdict belongs to the tree now.
   packages: { total: number; current: number; stale: number; unknown: number };
 }
@@ -104,7 +115,12 @@ export function parseRunsDocument(stdout: string): RunsDocument | undefined {
         ...e.manifest,
         args: Array.isArray(e.manifest.args) ? e.manifest.args : [],
       },
-      result: { ...e.result, tests, behaviors },
+      result: {
+        ...e.result,
+        tests,
+        behaviors,
+        suites: Array.isArray(e.result.suites) ? e.result.suites : undefined,
+      },
       failed,
       ran,
       packages,
@@ -333,6 +349,40 @@ export function judgesText(p: RunsEntry["packages"]): string {
   return `judges this tree: ${p.current} current / ${p.stale} stale / ${p.unknown} unknown`;
 }
 
+// A complete stream can establish a historical result independently of a
+// local reuse decision. The CLI alone judges observed inputs.
+export function runQualification(r: RunsEntry): string[] {
+  const limits = (r.result.suites ?? []).filter((s) => s.status !== "complete");
+  const packages = (r.ran ?? []).filter(
+    (p) => p.reuse && p.reuse.status !== "reusable",
+  );
+  const out = limits.map((s) =>
+    [s.test, s.status, s.reason].filter(Boolean).join(" · "),
+  );
+  if (!r.result.suites?.length) out.push("Suite scope unknown");
+  else if (!limits.length) out.push("Complete suite scope");
+  for (const p of packages) {
+    const v = p.reuse!;
+    out.push(
+      [
+        p.package,
+        v.status === "rerun" ? "Rerun needed" : "Local reuse unavailable",
+        v.reason,
+        v.rerun,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    );
+  }
+  if (
+    !packages.length &&
+    r.ran?.length &&
+    r.ran.every((p) => p.reuse?.status === "reusable")
+  )
+    out.push("Locally reusable");
+  return out;
+}
+
 // isCurrent says whether every package of a record still belongs to the tree.
 export const isCurrent = (r: RunsEntry): boolean =>
   r.packages.total > 0 && r.packages.current === r.packages.total;
@@ -365,7 +415,12 @@ export function newestCurrent(
   now: Date,
 ): EvidencePick | undefined {
   const r = doc?.runs.find(
-    (r) => isCurrent(r) && !!r.eventsFile && exists(r.eventsFile),
+    (r) =>
+      isCurrent(r) &&
+      !r.ran?.some((p) => p.reuse?.status === "rerun") &&
+      !r.result.suites?.some((s) => s.status !== "complete") &&
+      !!r.eventsFile &&
+      exists(r.eventsFile),
   );
   return r
     ? { id: r.id, file: r.eventsFile!, label: evidenceLabel(r, now) }

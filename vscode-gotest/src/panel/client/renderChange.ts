@@ -75,6 +75,27 @@ export function renderChange(h: Helpers) {
     return `<div class="ctx-top">${head}${base}${h.picker(m.folders, "change")}${m.exit ? `<span class="t-warn">${esc(m.exit)}</span>` : ""}</div>${evidence}${busy}`;
   };
 
+  const review = (r: NonNullable<ChangeTab["review"]>): string => {
+    const scope = "change";
+    const artifact = r.artifact
+      ? `<span class="${r.artifact.missing ? "t-warn" : "dim"}">${esc(r.artifact.name)}${r.artifact.missing ? " (missing)" : ""}</span> ${button("Remove base run", "clearArtifact", { scope })}`
+      : button("Choose base run…", "chooseArtifact", { scope });
+    const links = r.links.map(
+      (link) =>
+        `<div>${esc(link.label)} ${link.canOpen ? button(link.diff ? "Diff" : "Open scenario", link.diff ? "openDiff" : "openSource", { scope, key: link.key }) : ""}</div>`,
+    );
+    return `<section class="notice suite-review" aria-label="Suite review">
+<div class="dim">${esc(r.checks)}</div>
+<div>${esc(r.changes)}</div>
+<div>${esc(r.evidence)}</div>
+<p><strong>Next</strong> ${esc(r.next)}</p>
+${r.rerun ? `<div><code>${esc(r.rerun)}</code> ${r.canRun ? button("Rerun", "run", { scope, key: "review" }) : ""}</div>` : ""}
+${links.slice(0, 3).join("")}
+${links.length > 3 ? `<details><summary>${links.length - 3} more links</summary>${links.slice(3).join("")}</details>` : ""}
+<p>${button("Full audit", "fullAudit", { scope })} ${artifact}</p>
+</section>`;
+  };
+
   const body = (m: ChangeTab, ui: ChangeUi): string => {
     if (m.empty) return h.empty(m.empty, "change");
     const parts: string[] = [];
@@ -89,6 +110,7 @@ export function renderChange(h: Helpers) {
     parts.push(
       `<div class="headline"><h1>${esc(m.headline ?? "")}</h1><p class="dim">${esc(m.sub ?? "")}</p></div>`,
     );
+    if (m.review) parts.push(review(m.review));
     const shown = ui.allDecisions ? m.decisions : m.decisions.slice(0, m.shown);
     if (shown.length > 0)
       parts.push(

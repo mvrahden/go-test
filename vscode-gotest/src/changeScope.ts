@@ -129,6 +129,9 @@ interface FolderState {
   cancelled: boolean;
   notice?: string;
   doc?: AuditDocument;
+  fullAudit?: string;
+  // A locally chosen file, kept only for this folder in this session.
+  baseEvidence?: string;
   exitCode?: number | null;
   // The document is of a run that was stopped.
   stopped?: boolean;
@@ -307,6 +310,12 @@ export class ChangeScope implements vscode.Disposable {
       coverage: fs.coverage,
       accepted: (k) => accepted.has(k),
       baseLabel: fs.baseLabel,
+      artifact: fs.baseEvidence
+        ? {
+            name: path.basename(fs.baseEvidence),
+            missing: !existsSync(fs.baseEvidence),
+          }
+        : undefined,
       notice: fs.notice,
       canOpen: (key) => fs.targets.has(key),
       canRun: (key) => {
@@ -513,12 +522,16 @@ export class ChangeScope implements vscode.Disposable {
       return;
     }
     fs.doc = outcome.doc;
+    fs.fullAudit = out.stdout;
     fs.exitCode = outcome.exitCode;
     fs.stopped = out.stopped;
     if (out.stopped) fs.notice = STOPPED_NOTICE;
     const model = buildChangeModel(outcome.doc);
     fs.targets = this.place(folder, fs.toplevel, outcome.doc, model);
     fs.runs = runsOf(model);
+    const review = fs.doc.review;
+    if (review?.run && review.package)
+      fs.runs.set("review", { package: review.package, run: review.run });
     fs.state = {
       kind: "doc",
       model,
@@ -538,7 +551,7 @@ export class ChangeScope implements vscode.Disposable {
     const chosen = this.deps.evidence?.list(folder) ?? [];
     fs.autoEvidence = undefined;
     let picks = chosen;
-    if (chosen.length === 0) {
+    if (chosen.length === 0 && !(run && fs.baseEvidence)) {
       const auto = await this.deps.defaultEvidence?.(folder);
       if (auto) {
         fs.autoEvidence = auto;
@@ -547,7 +560,11 @@ export class ChangeScope implements vscode.Disposable {
     }
     fs.used = idsOf(picks);
     const there = picks.filter((p) => existsSync(p.file));
+    // When running against a baseline, the audit's own run is the head.
+    // Adding an automatically chosen historical run would make it ambiguous.
+    const base = fs.baseEvidence;
     const args = there.map((p) => `--evidence=${p.file}`);
+    if (base && existsSync(base)) args.push(`--base-evidence=${base}`);
     // The first run whose profile holds a block gives the coverage; an audit that
     // runs the change takes its own.
     fs.coverage = undefined;
@@ -802,6 +819,33 @@ export class ChangeScope implements vscode.Disposable {
         return;
       case "cancel":
         this.cancel(folder);
+        return;
+      case "chooseArtifact": {
+        const picked = await vscode.window.showOpenDialog({
+          canSelectMany: false,
+          canSelectFiles: true,
+          canSelectFolders: false,
+          title: "Choose the saved gotest run for the comparison base",
+          openLabel: "Use as base evidence",
+        });
+        if (picked?.[0]) {
+          fs.baseEvidence = picked[0].fsPath;
+          await this.audit(folder);
+        }
+        return;
+      }
+      case "clearArtifact":
+        fs.baseEvidence = undefined;
+        await this.audit(folder);
+        return;
+      case "fullAudit":
+        if (fs.fullAudit) {
+          const doc = await vscode.workspace.openTextDocument({
+            language: "json",
+            content: JSON.stringify(JSON.parse(fs.fullAudit), null, 2),
+          });
+          await vscode.window.showTextDocument(doc, { preview: true });
+        }
         return;
       case "chooseBase":
         await this.chooseBase(folder);

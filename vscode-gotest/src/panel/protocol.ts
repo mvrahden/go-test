@@ -216,6 +216,16 @@ export interface EmptyView {
 }
 
 export interface ChangeTab {
+  review?: {
+    checks: string;
+    changes: string;
+    evidence: string;
+    next: string;
+    rerun?: string;
+    canRun: boolean;
+    artifact?: { name: string; missing: boolean };
+    links: { key: string; label: string; diff: boolean; canOpen: boolean }[];
+  };
   folders?: Picker[];
   busy: false | "static" | "run";
   canAudit: boolean;
@@ -256,6 +266,7 @@ export interface RunCard {
   tone: Tone;
   fresh: string;
   freshTone: Tone;
+  qualification?: string[];
   canOpen: boolean;
   evidence: "none" | "chosen" | "auto";
   command: string;
