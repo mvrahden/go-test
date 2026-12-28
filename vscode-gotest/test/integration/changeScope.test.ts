@@ -30,15 +30,21 @@ const state = vi.hoisted(() => ({
   workspaceDir: "",
   cliPath: "",
   autoRefresh: true,
+  chooseArtifact: vi.fn(),
   panels: [] as import("./vscodeStub.js").StubPanel[],
 }));
 
 vi.mock("vscode", async () => {
   const { buildVscodeStub } = await import("./vscodeStub.js");
-  return buildVscodeStub(state as never);
+  const stub = buildVscodeStub(state as never);
+  return {
+    ...stub,
+    window: { ...stub.window, showOpenDialog: state.chooseArtifact },
+  };
 });
 
 import { ChangeScope, STOPPED_NOTICE } from "../../src/changeScope.js";
+import { buildChangeTab } from "../../src/changeView.js";
 import { PanelHost } from "../../src/panel/host.js";
 import { shownHtml } from "./shownPanel.js";
 import { clearBinaryCache } from "../../src/cli.js";
@@ -510,6 +516,73 @@ describe.skipIf(sh)("the Change scope", () => {
 });
 
 describe.skipIf(sh)("the Change scope's evidence and its Markdown", () => {
+  it("compares two real passing runs and reruns the method of a lost row", async () => {
+    const dir = path.join(tmp, "rows");
+    stage("base", dir);
+    state.workspaceDir = dir;
+    git(dir, "init", "-q", "-b", "main");
+    const capture = (name: string, last: string) => {
+      writeFileSync(
+        path.join(dir, "rows_suite_test.go"),
+        `package rows
+import "github.com/mvrahden/go-test/pkg/gotest"
+
+var rows = []struct{ Desc string }{{"first"}, {"${last}"}}
+type RowsTestSuite struct{}
+func (*RowsTestSuite) TestRows(t *gotest.T) {
+    for row := range gotest.Each(t, rows) {
+        gotest.True(row, true)
+    }
+}
+`,
+      );
+      git(dir, "add", "-A");
+      git(dir, "commit", "-q", "-m", name);
+      const file = path.join(tmp, name + ".jsonl");
+      const run = spawnSync(currentCli, ["-json", "."], {
+        cwd: dir,
+        encoding: "utf-8",
+      });
+      expect(run.status, run.stderr).toBe(0);
+      writeFileSync(file, run.stdout);
+      return file;
+    };
+    const base = capture("rows-base", "second");
+    git(dir, "remote", "add", "origin", path.join(tmp, "nowhere.git"));
+    git(dir, "update-ref", "refs/remotes/origin/main", "HEAD");
+    git(dir, "checkout", "-q", "-b", "change-rows");
+    const head = capture("rows-head", "third");
+    const runTest = vi.fn(async () => {});
+    const s = new ChangeScope({
+      log: createRecordingChannel().channel as never,
+      memento: memento(),
+      folders: () => [dir],
+      hasPackage: () => true,
+      defaultEvidence: async () => ({ id: "new", file: head, label: "head" }),
+      runTest,
+      changed: () => {},
+    });
+    await s.audit(dir);
+    state.chooseArtifact.mockResolvedValueOnce([{ fsPath: base }]);
+    await s.act({ act: "chooseArtifact" });
+    const tab = buildChangeTab(s.view());
+    expect(tab.review?.artifact?.name).toBe("rows-base.jsonl");
+    expect(tab.review?.evidence).toContain("matched passing case");
+    expect(
+      tab.lists.find((l) => l.title === "Observed case changes")?.items,
+    ).toEqual([
+      "Missing · auditmod · TestRowsTestSuite/TestRows/second",
+      "New · auditmod · TestRowsTestSuite/TestRows/third",
+    ]);
+    expect(tab.review?.canRun).toBe(true);
+    await s.act({ act: "run", key: "review" });
+    expect(runTest).toHaveBeenCalledWith(
+      "auditmod",
+      "^TestRowsTestSuite$/^TestRows$",
+    );
+    s.dispose();
+  });
+
   it("passes the runs chosen as evidence to the audit, and shows them as chips", async () => {
     const store = memento();
     const evidence = new EvidenceSelection(store);

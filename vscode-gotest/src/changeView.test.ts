@@ -603,3 +603,71 @@ describe("markWords", () => {
     expect(markWords("partly run")).toBe("partly run");
   });
 });
+
+it("connects the advisory review to the helper, rerun and scenario, without adding decisions", () => {
+  const run = {
+    package: "mod/shop",
+    external: true,
+    test: "TestCart/TestCopies",
+    run: "^TestCart$/^TestCopies$",
+  };
+  const loc = { file: "cart_test.go", line: 4, endLine: 9 };
+  const d = doc({
+    findings: [],
+    behaviors: [],
+    review: {
+      ...run,
+      checks: "source, head stream, base stream",
+      changes: "1 helper edit",
+      evidence: "2 cases compared",
+      next: "Inspect checkCopy",
+      rerun: "go tool gotest mod/shop -run filter",
+      scenarios: [
+        {
+          file: "specs/cart/spec.md",
+          title: "One copy",
+          line: 32,
+          module: "mod",
+        },
+      ],
+    },
+    helperReviews: [
+      {
+        id: "abc",
+        module: "mod",
+        package: run.package,
+        base: loc,
+        head: loc,
+        helper: "checkCopy",
+        possibleCallers: [run],
+        measuredLosses: [run],
+      },
+    ],
+    runtimeComparison: {
+      declines: [{ ...run, base: 3, head: 2, helperReview: "abc" }],
+      rows: [
+        {
+          method: run,
+          missing: [{ ...run, test: "second" }],
+          new: [{ ...run, test: "third" }],
+        },
+      ],
+    },
+  });
+  const t = buildChangeTab(
+    view({ state: docState(d), canRun: () => true, canOpen: () => true }),
+  );
+  expect(t.openCount).toBe(0);
+  expect(t.headline).toBe("Review the suite changes");
+  expect(t.review?.next).toBe("Inspect checkCopy");
+  expect(t.review?.links.map((l) => l.key)).toEqual([
+    "helper:abc",
+    "scenario:0",
+  ]);
+  expect(t.review?.canRun).toBe(true);
+  expect(t.lists[0].items).toEqual([
+    "Missing · mod/shop · second",
+    "New · mod/shop · third",
+  ]);
+  expect(t.lists[1].items).toEqual(["3 → 2 · mod/shop · TestCart/TestCopies"]);
+});

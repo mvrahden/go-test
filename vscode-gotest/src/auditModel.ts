@@ -161,7 +161,51 @@ export interface ModuleDir {
   dir: string;
 }
 
+export interface AuditReview extends Selector {
+  checks: string;
+  changes: string;
+  evidence: string;
+  next: string;
+  package?: string;
+  rerun?: string;
+  scenarios?: { module: string; file: string; line: number; title: string }[];
+}
+
+interface HelperReview {
+  id: string;
+  helper: string;
+  module?: string;
+  package: string;
+  base: AuditLocation;
+  head: AuditLocation;
+  possibleCallers: Selector[];
+  measuredLosses?: Selector[];
+}
+
+interface RuntimeCase extends Selector {
+  package: string;
+  external: boolean;
+}
+
+interface RuntimeComparison {
+  rows?: {
+    method: RuntimeCase;
+    missing?: RuntimeCase[];
+    new?: RuntimeCase[];
+  }[];
+  declines?: (RuntimeCase & {
+    base: number;
+    head: number;
+    helperReview?: string;
+  })[];
+  unavailable?: (RuntimeCase & { side?: string; reason: string })[];
+  moves?: { base: RuntimeCase; head: RuntimeCase }[];
+}
+
 export interface AuditDocument {
+  review?: AuditReview;
+  helperReviews?: HelperReview[];
+  runtimeComparison?: RuntimeComparison;
   version: string;
   schema: number;
   base: AuditSide;
@@ -209,6 +253,9 @@ export function parseAuditDocument(stdout: string): AuditDocument | undefined {
     modules: list<string>(raw.modules),
     moduleDirs: list<ModuleDir>(raw.moduleDirs),
     summary: raw.summary as AuditSummary,
+    review: raw.review as AuditReview | undefined,
+    helperReviews: raw.helperReviews as HelperReview[] | undefined,
+    runtimeComparison: raw.runtimeComparison as RuntimeComparison | undefined,
     findings: list<AuditFinding>(raw.findings),
     behaviors: list<AuditChange>(raw.behaviors),
     streams: list<AuditStream>(raw.streams),
@@ -730,6 +777,13 @@ export function targetsOf(
   m: ChangeModel,
 ): Map<string, Target> {
   const out = new Map<string, Target>();
+  for (const h of doc.helperReviews ?? [])
+    out.set("helper:" + h.id, { module: h.module, head: h.head, base: h.base });
+  for (const [i, sc] of (doc.review?.scenarios ?? []).entries())
+    out.set("scenario:" + i, {
+      module: sc.module,
+      head: { file: sc.file, line: sc.line, endLine: sc.line },
+    });
   const rows = [...m.open.flatMap((g) => g.rows), ...m.accepted];
   for (const r of rows) if (r.target) out.set(r.key, r.target);
   // Informational findings open too: a routine group lists them.

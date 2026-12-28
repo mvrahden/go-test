@@ -17,7 +17,7 @@ vi.mock("vscode", () => ({
   workspace: {
     getConfiguration: () => ({ get: (_k: string, d?: unknown) => d }),
   },
-  window: {},
+  window: { showOpenDialog: vi.fn() },
   commands: {},
 }));
 
@@ -58,6 +58,7 @@ vi.mock("./cli.js", () => ({
   stripGoRunExitEcho: (s: string) => s,
 }));
 
+import { window } from "vscode";
 import { ChangeScope } from "./changeScope.js";
 
 const log = {
@@ -152,6 +153,27 @@ describe("ChangeScope when the evidence moves", () => {
     await idle();
     scope.dispose();
     rmSync(tmp, { recursive: true, force: true });
+  });
+
+  it("keeps the selected base separate from the head and handles an expired file", async () => {
+    newest = pick("head");
+    const base = pick("old run");
+    vi.mocked(window.showOpenDialog).mockResolvedValue([
+      { fsPath: base.file },
+    ] as never);
+    await audited(shown);
+    await scope.act({ act: "chooseArtifact" });
+    expect(cli.audits[1]).toContain("--base-evidence=" + base.file);
+    expect(evidenceOf(1)).toEqual(["--evidence=" + newest.file]);
+    await audited(shown, "run");
+    expect(cli.audits[2]).toContain("--base-evidence=" + base.file);
+    expect(evidenceOf(2)).toEqual([]);
+    rmSync(base.file);
+    await audited(shown);
+    expect(scope.view().artifact?.missing).toBe(true);
+    expect(cli.audits[3]).not.toContain("--base-evidence=" + base.file);
+    await scope.act({ act: "clearArtifact" });
+    expect(scope.view().artifact).toBeUndefined();
   });
 
   it("audits the shown folder at once when a run is chosen after its audit", async () => {

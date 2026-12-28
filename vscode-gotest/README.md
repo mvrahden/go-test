@@ -152,6 +152,8 @@ The verdicts of everything that ran, newest first where it matters.
 
 ### Change
 
+With a CLI that supports [suite review](../docs/suite-review.md), select **Choose base run…** and open the saved stream from the comparison commit. The selection stays in this folder for the current editor session. Choose the head run in **Runs** or use **Test this change**. The review links to the helper diff, relevant scenarios and a rerun where available. **Full audit** opens the exact JSON behind the view. Expand the case lists to inspect individual missing names and assertion counts. These observations need no acceptance and do not affect the decision badge.
+
 The audit of a change: what the working tree did to the tests against a base, as `gotest audit --base=<ref> --format=json` reports it. The extension lays the document out and judges nothing itself; the terminal (`gotest audit`) and a pull request (`--format=md`) show the same facts.
 
 - **The context** — the branch, **compared with** the base (by default the merge-base of `HEAD` with the remote default branch; the button picks another: the merge-base again, a branch or tag, or any ref typed in, kept per folder), and the evidence in use: the runs chosen in Runs, else the newest run record whose packages all match the tree, passed as `--evidence=<events file>`. When that run kept a coverage profile, it goes too (`--coverage=<profile>`), and the sentence says its coverage is used. Without a run it says plainly that nothing has been tested yet and offers **Test this change**
@@ -183,6 +185,8 @@ The scenarios a repository writes in `specs/` or `openspec/specs/`, bound to its
 - The opened capabilities, the filters and the scroll are kept across a reload
 
 ### Runs
+
+The source indicator describes the files in the checkout. Read the suite scope and local reuse reason below it before relying on a saved result. A filtered run can match every source file it saw. Select historical evidence explicitly to include it in a review.
 
 - **Running now** — each CLI session of this window at the top while it runs: test and coverage runs with their counts so far, `--changed` runs, watchers, bench and fuzz sessions, audits and the `prepare` behind a debug session, with how long ago it started and **Stop**, which stops that session alone the way its own cancel does (a run gets its stop and its fixtures' teardown, then force after `gotest.forceKillTimeout`)
 - **The records of the head commit** — a sentence on whether a run still covers the tree, then a card per record, newest first: its time, what it ran in words (*Everything*, packages, *only* a `-run` filter, *Run changed …*), who ran it, its test counts (*no test counts kept* for a run that kept none), its verdict and what it says of the tree now (*95 packages, current*). Consecutive runs of one command, commit and source fold into one card (*6 runs in a row · 4 passed · 2 failed*)

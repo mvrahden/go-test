@@ -77,10 +77,10 @@ describe("the Runs tab", () => {
   it("shows the head commit's records as cards: time, title, who, counts, verdict, freshness, command", () => {
     const t = buildRunsTab(view([entry("r1")]));
     expect(t.headline).toBe(
-      "One run covers all your current files, and it failed",
+      "1 run matches your current files; the newest failed",
     );
     expect(t.sub).toBe(
-      "Runs of commit e50c1f36. A run stays up to date while the files it read are unchanged.",
+      "Runs of commit e50c1f36. Source matches and local reuse are checked separately.",
     );
     expect(t.cards).toEqual([
       {
@@ -94,6 +94,7 @@ describe("the Runs tab", () => {
         tone: "fail",
         fresh: "95 packages, up to date",
         freshTone: "pass",
+        qualification: ["Suite scope unknown"],
         canOpen: true,
         evidence: "none",
         command: "gotest --control=stdin -- -json ./...",
@@ -214,4 +215,33 @@ describe("the Runs tab", () => {
     ];
     expect(buildRunsTab(view([], { folders: two })).folders).toEqual(two);
   });
+});
+
+it("keeps a source match separate from a filtered run and an input change", () => {
+  const r = entry("r1");
+  r.result.suites = [
+    {
+      package: "mod/cart",
+      test: "TestCartTestSuite",
+      status: "filtered",
+      reason: "-run first",
+    },
+  ];
+  r.ran = [
+    {
+      package: "mod/cart",
+      status: "pass",
+      reuse: {
+        status: "rerun",
+        reason: "Input changed",
+        rerun: "go tool gotest mod/cart",
+      },
+    },
+  ];
+  const t = buildRunsTab(view([r]));
+  expect(t.cards[0].qualification).toEqual([
+    "TestCartTestSuite · filtered · -run first",
+    "mod/cart · Rerun needed · Input changed · go tool gotest mod/cart",
+  ]);
+  expect(t.headline).not.toContain("covers all");
 });

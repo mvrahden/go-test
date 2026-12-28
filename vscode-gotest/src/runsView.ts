@@ -3,12 +3,12 @@
 // hand fold into one card.
 import type { Picker, RunCard, RunsTab } from "./panel/protocol.js";
 import {
-  commandParts,
   countsText,
   dayText,
   freshText,
   isCurrent,
   runTitle,
+  runQualification,
   verdictText,
   whenText,
   whoText,
@@ -62,6 +62,7 @@ function cardOf(view: RunsView, r: RunsEntry): RunCard {
     verdict: verdictText(r.result.exitCode),
     tone: r.result.exitCode === 0 ? "pass" : "fail",
     fresh: fresh.text,
+    qualification: runQualification(r),
     freshTone: fresh.tone,
     canOpen: !!r.eventsFile && view.exists(r.eventsFile),
     evidence: view.chosen(r.id)
@@ -113,18 +114,8 @@ export function cardsOf(view: RunsView, runs: RunsEntry[]): RunCard[] {
 
 function headline(view: RunsView, head: RunsEntry[]): string {
   if (head.length === 0) return "No run of this commit is recorded yet";
-  const whole = head.find((r) => {
-    const p = commandParts(r.manifest.args);
-    return (
-      isCurrent(r) &&
-      !p.run &&
-      (p.patterns.length === 0 || p.patterns.some((x) => x === "./..."))
-    );
-  });
   const verdict = (r: RunsEntry) =>
     r.result.exitCode === 0 ? "passed" : "failed";
-  if (whole)
-    return `One run covers all your current files, and it ${verdict(whole)}`;
   const current = head.filter(isCurrent);
   if (current.length === 0)
     return "No recorded run matches your current files any more";
@@ -186,7 +177,7 @@ export function buildRunsTab(view: RunsView): RunsTab {
     ...base,
     headline: headline(view, ofHead),
     sub: head
-      ? `Runs of commit ${head}. A run stays up to date while the files it read are unchanged.`
+      ? `Runs of commit ${head}. Source matches and local reuse are checked separately.`
       : undefined,
     cards: cardsOf(view, ofHead),
     earlier: cardsOf(view, earlier),

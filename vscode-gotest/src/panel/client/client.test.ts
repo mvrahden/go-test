@@ -312,6 +312,45 @@ describe("the Change markup", () => {
     lists: {},
   };
 
+  it("escapes the review and routes its actions by host-owned keys", () => {
+    const html = CHANGE.body(
+      changeTab({
+        review: {
+          checks: "source",
+          changes: "one helper",
+          next: "Inspect <check>",
+          evidence: "<missing>",
+          canRun: true,
+          rerun: "go tool gotest -run '^<row>$'",
+          links: [
+            { key: "helper:abc", label: "<helper>", diff: true, canOpen: true },
+            {
+              key: "scenario:0",
+              label: "<scenario>",
+              diff: false,
+              canOpen: true,
+            },
+          ],
+        },
+      }),
+      ui,
+    );
+    for (const action of [
+      "chooseArtifact",
+      "fullAudit",
+      "openDiff",
+      "openSource",
+      "run",
+    ])
+      expect(html).toContain(`data-act="${action}"`);
+    for (const label of ["check", "missing", "row", "helper", "scenario"]) {
+      expect(html).not.toContain("<" + label + ">");
+      expect(html).toContain("&lt;" + label + "&gt;");
+    }
+    expect(html).toContain('data-key="review"');
+    expect(html).toContain('data-key="scenario:0"');
+  });
+
   it("opens on the sentence, shows the first decisions and counts the rest", () => {
     const html = CHANGE.body(changeTab(), ui);
     expect(html).toContain("<h1>2 changes need your decision</h1>");

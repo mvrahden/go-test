@@ -111,6 +111,7 @@ interface LiveEvent {
   Manifest?: { Args?: string[] };
   Result?: {
     ExitCode: number;
+    Suites?: { Test: string; Status: string; Reason?: string }[];
     Behaviors?: { Passed: number; Failed: number; Skipped: number };
   };
 }
@@ -1468,7 +1469,13 @@ describe("recorded audit", () => {
     it("names the streams under the evidence heading as the CLI's text does", () => {
       const lines = text.split("\n");
       const at = lines.indexOf(model!.streamsHead!);
+      expect(doc?.review?.checks).toContain("head stream");
+      expect(doc?.review?.evidence).toContain("Runtime comparison unavailable");
       expect(at).toBe(1);
+      const details = lines.findIndex((l) => l.startsWith("weakenings:"));
+      expect(
+        lines.slice(at + 1 + model!.streams.length, details).join("\n"),
+      ).toContain(doc!.review!.next);
       expect(
         lines
           .slice(at + 1, at + 1 + model!.streams.length)
@@ -1594,6 +1601,23 @@ describe("recorded audit", () => {
 });
 
 describe("recorded run records", () => {
+  it("reports selected suites explicitly on new streams and preserves unknown legacy scope", () => {
+    const ev = golden.live.behaviors.events.find((e) => e.Result);
+    expect(ev?.Result?.Suites).toContainEqual(
+      expect.objectContaining({
+        Test: "TestBehaviorCountTestSuite",
+        Status: "filtered",
+        Reason: "-run TestBehaviorCountTestSuite",
+      }),
+    );
+    expect(rows("list-imported")[0].qualification?.join(" ")).toContain(
+      "unknown",
+    );
+    expect(rows("list-after-changed")[1].qualification?.join(" ")).toContain(
+      "Rerun needed",
+    );
+  });
+
   const r = golden.runs;
   const rows = (name: string, exists: (f: string) => boolean = () => true) => {
     const doc = parseRunsDocument(
