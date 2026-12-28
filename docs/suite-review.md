@@ -32,3 +32,5 @@ Use `--format=md` to share a report, `--format=json` for the underlying document
 - **A past pass.** Run `go tool gotest runs` or `go tool gotest summary --input="$runs/head.jsonl" --check-fresh`. Check the package's [reuse decision](../specs/cli/spec.md#requirement-reusing-a-historical-pass-locally) before relying on a source match. A local record can supply observations that an imported stream lacks. Neither tells you whether a remote service changed.
 
 Helper edits and observed case differences are advisory. Existing policy checks can still fail for an independent weakening. If a changed production line remains in doubt, try a separate budgeted `audit --base="$base" --mutate --mutate-budget=2m` on a trusted checkout. This runs code again. The agent stop hook stays source-only.
+
+See the [GitHub Action](github-action.md#comparing-runs) and the [editor’s Change tab](../vscode-gotest/README.md#change).
