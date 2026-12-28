@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/audit AuditReview / TheReview / when audit compares a changed clause with an unavailable base stream / shows the next action and the comparison limits above the detailed text and Markdown reports \(
+Clause: when audit compares a changed clause with an unavailable base stream → shows the next action and the comparison limits above the detailed text and Markdown reports
+--- a/internal/gotestaudit/review.go
++++ b/internal/gotestaudit/review.go
+@@ -184,7 +184,7 @@
+ 	line("Checks", r.Checks)
+ 	line("Changes", r.Changes)
+ 	line("Evidence", r.Evidence)
+-	line("Next", r.Next)
++	line("Next", "")
+ 	if r.Rerun != "" {
+ 		line("Rerun", r.Rerun)
+ 	}

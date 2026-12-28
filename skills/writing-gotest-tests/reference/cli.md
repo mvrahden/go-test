@@ -165,12 +165,13 @@ invocation runs tests — there is NO `test` subcommand:
   class, `--format=json|md` for tools and pull requests. `--run` runs the
   packages of the changed behaviors and marks each with its verdict and
   run-time assertions, `--evidence=<stream>` reads a saved `-json` stream
-  instead (stale unless it ran the head's commit, clean;
-  `--base-evidence=<stream>` adds the base's run-time assertion counts),
-  and with `--base`, or `--diff=<file>` and `--coverage=<profile>`, the
-  changed production lines no test executed are listed (under `--run` a
-  binary a test starts counts when built with `go build -cover`, which
-  writes to the `GOCOVERDIR` the run sets);
+  instead. For the [suite review](https://github.com/mvrahden/go-test/blob/main/docs/suite-review.md),
+  pair one such head stream with `--base-evidence=<stream>` to check observed
+  cases and assertion counts. Check the evidence limits before relying on a pass.
+  Supply `--coverage=<profile>` with `--base` or `--diff=<file>` to list
+  changed production lines no test executed. Under `--run`, a binary a test
+  starts counts when built with `go build -cover`, which writes to the
+  `GOCOVERDIR` the run sets.
   `--fail-on=proof` fails on a failing, not run, vacuous or stale
   behavior, an unproven line or a survived one. `-v` lists the rows text
   groups. `--mutate` (**v1.42+**), experimental, runs as `--run` does,

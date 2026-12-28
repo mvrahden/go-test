@@ -19,6 +19,6 @@ Keep ordinary tests in CI alongside the [suite step](github-action.md). For patc
 ## Look up a specific task
 
 - **Authoring** — [assertions](../README.md#type-safe-assertions), [fixtures](../README.md#fixtures), [parallelism](../README.md#parallelism) and [selection](../README.md#test-selection).
-- **Review** — [scenario verification](../README.md#scenarios-from-openspec), [coding agents](../README.md#coding-agents) and [PR audits](github-action.md#audit-and-attestation).
+- **Review** — [compare two suite runs](suite-review.md), [scenario verification](../README.md#scenarios-from-openspec), [coding agents](../README.md#coding-agents) and [PR audits](github-action.md#audit-and-attestation).
 - **Operations** — [command list](../README.md#commands), [stopping a run](stopping-a-run.md), [benchmark gates](../README.md#benchmarking) and [fuzzing](fuzzing.md).
 - **Maintenance** — [upgrade notes](../skills/writing-gotest-tests/reference/versions.md), [behavioral specifications](../specs/README.md) and [architecture](../ARCHITECTURE.md).

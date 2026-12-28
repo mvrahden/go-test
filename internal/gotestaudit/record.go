@@ -3,6 +3,8 @@
 // Nothing here runs a test.
 package gotestaudit
 
+import "github.com/mvrahden/go-test/internal/gotestspec"
+
 // Schema is the version of the record's and the audit document's shape. A
 // field or a list entry added later keeps it; a field changed or removed
 // bumps it.
@@ -65,6 +67,8 @@ type Package struct {
 
 // Suite is one suite type.
 type Suite struct {
+	// Already classified while reading a live head. Never loaded from a record.
+	declaration *gotestspec.Node
 	// Name is the type's name as written, X_ or F_ included.
 	Name     string `json:"name"`
 	Display  string `json:"display"`

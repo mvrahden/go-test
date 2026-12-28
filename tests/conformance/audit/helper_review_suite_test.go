@@ -139,6 +139,9 @@ func (s *AuditHelperReviewTestSuite) TestSharedHelper(t *gotest.T) {
 			gotest.Equal(it, 101, runtime.BaselinePassed)
 			gotest.Equal(it, 101, runtime.HeadPassed)
 			gotest.Len(it, runtime.Declines, 52)
+			gotest.NotZero(it, doc.Review)
+			gotest.Contains(it, doc.Review.Changes, "52 cases with fewer assertions")
+			gotest.Contains(it, doc.Review.Rerun, strings.TrimPrefix(runtime.Declines[0].Rerun, "go tool gotest"))
 			var lost int
 			for i := range runtime.Declines {
 				decline := &runtime.Declines[i]

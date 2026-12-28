@@ -53,6 +53,8 @@ sh examples/cart/review.sh
 
 Already using gotest? Run `go tool gotest audit --base=HEAD --run` on uncommitted changes. The default audit reports findings and can exit successfully. It compares gotest suites only.
 
+To check a refactor, [compare two saved suite runs](docs/suite-review.md). The audit shows edits to shared helpers, cases that ran fewer assertions and table rows that disappeared.
+
 ## Why gotest?
 
 | If you need to… | Start with… |
