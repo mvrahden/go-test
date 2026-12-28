@@ -419,7 +419,7 @@ Evidence: --evidence names a saved -json stream of a run of the head
 (--events-file writes one), --run runs the packages of the changed
 behaviors itself. Each behavior the comparison names gets its verdict, its
 run-time assertions and the stream it came from, current when that stream
-ran the head's commit with neither tree dirty, else stale. --coverage and
+matches the package inputs or, without hashes, the clean commit. --coverage and
 the changed lines (git diff of --base and the files on disk, or --diff)
 list the changed production lines no test executed. --mutate asks, of each
 changed line a test executed, whether a test notices it made wrong.
@@ -434,8 +434,9 @@ Flags:
   --head-record=<file>  The head, a record --record wrote
   --evidence=<stream>   A -json stream of a run of the head; repeatable
   --base-evidence=<stream>
-                        A -json stream of a run of the base, for the run-time
-                        assertions of an assertions finding; repeatable
+                        Compare assertion counts of passing cases with a
+                        matching base run. Missing streams leave source review
+                        available. Repeatable for assertion evidence.
   --run                 Run the packages of the changed behaviors, with
                         coverage of the changed production packages, as
                         current evidence

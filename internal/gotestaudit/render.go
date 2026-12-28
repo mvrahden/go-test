@@ -64,6 +64,7 @@ func RenderText(w io.Writer, d *Document, v Verdict) {
 		}
 		folded += writeRows(w, d, rows, 9, marks, v.Verbose)
 	}
+	writeRuntimeComparison(w, d, v.Verbose, false)
 	if d.Coverage != nil {
 		writeUnproven(w, d, v.Verbose)
 	}
@@ -647,6 +648,7 @@ func RenderMarkdown(w io.Writer, d *Document, v Verdict) {
 			fmt.Fprintf(w, "| %s | %s | %s | %s |\n", c.Change, mdCell(shortPackage(d, c.Package)), mdCell(mdBehavior(c)), mdCell(mdWhere(c)))
 		}
 	}
+	writeRuntimeComparison(w, d, v.Verbose, true)
 	if d.Coverage != nil {
 		fmt.Fprintf(w, "\n#### Unproven lines\n\n%s\n", gotestspec.EscapeLabel(unprovenCounts(&d.Summary)))
 		if len(d.Unproven) > 0 {

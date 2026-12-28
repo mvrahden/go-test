@@ -150,6 +150,37 @@ With `--base-evidence=<stream>`, a stream of the base's run, a finding of class 
 - **WHEN** audit is given a stream of each side's run and the head drops an assertion
 - **THEN** the assertions finding carries the base's and the head's run-time counts
 
+### Requirement: Comparing executed assertions
+Audit SHALL compare assertion counts of passing leaf behaviors matched by package, test variant and full case path in comparable runs. The runs SHALL agree on short mode. It SHALL identify observed declines even without a source finding, and explain when a stream, suite or case cannot be compared. A missing count SHALL remain unknown. Runtime comparisons are advisory and SHALL have no policy class.
+
+#### Scenario: An unchanged method runs fewer assertions
+- **WHEN** matching passing leaves report fewer assertions in the head run without a source body change
+- **THEN** audit reports the old and new counts without failing the weakening policy
+
+#### Scenario: A leaf has no assertion count
+- **WHEN** a passing leaf does not report its assertion count
+- **THEN** audit explains that the count is missing and reports no decline for that leaf
+
+#### Scenario: A shorter selection
+- **WHEN** only one of the two runs uses short mode
+- **THEN** audit identifies the selection mismatch without claiming a missing case
+
+#### Scenario: An incompatible build
+- **WHEN** the streams ran under different build settings
+- **THEN** audit explains the build mismatch and compares no runtime cases
+
+#### Scenario: A repeated run
+- **WHEN** one stream repeats its test executions
+- **THEN** audit explains the repetition and compares no runtime cases
+
+#### Scenario: A stream without scope
+- **WHEN** a legacy stream has no recorded suite scope
+- **THEN** audit explains the unknown scope and reports no runtime row changes
+
+#### Scenario: A base stream is absent
+- **WHEN** a head stream is available without a base stream
+- **THEN** audit explains the unavailable runtime comparison and still reports source changes
+
 ### Requirement: The audit's own run
 `gotest audit --run` SHALL run, through gotest's runner, the packages holding a behavior the comparison names and, when the changed lines are known, the packages holding a changed test file and the changed production packages, measuring the coverage of the latter, and take that run as current evidence. Where no package holds one it SHALL run nothing and say so.
 
@@ -415,4 +446,3 @@ A `//gotest:mutate-ignore <reason>` comment SHALL keep from mutation the line it
 - **WHEN** the head adds mutate-ignore comments
 - **THEN** audit --record lists each with its file, line, scope and reason
 - **AND** audit lists each as a suppression finding naming the comment
-

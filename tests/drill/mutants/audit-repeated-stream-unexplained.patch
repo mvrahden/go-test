@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/audit AuditRuntimeReview / IncompatibleStreams / when one stream repeats its test executions / audit explains the repetition and compares no runtime cases \(
+Clause: when one stream repeats its test executions → audit explains the repetition and compares no runtime cases
+--- a/internal/gotestaudit/runtime.go
++++ b/internal/gotestaudit/runtime.go
+@@ -208,7 +208,7 @@
+ 	if run.GoVersion == "" {
+ 		return out, "the run did not record its Go version"
+ 	}
+-	if gotestrunner.ExtractCountValue(run.Args) > 1 {
++	if gotestrunner.ExtractCountValue(run.Args) > 2 {
+ 		return out, "the run repeated tests with -count"
+ 	}
+ 	manifest, result, why := runtimeManifest(st.events)

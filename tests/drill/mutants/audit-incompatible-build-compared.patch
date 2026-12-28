@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/audit AuditRuntimeReview / IncompatibleStreams / when the streams ran under different build settings / audit explains the build mismatch and compares no runtime cases \(
+Clause: when the streams ran under different build settings → audit explains the build mismatch and compares no runtime cases
+--- a/internal/gotestaudit/runtime.go
++++ b/internal/gotestaudit/runtime.go
+@@ -165,7 +165,7 @@
+ 		r.Reason = "the runs used different Go versions or build flags"
+ 		return r
+ 	}
+-	if b.tree.stream.Run.BuildContext != h.tree.stream.Run.BuildContext {
++	if b.tree.stream.Run.BuildContext == h.tree.stream.Run.BuildContext {
+ 		r.Reason = "the runs used different build environments"
+ 		return r
+ 	}

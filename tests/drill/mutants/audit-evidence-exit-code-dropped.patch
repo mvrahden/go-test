@@ -2,12 +2,12 @@ Expect: ^FAIL .*conformance/audit AuditEvidence / EvidenceFromRuns / when audit 
 Clause: when audit is given a stream of the head's run → lists the stream with its manifest's CLI version, commit, dirty flag, agent and exit code
 --- a/internal/gotestaudit/evidence.go
 +++ b/internal/gotestaudit/evidence.go
-@@ -156,7 +156,7 @@
- 	st := streamTree{stream: Stream{File: in.File, Side: in.Side, Ran: in.Ran}, pkgs: map[string]*gotestspec.Package{}}
+@@ -167,7 +167,7 @@
+ 	st := streamTree{stream: Stream{File: in.File, Side: in.Side, Ran: in.Ran}, pkgs: map[string]*gotestspec.Package{}, events: in.Events}
  	if run, ok := gotestspec.RunOf(in.Events); ok {
  		m := run.Manifest
 -		st.stream.Run = &StreamRun{Version: m.Version, GoVersion: m.GoVersion, Args: m.Args, Commit: m.Commit, Dirty: m.Dirty, Agent: m.Agent, ExitCode: run.ExitCode}
 +		st.stream.Run = &StreamRun{Version: m.Version, GoVersion: m.GoVersion, Args: m.Args, Commit: m.Commit, Dirty: m.Dirty, Agent: m.Agent}
+ 		st.stream.Run.BuildContext = m.BuildContext
  	}
  	st.byCommit.current, st.byCommit.stale = currency(st.stream.Run, side, in.Side, in.Ran)
- 	st.fresh, st.ran = in.Fresh, in.Ran

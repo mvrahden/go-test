@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/audit AuditRuntimeReview / RuntimeComparison / when a passing leaf does not report its assertion count / audit explains that the count is missing and reports no decline for that leaf \(
+Clause: when a passing leaf does not report its assertion count → audit explains that the count is missing and reports no decline for that leaf
+--- a/internal/gotestaudit/runtime_match.go
++++ b/internal/gotestaudit/runtime_match.go
+@@ -91,7 +91,7 @@
+ 	case b.count == nil:
+ 		r.Unavailable = append(r.Unavailable, RuntimeUnavailable{RuntimeCase: h.RuntimeCase, Side: SideBase, Reason: "the leaf did not report an assertion count"})
+ 	case h.count == nil:
+-		r.Unavailable = append(r.Unavailable, RuntimeUnavailable{RuntimeCase: h.RuntimeCase, Side: SideHead, Reason: "the leaf did not report an assertion count"})
++		r.Unavailable = append(r.Unavailable, RuntimeUnavailable{RuntimeCase: h.RuntimeCase, Side: SideHead, Reason: "the leaf reported zero assertions"})
+ 	default:
+ 		r.Compared++
+ 		if *h.count < *b.count {

@@ -136,8 +136,9 @@ type streamTree struct {
 		current bool
 		stale   string
 	}
-	fresh map[string]bool
-	ran   bool
+	fresh  map[string]bool
+	ran    bool
+	events []gotestspec.TestEvent
 }
 
 // current is currentFor without the reason.
@@ -163,10 +164,11 @@ func (st *streamTree) currentFor(pkg string) (bool, string) {
 }
 
 func readStream(in *StreamInput, idx *recordIndex, side *Side) streamTree {
-	st := streamTree{stream: Stream{File: in.File, Side: in.Side, Ran: in.Ran}, pkgs: map[string]*gotestspec.Package{}}
+	st := streamTree{stream: Stream{File: in.File, Side: in.Side, Ran: in.Ran}, pkgs: map[string]*gotestspec.Package{}, events: in.Events}
 	if run, ok := gotestspec.RunOf(in.Events); ok {
 		m := run.Manifest
 		st.stream.Run = &StreamRun{Version: m.Version, GoVersion: m.GoVersion, Args: m.Args, Commit: m.Commit, Dirty: m.Dirty, Agent: m.Agent, ExitCode: run.ExitCode}
+		st.stream.Run.BuildContext = m.BuildContext
 	}
 	st.byCommit.current, st.byCommit.stale = currency(st.stream.Run, side, in.Side, in.Ran)
 	st.fresh, st.ran = in.Fresh, in.Ran
@@ -531,11 +533,12 @@ func AddEvidence(d *Document, base, head *Record, inputs []StreamInput) {
 	}
 	hIdx, bIdx := indexRecord(head), indexRecord(base)
 	var heads, bases []streamTree
-	var headAt []int
+	var headAt, baseAt []int
 	for i := range inputs {
 		in := &inputs[i]
 		if in.Side == SideBase {
 			bases = append(bases, readStream(in, bIdx, &d.Base))
+			baseAt = append(baseAt, len(d.Streams))
 			d.Streams = append(d.Streams, bases[len(bases)-1].stream)
 			continue
 		}
@@ -549,6 +552,9 @@ func AddEvidence(d *Document, base, head *Record, inputs []StreamInput) {
 		}
 	}
 	runtimeAssertions(d, bIdx, bases)
+	if len(inputs) > 0 {
+		d.RuntimeComparison = compareRuntime(d, base, head, bases, heads, baseAt, headAt)
+	}
 	d.countEvidence()
 }
 
