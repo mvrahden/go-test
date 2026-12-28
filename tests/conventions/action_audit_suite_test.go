@@ -42,7 +42,7 @@ echo "$*" >> "$STANDIN_LOG"
 out=""
 for a in "$@"; do
   case "$a" in
-    --help) echo "  --events-file=<file>"; echo "  --evidence=<stream>"; [ -z "$STANDIN_NO_MUTATE" ] && echo "  --mutate-budget=<d>"; printf '%1048576s\n' ''; exit 0 ;;
+    --help) echo "  --events-file=<file>"; echo "  --evidence=<stream>"; [ -z "$STANDIN_NO_BASE" ] && echo "  --base-evidence=<stream>"; [ -z "$STANDIN_NO_MUTATE" ] && echo "  --mutate-budget=<d>"; printf '%1048576s\n' ''; exit 0 ;;
     --events-file=*) echo '{}' > "${a#--events-file=}" ;;
     -coverprofile=*) echo 'mode: set' > "${a#-coverprofile=}" ;;
     --output=*) out="${a#--output=}" ;;
@@ -186,6 +186,30 @@ func (s *ActionAuditTestSuite) TestTheAuditComparesWithThePullRequestBase(t *got
 	gotest.Contains(t, run.summary, "## gotest audit from the stand-in\n")
 	gotest.Contains(t, run.output, "audit-report="+report+"\n")
 	gotest.Contains(t, run.stdout, "::warning title=gotest audit::gotest audit exited 2")
+}
+
+func (s *ActionAuditTestSuite) TestAuditPairsAnOptionalArtifact(t *gotest.T) {
+	dir, base, _ := twoCommits(t)
+	stream := filepath.Join(dir, "head.json")
+	old := filepath.Join(dir, "saved base.json")
+	gotest.NoError(t, os.WriteFile(stream, []byte("{}\n"), 0o600))
+	gotest.NoError(t, os.WriteFile(old, []byte("{}\n"), 0o600))
+	run := func(file string, extra string) auditRun {
+		return s.runStep(t, dir, "audit", map[string]string{"audit": "auto", "audit-base-evidence": file},
+			"EVENT_NAME=pull_request", "PR_BASE="+base, "STREAM="+stream, "STANDIN_NO_BASE="+extra)
+	}
+	paired := run(old, "")
+	gotest.Equal(t, 0, paired.exit, paired.stdout)
+	gotest.Contains(t, paired.call("audit --base"), "--evidence="+stream+" --base-evidence="+old)
+	partialRuns := []auditRun{run(old+".expired", ""), run(old, "1")}
+	for i := range partialRuns {
+		partial := &partialRuns[i]
+		gotest.Equal(t, 0, partial.exit, partial.stdout)
+		gotest.NotContains(t, partial.call("audit --base"), "--base-evidence")
+		gotest.Contains(t, partial.call("audit --base"), "--evidence="+stream)
+		gotest.Contains(t, partial.summary, "Runtime comparison unavailable")
+		gotest.Contains(t, partial.summary, "## gotest audit")
+	}
 }
 
 func (s *ActionAuditTestSuite) TestAuditFailOnFailsTheStep(t *gotest.T) {

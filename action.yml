@@ -57,6 +57,9 @@ inputs:
   audit:
     description: "After the tests, append gotest audit's comparison with the base commit to the step summary, with the run's stream as evidence and its coverage profile when it made one: false (default) never, auto on pull_request events against the pull request's base, true also on other events against the pushed range's first parent (github.event.before)"
     default: "false"
+  audit-base-evidence:
+    description: "Optional path to the downloaded event stream of a successful run of the audit base. Use the same build and selection as the head. Missing artifacts leave the source audit available."
+    default: ""
   audit-fail-on:
     description: "Finding classes the audit fails the step on (gotest audit --fail-on), comma-separated; empty (the default) reports and never fails"
     default: ""
@@ -371,6 +374,7 @@ runs:
       shell: bash
       env:
         INPUT_AUDIT: ${{ inputs.audit }}
+        INPUT_AUDIT_BASE_EVIDENCE: ${{ inputs.audit-base-evidence }}
         INPUT_AUDIT_FAIL_ON: ${{ inputs.audit-fail-on }}
         INPUT_AUDIT_MUTATE: ${{ inputs.audit-mutate }}
         INPUT_PACKAGES: ${{ inputs.packages }}
@@ -427,9 +431,19 @@ runs:
         fi
 
         report="${RUNNER_TEMP}/gotest-audit.md"
+        rm -f "$report"
         args=(audit "--base=$base" --format=md "--output=$report")
         if [ -n "$STREAM" ] && [ -f "$STREAM" ]; then
           args+=("--evidence=$STREAM")
+        fi
+        if [ -n "$INPUT_AUDIT_BASE_EVIDENCE" ]; then
+          if [[ "$audit_help" != *--base-evidence* ]]; then
+            echo "> Runtime comparison unavailable. The selected CLI cannot read a base stream." >> "$GITHUB_STEP_SUMMARY"
+          elif [ ! -f "$INPUT_AUDIT_BASE_EVIDENCE" ] || [ ! -s "$INPUT_AUDIT_BASE_EVIDENCE" ]; then
+            echo "> Runtime comparison unavailable. The base artifact is missing or empty." >> "$GITHUB_STEP_SUMMARY"
+          else
+            args+=("--base-evidence=$INPUT_AUDIT_BASE_EVIDENCE")
+          fi
         fi
         if [ -n "$PROFILE" ] && [ -f "$PROFILE" ]; then
           args+=("--coverage=$PROFILE")
