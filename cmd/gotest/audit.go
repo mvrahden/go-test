@@ -74,6 +74,7 @@ func runAudit(inv Invocation) int { //nolint:gocritic // hugeParam: stable API
 		fmt.Fprintf(os.Stderr, "FAIL: %s\n", err)
 		return 2
 	}
+	args.review(&doc, head, inv.Config.Scenarios.Specs)
 	verdict := gotestaudit.Verdict{ExitCode: gotestaudit.ExitCode(&doc, args.failOn), FailOn: args.failOn, Verbose: args.verbose}
 	if args.stopped {
 		verdict.ExitCode = 130 // as the stopped run exits

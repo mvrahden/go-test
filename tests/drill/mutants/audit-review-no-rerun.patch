@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/audit AuditReview / TheReview / when audit compares a changed clause with an unavailable base stream / keeps the source finding and points to the clause's scenario and exact rerun while explaining the missing evidence \(
+Clause: when audit compares a changed clause with an unavailable base stream → keeps the source finding and points to the clause's scenario and exact rerun while explaining the missing evidence
+--- a/cmd/gotest/auditreview.go
++++ b/cmd/gotest/auditreview.go
+@@ -16,7 +16,7 @@
+ func (a *auditArgs) review(d *gotestaudit.Document, head *gotestaudit.Record, configured []string) {
+ 	r := gotestaudit.Summarize(d)
+ 	d.Review = r
+-	if r.Run != "" && r.Package != "" {
++	if r.Run != "" && r.Package == "" {
+ 		prefix := "go tool gotest"
+ 		if cwd, err := os.Getwd(); err == nil && a.headFile == "" {
+ 			if m := findModule(cwd); m != nil {

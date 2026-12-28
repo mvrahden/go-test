@@ -33,6 +33,7 @@ const groupAt = 5
 func RenderText(w io.Writer, d *Document, v Verdict) {
 	fmt.Fprintf(w, "gotest audit: base %s → head %s\n", sideText(&d.Base), sideText(&d.Head))
 	writeStreams(w, d)
+	writeReview(w, d.Review, false)
 	writeRun(w, d)
 	ev := evidenceIndex(d)
 	marks := len(ev) > 0
@@ -594,9 +595,12 @@ func RenderMarkdown(w io.Writer, d *Document, v Verdict) {
 	head := "no weakenings"
 	if d.Summary.Weakenings > 0 {
 		head = fmt.Sprintf("%d weakening%s", d.Summary.Weakenings, plural(d.Summary.Weakenings))
+	} else if len(d.HelperReviews) > 0 || d.HasRuntimeChanges() {
+		head = "advisory changes for review"
 	}
 	fmt.Fprintf(w, "### Audit: %s\n\n", head)
 	fmt.Fprintf(w, "Base %s → head %s\n", gotestspec.EscapeLabel(sideText(&d.Base)), gotestspec.EscapeLabel(sideText(&d.Head)))
+	writeReview(w, d.Review, true)
 	if len(d.Streams) > 0 {
 		fmt.Fprintf(w, "\nEvidence: %s\n", gotestspec.EscapeLabel(streamsText(d)))
 	}

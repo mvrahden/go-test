@@ -2,11 +2,21 @@ Expect: ^FAIL .*conformance/audit AuditChildCoverage / BinariesBuiltWithoutCover
 Clause: when audit --run runs only tests that start binaries built without -cover → lists the changed files only those binaries execute as without coverage data
 --- a/cmd/gotest/auditproof.go
 +++ b/cmd/gotest/auditproof.go
-@@ -152,7 +152,7 @@
+@@ -185,17 +185,7 @@
  	if err != nil {
  		return nil, err
  	}
 -	if len(blocks) == 0 && !empty {
+-		// A package with only test files can produce a valid header and
+-		// nothing else. Keep treating malformed or empty files as errors.
+-		var header [32]byte
+-		n, readErr := f.ReadAt(header[:], 0)
+-		if errors.Is(readErr, io.EOF) {
+-			switch strings.TrimSpace(string(header[:n])) {
+-			case "mode: set", "mode: count", "mode: atomic":
+-				return nil, nil
+-			}
+-		}
 +	if len(blocks) == 0 {
  		return nil, fmt.Errorf("%s holds no coverage block", path)
  	}

@@ -23,6 +23,7 @@ type Document struct {
 	// the head was recorded in.
 	ModuleDirs []ModuleDir `json:"moduleDirs"`
 	Summary    Summary     `json:"summary"`
+	Review     *Review     `json:"review,omitempty"`
 	// Findings come in the order of Classes, the weakenings first: the
 	// order the text format lists them in.
 	Findings []Finding `json:"findings"`

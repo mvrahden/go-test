@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/audit AuditEvidence / HeaderOnlyProfile / when audit receives a coverage profile consisting of its mode header / retains the review and reports the uncovered production files without crediting any coverage \(
+Clause: when audit receives a coverage profile consisting of its mode header → retains the review and reports the uncovered production files without crediting any coverage
+--- a/cmd/gotest/auditproof.go
++++ b/cmd/gotest/auditproof.go
+@@ -190,7 +190,7 @@
+ 		// nothing else. Keep treating malformed or empty files as errors.
+ 		var header [32]byte
+ 		n, readErr := f.ReadAt(header[:], 0)
+-		if errors.Is(readErr, io.EOF) {
++		if readErr == nil {
+ 			switch strings.TrimSpace(string(header[:n])) {
+ 			case "mode: set", "mode: count", "mode: atomic":
+ 				return nil, nil

@@ -463,6 +463,19 @@ A `//gotest:mutate-ignore <reason>` comment SHALL keep from mutation the line it
 - **AND** audit lists each as a suppression finding naming the comment
 
 
+### Requirement: Review summary
+
+Audit SHALL summarize its base, checks, changes, evidence limits and next action in JSON, text and Markdown, linking related head scenarios and giving a selector for a runnable change. The summary SHALL start no tests or mutations and leave policy intact. An unreadable base stream SHALL preserve source and head evidence. A mode-only coverage profile SHALL count no lines as covered and preserve the review.
+
+#### Scenario: A test-only profile
+- **WHEN** audit receives a coverage profile consisting of its mode header
+- **THEN** retains the review and reports the uncovered production files without crediting any coverage
+
+#### Scenario: A review without the old artifact
+- **WHEN** audit compares a changed clause with an unavailable base stream
+- **THEN** keeps the source finding and points to the clause's scenario and exact rerun while explaining the missing evidence
+- **AND** shows the next action and the comparison limits above the detailed text and Markdown reports
+
 ### Requirement: Same-package test helper edits
 
 The audit SHALL show one advisory review for each changed helper declaration reachable by static calls that pass a test handle from the tests of the same package and variant on both sides. A review SHALL show the helper's base and head locations, its source diff, and the paths of its possible callers. Calls through a function value or into another package SHALL not be followed. Comments and layout alone SHALL not produce a review. A helper review SHALL not change the policy exit.

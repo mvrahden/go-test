@@ -74,6 +74,10 @@ func (a *auditArgs) prove(doc *gotestaudit.Document, base, head *gotestaudit.Rec
 		for _, file := range side.files {
 			events, err := readStreamFile(file)
 			if err != nil {
+				if side.name == gotestaudit.SideBase {
+					doc.Notes = append(doc.Notes, "base stream unreadable: "+file)
+					continue
+				}
 				return fmt.Errorf("--%s: %w", evidenceFlag(side.name), err)
 			}
 			in := gotestaudit.StreamInput{File: file, Side: side.name, Events: events}
@@ -87,6 +91,9 @@ func (a *auditArgs) prove(doc *gotestaudit.Document, base, head *gotestaudit.Rec
 	}
 	if len(inputs) > 0 {
 		gotestaudit.AddEvidence(doc, base, head, inputs)
+	}
+	if len(a.baseEvidence) > 0 && !slices.ContainsFunc(inputs, func(in gotestaudit.StreamInput) bool { return in.Side == gotestaudit.SideBase }) {
+		doc.RuntimeComparison = &gotestaudit.RuntimeComparison{Reason: "base stream unreadable"}
 	}
 	switch {
 	case a.unproven() && profile != "":
@@ -179,6 +186,16 @@ func readProfile(path string, empty bool) ([]gotestspec.CoverageBlock, error) {
 		return nil, err
 	}
 	if len(blocks) == 0 && !empty {
+		// A package with only test files can produce a valid header and
+		// nothing else. Keep treating malformed or empty files as errors.
+		var header [32]byte
+		n, readErr := f.ReadAt(header[:], 0)
+		if errors.Is(readErr, io.EOF) {
+			switch strings.TrimSpace(string(header[:n])) {
+			case "mode: set", "mode: count", "mode: atomic":
+				return nil, nil
+			}
+		}
 		return nil, fmt.Errorf("%s holds no coverage block", path)
 	}
 	return blocks, nil

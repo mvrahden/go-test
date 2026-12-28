@@ -58,6 +58,8 @@ func readSuite(ts *gotestast.TestSuiteSpec, m module, external bool, helpers *he
 	node.Children = nodes
 	gotestspec.ClassifyRoots([]*gotestspec.Node{node})
 	s.Display = node.Display
+	s.declaration = node
+	node.Excluded = s.Excluded
 	for i := range s.Methods {
 		copyDisplays(&s.Methods[i], nodes[i])
 	}
@@ -142,6 +144,7 @@ func stmtsOf(bs []*gotestast.Behavior) []ast.Node {
 // copyDisplays copies each node's label onto its behavior.
 func copyDisplays(b *Behavior, n *gotestspec.Node) {
 	b.Display = n.Display
+	n.File, n.Line, n.Excluded = b.File, b.Line, b.Excluded
 	for i := range b.Children {
 		copyDisplays(&b.Children[i], n.Children[i])
 	}
