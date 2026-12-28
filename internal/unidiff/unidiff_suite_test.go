@@ -107,6 +107,13 @@ func (s *UnidiffTestSuite) TestDiff(t *gotest.T) {
 		return unidiff.Diff("a/f", "b/f", []byte(before), []byte(after))
 	}
 
+	t.When("the same helper starts on different lines in the two files", func(w *gotest.T) {
+		w.It("locates each side of its diff in the original file", func(it *gotest.T) {
+			got := unidiff.DiffAt("a/f", "b/g", []byte("a\nb\n"), []byte("a\nc\n"), 9, 30)
+			gotest.Equal(it, "--- a/f\n+++ b/g\n@@ -10,2 +31,2 @@\n a\n-b\n+c\n", got)
+		})
+	})
+
 	t.When("nothing changed", func(w *gotest.T) {
 		w.It("is empty", func(it *gotest.T) {
 			gotest.Empty(it, diff("a\nb\n", "a\nb\n"))

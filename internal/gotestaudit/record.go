@@ -58,8 +58,9 @@ type Package struct {
 	Dir string `json:"dir"`
 	// Unreadable holds why the package could not be read; it then lists no
 	// suite, and nothing of it is compared.
-	Unreadable []string `json:"unreadable,omitempty"`
-	Suites     []Suite  `json:"suites"`
+	Unreadable []string       `json:"unreadable,omitempty"`
+	Suites     []Suite        `json:"suites"`
+	Helpers    []HelperRecord `json:"helpers,omitempty"`
 }
 
 // Suite is one suite type.

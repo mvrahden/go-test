@@ -3,6 +3,7 @@ package gotestaudit
 import (
 	"go/ast"
 	"go/token"
+	"slices"
 	"strings"
 
 	"github.com/mvrahden/go-test/internal/gotestast"
@@ -11,9 +12,9 @@ import (
 )
 
 // readSuite records one suite: its facts, its methods and their behaviors.
-func readSuite(ts *gotestast.TestSuiteSpec, m module, external bool) Suite {
+func readSuite(ts *gotestast.TestSuiteSpec, m module, external bool, helpers *helperReader) Suite {
 	fset := ts.Package().Fset
-	r := &bodyReader{fset: fset, src: map[string][]byte{}}
+	r := &bodyReader{fset: fset, src: helpers.body.src}
 	s := Suite{
 		Name:      ts.Identifier(),
 		External:  external,
@@ -35,8 +36,12 @@ func readSuite(ts *gotestast.TestSuiteSpec, m module, external bool) Suite {
 		if decl := meth.Decl(); kind == KindTest && decl != nil && decl.Body != nil {
 			spec := ts.BehaviorsOf(meth)
 			b.Incomplete = !spec.Complete
-			b.Children, n.Children = r.behaviors(spec.Behaviors, m)
-			b.Hash, b.Assertions, b.AssertsBy, b.Skips = r.body([]ast.Node{decl.Body}, stmtsOf(spec.Behaviors))
+			path := []string{node.Name, b.Name}
+			excluded := s.Excluded || b.Excluded
+			b.Children, n.Children = r.behaviors(spec.Behaviors, m, helpers, decl, path, excluded)
+			parts, skips := []ast.Node{decl.Body}, stmtsOf(spec.Behaviors)
+			b.Hash, b.Assertions, b.AssertsBy, b.Skips = r.body(parts, skips)
+			helpers.callers(r.info, decl, parts, skips, path, HelperCaller{Location: b.Location, Excluded: excluded})
 		}
 		s.Methods = append(s.Methods, b)
 		nodes = append(nodes, n)
@@ -84,7 +89,7 @@ func (r *bodyReader) method(meth *gotestast.TestSuiteMethod, kind string, m modu
 }
 
 // behaviors records the When, It and row blocks of a body.
-func (r *bodyReader) behaviors(bs []*gotestast.Behavior, m module) ([]Behavior, []*gotestspec.Node) {
+func (r *bodyReader) behaviors(bs []*gotestast.Behavior, m module, helpers *helperReader, decl *ast.FuncDecl, path []string, excluded bool) ([]Behavior, []*gotestspec.Node) {
 	out := make([]Behavior, 0, len(bs))
 	nodes := make([]*gotestspec.Node, 0, len(bs))
 	for _, b := range bs {
@@ -109,8 +114,11 @@ func (r *bodyReader) behaviors(bs []*gotestast.Behavior, m module) ([]Behavior, 
 		if b.Body != nil {
 			parts = append(parts, b.Body)
 		}
-		rec.Hash, rec.Assertions, rec.AssertsBy, rec.Skips = r.body(parts, stmtsOf(b.Children))
-		rec.Children, node.Children = r.behaviors(b.Children, m)
+		skips := stmtsOf(b.Children)
+		rec.Hash, rec.Assertions, rec.AssertsBy, rec.Skips = r.body(parts, skips)
+		childPath := append(slices.Clip(path), b.Name)
+		helpers.callers(r.info, decl, parts, skips, childPath, HelperCaller{Location: rec.Location, Excluded: excluded})
+		rec.Children, node.Children = r.behaviors(b.Children, m, helpers, decl, childPath, excluded)
 		out = append(out, rec)
 		nodes = append(nodes, node)
 	}

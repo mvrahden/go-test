@@ -42,7 +42,7 @@ func Read(ctx context.Context, opts *Options) (rec Record, unmatched []string, e
 		Schema:     Schema,
 		Provenance: opts.Provenance,
 		Patterns:   slices.Clone(opts.Patterns),
-		Notes:      []string{FloorNote, SkipNote},
+		Notes:      []string{FloorNote, SkipNote, HelperNote},
 	}
 	var loaded []string
 	var mods []module
@@ -289,12 +289,18 @@ func readPackage(lr *gotestgen.LoadResult) Package {
 			}
 			continue
 		}
-		for _, suite := range result.Suites {
-			pkg.Suites = append(pkg.Suites, readSuite(suite, m, p == lr.Pxtest))
+		if len(result.Suites) == 0 {
+			continue
 		}
+		helpers := readHelpers(p, m, p == lr.Pxtest)
+		for _, suite := range result.Suites {
+			pkg.Suites = append(pkg.Suites, readSuite(suite, m, p == lr.Pxtest, helpers))
+		}
+		pkg.Helpers = append(pkg.Helpers, helpers.collect()...)
 	}
 	if len(pkg.Unreadable) > 0 {
 		pkg.Suites = nil
+		pkg.Helpers = nil
 		return pkg
 	}
 	slices.SortFunc(pkg.Suites, func(a, b Suite) int {

@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/audit AuditHelperReview / SharedHelper / when the head only changes spacing and comments in a helper / lists no helper review \(
+Clause: when the head only changes spacing and comments in a helper → lists no helper review
+--- a/internal/gotestaudit/helper_review.go
++++ b/internal/gotestaudit/helper_review.go
+@@ -51,7 +51,7 @@
+ 		for i := range p.Helpers {
+ 			h := &p.Helpers[i]
+ 			b := bases[helperKey{p.Path, h.Name, h.External}]
+-			if b == nil || b.Hash == h.Hash {
++			if b == nil || b.Source == h.Source {
+ 				continue
+ 			}
+ 			d.HelperReviews = append(d.HelperReviews, HelperReview{

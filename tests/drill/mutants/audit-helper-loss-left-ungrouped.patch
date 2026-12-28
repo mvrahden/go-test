@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/audit AuditHelperReview / SharedHelper / when a comparison finds one check removed from a helper used by 52 of 101 passing behaviors / groups the 52 measured assertion declines into that review and leaves the policy exit unchanged \(
+Clause: when a comparison finds one check removed from a helper used by 52 of 101 passing behaviors → groups the 52 measured assertion declines into that review and leaves the policy exit unchanged
+--- a/internal/gotestaudit/helper_review.go
++++ b/internal/gotestaudit/helper_review.go
+@@ -134,7 +134,7 @@
+ 				candidates[review] = true
+ 			}
+ 		}
+-		if len(candidates) != 1 {
++		if len(candidates) != 1 || loss.Base != loss.Head {
+ 			continue
+ 		}
+ 		for match := range candidates {

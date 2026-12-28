@@ -56,17 +56,8 @@ func (r *bodyReader) body(parts, skips []ast.Node) (hash string, assertions int,
 // nodes left out: a behavior declared or dropped beside it is no change of
 // its own.
 func (r *bodyReader) tokens(node ast.Node, skips []ast.Node) []string {
-	file := r.fset.File(node.Pos())
-	if file == nil {
-		return nil
-	}
-	src, ok := r.src[file.Name()]
-	if !ok {
-		src, _ = os.ReadFile(file.Name())
-		r.src[file.Name()] = src
-	}
-	start, end := file.Offset(node.Pos()), file.Offset(node.End())
-	if start < 0 || end > len(src) || start > end {
+	file, start, seg := r.source(node)
+	if seg == nil {
 		return nil
 	}
 	type span struct{ from, to int }
@@ -76,7 +67,6 @@ func (r *bodyReader) tokens(node ast.Node, skips []ast.Node) []string {
 			spans = append(spans, span{file.Offset(s.Pos()) - start, file.Offset(s.End()) - start})
 		}
 	}
-	seg := src[start:end]
 	fs := token.NewFileSet()
 	var sc scanner.Scanner
 	sc.Init(fs.AddFile("", -1, len(seg)), seg, nil, 0)
@@ -108,6 +98,23 @@ func (r *bodyReader) tokens(node ast.Node, skips []ast.Node) []string {
 			out = append(out, tok.String())
 		}
 	}
+}
+
+func (r *bodyReader) source(node ast.Node) (*token.File, int, []byte) {
+	file := r.fset.File(node.Pos())
+	if file == nil {
+		return nil, 0, nil
+	}
+	src, ok := r.src[file.Name()]
+	if !ok {
+		src, _ = os.ReadFile(file.Name())
+		r.src[file.Name()] = src
+	}
+	start, end := file.Offset(node.Pos()), file.Offset(node.End())
+	if start < 0 || end > len(src) || start > end {
+		return nil, 0, nil
+	}
+	return file, start, src[start:end]
 }
 
 // count adds the assertions and AssertsBy calls node makes outside skips.

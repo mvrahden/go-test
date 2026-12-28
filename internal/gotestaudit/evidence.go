@@ -554,6 +554,7 @@ func AddEvidence(d *Document, base, head *Record, inputs []StreamInput) {
 	runtimeAssertions(d, bIdx, bases)
 	if len(inputs) > 0 {
 		d.RuntimeComparison = compareRuntime(d, base, head, bases, heads, baseAt, headAt)
+		linkHelperLosses(d)
 	}
 	d.countEvidence()
 }

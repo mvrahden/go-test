@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/audit AuditHelperReview / HelperVariants / when a local method passes its test handle to a changed helper and two test variants declare the same test path / names the transitive caller in its own variant without attributing the other variant's caller \(
+Clause: when a local method passes its test handle to a changed helper and two test variants declare the same test path → names the transitive caller in its own variant without attributing the other variant's caller
+--- a/internal/gotestaudit/helper_review.go
++++ b/internal/gotestaudit/helper_review.go
+@@ -44,7 +44,7 @@
+ 	for _, p := range base.Packages {
+ 		for i := range p.Helpers {
+ 			h := &p.Helpers[i]
+-			bases[helperKey{p.Path, h.Name, h.External}] = h
++			bases[helperKey{p.Path, h.Name, !h.External}] = h
+ 		}
+ 	}
+ 	for _, p := range head.Packages {

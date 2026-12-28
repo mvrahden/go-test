@@ -1,0 +1,15 @@
+Expect: ^FAIL .*conformance/audit AuditHelperReview / SharedHelper / when a comparison finds one check removed from a helper used by 52 of 101 passing behaviors / shows one helper review with the removed line and all 52 possible callers \(
+Expect: ^FAIL .*conformance/audit AuditHelperReview / SharedHelper / when a helper replaces an assertion with another and the behaviors run the same number of assertions / shows the helper diff for review without a measured assertion decline \(
+Clause: when a comparison finds one check removed from a helper used by 52 of 101 passing behaviors → shows one helper review with the removed line and all 52 possible callers
+Clause: when a helper replaces an assertion with another and the behaviors run the same number of assertions → shows the helper diff for review without a measured assertion decline
+--- a/internal/gotestaudit/helper_review.go
++++ b/internal/gotestaudit/helper_review.go
+@@ -51,7 +51,7 @@
+ 		for i := range p.Helpers {
+ 			h := &p.Helpers[i]
+ 			b := bases[helperKey{p.Path, h.Name, h.External}]
+-			if b == nil || b.Hash == h.Hash {
++			if b == nil || len(b.Callers) == len(h.Callers) {
+ 				continue
+ 			}
+ 			d.HelperReviews = append(d.HelperReviews, HelperReview{

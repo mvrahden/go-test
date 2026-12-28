@@ -1207,6 +1207,10 @@ shards of one run do not add up to every mutant exactly once.
 | `counts-file-never-opened` | the runtime writes no count to the file a text run names | canary: the assertcount text run under --ci exits 0 |
 | `raw-subtest-parent-a-text-leaf` | a test that ran a subtest through `t.T().Run` writes its count as a leaf's | canary: the assertcount text run names the raw parent vacuous |
 | `audit-hash-counts-comments` | a body's hash counts its comments, so a body only commented anew hashes differently | audit conformance: the record It finds the reworded It's hashes apart |
+| `audit-helper-change-counted-by-callers` | a helper edit with the same callers is ignored | audit conformance: the shared helper It clauses miss the removed and replaced assertions |
+| `audit-helper-loss-left-ungrouped` | a measured assertion decline stays outside its helper review | audit conformance: the shared helper It finds no grouped declines |
+| `audit-helper-layout-counted` | a helper's comments and layout produce a review | audit conformance: the helper formatting It finds an advisory |
+| `audit-helper-compared-across-variants` | internal and external helper declarations are paired with each other | audit conformance: the helper variants It finds a review in the wrong variant |
 | `audit-assertions-counted-once` | a body's assertions count as one however many it writes | audit conformance: the record It counts 1 assertion where the It writes 2 |
 | `audit-nodeadline-read-as-default` | `NoDeadline` is recorded as the 30s default | audit conformance: the record It finds the Stock suite's SetupTimeout 30s, not none |
 | `audit-record-paths-absolute` | a record's files are absolute paths | audit conformance: the record holds the staged directory |

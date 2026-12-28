@@ -428,6 +428,9 @@ func runSet(doc *gotestaudit.Document, files []gotestaudit.ProdFile, tests []str
 	}
 	slices.Sort(cover)
 	cover = slices.Compact(cover)
+	for i := range doc.HelperReviews {
+		run = append(run, doc.HelperReviews[i].Package)
+	}
 	run = append(run, cover...)
 	run = append(run, tests...)
 	if mut != nil {

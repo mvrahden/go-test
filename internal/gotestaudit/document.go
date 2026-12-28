@@ -29,6 +29,8 @@ type Document struct {
 	// Behaviors come by change; each one's Order is its place in the text
 	// format's list.
 	Behaviors []Change `json:"behaviors"`
+	// HelperReviews are changed same-package helpers, for advisory review.
+	HelperReviews []HelperReview `json:"helperReviews,omitempty"`
 	// Streams are the runs given as evidence, in the order given; an
 	// Evidence names one by its index.
 	Streams []Stream `json:"streams"`

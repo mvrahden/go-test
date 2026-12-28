@@ -37,8 +37,9 @@ type RuntimeCase struct {
 // AssertionDecline is an observed count change for one passing leaf.
 type AssertionDecline struct {
 	RuntimeCase
-	Base int `json:"base"`
-	Head int `json:"head"`
+	Base         int    `json:"base"`
+	Head         int    `json:"head"`
+	HelperReview string `json:"helperReview,omitempty"`
 }
 
 // RuntimeUnavailable explains why a particular suite, method or leaf

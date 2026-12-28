@@ -25,6 +25,9 @@ func writeRuntimeComparison(w io.Writer, d *Document, verbose, markdown bool) {
 	runtimeLine(w, markdown, 0, fmt.Sprintf("%d passing leaves compared for assertion counts. The base run reported %d passing behaviors and the head run reported %d.", r.Compared, r.BaselinePassed, r.HeadPassed))
 	for i := range r.Declines {
 		f := &r.Declines[i]
+		if f.HelperReview != "" {
+			continue
+		}
 		runtimeLine(w, markdown, 0, fmt.Sprintf("%s ran fewer assertions (%d → %d)", runtimeCaseText(d, &f.RuntimeCase), f.Base, f.Head))
 	}
 	for i := range r.Unavailable {
