@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/audit AuditRuntimeReview / RuntimeComparison / when a table's second runtime row is replaced by a third while the method still passes / audit shows the missing and new names together with the method rerun \(
+Clause: when a table's second runtime row is replaced by a third while the method still passes → audit shows the missing and new names together with the method rerun
+--- a/internal/gotestaudit/runtime_match.go
++++ b/internal/gotestaudit/runtime_match.go
+@@ -77,7 +77,7 @@
+ 		for key, h := range head.leaves {
+ 			_, found := base.leaves[key]
+ 			if !found && len(h.Path) > 2 && !moved[keyOfRuntimeCase(&h.RuntimeCase)] {
+-				rows.New = append(rows.New, h.RuntimeCase)
++				continue
+ 			}
+ 		}
+ 	}

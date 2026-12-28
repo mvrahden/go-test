@@ -3,6 +3,7 @@ package gotestaudit
 import (
 	"fmt"
 	"io"
+	"net/url"
 	"strings"
 
 	"github.com/mvrahden/go-test/internal/gotestspec"
@@ -30,6 +31,22 @@ func writeRuntimeComparison(w io.Writer, d *Document, verbose, markdown bool) {
 		}
 		runtimeLine(w, markdown, 0, fmt.Sprintf("%s ran fewer assertions (%d → %d)", runtimeCaseText(d, &f.RuntimeCase), f.Base, f.Head))
 	}
+	for i := range r.Rows {
+		group := &r.Rows[i]
+		runtimeLine(w, markdown, 0, runtimeCaseText(d, &group.Method))
+		for _, row := range group.Missing {
+			runtimeLine(w, markdown, 1, "Missing row: "+runtimeRowName(row.Path))
+		}
+		for _, row := range group.New {
+			runtimeLine(w, markdown, 1, "New row: "+runtimeRowName(row.Path))
+		}
+		if len(group.Missing) > 0 {
+			runtimeLine(w, markdown, 1, "Rerun the method: "+group.Method.Rerun)
+		}
+	}
+	for i := range r.Moves {
+		writeRuntimeMove(w, d, &r.Moves[i], markdown)
+	}
 	for i := range r.Unavailable {
 		if !verbose && i == groupAt {
 			runtimeLine(w, markdown, 0, fmt.Sprintf("%d more unavailable comparisons. Use -v to list every reason.", len(r.Unavailable)-i))
@@ -52,10 +69,27 @@ func runtimeCaseText(d *Document, c *RuntimeCase) string {
 	return name
 }
 
+func runtimeRowName(path []string) string { return strings.Join(path[2:], "/") }
+
 func runtimeLine(w io.Writer, markdown bool, indent int, line string) {
 	if markdown {
 		fmt.Fprintf(w, "%s- %s\n", strings.Repeat("  ", indent), gotestspec.EscapeLabel(line))
 		return
 	}
 	fmt.Fprintf(w, "%s%s\n", strings.Repeat("  ", indent+1), line)
+}
+
+func writeRuntimeMove(w io.Writer, d *Document, move *RuntimeMove, markdown bool) {
+	line := "Moved row: " + runtimeCaseText(d, &move.Base) + " → " + runtimeCaseText(d, &move.Head)
+	if move.Head.Location == nil {
+		runtimeLine(w, markdown, 0, line)
+		return
+	}
+	loc := move.Head.Location
+	if markdown {
+		target := &url.URL{Path: loc.File, Fragment: fmt.Sprintf("L%d", loc.Line)}
+		fmt.Fprintf(w, "- %s ([%s:%d](%s))\n", gotestspec.EscapeLabel(line), gotestspec.EscapeLabel(loc.File), loc.Line, target.String())
+		return
+	}
+	runtimeLine(w, false, 0, fmt.Sprintf("%s (%s:%d)", line, loc.File, loc.Line))
 }

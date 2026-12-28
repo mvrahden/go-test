@@ -434,7 +434,7 @@ Flags:
   --head-record=<file>  The head, a record --record wrote
   --evidence=<stream>   A -json stream of a run of the head; repeatable
   --base-evidence=<stream>
-                        Compare assertion counts of passing cases with a
+                        Compare observed cases and assertion counts with a
                         matching base run. Missing streams leave source review
                         available. Repeatable for assertion evidence.
   --run                 Run the packages of the changed behaviors, with

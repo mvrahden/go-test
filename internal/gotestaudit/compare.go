@@ -199,6 +199,9 @@ func (c *collector) pair(b, h *node) {
 	switch {
 	case b.how != "":
 		c.doc.Behaviors = append(c.doc.Behaviors, Change{Change: b.how, Kind: h.kind, Package: h.pkg, Module: h.mod, Base: place(b), Head: place(h), Selector: selector(b, h)})
+		if b.how == ChangeMoved && !b.bench && !h.bench {
+			c.doc.runtimeMoves = append(c.doc.runtimeMoves, runtimeSourceMove{base: sourceRuntimeCase(b), head: sourceRuntimeCase(h)})
+		}
 	case h.kind != KindSuite && (b.hash != h.hash || h.whole && b.tree != h.tree):
 		c.doc.Behaviors = append(c.doc.Behaviors, Change{Change: ChangeChanged, Kind: h.kind, Package: h.pkg, Module: h.mod, Base: place(b), Head: place(h), Selector: selector(b, h)})
 		c.find(ClassChanged, h.pkg, subject(h), b.hash, h.hash, h.loc)
