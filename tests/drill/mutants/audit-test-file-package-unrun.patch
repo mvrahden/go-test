@@ -2,9 +2,9 @@ Expect: ^FAIL .*conformance/audit AuditRunVerdict / AChangedTestFile / when audi
 Clause: when audit --run compares a head that changes only a suite's hook, which now fails → runs the suite's package though no behavior changed, and lists the failing run
 --- a/cmd/gotest/auditproof.go
 +++ b/cmd/gotest/auditproof.go
-@@ -426,7 +426,7 @@
- 	slices.Sort(cover)
- 	cover = slices.Compact(cover)
+@@ -439,7 +439,7 @@
+ 		run = append(run, doc.HelperReviews[i].Package)
+ 	}
  	run = append(run, cover...)
 -	run = append(run, tests...)
 +	_ = tests

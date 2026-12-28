@@ -3,8 +3,8 @@ Clause: when audit renders evidence with --format=md → writes the evidence as 
 --- a/internal/gotestaudit/render.go
 +++ b/internal/gotestaudit/render.go
 @@ -656,7 +656,7 @@
- 		}
  	}
+ 	writeHelperReviewsMarkdown(w, d)
  	writeRuntimeComparison(w, d, v.Verbose, true)
 -	if d.Coverage != nil {
 +	if d.Coverage == nil {

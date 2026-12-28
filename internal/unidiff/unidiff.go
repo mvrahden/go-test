@@ -18,6 +18,12 @@ const context = 3
 // oldName and newName, or "" when they are equal. Lines split on \n alone,
 // so a \r stays part of its line.
 func Diff(oldName, newName string, before, after []byte) string {
+	return DiffAt(oldName, newName, before, after, 0, 0)
+}
+
+// DiffAt renders a diff of two file excerpts. Each offset is the number of
+// lines that precede that excerpt in its file.
+func DiffAt(oldName, newName string, before, after []byte, oldOffset, newOffset int) string {
 	if bytes.Equal(before, after) {
 		return ""
 	}
@@ -27,7 +33,7 @@ func Diff(oldName, newName string, before, after []byte) string {
 	var out strings.Builder
 	fmt.Fprintf(&out, "--- %s\n+++ %s\n", oldName, newName)
 	for _, h := range hunks(ops) {
-		writeHunk(&out, h, a, b)
+		writeHunk(&out, h, a, b, oldOffset, newOffset)
 	}
 	return out.String()
 }
@@ -324,7 +330,7 @@ func groups(n int, changed func(i int) bool) [][2]int {
 }
 
 // writeHunk writes one hunk with its header.
-func writeHunk(out *strings.Builder, h []op, a, b []string) {
+func writeHunk(out *strings.Builder, h []op, a, b []string, oldOffset, newOffset int) {
 	var oldStart, newStart, oldLen, newLen int
 	oldStart, newStart = -1, -1
 	for _, o := range h {
@@ -348,7 +354,7 @@ func writeHunk(out *strings.Builder, h []op, a, b []string) {
 	if newStart < 0 {
 		newStart = h[0].j
 	}
-	fmt.Fprintf(out, "@@ -%s +%s @@\n", hunkRange(oldStart, oldLen), hunkRange(newStart, newLen))
+	fmt.Fprintf(out, "@@ -%s +%s @@\n", hunkRange(oldStart+oldOffset, oldLen), hunkRange(newStart+newOffset, newLen))
 	for _, o := range h {
 		line := ""
 		switch o.kind {

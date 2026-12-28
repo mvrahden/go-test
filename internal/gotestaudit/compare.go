@@ -37,6 +37,7 @@ func Compare(base, head *Record) Document {
 	c.unmatched(hRoots, ChangeAdded)
 	c.suppressions(base, head)
 	c.snapshots(base, head)
+	compareHelpers(&doc, base, head)
 	doc.finish()
 	return doc
 }

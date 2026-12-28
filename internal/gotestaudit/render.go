@@ -64,6 +64,7 @@ func RenderText(w io.Writer, d *Document, v Verdict) {
 		}
 		folded += writeRows(w, d, rows, 9, marks, v.Verbose)
 	}
+	writeHelperReviews(w, d, v.Verbose)
 	writeRuntimeComparison(w, d, v.Verbose, false)
 	if d.Coverage != nil {
 		writeUnproven(w, d, v.Verbose)
@@ -434,6 +435,9 @@ func ClosingLine(d *Document, v Verdict) string {
 		weak += " (" + strings.Join(classes, ", ") + ")"
 	}
 	segments := []string{fmt.Sprintf("gotest audit: %s exit %d", verdict, v.ExitCode), weak, "behaviors: " + behaviorCounts(&d.Summary)}
+	if n := len(d.HelperReviews); n > 0 {
+		segments = append(segments, fmt.Sprintf("helper reviews: %d", n))
+	}
 	if len(d.Streams) > 0 {
 		segments = append(segments, evidenceCounts(&d.Summary))
 	}
@@ -648,6 +652,7 @@ func RenderMarkdown(w io.Writer, d *Document, v Verdict) {
 			fmt.Fprintf(w, "| %s | %s | %s | %s |\n", c.Change, mdCell(shortPackage(d, c.Package)), mdCell(mdBehavior(c)), mdCell(mdWhere(c)))
 		}
 	}
+	writeHelperReviewsMarkdown(w, d)
 	writeRuntimeComparison(w, d, v.Verbose, true)
 	if d.Coverage != nil {
 		fmt.Fprintf(w, "\n#### Unproven lines\n\n%s\n", gotestspec.EscapeLabel(unprovenCounts(&d.Summary)))

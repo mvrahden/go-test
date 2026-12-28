@@ -446,3 +446,29 @@ A `//gotest:mutate-ignore <reason>` comment SHALL keep from mutation the line it
 - **WHEN** the head adds mutate-ignore comments
 - **THEN** audit --record lists each with its file, line, scope and reason
 - **AND** audit lists each as a suppression finding naming the comment
+
+
+### Requirement: Same-package test helper edits
+
+The audit SHALL show one advisory review for each changed helper declaration reachable by static calls that pass a test handle from the tests of the same package and variant on both sides. A review SHALL show the helper's base and head locations, its source diff, and the paths of its possible callers. Calls through a function value or into another package SHALL not be followed. Comments and layout alone SHALL not produce a review. A helper review SHALL not change the policy exit.
+
+#### Scenario: An assertion removed from a shared helper
+
+- **WHEN** a comparison finds one check removed from a helper used by 52 of 101 passing behaviors
+- **THEN** shows one helper review with the removed line and all 52 possible callers
+- **AND** groups the 52 measured assertion declines into that review and leaves the policy exit unchanged
+
+#### Scenario: A different assertion in the same helper
+
+- **WHEN** a helper replaces an assertion with another and the behaviors run the same number of assertions
+- **THEN** shows the helper diff for review without a measured assertion decline
+
+#### Scenario: A helper reformatted
+
+- **WHEN** the head only changes spacing and comments in a helper
+- **THEN** lists no helper review
+
+#### Scenario: A helper called through a local method
+
+- **WHEN** a local method passes its test handle to a changed helper and two test variants declare the same test path
+- **THEN** names the transitive caller in its own variant without attributing the other variant's caller
