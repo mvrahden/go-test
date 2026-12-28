@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLISuiteEvidence / LocalReuse / when .* / .* \(
+Clause: when a saved passing stream and its local record are inspected before and after changing only an observed environment variable → source freshness still matches but all three views recommend rerunning the package because its inputs changed, as --changed does
+--- a/cmd/gotest/freshness.go
++++ b/cmd/gotest/freshness.go
+@@ -147,7 +147,7 @@
+ 			if dir == "" && len(in.Files) > 0 {
+ 				return "the package working directory"
+ 			}
+-			return gotestrunner.InputsChanged(in, dir, c.env)
++			return ""
+ 		})
+ 		if held {
+ 			return &gotestspec.LocalReuse{Status: "reusable"}

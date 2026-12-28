@@ -240,6 +240,7 @@ type Package struct {
 	// Freshness says whether the verdict still belongs to the tree, once
 	// MarkFreshness has judged it; "" before.
 	Freshness Freshness
+	Reuse     *LocalReuse
 }
 
 // Freshness is whether a package's verdict judged the source the tree

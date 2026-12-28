@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLISuiteEvidence / LocalReuse / when .* / .* \(
+Clause: when a saved passing stream and its local record are inspected before and after changing only an observed environment variable → a copy inspected without the local record has unavailable local reuse
+--- a/cmd/gotest/freshness.go
++++ b/cmd/gotest/freshness.go
+@@ -131,7 +131,7 @@
+ 	var reason string
+ 	switch {
+ 	case recorded == nil:
+-		status, reason = "unavailable", "no matching local run record"
++		return &gotestspec.LocalReuse{Status: "reusable"}
+ 	case recorded.Verdict != "pass":
+ 		reason = "the recorded verdict is " + recorded.Verdict
+ 	case recorded.InputHash == "":

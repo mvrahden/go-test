@@ -277,6 +277,7 @@ func saveRun(result *gotestrunner.PipelineResult, code int, manifest *protocol.M
 	res := *result.Judged
 	res.ExitCode = code
 	rec := protocol.RunRecord{Dir: dir, Manifest: *manifest, Result: res, Failed: result.Failed, Packages: slices.Clone(result.Packages), EventsFile: absPath(opts.eventsFile), Started: processStart.UTC()}
+	rec.StreamDigest = result.StreamDigest
 	var mode protocol.VerdictMode
 	if opts.plan != nil {
 		mode = opts.plan.mode

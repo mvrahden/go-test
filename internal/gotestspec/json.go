@@ -63,10 +63,11 @@ type jsonPackage struct {
 	Duration float64 `json:"duration"`
 	// InputHash is the hash the run stamped the verdict with; Freshness
 	// whether the tree still holds what it judged, when that was asked.
-	InputHash string     `json:"inputHash,omitempty"`
-	Freshness string     `json:"freshness,omitempty"`
-	Nodes     []jsonNode `json:"nodes"`
-	Output    []string   `json:"output"`
+	InputHash string      `json:"inputHash,omitempty"`
+	Freshness string      `json:"freshness,omitempty"`
+	Reuse     *LocalReuse `json:"reuse,omitempty"`
+	Nodes     []jsonNode  `json:"nodes"`
+	Output    []string    `json:"output"`
 	// Stats counts this package alone; present under WithPackageStats.
 	Stats *jsonStats `json:"stats,omitempty"`
 }
@@ -170,6 +171,7 @@ func RenderJSON(w io.Writer, packages []*Package, opts ...RenderOption) {
 			Duration:  PackageDuration(pkg).Seconds(),
 			InputHash: pkg.InputHash,
 			Freshness: string(pkg.Freshness),
+			Reuse:     pkg.Reuse,
 			Nodes:     cfg.convertNodes(pkg.Nodes),
 			Output:    output,
 		}

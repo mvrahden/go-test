@@ -7839,7 +7839,12 @@
             "ran": [
               {
                 "package": "auditmod/shop",
-                "status": "fail"
+                "status": "fail",
+                "reuse": {
+                  "status": "unavailable",
+                  "reason": "no matching local run record",
+                  "rerun": "gotest auditmod/shop"
+                }
               }
             ]
           },
@@ -7886,7 +7891,12 @@
             "ran": [
               {
                 "package": "auditmod/shop",
-                "status": "pass"
+                "status": "pass",
+                "reuse": {
+                  "status": "unavailable",
+                  "reason": "no matching local run record",
+                  "rerun": "gotest auditmod/shop"
+                }
               }
             ]
           },
@@ -7933,7 +7943,12 @@
             "ran": [
               {
                 "package": "auditmod/shop",
-                "status": "pass"
+                "status": "pass",
+                "reuse": {
+                  "status": "unavailable",
+                  "reason": "no matching local run record",
+                  "rerun": "gotest auditmod/shop"
+                }
               }
             ]
           },
@@ -7975,7 +7990,12 @@
             "ran": [
               {
                 "package": "auditmod/shop",
-                "status": "pass"
+                "status": "pass",
+                "reuse": {
+                  "status": "unavailable",
+                  "reason": "no matching local run record",
+                  "rerun": "gotest auditmod/shop"
+                }
               }
             ]
           }
@@ -8009,6 +8029,11 @@
           {
             "path": "auditmod/shop",
             "freshness": "stale",
+            "reuse": {
+              "status": "rerun",
+              "reason": "the package source or build inputs changed",
+              "rerun": "gotest auditmod/shop"
+            },
             "inputHash": "<hash>"
           }
         ],
@@ -8114,7 +8139,12 @@
               {
                 "package": "auditmod/shop",
                 "status": "pass",
-                "inputHash": "<hash>"
+                "inputHash": "<hash>",
+                "reuse": {
+                  "status": "rerun",
+                  "reason": "the recorded verdict does not cover the whole package",
+                  "rerun": "gotest auditmod/shop"
+                }
               }
             ]
           },
@@ -8180,12 +8210,22 @@
               {
                 "package": "auditmod/shop",
                 "status": "pass",
-                "inputHash": "<hash>"
+                "inputHash": "<hash>",
+                "reuse": {
+                  "status": "rerun",
+                  "reason": "the package source or build inputs changed",
+                  "rerun": "gotest auditmod/shop"
+                }
               },
               {
                 "package": "auditmod/shop/ledger",
                 "status": "skip",
-                "inputHash": "<hash>"
+                "inputHash": "<hash>",
+                "reuse": {
+                  "status": "rerun",
+                  "reason": "the recorded verdict is skip",
+                  "rerun": "gotest auditmod/shop/ledger"
+                }
               }
             ]
           },
@@ -8237,7 +8277,12 @@
             "ran": [
               {
                 "package": "auditmod/shop",
-                "status": "fail"
+                "status": "fail",
+                "reuse": {
+                  "status": "unavailable",
+                  "reason": "no matching local run record",
+                  "rerun": "gotest auditmod/shop"
+                }
               }
             ]
           },
@@ -8284,7 +8329,12 @@
             "ran": [
               {
                 "package": "auditmod/shop",
-                "status": "pass"
+                "status": "pass",
+                "reuse": {
+                  "status": "unavailable",
+                  "reason": "no matching local run record",
+                  "rerun": "gotest auditmod/shop"
+                }
               }
             ]
           },
@@ -8331,7 +8381,12 @@
             "ran": [
               {
                 "package": "auditmod/shop",
-                "status": "pass"
+                "status": "pass",
+                "reuse": {
+                  "status": "unavailable",
+                  "reason": "no matching local run record",
+                  "rerun": "gotest auditmod/shop"
+                }
               }
             ]
           },
@@ -8373,7 +8428,12 @@
             "ran": [
               {
                 "package": "auditmod/shop",
-                "status": "pass"
+                "status": "pass",
+                "reuse": {
+                  "status": "unavailable",
+                  "reason": "no matching local run record",
+                  "rerun": "gotest auditmod/shop"
+                }
               }
             ]
           }

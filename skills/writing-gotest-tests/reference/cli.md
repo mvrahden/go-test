@@ -74,7 +74,9 @@ invocation runs tests — there is NO `test` subcommand:
   `eventsFile` (v1.43+,
   [the kept stream](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-a-runs-stream-kept-beside-its-record)), which
   every `--input` reads as it is; `spec --input=<file> --check-fresh` marks the
-  stale packages of a saved stream.
+  stale packages of a saved stream. For reviewing a previous pass, see
+  [Suite scope](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-scope-of-a-suite-result)
+  and [Local reuse](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-reusing-a-historical-pass-locally).
 - `go tool gotest spec ./...` — run + render the behavioral spec view.
   `--format terminal|md|json` (terminal is the default), `--output <file>`; `--input <file|->` re-renders a
   captured `go test -json` stream WITHOUT running (v1.29+: it still reads

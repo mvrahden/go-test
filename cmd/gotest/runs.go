@@ -14,6 +14,7 @@ import (
 	"github.com/mvrahden/go-test/internal/about"
 	"github.com/mvrahden/go-test/internal/gotestrunner"
 	"github.com/mvrahden/go-test/internal/gotestspec"
+	"github.com/mvrahden/go-test/internal/inputhash"
 	"github.com/mvrahden/go-test/internal/protocol"
 )
 
@@ -56,8 +57,11 @@ func runRuns(inv Invocation) int { //nolint:gocritic // hugeParam: stable API
 	}
 	doc := runsDocument{Version: about.ResolvedVersion(), HistoryDir: history, Dir: dir, Runs: []runsEntry{}}
 	fresh := freshnessOf(context.Background(), kept)
+	review := newReuseCheck(dir)
 	for i := range kept {
-		doc.Runs = append(doc.Runs, entryOf(&kept[i], fresh))
+		e := entryOf(&kept[i], fresh)
+		attachReuse(&e, &kept[i].Record, fresh[buildKey(kept[i].Record.Manifest.Build)], review)
+		doc.Runs = append(doc.Runs, e)
 	}
 	if format == "json" {
 		_ = json.NewEncoder(os.Stdout).Encode(doc)
@@ -132,9 +136,10 @@ type runsEntry struct {
 
 // runsPackage is one package a run judged.
 type runsPackage struct {
-	Package   string `json:"package"`
-	Status    string `json:"status"`
-	InputHash string `json:"inputHash,omitempty"`
+	Package   string                 `json:"package"`
+	Status    string                 `json:"status"`
+	InputHash string                 `json:"inputHash,omitempty"`
+	Reuse     *gotestspec.LocalReuse `json:"reuse,omitempty"`
 }
 
 type runsResult struct {
@@ -200,7 +205,7 @@ type runsFreshness struct {
 	Unknown int `json:"unknown"`
 }
 
-func entryOf(k *gotestrunner.KeptRun, fresh map[string]map[string]string) runsEntry {
+func entryOf(k *gotestrunner.KeptRun, fresh map[string]runFreshness) runsEntry {
 	r := &k.Record
 	m := r.Manifest
 	e := runsEntry{
@@ -238,7 +243,7 @@ func entryOf(k *gotestrunner.KeptRun, fresh map[string]map[string]string) runsEn
 		started := r.Started
 		e.Started = &started
 	}
-	current := fresh[buildKey(m.Build)]
+	current := fresh[buildKey(m.Build)].hashes
 	for _, p := range r.Packages {
 		e.Packages.Total++
 		h, ok := current[p.Package]
@@ -254,12 +259,31 @@ func entryOf(k *gotestrunner.KeptRun, fresh map[string]map[string]string) runsEn
 	return e
 }
 
+func attachReuse(e *runsEntry, rec *protocol.RunRecord, current runFreshness, review reuseCheck) {
+	recorded := make(map[string]*protocol.PackageVerdict)
+	if !rec.Imported {
+		for i := range rec.Packages {
+			p := &rec.Packages[i]
+			recorded[p.Package] = p
+		}
+	}
+	for i := range e.Ran {
+		p := &e.Ran[i]
+		p.Reuse = review.packageReuse(p.Package, recorded[p.Package], current.hashes[p.Package], current.dirs[p.Package], rec.Manifest.Build)
+	}
+}
+
 func buildKey(build []string) string { return strings.Join(build, "\x00") }
+
+type runFreshness struct {
+	hashes inputhash.Hashes
+	dirs   map[string]string
+}
 
 // freshnessOf hashes the working tree's packages the records name, once
 // per set of build flags they ran under. A load that fails judges its
 // packages stale.
-func freshnessOf(ctx context.Context, kept []gotestrunner.KeptRun) map[string]map[string]string {
+func freshnessOf(ctx context.Context, kept []gotestrunner.KeptRun) map[string]runFreshness {
 	pkgs := map[string]map[string]bool{}
 	builds := map[string][]string{}
 	for i := range kept {
@@ -275,18 +299,19 @@ func freshnessOf(ctx context.Context, kept []gotestrunner.KeptRun) map[string]ma
 			}
 		}
 	}
-	out := map[string]map[string]string{}
+	out := map[string]runFreshness{}
 	for key, set := range pkgs {
 		var list []string
 		for p := range set {
 			list = append(list, p)
 		}
-		hashes, err := currentHashes(ctx, list, builds[key])
+		build := builds[key]
+		hashes, dirs, err := inputhash.CurrentWithDirs(ctx, "", list, build, gotestrunner.StripNonLoadFlags(build))
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "gotest: runs: the working tree's packages could not be hashed: %s\n", err)
 			continue
 		}
-		out[key] = hashes
+		out[key] = runFreshness{hashes: hashes, dirs: dirs}
 	}
 	return out
 }
@@ -341,6 +366,11 @@ func writeRuns(w io.Writer, doc *runsDocument) {
 			parts = append(parts, "Suite scope unknown")
 		}
 		parts = append(parts, gotestspec.ScopeLines(e.Result.Suites)...)
+		for _, p := range e.Ran {
+			if line := p.Reuse.Text(p.Package); line != "" {
+				parts = append(parts, line)
+			}
+		}
 		parts = append(parts, strings.TrimSpace("gotest "+strings.Join(e.Manifest.Args, " ")))
 		fmt.Fprintln(w, strings.Join(parts, " | "))
 	}

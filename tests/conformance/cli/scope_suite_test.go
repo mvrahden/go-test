@@ -1,12 +1,14 @@
 package cli_test
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/mvrahden/go-test/internal/gotestrunner"
+	"github.com/mvrahden/go-test/internal/gotestspec"
 	"github.com/mvrahden/go-test/internal/protocol"
 	"github.com/mvrahden/go-test/internal/testkit"
 	"github.com/mvrahden/go-test/pkg/gotest"
@@ -117,4 +119,85 @@ func (s *CLISuiteEvidenceTestSuite) TestDeadlineEvidence(t *gotest.T) {
 			gotest.Contains(it, list.Stdout, `"status":"interrupted","reason":"run deadline expired"`)
 		})
 	})
+}
+
+type inspectedEvidence struct {
+	Packages []struct {
+		Freshness string
+		Reuse     *gotestspec.LocalReuse
+	}
+	Runs []struct {
+		Packages struct{ Current int }
+		Ran      []struct{ Reuse *gotestspec.LocalReuse }
+	}
+}
+
+func inspectEvidence(t *gotest.T, run *testkit.Run) inspectedEvidence {
+	gotest.Equal(t, 0, run.Exit, run.Stderr)
+	var report inspectedEvidence
+	gotest.NoError(t, json.Unmarshal([]byte(run.Stdout), &report))
+	return report
+}
+
+func (s *CLISuiteEvidenceTestSuite) TestLocalReuse(t *gotest.T) {
+	tr := stageInputs(t)
+	good, bad := []string{"INPUTS_PROBE=a private value"}, []string{"INPUTS_PROBE=bad"}
+	run := tr.runEnv(t, good, "-json", "-tags=probe", "./envread/")
+	gotest.Equal(t, 0, run.Exit, run.Stderr)
+	path := evidenceFile(t, run.Stdout)
+	check := func(t *gotest.T, tr freshTree, env []string, name string) inspectedEvidence {
+		run := tr.runEnv(t, env, name, "--check-fresh", "--format=json", "--input="+path)
+		return inspectEvidence(t, &run)
+	}
+
+	t.When("a saved passing stream and its local record are inspected before and after changing only an observed environment variable", func(w *gotest.T) {
+		w.It("source freshness still matches but all three views recommend rerunning the package because its inputs changed, as --changed does", func(it *gotest.T) {
+			before := check(it, tr, good, "spec")
+			gotest.Len(it, before.Packages, 1)
+			gotest.NotZero(it, before.Packages[0].Reuse)
+			gotest.Equal(it, "reusable", before.Packages[0].Reuse.Status)
+			for _, name := range []string{"spec", "summary"} {
+				after := check(it, tr, bad, name)
+				gotest.Len(it, after.Packages, 1)
+				gotest.Equal(it, "current", after.Packages[0].Freshness)
+				gotest.NotZero(it, after.Packages[0].Reuse)
+				assertProbeRerun(it, after.Packages[0].Reuse)
+			}
+			listRun := tr.runEnv(it, bad, "runs", "--format=json")
+			list := inspectEvidence(it, &listRun)
+			gotest.Len(it, list.Runs, 1)
+			gotest.Equal(it, 1, list.Runs[0].Packages.Current)
+			gotest.Len(it, list.Runs[0].Ran, 1)
+			gotest.NotZero(it, list.Runs[0].Ran[0].Reuse)
+			assertProbeRerun(it, list.Runs[0].Ran[0].Reuse)
+			incremental := tr.runEnv(it, bad, "--changed", "-tags=probe", "./envread/")
+			gotest.Equal(it, 1, incremental.Exit, incremental.Stderr)
+			gotest.Contains(it, incremental.Stderr, readChanged+"$INPUTS_PROBE")
+			gotest.NotContains(it, run.Stdout, "INPUTS_PROBE")
+			gotest.NotContains(it, run.Stdout, "a private value")
+		})
+		w.It("a copy inspected without the local record has unavailable local reuse", func(it *gotest.T) {
+			remote := freshTree{dir: tr.dir, cache: it.TempDir()}
+			doc := check(it, remote, good, "summary")
+			gotest.Len(it, doc.Packages, 1)
+			gotest.Equal(it, "current", doc.Packages[0].Freshness)
+			gotest.NotZero(it, doc.Packages[0].Reuse)
+			gotest.Equal(it, "unavailable", doc.Packages[0].Reuse.Status)
+			gotest.Contains(it, doc.Packages[0].Reuse.Reason, "no matching local run record")
+			gotest.Equal(it, 0, remote.run(it, "runs", "--import="+path).Exit)
+			importRun := remote.run(it, "runs", "--format=json")
+			imported := inspectEvidence(it, &importRun)
+			gotest.Len(it, imported.Runs, 1)
+			gotest.Len(it, imported.Runs[0].Ran, 1)
+			gotest.NotZero(it, imported.Runs[0].Ran[0].Reuse)
+			gotest.Equal(it, "unavailable", imported.Runs[0].Ran[0].Reuse.Status)
+		})
+	})
+}
+
+func assertProbeRerun(t *gotest.T, reuse *gotestspec.LocalReuse) {
+	gotest.Equal(t, "rerun", reuse.Status)
+	gotest.Contains(t, reuse.Reason, "observed inputs changed")
+	gotest.Contains(t, reuse.Reason, "$INPUTS_PROBE")
+	gotest.Regexp(t, `gotest -tags=probe inputs/envread$`, reuse.Rerun)
 }

@@ -3,9 +3,9 @@ Clause: when the terminal spec of a run with failures → lists every failure wi
 --- a/internal/gotestspec/terminal.go
 +++ b/internal/gotestspec/terminal.go
 @@ -216,7 +216,7 @@
- 
  	renderBenchDeltaTable(w, cfg.benchDeltas, c)
  	RenderSuiteScopes(w, cfg.visibleScopes(packages), false)
+ 	renderReuse(w, packages, false)
 -	if !cfg.withoutVerdicts {
 +	if cfg.withoutVerdicts {
  		renderAttention(w, attention(packages, &cfg), &c, &cfg)

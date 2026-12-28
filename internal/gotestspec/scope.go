@@ -120,6 +120,14 @@ func (c *renderConfig) visibleScopes(packages []*Package) []SuiteScope {
 	return scopes
 }
 
+// LocalReuse reports whether a package's recorded pass can be used in the
+// calling checkout. Rerun is the command to obtain a new package verdict.
+type LocalReuse struct {
+	Status string `json:"status"`
+	Reason string `json:"reason,omitempty"`
+	Rerun  string `json:"rerun,omitempty"`
+}
+
 func RenderSuiteScopes(w io.Writer, scopes []SuiteScope, markdown bool) {
 	if len(scopes) == 0 {
 		return
@@ -156,6 +164,39 @@ func ScopeLines(scopes []SuiteScope) []string {
 		lines = append(lines, fmt.Sprintf("Suite scope complete — %d %s", complete, unit))
 	}
 	return lines
+}
+
+func (reuse *LocalReuse) Text(pkg string) string {
+	if reuse == nil {
+		return ""
+	}
+	line := fmt.Sprintf("Local reuse %s — %s", reuse.Status, pkg)
+	if reuse.Reason != "" {
+		line += " — " + reuse.Reason
+	}
+	if reuse.Rerun != "" {
+		line += " — " + reuse.Rerun
+	}
+	return oneLine(line)
+}
+
+func renderReuse(w io.Writer, packages []*Package, markdown bool) {
+	first := true
+	for _, pkg := range packages {
+		if line := pkg.Reuse.Text(pkg.Path); line != "" {
+			if first && markdown {
+				fmt.Fprintln(w)
+			}
+			first = false
+			switch pkg.Freshness {
+			case FreshCurrent:
+				line = "Source matches | " + line
+			case FreshUnknown:
+				line = "Source unknown | " + line
+			}
+			renderEvidenceLine(w, line, markdown)
+		}
+	}
 }
 
 func oneLine(line string) string {

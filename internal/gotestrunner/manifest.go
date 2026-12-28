@@ -1,7 +1,9 @@
 package gotestrunner
 
 import (
+	"crypto/sha256"
 	"encoding/json"
+	"io"
 	"slices"
 	"sync"
 	"time"
@@ -86,6 +88,8 @@ func (s *startWriter) open(m *protocol.Manifest) {
 	now := time.Now()
 	s.run = &runTally{opened: now, packages: map[string]string{}, elapsed: map[string]float64{}, hashes: map[string]string{}}
 	s.runLevel[protocol.RunPackage] = true
+	s.digest = sha256.New()
+	s.body = io.MultiWriter(s.w, s.digest)
 	data, _ := json.Marshal(runEvent{Time: now, Action: "start", Package: protocol.RunPackage, RunLevel: true, Manifest: m})
 	_, _ = s.Write(append(data, '\n'))
 }
@@ -107,7 +111,7 @@ type runEvent struct {
 // gate.
 func (s *startWriter) end(code int) {
 	if line := s.closing(code, true); line != nil {
-		s.writeLine(line)
+		_, _ = s.w.Write(line)
 	}
 }
 

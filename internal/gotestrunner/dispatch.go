@@ -2,6 +2,7 @@ package gotestrunner
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
@@ -564,6 +565,11 @@ func (r *streamRun) finish() PipelineResult {
 		result.CapturedJSON = c.CapturedJSON()
 	}
 	result.Judged, result.Failed = c.judged()
+	if c.starts != nil && c.starts.digest != nil {
+		c.gate.mu.RLock()
+		result.StreamDigest = hex.EncodeToString(c.starts.digest.Sum(nil))
+		c.gate.mu.RUnlock()
+	}
 	result.Packages = c.packageVerdicts()
 	return result
 }
