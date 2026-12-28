@@ -177,6 +177,21 @@ Audit SHALL compare assertion counts of passing leaf behaviors matched by packag
 - **WHEN** a legacy stream has no recorded suite scope
 - **THEN** audit explains the unknown scope and reports no runtime row changes
 
+### Requirement: Comparing executed rows
+Audit SHALL group missing and new runtime rows by suite method when both executions are comparable. It SHALL show each name separately unless the source confirms a move, then link the old and new paths and the head location. A missing row SHALL include a rerun of its parent method preserving short mode. A filtered, guarded, skipped, interrupted, ambiguous or unknown scope SHALL explain the unavailable comparison. A missing stream SHALL leave the source audit available.
+
+#### Scenario: Rows supplied through a variable change
+- **WHEN** a table's second runtime row is replaced by a third while the method still passes
+- **THEN** audit shows the missing and new names together with the method rerun
+
+#### Scenario: A row moves between methods
+- **WHEN** both runs execute a row whose declaration moved to another method
+- **THEN** audit links its old and new paths to the new declaration
+
+#### Scenario: A filter selects the first row
+- **WHEN** the head run selects only the first row of a two-row method
+- **THEN** audit reports the narrower scope without reporting the unselected row as missing
+
 #### Scenario: A base stream is absent
 - **WHEN** a head stream is available without a base stream
 - **THEN** audit explains the unavailable runtime comparison and still reports source changes

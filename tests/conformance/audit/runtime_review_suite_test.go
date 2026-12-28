@@ -27,6 +27,7 @@ func (s *AuditRuntimeReviewTestSuite) TestIncompatibleStreams(t *gotest.T) {
 			r := readRuntime(it, s.auditRuntime(it, s.baseStream, head, "--format=json"))
 			gotest.Contains(it, r.Reason, "-short")
 			gotest.Zero(it, r.Compared)
+			gotest.Empty(it, r.Rows)
 		})
 	})
 	t.When("the streams ran under different build settings", func(w *gotest.T) {
@@ -69,6 +70,7 @@ func (s *AuditRuntimeReviewTestSuite) TestIncompatibleStreams(t *gotest.T) {
 		w.It("audit explains the unknown scope and reports no runtime row changes", func(it *gotest.T) {
 			r := readRuntime(it, s.auditRuntime(it, s.baseStream, head, "--format=json"))
 			gotest.Contains(it, r.Reason, "did not record suite scope")
+			gotest.Empty(it, r.Rows)
 		})
 	})
 }
@@ -208,6 +210,62 @@ func (s *AuditRuntimeReviewTestSuite) TestRuntimeComparison(t *gotest.T) {
 			})
 			gotest.GreaterOrEqual(it, i, 0)
 			gotest.Contains(it, r.Unavailable[i].Reason, "did not report an assertion count")
+		})
+	})
+
+	t.When("a table's second runtime row is replaced by a third while the method still passes", func(w *gotest.T) {
+		s.writeSource(w, reviewRuntimeSource)
+		shortBase := s.saveRun(w, "-short")
+		s.writeSource(w, strings.Replace(reviewRuntimeSource, `{"second"}`, `{"third"}`, 1))
+		head := s.saveRun(w, "-short")
+		w.It("audit shows the missing and new names together with the method rerun", func(it *gotest.T) {
+			r := readRuntime(it, s.auditRuntime(it, shortBase, head, "--format=json"))
+			gotest.Len(it, r.Rows, 1)
+			row := r.Rows[0]
+			gotest.Len(it, row.Missing, 1)
+			gotest.Len(it, row.New, 1)
+			gotest.Equal(it, "TestRuntimeTestSuite/TestRows/second", row.Missing[0].Test)
+			gotest.Equal(it, "TestRuntimeTestSuite/TestRows/third", row.New[0].Test)
+			gotest.Contains(it, row.Method.Rerun, "-short")
+			gotest.Contains(it, row.Missing[0].Rerun, "-run '^TestRuntimeTestSuite$/^TestRows$'")
+			gotest.Equal(it, row.Method.Rerun, row.Missing[0].Rerun)
+			for _, format := range []string{"text", "md"} {
+				out := s.auditRuntime(it, shortBase, head, "--format="+format)
+				gotest.Contains(it, out.Stdout, "Missing row: second")
+				gotest.Contains(it, out.Stdout, "New row: third")
+				gotest.Contains(it, out.Stdout, "Rerun the method")
+			}
+		})
+	})
+
+	t.When("both runs execute a row whose declaration moved to another method", func(w *gotest.T) {
+		line := "\tt.It(\"moving row\", func(it *gotest.T) { gotest.Equal(it, 2, Sub(3, 1)) })\n"
+		dest := "\tt.It(\"already here\", func(it *gotest.T) { gotest.Equal(it, 1, Sub(2, 1)) })\n"
+		source := strings.Replace(reviewRuntimeSource, line, "", 1)
+		s.writeSource(w, strings.Replace(source, dest, dest+line, 1))
+		head := s.saveRun(w)
+		w.It("audit links its old and new paths to the new declaration", func(it *gotest.T) {
+			r := readRuntime(it, s.auditRuntime(it, s.baseStream, head, "--format=json"))
+			gotest.Empty(it, r.Rows)
+			gotest.Len(it, r.Moves, 1)
+			move := r.Moves[0]
+			gotest.Equal(it, "TestRuntimeTestSuite/TestOrigin/moving_row", move.Base.Test)
+			gotest.Equal(it, "TestRuntimeTestSuite/TestDestination/moving_row", move.Head.Test)
+			gotest.NotZero(it, move.Head.Location)
+			gotest.Contains(it, move.Head.Location.File, "runtime_suite_test.go")
+			md := s.auditRuntime(it, s.baseStream, head, "--format=md")
+			gotest.Regexp(it, `runtime_suite_test.go#L[0-9]+`, md.Stdout)
+		})
+	})
+
+	t.When("the head run selects only the first row of a two-row method", func(w *gotest.T) {
+		s.writeSource(w, reviewRuntimeSource)
+		head := s.saveRun(w, "-run", "^TestRuntimeTestSuite$/^TestRows$/^first$")
+		w.It("audit reports the narrower scope without reporting the unselected row as missing", func(it *gotest.T) {
+			r := readRuntime(it, s.auditRuntime(it, s.baseStream, head, "--format=json"))
+			gotest.Empty(it, r.Rows)
+			gotest.Empty(it, r.Declines)
+			gotest.Regexp(it, "filtered|selection", s.auditRuntime(it, s.baseStream, head).Stdout)
 		})
 	})
 

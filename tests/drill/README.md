@@ -1484,6 +1484,9 @@ shards of one run do not add up to every mutant exactly once.
 | `audit-incompatible-build-compared` | different build environments are treated as compatible | audit conformance: the incompatible artifact is paired |
 | `audit-repeated-stream-unexplained` | a repeated run loses its repetition reason | audit conformance: the repeat is not attributed to `-count` |
 | `audit-legacy-scope-guessed` | a legacy stream is described as recording complete scope | audit conformance: the unavailable scope is explained incorrectly |
+| `audit-new-row-lost` | the new runtime row is omitted | audit conformance: the row change shows only the missing name |
+| `audit-moved-row-points-at-base` | the destination of a moved row points back to its origin | audit conformance: the move identifies the wrong head path |
+| `audit-filtered-rows-compared` | filtered execution is treated as complete | audit conformance: the omitted row is incorrectly reported missing |
 | `audit-absent-base-unexplained` | a missing baseline fails to name the absent stream | audit conformance: the availability reason omits the base |
 
 ## Adding a mutant

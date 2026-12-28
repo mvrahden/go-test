@@ -52,6 +52,8 @@ type Document struct {
 	// does not compile on one side.
 	Incomplete []string `json:"incomplete"`
 	Notes      []string `json:"notes"`
+	// Runtime moves use the original test paths, not the display labels.
+	runtimeMoves []runtimeSourceMove
 }
 
 // Side is one record a document compares.

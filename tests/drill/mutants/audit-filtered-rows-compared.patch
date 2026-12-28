@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/audit AuditRuntimeReview / RuntimeComparison / when the head run selects only the first row of a two-row method / audit reports the narrower scope without reporting the unselected row as missing \(
+Clause: when the head run selects only the first row of a two-row method → audit reports the narrower scope without reporting the unselected row as missing
+--- a/internal/gotestaudit/runtime.go
++++ b/internal/gotestaudit/runtime.go
+@@ -331,7 +331,7 @@
+ 		return "the suite was outside the run selection"
+ 	case scope.Status == "":
+ 		return "the suite's selection and completion are unknown"
+-	case scope.Status != protocol.ScopeComplete:
++	case scope.Status != protocol.ScopeComplete && scope.Status != protocol.ScopeFiltered:
+ 		if scope.Reason != "" {
+ 			return scope.Status + ": " + scope.Reason
+ 		}

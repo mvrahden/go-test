@@ -20,6 +20,8 @@ type RuntimeComparison struct {
 	BaselinePassed int                  `json:"baselinePassed"`
 	HeadPassed     int                  `json:"headPassed"`
 	Declines       []AssertionDecline   `json:"declines,omitempty"`
+	Rows           []RuntimeRows        `json:"rows,omitempty"`
+	Moves          []RuntimeMove        `json:"moves,omitempty"`
 	Unavailable    []RuntimeUnavailable `json:"unavailable,omitempty"`
 }
 
@@ -42,12 +44,35 @@ type AssertionDecline struct {
 	HelperReview string `json:"helperReview,omitempty"`
 }
 
+// RuntimeRows holds the observed row differences within a suite method.
+type RuntimeRows struct {
+	Method  RuntimeCase   `json:"method"`
+	Missing []RuntimeCase `json:"missing,omitempty"`
+	New     []RuntimeCase `json:"new,omitempty"`
+}
+
+// RuntimeMove is a pair of executed paths whose source confirms a move.
+type RuntimeMove struct {
+	Base RuntimeCase `json:"base"`
+	Head RuntimeCase `json:"head"`
+}
+
 // RuntimeUnavailable explains why a particular suite, method or leaf
 // could not contribute a comparison.
 type RuntimeUnavailable struct {
 	RuntimeCase
 	Side   string `json:"side,omitempty"`
 	Reason string `json:"reason"`
+}
+
+type runtimeSourceMove struct{ base, head RuntimeCase }
+
+func sourceRuntimeCase(n *node) RuntimeCase {
+	suite := n
+	for suite.parent != nil {
+		suite = suite.parent
+	}
+	return newRuntimeCase(n.pkg, suite.suite.External, n.names, &n.loc, nil)
 }
 
 func newRuntimeCase(pkg string, external bool, path []string, loc *Location, build []string) RuntimeCase {
@@ -92,8 +117,10 @@ type runtimeSuite struct {
 
 type runtimeMethod struct {
 	RuntimeCase
-	leaves   map[string]runtimeLeaf
-	problems []RuntimeUnavailable
+	node      *gotestspec.Node
+	leaves    map[string]runtimeLeaf
+	problems  []RuntimeUnavailable
+	uncertain bool
 }
 
 type runtimeLeaf struct {
@@ -149,7 +176,14 @@ func compareRuntime(d *Document, base, head *Record, bases, heads []streamTree, 
 	b.index(base, SideBase)
 	h.index(head, SideHead)
 	r.BaselinePassed, r.HeadPassed = b.passed, h.passed
-	r.compareSuites(b, h)
+	r.Moves = sourceMoves(d.runtimeMoves, b, h)
+	moved := map[runtimeCaseKey]bool{}
+	for i := range r.Moves {
+		move := &r.Moves[i]
+		moved[keyOfRuntimeCase(&move.Base)] = true
+		moved[keyOfRuntimeCase(&move.Head)] = true
+	}
+	r.compareSuites(b, h, moved)
 	sortRuntime(r)
 	return r
 }
@@ -340,7 +374,7 @@ func (s *runtimeSuite) indexMethods(top *gotestspec.Node, def *Suite, side strin
 			name = ownLevel(runtime)
 		}
 		c := newRuntimeCase(s.Package, s.External, []string{ownLevel(top), name}, &method.Location, build)
-		m := &runtimeMethod{RuntimeCase: c, leaves: map[string]runtimeLeaf{}}
+		m := &runtimeMethod{RuntimeCase: c, node: runtime, leaves: map[string]runtimeLeaf{}}
 		switch {
 		case runtime == nil && !method.Excluded:
 			m.unavailable(&c, side, "the method has no unique execution in the stream")
@@ -352,6 +386,7 @@ func (s *runtimeSuite) indexMethods(top *gotestspec.Node, def *Suite, side strin
 }
 
 func (m *runtimeMethod) unavailable(c *RuntimeCase, side, reason string) {
+	m.uncertain = true
 	m.problems = append(m.problems, RuntimeUnavailable{RuntimeCase: *c, Side: side, Reason: reason})
 }
 

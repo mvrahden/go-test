@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/audit AuditRuntimeReview / RuntimeComparison / when both runs execute a row whose declaration moved to another method / audit links its old and new paths to the new declaration \(
+Clause: when both runs execute a row whose declaration moved to another method → audit links its old and new paths to the new declaration
+--- a/internal/gotestaudit/runtime_match.go
++++ b/internal/gotestaudit/runtime_match.go
+@@ -118,7 +118,7 @@
+ 			if !found || len(b.Path) < 3 && len(h.Path) < 3 {
+ 				continue
+ 			}
+-			out = append(out, RuntimeMove{Base: b.RuntimeCase, Head: h.RuntimeCase})
++			out = append(out, RuntimeMove{Base: b.RuntimeCase, Head: b.RuntimeCase})
+ 		}
+ 	}
+ 	return out
