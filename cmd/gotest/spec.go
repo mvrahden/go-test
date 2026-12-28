@@ -152,6 +152,7 @@ func runSpec(inv Invocation) int { //nolint:gocritic // hugeParam: stable API
 		SetupTimeout:    cfg.SetupTimeout,
 		UpdateSnapshots: cfg.UpdateSnapshots,
 		CI:              cfg.CI,
+		Focused:         cfg.Focused,
 		Parallel:        cfg.Parallel,
 		CompileParallel: cfg.CompileParallel,
 		OutputMode:      gotestrunner.RunCaptureJSON,
@@ -198,9 +199,16 @@ func runSpec(inv Invocation) int { //nolint:gocritic // hugeParam: stable API
 	}
 	defer closeOutput()
 
-	renderSpec(w, tree, format, noColor, append(slices.Clone(view.options), runOptions(events, &code)...), liveRun)
+	renderSpec(w, tree, format, noColor, runOptions(view.options, events, &code, liveScopes(&result)), liveRun)
 	fmt.Fprint(os.Stderr, coverageFailure)
 	return code
+}
+
+func liveScopes(result *gotestrunner.PipelineResult) []gotestspec.SuiteScope {
+	if result.Judged == nil {
+		return nil
+	}
+	return gotestspec.ReportScopes(result.Judged.Suites)
 }
 
 // runInfo is the run events record, with code as its exit code when not
@@ -217,14 +225,13 @@ func runInfo(events []gotestspec.TestEvent, code *int) *gotestspec.RunInfo {
 	return &run
 }
 
-// runOptions name the run events record, with code as its exit code when
-// not nil; none for a stream with no manifest.
-func runOptions(events []gotestspec.TestEvent, code *int) []gotestspec.RenderOption {
-	run := runInfo(events, code)
-	if run == nil {
-		return nil
+// runOptions adds the scope and the run, if the stream has a manifest.
+func runOptions(view []gotestspec.RenderOption, events []gotestspec.TestEvent, code *int, scopes []gotestspec.SuiteScope) []gotestspec.RenderOption {
+	opts := append(slices.Clone(view), gotestspec.WithSuiteScopes(scopes))
+	if run := runInfo(events, code); run != nil {
+		opts = append(opts, gotestspec.WithRun(run))
 	}
-	return []gotestspec.RenderOption{gotestspec.WithRun(run)}
+	return opts
 }
 
 // renderSpec renders tree in format, under the view's options; live says
@@ -350,7 +357,7 @@ func runSpecFromInput(input, format, output string, noColor, renderOnly, checkFr
 	}
 	defer closeOutput()
 
-	renderSpec(w, tree, format, noColor, append(slices.Clone(view), runOptions(events, nil)...), savedStream)
+	renderSpec(w, tree, format, noColor, runOptions(view, events, nil, gotestspec.ScopesOf(events)), savedStream)
 
 	// The same exit rule as `summary --input`: a renderer fed a failing stream
 	// must not exit 0 — in a pipe without pipefail this exit code is the only

@@ -17,6 +17,7 @@ type jsonRoot struct {
 	Run      *jsonRun      `json:"run,omitempty"`
 	Packages []jsonPackage `json:"packages"`
 	Stats    jsonStats     `json:"stats"`
+	Suites   []SuiteScope  `json:"suites,omitempty"`
 	// Groups is what each named ExclusiveGroup took; absent without one.
 	Groups []jsonGroup `json:"groups,omitempty"`
 }
@@ -149,6 +150,7 @@ func RenderJSON(w io.Writer, packages []*Package, opts ...RenderOption) {
 		Packages: []jsonPackage{},
 		Stats:    jsonStats(stats),
 		Run:      cfg.run.json(),
+		Suites:   cfg.visibleScopes(packages),
 	}
 
 	// Every package stays, with its stats: hiding leaves out rows, never a

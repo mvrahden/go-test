@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLISuiteEvidence / GuardedEvidence / when .* / .* \(
+Clause: when a test suite's guard returns a reason → the suite's passing package verdict does not make the suite complete and the scope gives its guard reason
+--- a/internal/gotestrunner/scope.go
++++ b/internal/gotestrunner/scope.go
+@@ -120,7 +120,7 @@
+ 		}
+ 		ended = true
+ 		if line.Reason != "" {
+-			return protocol.ScopeGuarded, line.Reason
++			return protocol.ScopeComplete, ""
+ 		}
+ 		skipped = skipped || line.Ended == control.EndedSkipped
+ 		failed = failed || line.Ended == control.EndedFailed

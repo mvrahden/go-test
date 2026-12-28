@@ -2,7 +2,7 @@ Expect: guardskip: verdicts differ from the golden list
 Judge: ./tests/canary CanaryTestSuite/TestAGuardRunsBeforeTheFixtures
 --- a/pkg/gotestruntime/harness.go
 +++ b/pkg/gotestruntime/harness.go
-@@ -62,6 +62,9 @@
+@@ -63,6 +63,9 @@
  	if runstate.StopContext().Err() != nil {
  		tb.Skip("run stopping")
  	}
@@ -11,14 +11,14 @@ Judge: ./tests/canary CanaryTestSuite/TestAGuardRunsBeforeTheFixtures
 +	}
  	if s.Guard != nil {
  		if reason := s.Guard(); reason != "" {
- 			tb.Skipf("suite guard: %s", reason)
-@@ -80,9 +83,6 @@
+ 			if line, ok := endOf(tb.Name(), false, true); ok && link != nil {
+@@ -83,9 +86,6 @@
+ 	if _, err := timeoutScale(); err != nil {
  		reportAt(tb, "", err.Error()) // tb.Fatal would locate it in this file
  		tb.FailNow()
- 	}
+-	}
 -	if s.Fixtures != nil {
 -		s.Fixtures(tb)
--	}
+ 	}
  	cfg = WithSuiteDefaults(gotest.SuiteConfig{})
  	if s.Config != nil {
- 		budget = s.Config()

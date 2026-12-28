@@ -1104,6 +1104,7 @@ Lists the runs made in the working directory, newest first, from the
 records each run keeps in the gotest cache: when, its exit code, its
 commit, agent and arguments, and how many of its packages are current
 (their input hash is the working tree's now), stale or unknown (no hash).
+Shows each suite's scope.
 The newest 50 records are kept, none longer than 30 days.
 
 Flags:

@@ -202,6 +202,7 @@ func RenderSummary(w io.Writer, packages []*Package, opts ...RenderOption) {
 			formatDuration(effectiveDuration(&cfg, packages)))
 		renderVacuous(w, collectVacuous(packages), c)
 		renderStale(w, packages, c)
+		RenderSuiteScopes(w, cfg.suites, false)
 		renderGroups(w, cfg.groups, c)
 		if cfg.coverage != nil {
 			fmt.Fprintf(w, "%sCoverage: %.1f%%%s\n", c.dim, cfg.coverage.Total, c.reset)
@@ -248,6 +249,7 @@ func RenderSummary(w io.Writer, packages []*Package, opts ...RenderOption) {
 		renderVacuous(w, vacuous, c)
 	}
 	renderStale(w, packages, c)
+	RenderSuiteScopes(w, cfg.suites, false)
 
 	fmt.Fprintln(w)
 	renderGroups(w, cfg.groups, c)
@@ -311,6 +313,7 @@ func RenderMarkdownSummary(w io.Writer, packages []*Package, opts ...RenderOptio
 		renderMarkdownNotes(w, cfg.notes)
 		renderMarkdownVacuous(w, collectVacuous(packages))
 		renderMarkdownStale(w, packages)
+		RenderSuiteScopes(w, cfg.suites, true)
 		renderMarkdownGroups(w, cfg.groups)
 		if cfg.coverage != nil {
 			renderMarkdownCoverage(w, cfg.coverage)
@@ -329,6 +332,7 @@ func RenderMarkdownSummary(w io.Writer, packages []*Package, opts ...RenderOptio
 	renderMarkdownFailures(w, failures)
 	renderMarkdownVacuous(w, collectVacuous(packages))
 	renderMarkdownStale(w, packages)
+	RenderSuiteScopes(w, cfg.suites, true)
 
 	for _, d := range diags {
 		fmt.Fprintln(w)

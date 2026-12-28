@@ -13,6 +13,7 @@ import (
 
 	"github.com/mvrahden/go-test/internal/about"
 	"github.com/mvrahden/go-test/internal/gotestrunner"
+	"github.com/mvrahden/go-test/internal/gotestspec"
 	"github.com/mvrahden/go-test/internal/protocol"
 )
 
@@ -141,10 +142,12 @@ type runsResult struct {
 	Packages runsTally `json:"packages"`
 	// Tests is absent for a text run, which counts no tests; Behaviors for
 	// a run that could not count them, and in a record before v1.43.
-	Tests     *runsTally `json:"tests,omitempty"`
-	Behaviors *runsTally `json:"behaviors,omitempty"`
-	NotRun    *int       `json:"notRun,omitempty"`
-	Vacuous   *int       `json:"vacuous,omitempty"`
+	Tests     *runsTally              `json:"tests,omitempty"`
+	Behaviors *runsTally              `json:"behaviors,omitempty"`
+	NotRun    *int                    `json:"notRun,omitempty"`
+	Vacuous   *int                    `json:"vacuous,omitempty"`
+	Suites    []gotestspec.SuiteScope `json:"suites,omitempty"`
+	Scope     string                  `json:"scope,omitempty"`
 }
 
 type runsTally struct {
@@ -208,6 +211,10 @@ func entryOf(k *gotestrunner.KeptRun, fresh map[string]map[string]string) runsEn
 			Packages: runsTally(r.Result.Packages),
 		},
 		Failed: []runsUnit{},
+	}
+	e.Result.Suites = gotestspec.ReportScopes(r.Result.Suites)
+	if len(e.Result.Suites) == 0 {
+		e.Result.Scope = protocol.ScopeUnknown
 	}
 	for _, u := range r.Failed {
 		e.Failed = append(e.Failed, runsUnit(u))
@@ -330,6 +337,10 @@ func writeRuns(w io.Writer, doc *runsDocument) {
 		if e.Imported {
 			parts = append(parts, "imported "+filepath.Base(e.EventsFile))
 		}
+		if e.Result.Scope == protocol.ScopeUnknown {
+			parts = append(parts, "Suite scope unknown")
+		}
+		parts = append(parts, gotestspec.ScopeLines(e.Result.Suites)...)
 		parts = append(parts, strings.TrimSpace("gotest "+strings.Join(e.Manifest.Args, " ")))
 		fmt.Fprintln(w, strings.Join(parts, " | "))
 	}

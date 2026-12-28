@@ -1,6 +1,9 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"io"
 	"os"
 	"os/exec"
@@ -45,7 +48,7 @@ func runManifest() *protocol.Manifest {
 	var wg sync.WaitGroup
 	var p gotestspec.Provenance
 	wg.Go(func() { p = readProvenance(cwd) })
-	wg.Go(func() { m.GoVersion = goVersion(cwd) })
+	wg.Go(func() { m.GoVersion, m.BuildContext = buildContext(cwd) })
 	wg.Wait()
 	if p.Commit != "" {
 		dirty := p.Dirty
@@ -54,15 +57,29 @@ func runManifest() *protocol.Manifest {
 	return m
 }
 
-// goVersion is the version of the go command in dir, "" when it cannot say.
-func goVersion(dir string) string {
-	cmd := exec.Command("go", "env", "GOVERSION")
+// buildContext reads the Go version and hashes the toolchain's build
+// environment without exposing settings inherited from a checkout or CI.
+func buildContext(dir string) (version, fingerprint string) {
+	cmd := exec.Command("go", "env", "-json", "GOVERSION", "GOOS", "GOARCH", "CGO_ENABLED", "GOEXPERIMENT", "GOFLAGS",
+		"GO386", "GOAMD64", "GOARM", "GOARM64", "GOMIPS", "GOMIPS64", "GOPPC64", "GORISCV64", "GOWASM",
+		"CC", "CXX", "CGO_CFLAGS", "CGO_CPPFLAGS", "CGO_CXXFLAGS", "CGO_FFLAGS", "CGO_LDFLAGS")
 	cmd.Dir = dir
 	out, err := cmd.Output()
 	if err != nil {
-		return ""
+		return "", ""
 	}
-	return strings.TrimSpace(string(out))
+	var settings map[string]string
+	if json.Unmarshal(out, &settings) != nil {
+		return "", ""
+	}
+	version = settings["GOVERSION"]
+	if settings["GOOS"] == "" || settings["GOARCH"] == "" {
+		return version, ""
+	}
+	delete(settings, "GOVERSION")
+	encoded, _ := json.Marshal(settings)
+	digest := sha256.Sum256(encoded)
+	return version, hex.EncodeToString(digest[:])
 }
 
 // git runs git in dir and returns its trimmed output.

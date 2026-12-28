@@ -559,6 +559,7 @@ func (r *streamRun) finish() PipelineResult {
 	}
 	applySetupFailure(c, &result, setupErr)
 	applyTeardownFailure(c, &result, teardownErr)
+	c.recordScopes(r.plan, r.sel, &r.cfg, &r.pf, dispatchErr, setupErr)
 	if !empty || result.ExitCode != 0 {
 		result.CapturedJSON = c.CapturedJSON()
 	}

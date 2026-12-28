@@ -123,6 +123,7 @@ func runSummary(inv Invocation) int { //nolint:gocritic // hugeParam: stable API
 		SetupTimeout:    cfg.SetupTimeout,
 		UpdateSnapshots: cfg.UpdateSnapshots,
 		CI:              cfg.CI,
+		Focused:         cfg.Focused,
 		Parallel:        cfg.Parallel,
 		CompileParallel: cfg.CompileParallel,
 		OutputMode:      gotestrunner.RunCaptureJSON,
@@ -159,11 +160,8 @@ func runSummary(inv Invocation) int { //nolint:gocritic // hugeParam: stable API
 	}
 
 	elapsed := time.Since(pipelineStart)
-	var notes []string
-	if note := stdlibNote(overlay.Plan.StdlibTests()); note != "" {
-		notes = []string{note}
-	}
-	if err := writeSummaryOutput(tree, format, output, coverageProfile, noColor, github, elapsed, badgePath, groupRuns(result.Groups), notes, runInfo(events, &code)); err != nil {
+	notes := summaryNotes(overlay.Plan.StdlibTests())
+	if err := writeSummaryOutput(tree, format, output, coverageProfile, noColor, github, elapsed, badgePath, groupRuns(result.Groups), notes, runInfo(events, &code), liveScopes(&result)); err != nil {
 		fmt.Fprintf(os.Stderr, "FAIL: %s\n", err)
 		gotestrunner.EndRun(2)
 		return 2
@@ -172,6 +170,13 @@ func runSummary(inv Invocation) int { //nolint:gocritic // hugeParam: stable API
 	fmt.Fprint(os.Stderr, coverageFailure)
 	gotestrunner.EndRun(code)
 	return code
+}
+
+func summaryNotes(byPkg map[string]int) []string {
+	if note := stdlibNote(byPkg); note != "" {
+		return []string{note}
+	}
+	return nil
 }
 
 // refuseInputFlags says on stderr why a flag of a run does not go with
@@ -209,7 +214,7 @@ func runSummaryFromInput(input, format, output, coverageProfile string, noColor,
 		}
 	}
 
-	if err := writeSummaryOutput(tree, format, output, coverageProfile, noColor, github, 0, badgePath, nil, nil, runInfo(events, nil)); err != nil {
+	if err := writeSummaryOutput(tree, format, output, coverageProfile, noColor, github, 0, badgePath, nil, nil, runInfo(events, nil), gotestspec.ScopesOf(events)); err != nil {
 		fmt.Fprintf(os.Stderr, "FAIL: %s\n", err)
 		return 2
 	}
@@ -240,7 +245,7 @@ func stdlibNote(byPkg map[string]int) string {
 
 // notes go under the Markdown headline only: the terminal summary and the
 // JSON document leave them on stderr.
-func writeSummaryOutput(tree []*gotestspec.Package, format, output, coverageProfile string, noColor, github bool, elapsed time.Duration, badgePath string, groups []gotestspec.GroupRun, notes []string, run *gotestspec.RunInfo) error {
+func writeSummaryOutput(tree []*gotestspec.Package, format, output, coverageProfile string, noColor, github bool, elapsed time.Duration, badgePath string, groups []gotestspec.GroupRun, notes []string, run *gotestspec.RunInfo, scopes []gotestspec.SuiteScope) error {
 	var w io.Writer = os.Stdout
 	var closeFunc func()
 	if output != "" {
@@ -255,7 +260,7 @@ func writeSummaryOutput(tree []*gotestspec.Package, format, output, coverageProf
 		defer closeFunc()
 	}
 
-	var renderOpts []gotestspec.RenderOption
+	renderOpts := []gotestspec.RenderOption{gotestspec.WithSuiteScopes(scopes)}
 	if elapsed > 0 {
 		renderOpts = append(renderOpts, gotestspec.WithElapsed(elapsed))
 	}

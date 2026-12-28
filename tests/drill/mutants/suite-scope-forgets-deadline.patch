@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLISuiteEvidence / DeadlineEvidence / when .* / .* \(
+Clause: when the run deadline stops a running suite → the saved suite scope is interrupted with the deadline as its cause
+--- a/internal/gotestrunner/scope.go
++++ b/internal/gotestrunner/scope.go
+@@ -104,7 +104,7 @@
+ 	}
+ 	switch {
+ 	case r.DeadlineCut:
+-		return protocol.ScopeInterrupted, scopeStop(context.DeadlineExceeded)
++		return protocol.ScopeIncomplete, scopeStop(context.DeadlineExceeded)
+ 	case r.CutShort || strings.HasPrefix(r.StoppedBy, "signal:"):
+ 		return protocol.ScopeInterrupted, scopeStop(context.Canceled)
+ 	case r.booked == "skip":

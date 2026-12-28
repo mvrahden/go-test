@@ -297,6 +297,7 @@ UserService — 2 passed (1ms)
     ✓ creates a user with valid input
     when email already exists
       ✓ returns ErrDuplicate
+Suite scope complete
 
 1 suite, 2 behaviors: 2 passed
 ```

@@ -74,6 +74,8 @@ type PipelineConfig struct {
 	CompileParallel int
 	OutputMode      RunMode
 	Bench           bool
+	// Focused says focus declarations narrowed the generated run.
+	Focused bool
 	// GlobalTimeout names the deadline in the failure of a run that outlives
 	// it; the deadline itself arrives on ctx.
 	GlobalTimeout time.Duration

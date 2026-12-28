@@ -55,14 +55,15 @@ type goTestEvent struct {
 	// Manifest and Result are gotest's own: what the run was, on its start,
 	// and what it judged, on its verdict.
 	Manifest *struct {
-		Version   string
-		GoVersion string `json:",omitempty"`
-		Args      []string
-		Commit    string                        `json:",omitempty"`
-		Dirty     *bool                         `json:",omitempty"`
-		Agent     string                        `json:",omitempty"`
-		Build     []string                      `json:",omitempty"`
-		Changed   *struct{ Ran, Unchanged int } `json:",omitempty"`
+		Version      string
+		GoVersion    string `json:",omitempty"`
+		BuildContext string `json:",omitempty"`
+		Args         []string
+		Commit       string                        `json:",omitempty"`
+		Dirty        *bool                         `json:",omitempty"`
+		Agent        string                        `json:",omitempty"`
+		Build        []string                      `json:",omitempty"`
+		Changed      *struct{ Ran, Unchanged int } `json:",omitempty"`
 	} `json:",omitempty"`
 	// InputHash is gotest's own: the digest of the source a package's
 	// verdict judged, on that verdict.
@@ -72,8 +73,9 @@ type goTestEvent struct {
 		Packages  struct{ Passed, Failed, Skipped int }
 		Tests     struct{ Passed, Failed, Skipped int }
 		Behaviors struct{ Passed, Failed, Skipped int }
-		NotRun    *int `json:",omitempty"`
-		Vacuous   *int `json:",omitempty"`
+		NotRun    *int                                             `json:",omitempty"`
+		Vacuous   *int                                             `json:",omitempty"`
+		Suites    []struct{ Package, Test, Status, Reason string } `json:",omitempty"`
 	} `json:",omitempty"`
 }
 

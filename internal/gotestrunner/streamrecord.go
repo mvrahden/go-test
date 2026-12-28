@@ -18,6 +18,7 @@ func RecordOfStream(stream []byte) (protocol.RunRecord, error) {
 	tally := &runTally{packages: map[string]string{}, elapsed: map[string]float64{}, hashes: map[string]string{}}
 	runLevel := map[string]bool{}
 	var closed *protocol.RunResult
+	starts, ends := 0, 0
 	for line := range bytes.Lines(stream) {
 		var ev struct {
 			Time      time.Time
@@ -42,9 +43,11 @@ func RecordOfStream(stream []byte) (protocol.RunRecord, error) {
 		if ev.Package == protocol.RunPackage {
 			if ev.Manifest != nil {
 				rec.Manifest = *ev.Manifest
+				starts++
 			}
 			if ev.Result != nil {
 				closed = ev.Result
+				ends++
 			}
 			continue
 		}
@@ -58,6 +61,9 @@ func RecordOfStream(stream []byte) (protocol.RunRecord, error) {
 	rec.Failed = narrowFailures(failed)
 	if closed != nil {
 		rec.Result = *closed
+		if starts != 1 || ends != 1 {
+			rec.Result.Suites = nil
+		}
 	} else {
 		rec.Result = res
 		if res.Packages.Failed > 0 || res.Tests != nil && res.Tests.Failed > 0 {

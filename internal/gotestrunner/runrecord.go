@@ -84,7 +84,7 @@ func (c *OutputCollector) judged() (*protocol.RunResult, []protocol.FailedUnit) 
 		res, failed := c.starts.run.snapshot(c.runLevel)
 		return &res, narrowFailures(append(failed, c.vacuousUnits()...))
 	}
-	res := protocol.RunResult{NotRun: c.notRun, Vacuous: c.vacuous}
+	res := protocol.RunResult{NotRun: c.notRun, Vacuous: c.vacuous, Suites: c.scopes}
 	var failed []protocol.FailedUnit
 	missed := map[string]bool{}
 	for _, m := range c.missing {
@@ -193,7 +193,7 @@ func (c *OutputCollector) noteUncounted(cfg PipelineConfig, declared DeclaredUni
 // narrowUncounted marks the verdicts of the packages noteUncounted kept.
 func (c *OutputCollector) narrowUncounted(vs []protocol.PackageVerdict) []protocol.PackageVerdict {
 	for i := range vs {
-		if c.uncounted[vs[i].Package] {
+		if c.uncounted[vs[i].Package] || (vs[i].Verdict == "pass" && c.partial[vs[i].Package]) {
 			vs[i].Narrowed = true
 		}
 	}

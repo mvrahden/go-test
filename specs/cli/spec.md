@@ -415,18 +415,18 @@ The version subcommand SHALL exit 0 and print the version on stdout.
 - **THEN** prints one JSON document naming the version, the subcommands and the audit's schema
 
 ### Requirement: The event stream's schema
-`gotest version --json` SHALL name under `schemas` the schema of the go test -json stream as `events`, a number that grows when gotest adds a field to its events: 1 says a package verdict an interrupt cut off carries `Interrupted`, 2 that the run's closing `Result` carries `Behaviors`. A tool reads it to learn what the stream marks before it starts a run.
+`gotest version --json` SHALL name under `schemas` the schema of the go test -json stream as `events`, a number that grows when gotest adds a field to its events: 1 says a package verdict an interrupt cut off carries `Interrupted`, 2 that the run's closing `Result` carries `Behaviors`, 3 that it reports suite scope in `Suites`. A tool reads it to learn what the stream marks before it starts a run.
 
 #### Scenario: Asking what the stream marks
 - **WHEN** the version subcommand is asked with --json what the stream marks
-- **THEN** names schema 2 of events in schemas
+- **THEN** names schema 3 of events in schemas
 
 ### Requirement: Every schema in the version
 `gotest version --json` SHALL name under `schemas`, beside the stream's `events`, every document gotest writes that carries a schema number, with that number: `audit`, the audit's document and record; `scenarios`, the scenarios document; `bench`, the report of bench --json; `benchBaseline`, a saved benchmark baseline. A tool reads them before it parses a document, and a document gotest starts to number is added here.
 
 #### Scenario: Asking which documents carry a schema
 - **WHEN** the version subcommand is asked with --json which documents carry a schema
-- **THEN** names audit, bench and benchBaseline in schemas with 1, events and scenarios with 2, and no other
+- **THEN** names audit, bench and benchBaseline in schemas with 1, scenarios with 2, events with 3, and no other
 
 ### Requirement: A shared fixture with per-test hooks
 gotest SHALL refuse with exit 2 a shared fixture that declares BeforeEach or AfterEach, in the suite's package or another: shared fixtures have no per-test hooks, so the hook would never run. The error is located at the hook and says where the per-test work goes instead.
@@ -1120,6 +1120,25 @@ spec and summary given --input and --check-fresh SHALL hash the stream's package
 #### Scenario: A live run asked to check
 - **WHEN** spec or summary is given --check-fresh without --input
 - **THEN** refuses with exit 2, naming --input
+
+### Requirement: Scope of a suite result
+A test run SHALL record wrapper scope and reason in the closing event's `Result.Suites` and the saved record. Spec, summary and runs SHALL show scope separately from the verdict: `complete` for a whole wrapper, `filtered` for selection, `guarded` for a SuiteGuard, `interrupted` for a stop or deadline, and `incomplete` for other known omissions. Missing scope evidence SHALL be `unknown`.
+
+#### Scenario: A selected table row
+- **WHEN** a passing suite run selects a single table row with -run
+- **THEN** the stream, record listing, spec and summary identify the suite as filtered and the stream holds only the selected row's verdict
+
+#### Scenario: A guard stops the suite
+- **WHEN** a test suite's guard returns a reason
+- **THEN** the suite's passing package verdict does not make the suite complete and the scope gives its guard reason
+
+#### Scenario: A suite stops before its verdict
+- **WHEN** the run deadline stops a running suite
+- **THEN** the saved suite scope is interrupted with the deadline as its cause
+
+#### Scenario: An older passing stream
+- **WHEN** spec and summary render a passing stream whose run holds no suite scopes
+- **THEN** they show unknown suite scope
 
 ### Requirement: Running what changed
 --changed SHALL run, of the packages given, those of which neither a kept verdict nor the working directory's record holds a verdict as current: of their input hash, of all their tests, passed, under a mode that covers the run's, with inputs unchanged. Without a record or a kept verdict of a package given it SHALL run every package and say so on stderr. Beside --failed a package chosen only for its failure SHALL rerun only what failed. It SHALL work in a text or -json run, spec and summary.
