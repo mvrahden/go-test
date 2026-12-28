@@ -95,6 +95,8 @@ type OutputCollector struct {
 	// reported them, once one did; noBehaviors marks a run that cannot.
 	behaviors   *protocol.Tally
 	noBehaviors bool
+	scopes      []protocol.SuiteScope
+	partial     map[string]bool // packages with a wrapper that did not have complete scope
 }
 
 type pkgState struct {

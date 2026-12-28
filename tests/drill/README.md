@@ -1468,6 +1468,11 @@ shards of one run do not add up to every mutant exactly once.
 | `scenarios-left-out-unread-unsaid` | a left-out file that cannot be read is not named | scenarios conformance: the It of its clause fails |
 | `scenarios-left-out-without-evidence-only` | left-out tests are not looked for beside a run | scenarios conformance: the It of its clause fails |
 
+| `suite-scope-forgets-filter` | a filtered wrapper is recorded as fully exercised | CLI conformance: the single-row stream reports the wrong suite scope |
+| `suite-scope-forgets-guard` | a wrapper its guard skipped is recorded as exercised | CLI conformance: the guard's scope and reason disappear |
+| `suite-scope-forgets-deadline` | the runner records a deadline as a generic omission | CLI conformance: the saved wrapper lacks interrupted scope |
+| `suite-scope-assumes-old-complete` | an old stream's wrapper is assumed to have run in full | CLI conformance: the rendered scope is not unknown |
+
 ## Adding a mutant
 
 1. Pick a bug that one of the checks claims to catch, confined to one file.

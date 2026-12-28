@@ -7,6 +7,7 @@
 //	budget <duration>         up: the teardown budget the suite asks for
 //	stopped <reason>          up: a stop the runner did not send began
 //	done <function> <ending>  up: a generated function ended; ok, failed or skipped
+//	guarded <function> <why> up: a suite guard skipped a wrapper; reason in base64
 //	spawned                   up: the process has started a program
 //	stop                      down: the first stop
 //	force                     down: the second stop
@@ -17,6 +18,7 @@ package control
 
 import (
 	"bytes"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"hash/fnv"
@@ -58,9 +60,10 @@ const (
 	Force
 	Done
 	Spawned
+	Guarded
 )
 
-var kindNames = [...]string{Hello: "hello", Budget: "budget", Stopped: "stopped", Stop: "stop", Force: "force", Done: "done", Spawned: "spawned"}
+var kindNames = [...]string{Hello: "hello", Budget: "budget", Stopped: "stopped", Stop: "stop", Force: "force", Done: "done", Spawned: "spawned", Guarded: "guarded"}
 
 func (k Kind) String() string {
 	if int(k) < len(kindNames) && kindNames[k] != "" {
@@ -71,7 +74,7 @@ func (k Kind) String() string {
 
 // up reports whether the suite process sends lines of this kind.
 func (k Kind) up() bool {
-	return k == Hello || k == Budget || k == Stopped || k == Done || k == Spawned
+	return k == Hello || k == Budget || k == Stopped || k == Done || k == Spawned || k == Guarded
 }
 
 // Ending is how a generated function ended.
@@ -109,8 +112,8 @@ type Line struct {
 	Version  int           // hello
 	PID      int           // hello
 	Duration time.Duration // budget
-	Reason   string        // stopped
-	Func     uint64        // done: FuncID of the function that ended
+	Reason   string        // stopped, guarded
+	Func     uint64        // done or guarded: FuncID of the function
 	Ended    Ending        // done
 }
 
@@ -149,6 +152,11 @@ func parse(b []byte) (Line, bool) {
 		fn, okF := funcID(f[1])
 		if ended, okE := ending(f[2]); okF && okE {
 			return Line{Kind: Done, Func: fn, Ended: ended}, true
+		}
+	case f[0] == "guarded" && len(f) == 3:
+		fn, ok := funcID(f[1])
+		if why, err := base64.RawStdEncoding.DecodeString(f[2]); ok && err == nil && len(why) > 0 {
+			return Line{Kind: Guarded, Func: fn, Reason: string(why)}, true
 		}
 	}
 	return Line{}, false
@@ -207,6 +215,8 @@ func format(l Line) ([]byte, error) {
 		s = l.Kind.String()
 	case Done:
 		s = fmt.Sprintf("done %016x %s", l.Func, l.Ended)
+	case Guarded:
+		s = fmt.Sprintf("guarded %016x %s", l.Func, base64.RawStdEncoding.EncodeToString([]byte(l.Reason)))
 	}
 	if back, ok := parse([]byte(s)); !ok || back != l || len(s) >= MaxLine {
 		return nil, fmt.Errorf("control: %q is not a line", s)
@@ -405,6 +415,16 @@ func (e *Endpoint) Stopped(reason string) error {
 // Done reports that the generated function fn names ended, and how.
 func (e *Endpoint) Done(fn uint64, ended Ending) error {
 	return e.send(Line{Kind: Done, Func: fn, Ended: ended})
+}
+
+// Guarded reports why a suite guard skipped fn. Long reasons keep their
+// prefix so the receipt still fits in one line.
+func (e *Endpoint) Guarded(fn uint64, reason string) error {
+	const maxReason = (MaxLine - len("guarded 0123456789abcdef ") - 1) * 3 / 4
+	if len(reason) > maxReason {
+		reason = strings.ToValidUTF8(reason[:maxReason-3], "") + "..."
+	}
+	return e.send(Line{Kind: Guarded, Func: fn, Reason: reason})
 }
 
 // Spawned reports that the process has started a program.

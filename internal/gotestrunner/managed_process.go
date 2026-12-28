@@ -315,6 +315,7 @@ func (p *ManagedProcess) readLink() {
 	if p.config.Link == nil {
 		return
 	}
+	var guards map[uint64]string
 	for l := range p.config.Link.Lines() {
 		switch l.Kind {
 		case control.Hello:
@@ -330,7 +331,14 @@ func (p *ManagedProcess) readLink() {
 			p.stoppedBy.CompareAndSwap(nil, l.Reason)
 		case control.Spawned:
 			p.spawned.Store(true)
+		case control.Guarded:
+			if guards == nil {
+				guards = make(map[uint64]string)
+			}
+			guards[l.Func] = l.Reason
 		case control.Done:
+			l.Reason = guards[l.Func]
+			delete(guards, l.Func)
 			p.saidMu.Lock()
 			p.ended = append(p.ended, l)
 			p.saidMu.Unlock()

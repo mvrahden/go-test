@@ -27,6 +27,7 @@ type runTally struct {
 	leaves    behaviorCount
 	notRun    *int
 	vacuous   *int
+	scopes    []protocol.SuiteScope
 	closed    bool
 	// failed are the units of every fail, once each, in stream order.
 	failed []protocol.FailedUnit
@@ -149,7 +150,7 @@ func (s *startWriter) closing(code int, book bool) []byte {
 
 // resultLocked is what the stream has held so far, its exit code aside.
 func (r *runTally) resultLocked() protocol.RunResult {
-	result := protocol.RunResult{Tests: new(r.tests), Behaviors: new(r.behaviors), NotRun: r.notRun, Vacuous: r.vacuous}
+	result := protocol.RunResult{Tests: new(r.tests), Behaviors: new(r.behaviors), NotRun: r.notRun, Vacuous: r.vacuous, Suites: r.scopes}
 	for _, pkg := range r.order {
 		result.Packages.Add(r.packages[pkg])
 	}

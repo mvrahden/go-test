@@ -15,7 +15,7 @@
       "gating": {
         "direct": {
           "exitCode": 1,
-          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"example.com/cart\",\"status\":\"fail\",\"duration\":0.03,\"nodes\":[{\"name\":\"TestCartTestSuite\",\"display\":\"Cart\",\"kind\":\"suite\",\"status\":\"fail\",\"duration\":0.02,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"adds_an_item\",\"display\":\"adds an item\",\"kind\":\"block\",\"status\":\"fail\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"    cart_test.go:17: boom\\n\"],\"children\":[]}]}],\"output\":[]}],\"stats\":{\"suites\":1,\"behaviors\":1,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":0,\"failed\":1,\"skipped\":0}}\n",
+          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"example.com/cart\",\"status\":\"fail\",\"duration\":0.03,\"nodes\":[{\"name\":\"TestCartTestSuite\",\"display\":\"Cart\",\"kind\":\"suite\",\"status\":\"fail\",\"duration\":0.02,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"adds_an_item\",\"display\":\"adds an item\",\"kind\":\"block\",\"status\":\"fail\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"    cart_test.go:17: boom\\n\"],\"children\":[]}]}],\"output\":[]}],\"stats\":{\"suites\":1,\"behaviors\":1,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":0,\"failed\":1,\"skipped\":0},\"suites\":[{\"package\":\"example.com/cart\",\"test\":\"TestCartTestSuite\",\"status\":\"unknown\"}]}\n",
           "stderr": ""
         },
         "goRun": {
@@ -27,7 +27,7 @@
       "renderOnly": {
         "direct": {
           "exitCode": 0,
-          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"example.com/cart\",\"status\":\"fail\",\"duration\":0.03,\"nodes\":[{\"name\":\"TestCartTestSuite\",\"display\":\"Cart\",\"kind\":\"suite\",\"status\":\"fail\",\"duration\":0.02,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"adds_an_item\",\"display\":\"adds an item\",\"kind\":\"block\",\"status\":\"fail\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"    cart_test.go:17: boom\\n\"],\"children\":[]}]}],\"output\":[]}],\"stats\":{\"suites\":1,\"behaviors\":1,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":0,\"failed\":1,\"skipped\":0}}\n",
+          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"example.com/cart\",\"status\":\"fail\",\"duration\":0.03,\"nodes\":[{\"name\":\"TestCartTestSuite\",\"display\":\"Cart\",\"kind\":\"suite\",\"status\":\"fail\",\"duration\":0.02,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"adds_an_item\",\"display\":\"adds an item\",\"kind\":\"block\",\"status\":\"fail\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"    cart_test.go:17: boom\\n\"],\"children\":[]}]}],\"output\":[]}],\"stats\":{\"suites\":1,\"behaviors\":1,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":0,\"failed\":1,\"skipped\":0},\"suites\":[{\"package\":\"example.com/cart\",\"test\":\"TestCartTestSuite\",\"status\":\"unknown\"}]}\n",
           "stderr": ""
         },
         "goRun": {
@@ -41,7 +41,7 @@
       "gating": {
         "direct": {
           "exitCode": 0,
-          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"example.com/cart\",\"status\":\"pass\",\"duration\":0.04,\"nodes\":[{\"name\":\"TestCartTestSuite\",\"display\":\"Cart\",\"kind\":\"suite\",\"status\":\"pass\",\"duration\":0.03,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"adds_an_item\",\"display\":\"adds an item\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   TestCartTestSuite/adds_an_item\\n\"],\"children\":[]},{\"name\":\"totals_the_basket\",\"display\":\"totals the basket\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0.02,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[]}]}],\"output\":[]}],\"stats\":{\"suites\":1,\"behaviors\":2,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":2,\"failed\":0,\"skipped\":0}}\n",
+          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"example.com/cart\",\"status\":\"pass\",\"duration\":0.04,\"nodes\":[{\"name\":\"TestCartTestSuite\",\"display\":\"Cart\",\"kind\":\"suite\",\"status\":\"pass\",\"duration\":0.03,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"adds_an_item\",\"display\":\"adds an item\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   TestCartTestSuite/adds_an_item\\n\"],\"children\":[]},{\"name\":\"totals_the_basket\",\"display\":\"totals the basket\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0.02,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[]}]}],\"output\":[]}],\"stats\":{\"suites\":1,\"behaviors\":2,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":2,\"failed\":0,\"skipped\":0},\"suites\":[{\"package\":\"example.com/cart\",\"test\":\"TestCartTestSuite\",\"status\":\"unknown\"}]}\n",
           "stderr": ""
         },
         "goRun": {
@@ -53,7 +53,7 @@
       "renderOnly": {
         "direct": {
           "exitCode": 0,
-          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"example.com/cart\",\"status\":\"pass\",\"duration\":0.04,\"nodes\":[{\"name\":\"TestCartTestSuite\",\"display\":\"Cart\",\"kind\":\"suite\",\"status\":\"pass\",\"duration\":0.03,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"adds_an_item\",\"display\":\"adds an item\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   TestCartTestSuite/adds_an_item\\n\"],\"children\":[]},{\"name\":\"totals_the_basket\",\"display\":\"totals the basket\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0.02,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[]}]}],\"output\":[]}],\"stats\":{\"suites\":1,\"behaviors\":2,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":2,\"failed\":0,\"skipped\":0}}\n",
+          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"example.com/cart\",\"status\":\"pass\",\"duration\":0.04,\"nodes\":[{\"name\":\"TestCartTestSuite\",\"display\":\"Cart\",\"kind\":\"suite\",\"status\":\"pass\",\"duration\":0.03,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"adds_an_item\",\"display\":\"adds an item\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   TestCartTestSuite/adds_an_item\\n\"],\"children\":[]},{\"name\":\"totals_the_basket\",\"display\":\"totals the basket\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0.02,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[]}]}],\"output\":[]}],\"stats\":{\"suites\":1,\"behaviors\":2,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":2,\"failed\":0,\"skipped\":0},\"suites\":[{\"package\":\"example.com/cart\",\"test\":\"TestCartTestSuite\",\"status\":\"unknown\"}]}\n",
           "stderr": ""
         },
         "goRun": {
@@ -93,7 +93,7 @@
       "gating": {
         "direct": {
           "exitCode": 0,
-          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"github.com/mvrahden/go-test/examples/search\",\"status\":\"pass\",\"duration\":0.03,\"nodes\":[{\"name\":\"TestArticleSearchTestSuite\",\"display\":\"ArticleSearch\",\"kind\":\"suite\",\"status\":\"pass\",\"duration\":0.02,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"TestSearchByTitle\",\"display\":\"SearchByTitle\",\"kind\":\"method\",\"status\":\"pass\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"searching_for_a_title_keyword\",\"display\":\"when searching for a title keyword\",\"kind\":\"block\",\"vocab\":\"when\",\"status\":\"pass\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"finds_the_matching_article\",\"display\":\"finds the matching article\",\"kind\":\"block\",\"vocab\":\"it\",\"status\":\"pass\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[]}]}]}]}],\"output\":[]}],\"stats\":{\"suites\":1,\"behaviors\":1,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"github.com/mvrahden/go-test/examples/search\",\"status\":\"pass\",\"duration\":0.03,\"nodes\":[{\"name\":\"TestArticleSearchTestSuite\",\"display\":\"ArticleSearch\",\"kind\":\"suite\",\"status\":\"pass\",\"duration\":0.02,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"TestSearchByTitle\",\"display\":\"SearchByTitle\",\"kind\":\"method\",\"status\":\"pass\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"searching_for_a_title_keyword\",\"display\":\"when searching for a title keyword\",\"kind\":\"block\",\"vocab\":\"when\",\"status\":\"pass\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"finds_the_matching_article\",\"display\":\"finds the matching article\",\"kind\":\"block\",\"vocab\":\"it\",\"status\":\"pass\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[]}]}]}]}],\"output\":[]}],\"stats\":{\"suites\":1,\"behaviors\":1,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":1,\"failed\":0,\"skipped\":0},\"suites\":[{\"package\":\"github.com/mvrahden/go-test/examples/search\",\"test\":\"TestArticleSearchTestSuite\",\"status\":\"unknown\"}]}\n",
           "stderr": ""
         },
         "goRun": {
@@ -105,7 +105,7 @@
       "renderOnly": {
         "direct": {
           "exitCode": 0,
-          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"github.com/mvrahden/go-test/examples/search\",\"status\":\"pass\",\"duration\":0.03,\"nodes\":[{\"name\":\"TestArticleSearchTestSuite\",\"display\":\"ArticleSearch\",\"kind\":\"suite\",\"status\":\"pass\",\"duration\":0.02,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"TestSearchByTitle\",\"display\":\"SearchByTitle\",\"kind\":\"method\",\"status\":\"pass\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"searching_for_a_title_keyword\",\"display\":\"when searching for a title keyword\",\"kind\":\"block\",\"vocab\":\"when\",\"status\":\"pass\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"finds_the_matching_article\",\"display\":\"finds the matching article\",\"kind\":\"block\",\"vocab\":\"it\",\"status\":\"pass\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[]}]}]}]}],\"output\":[]}],\"stats\":{\"suites\":1,\"behaviors\":1,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"github.com/mvrahden/go-test/examples/search\",\"status\":\"pass\",\"duration\":0.03,\"nodes\":[{\"name\":\"TestArticleSearchTestSuite\",\"display\":\"ArticleSearch\",\"kind\":\"suite\",\"status\":\"pass\",\"duration\":0.02,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"TestSearchByTitle\",\"display\":\"SearchByTitle\",\"kind\":\"method\",\"status\":\"pass\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"searching_for_a_title_keyword\",\"display\":\"when searching for a title keyword\",\"kind\":\"block\",\"vocab\":\"when\",\"status\":\"pass\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"finds_the_matching_article\",\"display\":\"finds the matching article\",\"kind\":\"block\",\"vocab\":\"it\",\"status\":\"pass\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[]}]}]}]}],\"output\":[]}],\"stats\":{\"suites\":1,\"behaviors\":1,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":1,\"failed\":0,\"skipped\":0},\"suites\":[{\"package\":\"github.com/mvrahden/go-test/examples/search\",\"test\":\"TestArticleSearchTestSuite\",\"status\":\"unknown\"}]}\n",
           "stderr": ""
         },
         "goRun": {
@@ -145,7 +145,7 @@
       "gating": {
         "direct": {
           "exitCode": 0,
-          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"gotest.fixtures/fuzzing\",\"status\":\"pass\",\"duration\":0.000159953,\"nodes\":[{\"name\":\"TestFuzzingTestSuite\",\"display\":\"Fuzzing\",\"kind\":\"suite\",\"status\":\"pass\",\"duration\":0.000159953,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   TestFuzzingTestSuite\\n\",\"--- PASS: TestFuzzingTestSuite (0.00s)\\n\"],\"children\":[{\"name\":\"TestTrim\",\"display\":\"Trim\",\"kind\":\"method\",\"status\":\"pass\",\"duration\":0.000054122,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   TestFuzzingTestSuite/TestTrim\\n\",\"--- PASS: TestFuzzingTestSuite/TestTrim (0.00s)\\n\"],\"children\":[{\"name\":\"drops_surrounding_spaces\",\"display\":\"drops surrounding spaces\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0.000028775,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   TestFuzzingTestSuite/TestTrim/drops_surrounding_spaces\\n\",\"--- PASS: TestFuzzingTestSuite/TestTrim/drops_surrounding_spaces (0.00s)\\n\"],\"children\":[]}]},{\"name\":\"FuzzTrimIdempotent\",\"display\":\"TrimIdempotent\",\"kind\":\"fuzz\",\"status\":\"pass\",\"duration\":0.000036109,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   FuzzFuzzingTestSuite_FuzzTrimIdempotent\\n\",\"--- PASS: FuzzFuzzingTestSuite_FuzzTrimIdempotent (0.00s)\\n\"],\"children\":[{\"name\":\"seed#0\",\"display\":\"seed #1\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0.000007265,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   FuzzFuzzingTestSuite_FuzzTrimIdempotent/seed#0\\n\",\"--- PASS: FuzzFuzzingTestSuite_FuzzTrimIdempotent/seed#0 (0.00s)\\n\"],\"children\":[]},{\"name\":\"seed#1\",\"display\":\"seed #2\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0.000005851,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   FuzzFuzzingTestSuite_FuzzTrimIdempotent/seed#1\\n\",\"--- PASS: FuzzFuzzingTestSuite_FuzzTrimIdempotent/seed#1 (0.00s)\\n\"],\"children\":[]},{\"name\":\"seed#2\",\"display\":\"seed #3\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0.000006512,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   FuzzFuzzingTestSuite_FuzzTrimIdempotent/seed#2\\n\",\"--- PASS: FuzzFuzzingTestSuite_FuzzTrimIdempotent/seed#2 (0.00s)\\n\"],\"children\":[]}]}]}],\"output\":[]}],\"stats\":{\"suites\":1,\"behaviors\":1,\"tests\":0,\"benchmarks\":0,\"fuzzers\":1,\"passed\":2,\"failed\":0,\"skipped\":0}}\n",
+          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"gotest.fixtures/fuzzing\",\"status\":\"pass\",\"duration\":0.000159953,\"nodes\":[{\"name\":\"TestFuzzingTestSuite\",\"display\":\"Fuzzing\",\"kind\":\"suite\",\"status\":\"pass\",\"duration\":0.000159953,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   TestFuzzingTestSuite\\n\",\"--- PASS: TestFuzzingTestSuite (0.00s)\\n\"],\"children\":[{\"name\":\"TestTrim\",\"display\":\"Trim\",\"kind\":\"method\",\"status\":\"pass\",\"duration\":0.000054122,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   TestFuzzingTestSuite/TestTrim\\n\",\"--- PASS: TestFuzzingTestSuite/TestTrim (0.00s)\\n\"],\"children\":[{\"name\":\"drops_surrounding_spaces\",\"display\":\"drops surrounding spaces\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0.000028775,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   TestFuzzingTestSuite/TestTrim/drops_surrounding_spaces\\n\",\"--- PASS: TestFuzzingTestSuite/TestTrim/drops_surrounding_spaces (0.00s)\\n\"],\"children\":[]}]},{\"name\":\"FuzzTrimIdempotent\",\"display\":\"TrimIdempotent\",\"kind\":\"fuzz\",\"status\":\"pass\",\"duration\":0.000036109,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   FuzzFuzzingTestSuite_FuzzTrimIdempotent\\n\",\"--- PASS: FuzzFuzzingTestSuite_FuzzTrimIdempotent (0.00s)\\n\"],\"children\":[{\"name\":\"seed#0\",\"display\":\"seed #1\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0.000007265,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   FuzzFuzzingTestSuite_FuzzTrimIdempotent/seed#0\\n\",\"--- PASS: FuzzFuzzingTestSuite_FuzzTrimIdempotent/seed#0 (0.00s)\\n\"],\"children\":[]},{\"name\":\"seed#1\",\"display\":\"seed #2\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0.000005851,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   FuzzFuzzingTestSuite_FuzzTrimIdempotent/seed#1\\n\",\"--- PASS: FuzzFuzzingTestSuite_FuzzTrimIdempotent/seed#1 (0.00s)\\n\"],\"children\":[]},{\"name\":\"seed#2\",\"display\":\"seed #3\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0.000006512,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   FuzzFuzzingTestSuite_FuzzTrimIdempotent/seed#2\\n\",\"--- PASS: FuzzFuzzingTestSuite_FuzzTrimIdempotent/seed#2 (0.00s)\\n\"],\"children\":[]}]}]}],\"output\":[]}],\"stats\":{\"suites\":1,\"behaviors\":1,\"tests\":0,\"benchmarks\":0,\"fuzzers\":1,\"passed\":2,\"failed\":0,\"skipped\":0},\"suites\":[{\"package\":\"gotest.fixtures/fuzzing\",\"test\":\"FuzzFuzzingTestSuite_FuzzTrimIdempotent\",\"status\":\"unknown\"},{\"package\":\"gotest.fixtures/fuzzing\",\"test\":\"TestFuzzingTestSuite\",\"status\":\"unknown\"}]}\n",
           "stderr": ""
         },
         "goRun": {
@@ -157,7 +157,7 @@
       "renderOnly": {
         "direct": {
           "exitCode": 0,
-          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"gotest.fixtures/fuzzing\",\"status\":\"pass\",\"duration\":0.000159953,\"nodes\":[{\"name\":\"TestFuzzingTestSuite\",\"display\":\"Fuzzing\",\"kind\":\"suite\",\"status\":\"pass\",\"duration\":0.000159953,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   TestFuzzingTestSuite\\n\",\"--- PASS: TestFuzzingTestSuite (0.00s)\\n\"],\"children\":[{\"name\":\"TestTrim\",\"display\":\"Trim\",\"kind\":\"method\",\"status\":\"pass\",\"duration\":0.000054122,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   TestFuzzingTestSuite/TestTrim\\n\",\"--- PASS: TestFuzzingTestSuite/TestTrim (0.00s)\\n\"],\"children\":[{\"name\":\"drops_surrounding_spaces\",\"display\":\"drops surrounding spaces\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0.000028775,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   TestFuzzingTestSuite/TestTrim/drops_surrounding_spaces\\n\",\"--- PASS: TestFuzzingTestSuite/TestTrim/drops_surrounding_spaces (0.00s)\\n\"],\"children\":[]}]},{\"name\":\"FuzzTrimIdempotent\",\"display\":\"TrimIdempotent\",\"kind\":\"fuzz\",\"status\":\"pass\",\"duration\":0.000036109,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   FuzzFuzzingTestSuite_FuzzTrimIdempotent\\n\",\"--- PASS: FuzzFuzzingTestSuite_FuzzTrimIdempotent (0.00s)\\n\"],\"children\":[{\"name\":\"seed#0\",\"display\":\"seed #1\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0.000007265,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   FuzzFuzzingTestSuite_FuzzTrimIdempotent/seed#0\\n\",\"--- PASS: FuzzFuzzingTestSuite_FuzzTrimIdempotent/seed#0 (0.00s)\\n\"],\"children\":[]},{\"name\":\"seed#1\",\"display\":\"seed #2\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0.000005851,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   FuzzFuzzingTestSuite_FuzzTrimIdempotent/seed#1\\n\",\"--- PASS: FuzzFuzzingTestSuite_FuzzTrimIdempotent/seed#1 (0.00s)\\n\"],\"children\":[]},{\"name\":\"seed#2\",\"display\":\"seed #3\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0.000006512,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   FuzzFuzzingTestSuite_FuzzTrimIdempotent/seed#2\\n\",\"--- PASS: FuzzFuzzingTestSuite_FuzzTrimIdempotent/seed#2 (0.00s)\\n\"],\"children\":[]}]}]}],\"output\":[]}],\"stats\":{\"suites\":1,\"behaviors\":1,\"tests\":0,\"benchmarks\":0,\"fuzzers\":1,\"passed\":2,\"failed\":0,\"skipped\":0}}\n",
+          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"gotest.fixtures/fuzzing\",\"status\":\"pass\",\"duration\":0.000159953,\"nodes\":[{\"name\":\"TestFuzzingTestSuite\",\"display\":\"Fuzzing\",\"kind\":\"suite\",\"status\":\"pass\",\"duration\":0.000159953,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   TestFuzzingTestSuite\\n\",\"--- PASS: TestFuzzingTestSuite (0.00s)\\n\"],\"children\":[{\"name\":\"TestTrim\",\"display\":\"Trim\",\"kind\":\"method\",\"status\":\"pass\",\"duration\":0.000054122,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   TestFuzzingTestSuite/TestTrim\\n\",\"--- PASS: TestFuzzingTestSuite/TestTrim (0.00s)\\n\"],\"children\":[{\"name\":\"drops_surrounding_spaces\",\"display\":\"drops surrounding spaces\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0.000028775,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   TestFuzzingTestSuite/TestTrim/drops_surrounding_spaces\\n\",\"--- PASS: TestFuzzingTestSuite/TestTrim/drops_surrounding_spaces (0.00s)\\n\"],\"children\":[]}]},{\"name\":\"FuzzTrimIdempotent\",\"display\":\"TrimIdempotent\",\"kind\":\"fuzz\",\"status\":\"pass\",\"duration\":0.000036109,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   FuzzFuzzingTestSuite_FuzzTrimIdempotent\\n\",\"--- PASS: FuzzFuzzingTestSuite_FuzzTrimIdempotent (0.00s)\\n\"],\"children\":[{\"name\":\"seed#0\",\"display\":\"seed #1\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0.000007265,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   FuzzFuzzingTestSuite_FuzzTrimIdempotent/seed#0\\n\",\"--- PASS: FuzzFuzzingTestSuite_FuzzTrimIdempotent/seed#0 (0.00s)\\n\"],\"children\":[]},{\"name\":\"seed#1\",\"display\":\"seed #2\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0.000005851,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   FuzzFuzzingTestSuite_FuzzTrimIdempotent/seed#1\\n\",\"--- PASS: FuzzFuzzingTestSuite_FuzzTrimIdempotent/seed#1 (0.00s)\\n\"],\"children\":[]},{\"name\":\"seed#2\",\"display\":\"seed #3\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0.000006512,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   FuzzFuzzingTestSuite_FuzzTrimIdempotent/seed#2\\n\",\"--- PASS: FuzzFuzzingTestSuite_FuzzTrimIdempotent/seed#2 (0.00s)\\n\"],\"children\":[]}]}]}],\"output\":[]}],\"stats\":{\"suites\":1,\"behaviors\":1,\"tests\":0,\"benchmarks\":0,\"fuzzers\":1,\"passed\":2,\"failed\":0,\"skipped\":0},\"suites\":[{\"package\":\"gotest.fixtures/fuzzing\",\"test\":\"FuzzFuzzingTestSuite_FuzzTrimIdempotent\",\"status\":\"unknown\"},{\"package\":\"gotest.fixtures/fuzzing\",\"test\":\"TestFuzzingTestSuite\",\"status\":\"unknown\"}]}\n",
           "stderr": ""
         },
         "goRun": {
@@ -171,7 +171,7 @@
       "gating": {
         "direct": {
           "exitCode": 0,
-          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"example.com/labels\",\"status\":\"pass\",\"duration\":0.02,\"nodes\":[{\"name\":\"TestPathsTestSuite\",\"display\":\"Paths\",\"kind\":\"suite\",\"status\":\"pass\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"TestRead\",\"display\":\"Read\",\"kind\":\"method\",\"status\":\"pass\",\"duration\":0,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"reading\",\"display\":\"reading\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"reads_a/b_paths\",\"display\":\"reads a/b paths\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[]},{\"name\":\"keeps_\\u003cb\\u003e\\u0026\\\"_text\",\"display\":\"keeps \\u003cb\\u003e\\u0026\\\" text\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[]}]}]}]},{\"name\":\"TestX_ParkedTestSuite\",\"display\":\"Parked\",\"kind\":\"suite\",\"status\":\"skip\",\"duration\":0,\"focused\":false,\"excluded\":true,\"external\":false,\"output\":[],\"children\":[]}],\"output\":[]}],\"stats\":{\"suites\":2,\"behaviors\":3,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":2,\"failed\":0,\"skipped\":1,\"excluded\":1}}\n",
+          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"example.com/labels\",\"status\":\"pass\",\"duration\":0.02,\"nodes\":[{\"name\":\"TestPathsTestSuite\",\"display\":\"Paths\",\"kind\":\"suite\",\"status\":\"pass\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"TestRead\",\"display\":\"Read\",\"kind\":\"method\",\"status\":\"pass\",\"duration\":0,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"reading\",\"display\":\"reading\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"reads_a/b_paths\",\"display\":\"reads a/b paths\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[]},{\"name\":\"keeps_\\u003cb\\u003e\\u0026\\\"_text\",\"display\":\"keeps \\u003cb\\u003e\\u0026\\\" text\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[]}]}]}]},{\"name\":\"TestX_ParkedTestSuite\",\"display\":\"Parked\",\"kind\":\"suite\",\"status\":\"skip\",\"duration\":0,\"focused\":false,\"excluded\":true,\"external\":false,\"output\":[],\"children\":[]}],\"output\":[]}],\"stats\":{\"suites\":2,\"behaviors\":3,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":2,\"failed\":0,\"skipped\":1,\"excluded\":1},\"suites\":[{\"package\":\"example.com/labels\",\"test\":\"TestPathsTestSuite\",\"status\":\"unknown\"},{\"package\":\"example.com/labels\",\"test\":\"TestX_ParkedTestSuite\",\"status\":\"unknown\"}]}\n",
           "stderr": ""
         },
         "goRun": {
@@ -183,7 +183,7 @@
       "renderOnly": {
         "direct": {
           "exitCode": 0,
-          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"example.com/labels\",\"status\":\"pass\",\"duration\":0.02,\"nodes\":[{\"name\":\"TestPathsTestSuite\",\"display\":\"Paths\",\"kind\":\"suite\",\"status\":\"pass\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"TestRead\",\"display\":\"Read\",\"kind\":\"method\",\"status\":\"pass\",\"duration\":0,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"reading\",\"display\":\"reading\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"reads_a/b_paths\",\"display\":\"reads a/b paths\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[]},{\"name\":\"keeps_\\u003cb\\u003e\\u0026\\\"_text\",\"display\":\"keeps \\u003cb\\u003e\\u0026\\\" text\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[]}]}]}]},{\"name\":\"TestX_ParkedTestSuite\",\"display\":\"Parked\",\"kind\":\"suite\",\"status\":\"skip\",\"duration\":0,\"focused\":false,\"excluded\":true,\"external\":false,\"output\":[],\"children\":[]}],\"output\":[]}],\"stats\":{\"suites\":2,\"behaviors\":3,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":2,\"failed\":0,\"skipped\":1,\"excluded\":1}}\n",
+          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"example.com/labels\",\"status\":\"pass\",\"duration\":0.02,\"nodes\":[{\"name\":\"TestPathsTestSuite\",\"display\":\"Paths\",\"kind\":\"suite\",\"status\":\"pass\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"TestRead\",\"display\":\"Read\",\"kind\":\"method\",\"status\":\"pass\",\"duration\":0,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"reading\",\"display\":\"reading\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"reads_a/b_paths\",\"display\":\"reads a/b paths\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[]},{\"name\":\"keeps_\\u003cb\\u003e\\u0026\\\"_text\",\"display\":\"keeps \\u003cb\\u003e\\u0026\\\" text\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[]}]}]}]},{\"name\":\"TestX_ParkedTestSuite\",\"display\":\"Parked\",\"kind\":\"suite\",\"status\":\"skip\",\"duration\":0,\"focused\":false,\"excluded\":true,\"external\":false,\"output\":[],\"children\":[]}],\"output\":[]}],\"stats\":{\"suites\":2,\"behaviors\":3,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":2,\"failed\":0,\"skipped\":1,\"excluded\":1},\"suites\":[{\"package\":\"example.com/labels\",\"test\":\"TestPathsTestSuite\",\"status\":\"unknown\"},{\"package\":\"example.com/labels\",\"test\":\"TestX_ParkedTestSuite\",\"status\":\"unknown\"}]}\n",
           "stderr": ""
         },
         "goRun": {
@@ -197,7 +197,7 @@
       "gating": {
         "direct": {
           "exitCode": 1,
-          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"example.com/cart\",\"status\":\"fail\",\"duration\":0.04,\"nodes\":[{\"name\":\"TestCartTestSuite\",\"display\":\"Cart\",\"kind\":\"suite\",\"status\":\"fail\",\"duration\":0.03,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"adds_an_item\",\"display\":\"adds an item\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[]},{\"name\":\"totals_the_basket\",\"display\":\"totals the basket\",\"kind\":\"block\",\"status\":\"fail\",\"duration\":0.02,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"    cart_test.go:42: expected 300, got 250\\n\"],\"children\":[]}]}],\"output\":[]}],\"stats\":{\"suites\":1,\"behaviors\":2,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":1,\"failed\":1,\"skipped\":0}}\n",
+          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"example.com/cart\",\"status\":\"fail\",\"duration\":0.04,\"nodes\":[{\"name\":\"TestCartTestSuite\",\"display\":\"Cart\",\"kind\":\"suite\",\"status\":\"fail\",\"duration\":0.03,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"adds_an_item\",\"display\":\"adds an item\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[]},{\"name\":\"totals_the_basket\",\"display\":\"totals the basket\",\"kind\":\"block\",\"status\":\"fail\",\"duration\":0.02,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"    cart_test.go:42: expected 300, got 250\\n\"],\"children\":[]}]}],\"output\":[]}],\"stats\":{\"suites\":1,\"behaviors\":2,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":1,\"failed\":1,\"skipped\":0},\"suites\":[{\"package\":\"example.com/cart\",\"test\":\"TestCartTestSuite\",\"status\":\"unknown\"}]}\n",
           "stderr": ""
         },
         "goRun": {
@@ -209,7 +209,7 @@
       "renderOnly": {
         "direct": {
           "exitCode": 0,
-          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"example.com/cart\",\"status\":\"fail\",\"duration\":0.04,\"nodes\":[{\"name\":\"TestCartTestSuite\",\"display\":\"Cart\",\"kind\":\"suite\",\"status\":\"fail\",\"duration\":0.03,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"adds_an_item\",\"display\":\"adds an item\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[]},{\"name\":\"totals_the_basket\",\"display\":\"totals the basket\",\"kind\":\"block\",\"status\":\"fail\",\"duration\":0.02,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"    cart_test.go:42: expected 300, got 250\\n\"],\"children\":[]}]}],\"output\":[]}],\"stats\":{\"suites\":1,\"behaviors\":2,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":1,\"failed\":1,\"skipped\":0}}\n",
+          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"example.com/cart\",\"status\":\"fail\",\"duration\":0.04,\"nodes\":[{\"name\":\"TestCartTestSuite\",\"display\":\"Cart\",\"kind\":\"suite\",\"status\":\"fail\",\"duration\":0.03,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"adds_an_item\",\"display\":\"adds an item\",\"kind\":\"block\",\"status\":\"pass\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[]},{\"name\":\"totals_the_basket\",\"display\":\"totals the basket\",\"kind\":\"block\",\"status\":\"fail\",\"duration\":0.02,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"    cart_test.go:42: expected 300, got 250\\n\"],\"children\":[]}]}],\"output\":[]}],\"stats\":{\"suites\":1,\"behaviors\":2,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":1,\"failed\":1,\"skipped\":0},\"suites\":[{\"package\":\"example.com/cart\",\"test\":\"TestCartTestSuite\",\"status\":\"unknown\"}]}\n",
           "stderr": ""
         },
         "goRun": {
@@ -249,7 +249,7 @@
       "gating": {
         "direct": {
           "exitCode": 0,
-          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"example.com/excluded\",\"status\":\"pass\",\"duration\":0,\"nodes\":[{\"name\":\"TestX_ExcludedTestSuite\",\"display\":\"Excluded\",\"kind\":\"suite\",\"status\":\"skip\",\"duration\":0,\"focused\":false,\"excluded\":true,\"external\":false,\"skipReason\":\"test suite was excluded by user\",\"output\":[\"--- SKIP: TestX_ExcludedTestSuite (0.00s)\\n\",\"    test suite was excluded by user\\n\"],\"children\":[]}],\"output\":[]},{\"path\":\"example.com/plain\",\"status\":\"pass\",\"duration\":0.010092732,\"nodes\":[{\"name\":\"TestPlainTestSuite\",\"display\":\"Plain\",\"kind\":\"suite\",\"status\":\"pass\",\"duration\":0,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   TestPlainTestSuite\\n\",\"--- PASS: TestPlainTestSuite (0.00s)\\n\"],\"children\":[]}],\"output\":[\"testing: warning: no tests to run\\n\"]}],\"stats\":{\"suites\":2,\"behaviors\":2,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":1,\"failed\":0,\"skipped\":1,\"excluded\":1}}\n",
+          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"example.com/excluded\",\"status\":\"pass\",\"duration\":0,\"nodes\":[{\"name\":\"TestX_ExcludedTestSuite\",\"display\":\"Excluded\",\"kind\":\"suite\",\"status\":\"skip\",\"duration\":0,\"focused\":false,\"excluded\":true,\"external\":false,\"skipReason\":\"test suite was excluded by user\",\"output\":[\"--- SKIP: TestX_ExcludedTestSuite (0.00s)\\n\",\"    test suite was excluded by user\\n\"],\"children\":[]}],\"output\":[]},{\"path\":\"example.com/plain\",\"status\":\"pass\",\"duration\":0.010092732,\"nodes\":[{\"name\":\"TestPlainTestSuite\",\"display\":\"Plain\",\"kind\":\"suite\",\"status\":\"pass\",\"duration\":0,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   TestPlainTestSuite\\n\",\"--- PASS: TestPlainTestSuite (0.00s)\\n\"],\"children\":[]}],\"output\":[\"testing: warning: no tests to run\\n\"]}],\"stats\":{\"suites\":2,\"behaviors\":2,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":1,\"failed\":0,\"skipped\":1,\"excluded\":1},\"suites\":[{\"package\":\"example.com/excluded\",\"test\":\"TestX_ExcludedTestSuite\",\"status\":\"unknown\"},{\"package\":\"example.com/plain\",\"test\":\"TestPlainTestSuite\",\"status\":\"unknown\"}]}\n",
           "stderr": ""
         },
         "goRun": {
@@ -261,7 +261,7 @@
       "renderOnly": {
         "direct": {
           "exitCode": 0,
-          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"example.com/excluded\",\"status\":\"pass\",\"duration\":0,\"nodes\":[{\"name\":\"TestX_ExcludedTestSuite\",\"display\":\"Excluded\",\"kind\":\"suite\",\"status\":\"skip\",\"duration\":0,\"focused\":false,\"excluded\":true,\"external\":false,\"skipReason\":\"test suite was excluded by user\",\"output\":[\"--- SKIP: TestX_ExcludedTestSuite (0.00s)\\n\",\"    test suite was excluded by user\\n\"],\"children\":[]}],\"output\":[]},{\"path\":\"example.com/plain\",\"status\":\"pass\",\"duration\":0.010092732,\"nodes\":[{\"name\":\"TestPlainTestSuite\",\"display\":\"Plain\",\"kind\":\"suite\",\"status\":\"pass\",\"duration\":0,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   TestPlainTestSuite\\n\",\"--- PASS: TestPlainTestSuite (0.00s)\\n\"],\"children\":[]}],\"output\":[\"testing: warning: no tests to run\\n\"]}],\"stats\":{\"suites\":2,\"behaviors\":2,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":1,\"failed\":0,\"skipped\":1,\"excluded\":1}}\n",
+          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"example.com/excluded\",\"status\":\"pass\",\"duration\":0,\"nodes\":[{\"name\":\"TestX_ExcludedTestSuite\",\"display\":\"Excluded\",\"kind\":\"suite\",\"status\":\"skip\",\"duration\":0,\"focused\":false,\"excluded\":true,\"external\":false,\"skipReason\":\"test suite was excluded by user\",\"output\":[\"--- SKIP: TestX_ExcludedTestSuite (0.00s)\\n\",\"    test suite was excluded by user\\n\"],\"children\":[]}],\"output\":[]},{\"path\":\"example.com/plain\",\"status\":\"pass\",\"duration\":0.010092732,\"nodes\":[{\"name\":\"TestPlainTestSuite\",\"display\":\"Plain\",\"kind\":\"suite\",\"status\":\"pass\",\"duration\":0,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"=== RUN   TestPlainTestSuite\\n\",\"--- PASS: TestPlainTestSuite (0.00s)\\n\"],\"children\":[]}],\"output\":[\"testing: warning: no tests to run\\n\"]}],\"stats\":{\"suites\":2,\"behaviors\":2,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":1,\"failed\":0,\"skipped\":1,\"excluded\":1},\"suites\":[{\"package\":\"example.com/excluded\",\"test\":\"TestX_ExcludedTestSuite\",\"status\":\"unknown\"},{\"package\":\"example.com/plain\",\"test\":\"TestPlainTestSuite\",\"status\":\"unknown\"}]}\n",
           "stderr": ""
         },
         "goRun": {
@@ -275,7 +275,7 @@
       "gating": {
         "direct": {
           "exitCode": 1,
-          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"example.com/checkout\",\"status\":\"fail\",\"duration\":0.07,\"nodes\":[{\"name\":\"TestCheckoutTestSuite\",\"display\":\"Checkout\",\"kind\":\"suite\",\"status\":\"fail\",\"duration\":0.06,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"rejects_an_expired_card\",\"display\":\"rejects an expired card\",\"kind\":\"block\",\"status\":\"fail\",\"duration\":0.05,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"    checkout_test.go:31: expected rejection\\n\"],\"children\":[]}]}],\"output\":[]}],\"stats\":{\"suites\":1,\"behaviors\":1,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":0,\"failed\":1,\"skipped\":0}}\n",
+          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"example.com/checkout\",\"status\":\"fail\",\"duration\":0.07,\"nodes\":[{\"name\":\"TestCheckoutTestSuite\",\"display\":\"Checkout\",\"kind\":\"suite\",\"status\":\"fail\",\"duration\":0.06,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"rejects_an_expired_card\",\"display\":\"rejects an expired card\",\"kind\":\"block\",\"status\":\"fail\",\"duration\":0.05,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"    checkout_test.go:31: expected rejection\\n\"],\"children\":[]}]}],\"output\":[]}],\"stats\":{\"suites\":1,\"behaviors\":1,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":0,\"failed\":1,\"skipped\":0},\"suites\":[{\"package\":\"example.com/checkout\",\"test\":\"TestCheckoutTestSuite\",\"status\":\"unknown\"}]}\n",
           "stderr": ""
         },
         "goRun": {
@@ -287,7 +287,7 @@
       "renderOnly": {
         "direct": {
           "exitCode": 0,
-          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"example.com/checkout\",\"status\":\"fail\",\"duration\":0.07,\"nodes\":[{\"name\":\"TestCheckoutTestSuite\",\"display\":\"Checkout\",\"kind\":\"suite\",\"status\":\"fail\",\"duration\":0.06,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"rejects_an_expired_card\",\"display\":\"rejects an expired card\",\"kind\":\"block\",\"status\":\"fail\",\"duration\":0.05,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"    checkout_test.go:31: expected rejection\\n\"],\"children\":[]}]}],\"output\":[]}],\"stats\":{\"suites\":1,\"behaviors\":1,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":0,\"failed\":1,\"skipped\":0}}\n",
+          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"example.com/checkout\",\"status\":\"fail\",\"duration\":0.07,\"nodes\":[{\"name\":\"TestCheckoutTestSuite\",\"display\":\"Checkout\",\"kind\":\"suite\",\"status\":\"fail\",\"duration\":0.06,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"rejects_an_expired_card\",\"display\":\"rejects an expired card\",\"kind\":\"block\",\"status\":\"fail\",\"duration\":0.05,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"    checkout_test.go:31: expected rejection\\n\"],\"children\":[]}]}],\"output\":[]}],\"stats\":{\"suites\":1,\"behaviors\":1,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":0,\"failed\":1,\"skipped\":0},\"suites\":[{\"package\":\"example.com/checkout\",\"test\":\"TestCheckoutTestSuite\",\"status\":\"unknown\"}]}\n",
           "stderr": ""
         },
         "goRun": {
@@ -327,7 +327,7 @@
       "gating": {
         "direct": {
           "exitCode": 0,
-          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"example.com/cart\",\"status\":\"pass\",\"duration\":0.02,\"nodes\":[{\"name\":\"TestCartTestSuite\",\"display\":\"Cart\",\"kind\":\"suite\",\"status\":\"pass\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"adds_an_item\",\"display\":\"adds an item\",\"kind\":\"block\",\"status\":\"skip\",\"duration\":0,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"    cart_test.go:17: not implemented yet\\n\"],\"children\":[]}]}],\"output\":[]}],\"stats\":{\"suites\":1,\"behaviors\":1,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"example.com/cart\",\"status\":\"pass\",\"duration\":0.02,\"nodes\":[{\"name\":\"TestCartTestSuite\",\"display\":\"Cart\",\"kind\":\"suite\",\"status\":\"pass\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"adds_an_item\",\"display\":\"adds an item\",\"kind\":\"block\",\"status\":\"skip\",\"duration\":0,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"    cart_test.go:17: not implemented yet\\n\"],\"children\":[]}]}],\"output\":[]}],\"stats\":{\"suites\":1,\"behaviors\":1,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":0,\"failed\":0,\"skipped\":1},\"suites\":[{\"package\":\"example.com/cart\",\"test\":\"TestCartTestSuite\",\"status\":\"unknown\"}]}\n",
           "stderr": ""
         },
         "goRun": {
@@ -339,7 +339,7 @@
       "renderOnly": {
         "direct": {
           "exitCode": 0,
-          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"example.com/cart\",\"status\":\"pass\",\"duration\":0.02,\"nodes\":[{\"name\":\"TestCartTestSuite\",\"display\":\"Cart\",\"kind\":\"suite\",\"status\":\"pass\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"adds_an_item\",\"display\":\"adds an item\",\"kind\":\"block\",\"status\":\"skip\",\"duration\":0,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"    cart_test.go:17: not implemented yet\\n\"],\"children\":[]}]}],\"output\":[]}],\"stats\":{\"suites\":1,\"behaviors\":1,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+          "stdout": "{\"version\":\"dev (source checkout)\",\"packages\":[{\"path\":\"example.com/cart\",\"status\":\"pass\",\"duration\":0.02,\"nodes\":[{\"name\":\"TestCartTestSuite\",\"display\":\"Cart\",\"kind\":\"suite\",\"status\":\"pass\",\"duration\":0.01,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[],\"children\":[{\"name\":\"adds_an_item\",\"display\":\"adds an item\",\"kind\":\"block\",\"status\":\"skip\",\"duration\":0,\"focused\":false,\"excluded\":false,\"external\":false,\"output\":[\"    cart_test.go:17: not implemented yet\\n\"],\"children\":[]}]}],\"output\":[]}],\"stats\":{\"suites\":1,\"behaviors\":1,\"tests\":0,\"benchmarks\":0,\"fuzzers\":0,\"passed\":0,\"failed\":0,\"skipped\":1},\"suites\":[{\"package\":\"example.com/cart\",\"test\":\"TestCartTestSuite\",\"status\":\"unknown\"}]}\n",
           "stderr": ""
         },
         "goRun": {
@@ -1003,7 +1003,14 @@
           "failed": 0,
           "skipped": 0,
           "notRun": 16
-        }
+        },
+        "suites": [
+          {
+            "package": "github.com/mvrahden/go-test/examples/search",
+            "test": "TestArticleSearchTestSuite",
+            "status": "unknown"
+          }
+        ]
       }
     },
     "hide-pass": {
@@ -1075,7 +1082,14 @@
           "passed": 1,
           "failed": 1,
           "skipped": 0
-        }
+        },
+        "suites": [
+          {
+            "package": "example.com/cart",
+            "test": "TestCartTestSuite",
+            "status": "unknown"
+          }
+        ]
       }
     },
     "hide-nothing": {
@@ -1159,7 +1173,14 @@
           "passed": 1,
           "failed": 1,
           "skipped": 0
-        }
+        },
+        "suites": [
+          {
+            "package": "example.com/cart",
+            "test": "TestCartTestSuite",
+            "status": "unknown"
+          }
+        ]
       }
     },
     "declared-unrun": {
@@ -1843,7 +1864,8 @@
               "./cmd/gotest/testdata/census/plain/"
             ],
             "Commit": "<commit>",
-            "Dirty": "<dirty>"
+            "Dirty": "<dirty>",
+            "BuildContext": "<build>"
           }
         },
         {
@@ -2067,7 +2089,20 @@
               "Skipped": 1
             },
             "NotRun": 0,
-            "Vacuous": 0
+            "Vacuous": 0,
+            "Suites": [
+              {
+                "Package": "github.com/mvrahden/go-test/cmd/gotest/testdata/unrun/excluded",
+                "Test": "TestX_ExcludedTestSuite",
+                "Status": "filtered",
+                "Reason": "focus or exclusion"
+              },
+              {
+                "Package": "github.com/mvrahden/go-test/cmd/gotest/testdata/census/plain",
+                "Test": "TestPlainTestSuite",
+                "Status": "complete"
+              }
+            ]
           }
         }
       ]
@@ -2092,7 +2127,8 @@
               "./tests/conformance/testdata/behaviorcountfuzz/"
             ],
             "Commit": "<commit>",
-            "Dirty": "<dirty>"
+            "Dirty": "<dirty>",
+            "BuildContext": "<build>"
           }
         },
         {
@@ -2664,7 +2700,27 @@
               "Failed": 1,
               "Skipped": 0
             },
-            "Vacuous": 0
+            "Vacuous": 0,
+            "Suites": [
+              {
+                "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+                "Test": "TestFuzzCountTestSuite",
+                "Status": "incomplete",
+                "Reason": "suite process failed"
+              },
+              {
+                "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+                "Test": "FuzzFuzzCountTestSuite_FuzzPasses",
+                "Status": "incomplete",
+                "Reason": "suite process failed"
+              },
+              {
+                "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountfuzz",
+                "Test": "FuzzFuzzCountTestSuite_FuzzTwoFail",
+                "Status": "incomplete",
+                "Reason": "suite process failed"
+              }
+            ]
           }
         }
       ]
@@ -2693,7 +2749,8 @@
               "./tests/conformance/testdata/behaviorcount/"
             ],
             "Commit": "<commit>",
-            "Dirty": "<dirty>"
+            "Dirty": "<dirty>",
+            "BuildContext": "<build>"
           }
         },
         {
@@ -3285,7 +3342,21 @@
               "Failed": 2,
               "Skipped": 1
             },
-            "Vacuous": 0
+            "Vacuous": 0,
+            "Suites": [
+              {
+                "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+                "Test": "TestBehaviorCountTestSuite",
+                "Status": "filtered",
+                "Reason": "-run TestBehaviorCountTestSuite"
+              },
+              {
+                "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+                "Test": "TestFailFastCountTestSuite",
+                "Status": "filtered",
+                "Reason": "-run TestBehaviorCountTestSuite"
+              }
+            ]
           }
         }
       ]
@@ -3316,7 +3387,8 @@
               "./tests/conformance/testdata/behaviorcount/"
             ],
             "Commit": "<commit>",
-            "Dirty": "<dirty>"
+            "Dirty": "<dirty>",
+            "BuildContext": "<build>"
           }
         },
         {
@@ -3722,7 +3794,21 @@
               "Failed": 2,
               "Skipped": 0
             },
-            "Vacuous": 0
+            "Vacuous": 0,
+            "Suites": [
+              {
+                "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+                "Test": "TestBehaviorCountTestSuite",
+                "Status": "filtered",
+                "Reason": "-run TestBehaviorCountTestSuite/TestFailsAfter"
+              },
+              {
+                "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcount",
+                "Test": "TestFailFastCountTestSuite",
+                "Status": "filtered",
+                "Reason": "-run TestBehaviorCountTestSuite/TestFailsAfter"
+              }
+            ]
           }
         }
       ]
@@ -3747,7 +3833,8 @@
               "./tests/conformance/testdata/behaviorcountexit/"
             ],
             "Commit": "<commit>",
-            "Dirty": "<dirty>"
+            "Dirty": "<dirty>",
+            "BuildContext": "<build>"
           }
         },
         {
@@ -3904,7 +3991,15 @@
               "Skipped": 0
             },
             "NotRun": 1,
-            "Vacuous": 0
+            "Vacuous": 0,
+            "Suites": [
+              {
+                "Package": "github.com/mvrahden/go-test/tests/conformance/testdata/behaviorcountexit",
+                "Test": "TestExitAfterTestSuite",
+                "Status": "incomplete",
+                "Reason": "a declared test did not run"
+              }
+            ]
           }
         }
       ]
@@ -3927,7 +4022,8 @@
             "Args": [
               "-json",
               "./..."
-            ]
+            ],
+            "BuildContext": "<build>"
           }
         },
         {
@@ -4008,7 +4104,15 @@
               "Passed": 0,
               "Failed": 1,
               "Skipped": 0
-            }
+            },
+            "Suites": [
+              {
+                "Package": "gotest.runlevel/down",
+                "Test": "TestDownTestSuite",
+                "Status": "incomplete",
+                "Reason": "fixture setup prevented the wrapper from running"
+              }
+            ]
           }
         }
       ],
@@ -5079,7 +5183,7 @@
           "audit": 1,
           "bench": 1,
           "benchBaseline": 1,
-          "events": 2,
+          "events": 3,
           "scenarios": 2
         }
       }
@@ -7717,7 +7821,8 @@
                 "skipped": 0
               },
               "notRun": 0,
-              "vacuous": 0
+              "vacuous": 0,
+              "scope": "unknown"
             },
             "failed": [
               {
@@ -7768,7 +7873,8 @@
                 "skipped": 0
               },
               "notRun": 0,
-              "vacuous": 0
+              "vacuous": 0,
+              "scope": "unknown"
             },
             "failed": [],
             "packages": {
@@ -7814,7 +7920,8 @@
                 "skipped": 0
               },
               "notRun": 0,
-              "vacuous": 0
+              "vacuous": 0,
+              "scope": "unknown"
             },
             "failed": [],
             "packages": {
@@ -7855,7 +7962,8 @@
                 "passed": 10,
                 "failed": 0,
                 "skipped": 0
-              }
+              },
+              "scope": "unknown"
             },
             "failed": [],
             "packages": {
@@ -7979,7 +8087,21 @@
                 "skipped": 1
               },
               "notRun": 0,
-              "vacuous": 0
+              "vacuous": 0,
+              "suites": [
+                {
+                  "package": "auditmod/shop",
+                  "test": "TestCartTestSuite",
+                  "status": "filtered",
+                  "reason": "suite or method focus"
+                },
+                {
+                  "package": "auditmod/shop",
+                  "test": "TestStockTestSuite",
+                  "status": "filtered",
+                  "reason": "focus or exclusion"
+                }
+              ]
             },
             "failed": [],
             "packages": {
@@ -8031,7 +8153,21 @@
                 "skipped": 1
               },
               "notRun": 0,
-              "vacuous": 0
+              "vacuous": 0,
+              "suites": [
+                {
+                  "package": "auditmod/shop",
+                  "test": "TestCartTestSuite",
+                  "status": "filtered",
+                  "reason": "suite or method focus"
+                },
+                {
+                  "package": "auditmod/shop",
+                  "test": "TestStockTestSuite",
+                  "status": "filtered",
+                  "reason": "focus or exclusion"
+                }
+              ]
             },
             "failed": [],
             "packages": {
@@ -8083,7 +8219,8 @@
                 "skipped": 0
               },
               "notRun": 0,
-              "vacuous": 0
+              "vacuous": 0,
+              "scope": "unknown"
             },
             "failed": [
               {
@@ -8134,7 +8271,8 @@
                 "skipped": 0
               },
               "notRun": 0,
-              "vacuous": 0
+              "vacuous": 0,
+              "scope": "unknown"
             },
             "failed": [],
             "packages": {
@@ -8180,7 +8318,8 @@
                 "skipped": 0
               },
               "notRun": 0,
-              "vacuous": 0
+              "vacuous": 0,
+              "scope": "unknown"
             },
             "failed": [],
             "packages": {
@@ -8221,7 +8360,8 @@
                 "passed": 10,
                 "failed": 0,
                 "skipped": 0
-              }
+              },
+              "scope": "unknown"
             },
             "failed": [],
             "packages": {

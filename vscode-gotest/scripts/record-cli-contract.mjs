@@ -291,6 +291,7 @@ function mask(stdout) {
       if ("Elapsed" in ev) ev.Elapsed = 0;
       if ("InputHash" in ev) ev.InputHash = "<hash>";
       if (ev.Manifest) {
+        if ("BuildContext" in ev.Manifest) ev.Manifest.BuildContext = "<build>";
         if ("GoVersion" in ev.Manifest) ev.Manifest.GoVersion = "<go>";
         if ("Commit" in ev.Manifest) ev.Manifest.Commit = "<commit>";
         if ("Dirty" in ev.Manifest) ev.Manifest.Dirty = "<dirty>";
@@ -473,6 +474,8 @@ function outputEnv(extra = {}) {
   for (const name of [
     "AI_AGENT",
     "CLAUDECODE",
+    "CODEX_CI",
+    "CODEX_THREAD_ID",
     "GOTEST_AGENT",
     "CI",
     "GOTEST_CI",

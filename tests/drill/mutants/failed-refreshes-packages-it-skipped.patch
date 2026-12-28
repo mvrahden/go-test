@@ -2,12 +2,15 @@ Expect: ^FAIL .*conformance/cli CLIRecordTrust .* / runs that package again and 
 Clause: when --changed follows a --failed run given two packages, the one that had not failed broken since → runs that package again and exits 1
 --- a/cmd/gotest/changed.go
 +++ b/cmd/gotest/changed.go
-@@ -210,7 +210,7 @@
- 			return false
- 		}
- 		sel, ok := only[pkg]
--		return !ok || sel != ""
-+		return ok && sel != ""
+@@ -282,6 +282,11 @@
+ 		mode = opts.plan.mode
  	}
- }
- 
+ 	stampRecord(&rec, mode, opts.narrowed, result.Unattributed)
++	if slices.Contains(manifest.Args, "--failed") {
++		for i := range rec.Packages {
++			rec.Packages[i].Narrowed = false
++		}
++	}
+ 	merge := opts.plan != nil && opts.plan.merge
+ 	ctx, stop := signal.NotifyContext(context.Background(), shutdownSignals...)
+ 	defer stop()

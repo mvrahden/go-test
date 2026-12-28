@@ -65,6 +65,9 @@ func OpenSuite(tb testing.TB, s Suite) (cfg, budget gotest.SuiteConfig) {
 	}
 	if s.Guard != nil {
 		if reason := s.Guard(); reason != "" {
+			if line, ok := endOf(tb.Name(), false, true); ok && link != nil {
+				_ = link.Guarded(line.Func, reason)
+			}
 			tb.Skipf("suite guard: %s", reason)
 		}
 	}

@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLISuiteEvidence / OldEvidence / when .* / .* \(
+Clause: when spec and summary render a passing stream whose run holds no suite scopes → they show unknown suite scope
+--- a/internal/gotestspec/scope.go
++++ b/internal/gotestspec/scope.go
+@@ -77,7 +77,7 @@
+ 		key := [2]string{ev.Package, name}
+ 		if !seen[key] {
+ 			seen[key] = true
+-			out = append(out, SuiteScope{Package: ev.Package, Test: name, Status: protocol.ScopeUnknown})
++			out = append(out, SuiteScope{Package: ev.Package, Test: name, Status: protocol.ScopeComplete})
+ 		}
+ 	}
+ 	sortScopes(out)

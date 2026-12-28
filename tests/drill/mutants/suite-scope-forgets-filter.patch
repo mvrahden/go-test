@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLISuiteEvidence / FilteredEvidence / when .* / .* \(
+Clause: when a passing suite run selects a single table row with -run → the stream, record listing, spec and summary identify the suite as filtered and the stream holds only the selected row's verdict
+--- a/internal/gotestrunner/scope.go
++++ b/internal/gotestrunner/scope.go
+@@ -127,7 +127,7 @@
+ 	}
+ 	switch {
+ 	case filter != "":
+-		return protocol.ScopeFiltered, filter
++		return protocol.ScopeComplete, ""
+ 	case missing:
+ 		return protocol.ScopeIncomplete, "a declared test did not run"
+ 	case skipped:

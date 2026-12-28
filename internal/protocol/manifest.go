@@ -19,6 +19,9 @@ type Manifest struct {
 	// Build are the run's build flags its packages' input hashes cover,
 	// each with its value as one word; absent for none.
 	Build []string `json:"Build,omitempty"`
+	// BuildContext identifies the target platform and relevant go env
+	// settings without revealing their values.
+	BuildContext string `json:"BuildContext,omitempty"`
 	// Changed says a --changed run left out the packages it found
 	// unchanged; absent for any other run.
 	Changed *Changed `json:"Changed,omitempty"`
@@ -44,8 +47,8 @@ const InputHashField = "InputHash"
 const InterruptedField = "Interrupted"
 
 // EventsSchema numbers what gotest adds to go test's events; it grows when
-// a field is added. 1: InterruptedField. 2: RunResult.Behaviors.
-const EventsSchema = 2
+// a field is added. 1: InterruptedField. 2: RunResult.Behaviors. 3: RunResult.Suites.
+const EventsSchema = 3
 
 // RunResult is what a run judged: its exit code and the verdicts its stream
 // holds, the run's own package aside.
@@ -66,6 +69,28 @@ type RunResult struct {
 	// Vacuous is how many tests passed without an assertion and declared no
 	// other means; absent when no test's runtime reported a count.
 	Vacuous *int `json:"Vacuous,omitempty"`
+	// Suites carries the scope of each planned test or fuzz-seed wrapper.
+	// A missing wrapper has unknown scope.
+	Suites []SuiteScope `json:"Suites,omitempty"`
+}
+
+const (
+	ScopeComplete    = "complete"
+	ScopeFiltered    = "filtered"
+	ScopeGuarded     = "guarded"
+	ScopeInterrupted = "interrupted"
+	ScopeIncomplete  = "incomplete"
+	ScopeUnknown     = "unknown"
+)
+
+// SuiteScope records coverage independently of the wrapper's verdict.
+// Test is the top-level name the events use. When several instances share
+// that name, complete means every instance was complete.
+type SuiteScope struct {
+	Package string `json:"Package"`
+	Test    string `json:"Test"`
+	Status  string `json:"Status"`
+	Reason  string `json:"Reason,omitempty"`
 }
 
 // Tally counts verdicts.

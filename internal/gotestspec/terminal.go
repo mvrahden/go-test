@@ -27,6 +27,7 @@ var ansiColors = colors{
 var noColors = colors{}
 
 type renderConfig struct {
+	suites          []SuiteScope
 	color           bool
 	coverage        *CoverageReport
 	elapsed         time.Duration
@@ -213,6 +214,7 @@ func RenderTerminal(w io.Writer, packages []*Package, opts ...RenderOption) {
 	}
 
 	renderBenchDeltaTable(w, cfg.benchDeltas, c)
+	RenderSuiteScopes(w, cfg.visibleScopes(packages), false)
 	if !cfg.withoutVerdicts {
 		renderAttention(w, attention(packages, &cfg), &c, &cfg)
 	}

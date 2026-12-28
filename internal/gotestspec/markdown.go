@@ -84,6 +84,7 @@ func RenderMarkdown(w io.Writer, packages []*Package, opts ...RenderOption) {
 		}
 	}
 	_, _ = io.WriteString(w, doc.String())
+	RenderSuiteScopes(w, cfg.visibleScopes(packages), true)
 }
 
 // mdDoc is a Markdown document of blocks, one blank line between them.
