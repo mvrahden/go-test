@@ -1220,6 +1220,7 @@ shards of one run do not add up to every mutant exactly once.
 | `audit-text-behaviors-first` | the text format leaves the behaviors out | audit conformance: the text It finds no behaviors line |
 | `audit-markdown-weakenings-untabled` | the Markdown leaves the weakenings' table out | audit conformance: the Markdown It finds no weakenings table |
 | `audit-weakenings-fail-by-default` | a weakening fails the audit without a policy | audit conformance: the default-policy It sees exit 1 |
+| `audit-short-settings-ignored` | compares a short run with a regular run | audit conformance: the shorter selection clause fails |
 | `audit-fail-on-ignored` | `--fail-on` never fails | audit conformance: the policy It sees exit 0 |
 | `audit-unknown-class-taken` | an unknown class is taken | audit conformance: the unknown-class It sees exit 0 |
 | `audit-base-recorded-from-the-worktree` | `--base` records the working tree as the base | audit conformance: the git It finds no finding where the records find 15 |
@@ -1474,6 +1475,12 @@ shards of one run do not add up to every mutant exactly once.
 | `suite-scope-assumes-old-complete` | an old stream's wrapper is assumed to have run in full | CLI conformance: the rendered scope is not unknown |
 | `historical-reuse-ignores-input-change` | historical passes are reused without checking their observed inputs | CLI conformance: the package's changed variable leaves its pass reusable |
 | `historical-reuse-assumes-portable-pass` | an imported or unrecorded pass is treated as locally reusable | CLI conformance: the unchecked pass is reported as reusable |
+| `audit-matched-assertion-loss-hidden` | a passing leaf's declining assertion count is missed | audit conformance: the unchanged method has no observed decline |
+| `audit-missing-assertion-count-unexplained` | absent assertion data is described as a reported zero | audit conformance: the unavailable comparison lacks its reason |
+| `audit-incompatible-build-compared` | different build environments are treated as compatible | audit conformance: the incompatible artifact is paired |
+| `audit-repeated-stream-unexplained` | a repeated run loses its repetition reason | audit conformance: the repeat is not attributed to `-count` |
+| `audit-legacy-scope-guessed` | a legacy stream is described as recording complete scope | audit conformance: the unavailable scope is explained incorrectly |
+| `audit-absent-base-unexplained` | a missing baseline fails to name the absent stream | audit conformance: the availability reason omits the base |
 
 ## Adding a mutant
 

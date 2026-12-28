@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/audit AuditRuntimeReview / RuntimeComparison / when matching passing leaves report fewer assertions in the head run without a source body change / audit reports the old and new counts without failing the weakening policy \(
+Clause: when matching passing leaves report fewer assertions in the head run without a source body change → audit reports the old and new counts without failing the weakening policy
+--- a/internal/gotestaudit/runtime_match.go
++++ b/internal/gotestaudit/runtime_match.go
+@@ -94,7 +94,7 @@
+ 		r.Unavailable = append(r.Unavailable, RuntimeUnavailable{RuntimeCase: h.RuntimeCase, Side: SideHead, Reason: "the leaf did not report an assertion count"})
+ 	default:
+ 		r.Compared++
+-		if *h.count < *b.count {
++		if *h.count > *b.count {
+ 			r.Declines = append(r.Declines, AssertionDecline{RuntimeCase: h.RuntimeCase, Base: *b.count, Head: *h.count})
+ 		}
+ 	}

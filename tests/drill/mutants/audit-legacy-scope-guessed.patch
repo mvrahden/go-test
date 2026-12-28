@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/audit AuditRuntimeReview / IncompatibleStreams / when a legacy stream has no recorded suite scope / audit explains the unknown scope and reports no runtime row changes \(
+Clause: when a legacy stream has no recorded suite scope → audit explains the unknown scope and reports no runtime row changes
+--- a/internal/gotestaudit/runtime.go
++++ b/internal/gotestaudit/runtime.go
+@@ -216,7 +216,7 @@
+ 		return out, why
+ 	}
+ 	if result.Suites == nil {
+-		return out, "the stream did not record suite scope"
++		return out, "the stream recorded complete scope"
+ 	}
+ 	if manifest.BuildContext == "" {
+ 		return out, "the stream did not record its build environment"

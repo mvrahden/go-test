@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/audit AuditRuntimeReview / RuntimeComparison / when a head stream is available without a base stream / audit explains the unavailable runtime comparison and still reports source changes \(
+Clause: when a head stream is available without a base stream → audit explains the unavailable runtime comparison and still reports source changes
+--- a/internal/gotestaudit/runtime.go
++++ b/internal/gotestaudit/runtime.go
+@@ -140,7 +140,7 @@
+ 	r := &RuntimeComparison{}
+ 	switch {
+ 	case len(bases) == 0:
+-		r.Reason = "no base stream was supplied"
++		r.Reason = "runtime comparison was not requested"
+ 	case len(heads) == 0:
+ 		r.Reason = "no head stream was supplied"
+ 	case len(bases) != 1 || len(heads) != 1:

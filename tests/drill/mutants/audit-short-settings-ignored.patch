@@ -1,0 +1,11 @@
+Expect: ^FAIL .*conformance/audit AuditRuntimeReview / IncompatibleStreams / when only one of the two runs uses short mode / audit identifies the selection mismatch without claiming a missing case \(
+Clause: when only one of the two runs uses short mode → audit identifies the selection mismatch without claiming a missing case
+--- a/internal/gotestaudit/runtime.go
++++ b/internal/gotestaudit/runtime.go
+@@ -170,5 +170,5 @@
+ 		return r
+ 	}
+-	if gotestrunner.ShortMode(b.tree.stream.Run.Args) != gotestrunner.ShortMode(h.tree.stream.Run.Args) {
++	if false {
+ 		r.Reason = "the runs used different -short settings"
+ 		return r

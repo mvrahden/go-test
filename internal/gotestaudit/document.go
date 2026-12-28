@@ -35,6 +35,8 @@ type Document struct {
 	// Evidence holds what the head's streams say of each behavior the
 	// comparison names; empty without a stream.
 	Evidence []Evidence `json:"evidence"`
+	// RuntimeComparison is the advisory comparison of paired run streams.
+	RuntimeComparison *RuntimeComparison `json:"runtimeComparison,omitempty"`
 	// Coverage says where the unproven lines were read from; absent when
 	// they were not looked for.
 	Coverage *Coverage `json:"coverage,omitempty"`
@@ -264,6 +266,8 @@ type StreamRun struct {
 	Agent     string   `json:"agent,omitempty"`
 	// ExitCode is nil for a stream the run did not close.
 	ExitCode *int `json:"exitCode,omitempty"`
+	// BuildContext identifies build settings without exposing their values.
+	BuildContext string `json:"buildContext,omitempty"`
 }
 
 // Evidence verdicts beside pass, fail and skip.
