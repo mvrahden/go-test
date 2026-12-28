@@ -6,12 +6,15 @@ Expect: ^FAIL .*conformance/cli CLIRecordTrust .* / --changed after the -count=0
 Clause: when --changed follows a passing run of a package with a failing test given -count=0, or -test.run, -test.count=0 or -h after -args → --changed after the -count=0 run runs the package again and exits 1
 --- a/cmd/gotest/changed.go
 +++ b/cmd/gotest/changed.go
-@@ -203,7 +203,7 @@
- // a focused suite or method every package declaring a test it can leave
- // out; --failed every package it does not rerun whole.
- func narrowedBy(cfg *ExecConfig, plan *runPlan) func(string) bool {
--	all := gotestrunner.SelectsTests(cfg.GoTestArgs) || len(cfg.Groups)+len(cfg.SkipGroups) > 0
-+	all := len(cfg.Groups)+len(cfg.SkipGroups) > 0
- 	focused := func(pkg string) bool {
- 		return plan != nil && plan.focused && (plan.declares == nil || plan.declares[pkg])
+@@ -282,6 +282,11 @@
+ 		mode = opts.plan.mode
  	}
+ 	stampRecord(&rec, mode, opts.narrowed, result.Unattributed)
++	if gotestrunner.SelectsTests(manifest.Args) {
++		for i := range rec.Packages {
++			rec.Packages[i].Narrowed = false
++		}
++	}
+ 	merge := opts.plan != nil && opts.plan.merge
+ 	ctx, stop := signal.NotifyContext(context.Background(), shutdownSignals...)
+ 	defer stop()
