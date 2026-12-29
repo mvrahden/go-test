@@ -168,6 +168,8 @@ invocation runs tests — there is NO `test` subcommand:
   instead. For the [suite review](https://github.com/mvrahden/go-test/blob/main/docs/suite-review.md),
   pair one such head stream with `--base-evidence=<stream>` to check observed
   cases and assertion counts. Check the evidence limits before relying on a pass.
+  A live Git audit looks for matching local runs. Use `--baseline=off` to skip
+  discovery or `--baseline=<file>` to supply a compact baseline.
   Supply `--coverage=<profile>` with `--base` or `--diff=<file>` to list
   changed production lines no test executed. Under `--run`, a binary a test
   starts counts when built with `go build -cover`, which writes to the
@@ -214,7 +216,7 @@ instead of default output; `--no-color` strips ANSI codes from it.
 `--skip-group=<name>` leaves them out (both repeatable).
 `--compile-parallel=<n>` bounds concurrent compilations (default NumCPU,
 halved under `-race`). `--github` emits annotations and the step summary
-(on by default in GitHub Actions). `--events-file=<path>`, with `-json` or
+(on by default in GitHub Actions). With a clean checkout, `summary --save-baseline=<file>` exports a compact review baseline. `--events-file=<path>`, with `-json` or
 in `summary`, also writes the event stream to that file; `--live` (**v1.42+**, with `-json`, or `GOTEST_LIVE=1`) writes each suite's events as they happen instead of when its process ends. `--timeout <dur>` is the global pipeline
 deadline (default 15m) and `--setup-timeout <dur>` a flat shared-fixture
 setup budget (default: what the fixtures declare, v1.34+) — `0` disables either; `--min <pct>` gates
