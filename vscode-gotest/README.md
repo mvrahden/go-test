@@ -152,7 +152,9 @@ The verdicts of everything that ran, newest first where it matters.
 
 ### Change
 
-With a CLI that supports [suite review](../docs/suite-review.md), select **Choose base run…** and open the saved stream from the comparison commit. The selection stays in this folder for the current editor session. Choose the head run in **Runs** or use **Test this change**. The review links to the helper diff, relevant scenarios and a rerun where available. **Full audit** opens the exact JSON behind the view. Expand the case lists to inspect individual missing names and assertion counts. These observations need no acceptance and do not affect the decision badge.
+With a CLI that supports [automatic baselines](../docs/suite-review.md#review-the-latest-run), the Change tab compares your head run with a compatible local run at the selected base commit. It shows the revision used or explains why a comparison is unavailable. Use **Disable automatic baseline** to opt out for this folder in the current session.
+
+**Choose base run…** overrides discovery with a saved event stream or a compact `.baseline` file. **Remove base run** resumes automatic selection. Choose the head run in **Runs**. The review links to the helper diff, relevant scenarios and a rerun where available. **Full audit** opens the exact JSON behind the view. Expand the case lists to inspect individual missing names and assertion counts. These observations need no acceptance and do not affect the decision badge.
 
 The audit of a change: what the working tree did to the tests against a base, as `gotest audit --base=<ref> --format=json` reports it. The extension lays the document out and judges nothing itself; the terminal (`gotest audit`) and a pull request (`--format=md`) show the same facts.
 

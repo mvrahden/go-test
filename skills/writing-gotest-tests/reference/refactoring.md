@@ -78,3 +78,12 @@ evidence if the decision needs it. Replay the head with
   different inputs or a different branch. Trace the affected case.
 - These observations are advisory. Report the behavior at risk and the
   evidence for it. A count alone cannot establish a regression.
+
+### Reviewing in VS Code
+
+With a compatible extension and CLI, select the head run in **Runs** and
+check the base revision in **Change**. Open **Full audit** for the CLI's
+JSON if a comparison is missing. **Choose base run…** overrides discovery
+with a trusted event stream or compact `.baseline` file. **Remove base run**
+restores automatic selection. **Disable automatic baseline** and **Use
+automatic baseline** apply to this folder for the current session.

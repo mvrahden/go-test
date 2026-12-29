@@ -132,6 +132,8 @@ interface FolderState {
   fullAudit?: string;
   // A locally chosen file, kept only for this folder in this session.
   baseEvidence?: string;
+  supportsBaselines?: boolean;
+  discoveryOff?: boolean;
   exitCode?: number | null;
   // The document is of a run that was stopped.
   stopped?: boolean;
@@ -310,6 +312,7 @@ export class ChangeScope implements vscode.Disposable {
       coverage: fs.coverage,
       accepted: (k) => accepted.has(k),
       baseLabel: fs.baseLabel,
+      discovery: fs.supportsBaselines ? !fs.discoveryOff : undefined,
       artifact: fs.baseEvidence
         ? {
             name: path.basename(fs.baseEvidence),
@@ -564,7 +567,21 @@ export class ChangeScope implements vscode.Disposable {
     // Adding an automatically chosen historical run would make it ambiguous.
     const base = fs.baseEvidence;
     const args = there.map((p) => `--evidence=${p.file}`);
-    if (base && existsSync(base)) args.push(`--base-evidence=${base}`);
+    const compact = base?.toLowerCase().endsWith(".baseline");
+    const missingHead = chosen.length > 0 && there.length !== chosen.length;
+    if (base && existsSync(base) && !compact) {
+      args.push(`--base-evidence=${base}`);
+    } else if (compact && !fs.supportsBaselines) {
+      fs.notice = "Update the folder's gotest CLI to read compact baselines.";
+    } else if (compact && run) {
+      fs.notice = "Refresh after a complete run to compare a compact baseline.";
+    } else if (fs.supportsBaselines && !run) {
+      // Never silently substitute history for a missing manual selection.
+      if (base || missingHead || fs.discoveryOff) {
+        const choice = base && existsSync(base) && !missingHead ? base : "off";
+        args.push(`--baseline=${choice}`);
+      }
+    }
     // The first run whose profile holds a block gives the coverage; an audit that
     // runs the change takes its own.
     fs.coverage = undefined;
@@ -600,6 +617,7 @@ export class ChangeScope implements vscode.Disposable {
         };
         return false;
       }
+      fs.supportsBaselines = caps.schemas.reviewBaseline === 1;
       fs.cliOk = true;
       return true;
     }
@@ -825,10 +843,13 @@ export class ChangeScope implements vscode.Disposable {
           canSelectMany: false,
           canSelectFiles: true,
           canSelectFolders: false,
-          title: "Choose the saved gotest run for the comparison base",
+          title: fs.supportsBaselines
+            ? "Choose a gotest .baseline file or saved base stream"
+            : "Choose the saved gotest run for the comparison base",
           openLabel: "Use as base evidence",
         });
         if (picked?.[0]) {
+          fs.discoveryOff = false;
           fs.baseEvidence = picked[0].fsPath;
           await this.audit(folder);
         }
@@ -837,6 +858,12 @@ export class ChangeScope implements vscode.Disposable {
       case "clearArtifact":
         fs.baseEvidence = undefined;
         await this.audit(folder);
+        return;
+      case "toggleDiscovery":
+        if (fs.supportsBaselines && !fs.baseEvidence) {
+          fs.discoveryOff = !fs.discoveryOff;
+          await this.audit(folder);
+        }
         return;
       case "fullAudit":
         if (fs.fullAudit) {

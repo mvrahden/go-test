@@ -9,7 +9,7 @@ import type { EvidencePick } from "./runsModel.js";
 
 const { cli } = vi.hoisted(() => ({
   // The arguments of each audit, and the document every audit prints.
-  cli: { audits: [] as string[][], doc: "" },
+  cli: { audits: [] as string[][], doc: "", baseline: false },
 }));
 
 vi.mock("vscode", () => ({
@@ -38,7 +38,7 @@ vi.mock("./cli.js", () => ({
     json: true,
     version: "v1.43.0",
     commands: ["audit"],
-    schemas: { audit: 1 },
+    schemas: { audit: 1, reviewBaseline: cli.baseline ? 1 : undefined },
   }),
   // Each audit is a real child that prints the prepared document.
   buildCliCommand: async (args: string[]) => {
@@ -114,6 +114,7 @@ describe("ChangeScope when the evidence moves", () => {
     mkdirSync(shown);
     mkdirSync(other);
     cli.audits = [];
+    cli.baseline = false;
     cli.doc = path.join(tmp, "audit.json");
     writeFileSync(
       cli.doc,
@@ -153,6 +154,31 @@ describe("ChangeScope when the evidence moves", () => {
     await idle();
     scope.dispose();
     rmSync(tmp, { recursive: true, force: true });
+  });
+
+  it("uses discovery by default and respects a compact override and missing files", async () => {
+    cli.baseline = true;
+    newest = pick("head");
+    await audited(shown);
+    expect(scope.view().discovery).toBe(true);
+    expect(cli.audits[0].some((a) => a.startsWith("--baseline="))).toBe(false);
+    await scope.act({ act: "toggleDiscovery" });
+    expect(cli.audits[1]).toContain("--baseline=off");
+    expect(scope.view().discovery).toBe(false);
+    await scope.act({ act: "toggleDiscovery" });
+    const file = path.join(tmp, "clean run.baseline");
+    writeFileSync(file, "test");
+    vi.mocked(window.showOpenDialog).mockResolvedValue([
+      { fsPath: file },
+    ] as never);
+    await scope.act({ act: "chooseArtifact" });
+    expect(cli.audits[3]).toContain("--baseline=" + file);
+    rmSync(file);
+    await audited(shown);
+    expect(cli.audits[4]).toContain("--baseline=off");
+    await scope.act({ act: "clearArtifact" });
+    expect(cli.audits[5].some((a) => a.startsWith("--baseline="))).toBe(false);
+    expect(scope.view().discovery).toBe(true);
   });
 
   it("keeps the selected base separate from the head and handles an expired file", async () => {
