@@ -168,6 +168,8 @@ invocation runs tests — there is NO `test` subcommand:
   instead. For the [suite review](https://github.com/mvrahden/go-test/blob/main/docs/suite-review.md),
   pair one such head stream with `--base-evidence=<stream>` to check observed
   cases and assertion counts. Check the evidence limits before relying on a pass.
+  A live Git audit looks for matching local runs. Use `--baseline=off` to skip
+  discovery or `--baseline=<file>` to supply a compact baseline.
   Supply `--coverage=<profile>` with `--base` or `--diff=<file>` to list
   changed production lines no test executed. Under `--run`, a binary a test
   starts counts when built with `go build -cover`, which writes to the
