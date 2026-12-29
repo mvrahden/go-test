@@ -625,13 +625,7 @@ func (s *PSuite) TestA() { s.True(true) }
 
 func TestP(t *testing.T) { suite.Run(t, new(PSuite)) }
 `}))
-		var kept []string
-		for line := range strings.Lines(s.Mod.GoSum) {
-			if !strings.Contains(line, "go-difflib") {
-				kept = append(kept, line)
-			}
-		}
-		sum := strings.Join(kept, "")
+		sum := s.Mod.WithoutTestifySum(w)
 		gotest.NoError(w, os.WriteFile(filepath.Join(root, "go.sum"), []byte(sum), 0o600))
 		w.Setenv("GOFLAGS", "-mod=mod")
 		w.Setenv("GOWORK", "off")
