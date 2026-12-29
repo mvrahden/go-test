@@ -10,6 +10,7 @@ import (
 	"github.com/mvrahden/go-test/internal/about"
 	"github.com/mvrahden/go-test/internal/gotestaudit"
 	"github.com/mvrahden/go-test/internal/gotestbench"
+	"github.com/mvrahden/go-test/internal/gotestrunner"
 	"github.com/mvrahden/go-test/internal/gotestscenarios"
 	"github.com/mvrahden/go-test/internal/protocol"
 )
@@ -29,11 +30,12 @@ type versionDoc struct {
 // document that carries a schema, and the event stream.
 func documentSchemas() map[string]int {
 	return map[string]int{
-		"audit":         gotestaudit.Schema,
-		"bench":         gotestbench.ReportSchema,
-		"benchBaseline": gotestbench.BaselineSchema,
-		"events":        protocol.EventsSchema,
-		"scenarios":     gotestscenarios.Schema,
+		"audit":          gotestaudit.Schema,
+		"bench":          gotestbench.ReportSchema,
+		"benchBaseline":  gotestbench.BaselineSchema,
+		"events":         protocol.EventsSchema,
+		"reviewBaseline": gotestrunner.ReviewSchema,
+		"scenarios":      gotestscenarios.Schema,
 	}
 }
 

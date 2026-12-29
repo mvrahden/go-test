@@ -563,10 +563,24 @@ func (*RowsTestSuite) TestRows(t *gotest.T) {
       changed: () => {},
     });
     await s.audit(dir);
+    const auto = buildChangeTab(s.view());
+    expect(auto.review?.baseline).toEqual({
+      origin: "local",
+      commit: git(dir, "rev-parse", "main").trim(),
+    });
+    expect(
+      auto.lists.find((l) => l.title === "Observed case changes")?.items,
+    ).toContain("Missing · auditmod · TestRowsTestSuite/TestRows/second");
+    await s.act({ act: "toggleDiscovery" });
+    expect(buildChangeTab(s.view()).review?.baseline).toBeUndefined();
+    expect(buildChangeTab(s.view()).review?.discovery).toBe(false);
     state.chooseArtifact.mockResolvedValueOnce([{ fsPath: base }]);
     await s.act({ act: "chooseArtifact" });
     const tab = buildChangeTab(s.view());
     expect(tab.review?.artifact?.name).toBe("rows-base.jsonl");
+    expect(tab.review?.baseline).toBeUndefined();
+    await s.act({ act: "clearArtifact" });
+    expect(buildChangeTab(s.view()).review?.baseline?.origin).toBe("local");
     expect(tab.review?.evidence).toContain("matched passing case");
     expect(
       tab.lists.find((l) => l.title === "Observed case changes")?.items,

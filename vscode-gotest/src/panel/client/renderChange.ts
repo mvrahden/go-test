@@ -80,6 +80,20 @@ export function renderChange(h: Helpers) {
     const artifact = r.artifact
       ? `<span class="${r.artifact.missing ? "t-warn" : "dim"}">${esc(r.artifact.name)}${r.artifact.missing ? " (missing)" : ""}</span> ${button("Remove base run", "clearArtifact", { scope })}`
       : button("Choose base run…", "chooseArtifact", { scope });
+    const discovery =
+      r.discovery === undefined || r.artifact
+        ? ""
+        : button(
+            r.discovery
+              ? "Disable automatic baseline"
+              : "Use automatic baseline",
+            "toggleDiscovery",
+            { scope },
+          );
+    const revision =
+      r.baseline && !r.baseline.reason
+        ? `<span class="pick mono" title="${esc(r.baseline.commit)}">${r.baseline.origin === "local" ? "Local" : "File"} · ${esc(r.baseline.commit.slice(0, 12))}</span>`
+        : "";
     const links = r.links.map(
       (link) =>
         `<div>${esc(link.label)} ${link.canOpen ? button(link.diff ? "Diff" : "Open scenario", link.diff ? "openDiff" : "openSource", { scope, key: link.key }) : ""}</div>`,
@@ -92,7 +106,7 @@ export function renderChange(h: Helpers) {
 ${r.rerun ? `<div><code>${esc(r.rerun)}</code> ${r.canRun ? button("Rerun", "run", { scope, key: "review" }) : ""}</div>` : ""}
 ${links.slice(0, 3).join("")}
 ${links.length > 3 ? `<details><summary>${links.length - 3} more links</summary>${links.slice(3).join("")}</details>` : ""}
-<p>${button("Full audit", "fullAudit", { scope })} ${artifact}</p>
+<p>${revision} ${button("Full audit", "fullAudit", { scope })} ${artifact} ${discovery}</p>
 </section>`;
   };
 

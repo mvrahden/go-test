@@ -54,6 +54,7 @@ export interface ChangeView {
   // The folder's base as the user chose it.
   baseLabel?: string;
   artifact?: { name: string; missing: boolean };
+  discovery?: boolean;
   // Said above the document, such as an audit that was stopped.
   notice?: string;
   // Which rows' buttons do something here.
@@ -223,6 +224,17 @@ function evidenceLine(
     ...(streams.some((s) => s.ran) ? ["this tab's run"] : []),
   ];
   const shown = view.evidence.filter((e) => !e.auto);
+  if (
+    !labels.length &&
+    doc?.baseline &&
+    !doc.baseline.reason &&
+    doc.runtimeComparison
+  )
+    return {
+      text: "Compared with the latest matching local run.",
+      picks: [],
+      action: { act: "evidence", label: "Choose other runs…" },
+    };
   if (labels.length === 0)
     return {
       text: "Nothing here has been tested yet: no recorded run matches your current files.",
@@ -406,6 +418,8 @@ function reviewOf(view: ChangeView, doc: AuditDocument): ChangeTab["review"] {
     rerun: r.rerun,
     canRun: view.canRun("review"),
     artifact: view.artifact,
+    discovery: view.discovery,
+    baseline: doc.baseline,
     links,
   };
 }

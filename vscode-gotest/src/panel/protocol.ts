@@ -224,6 +224,8 @@ export interface ChangeTab {
     rerun?: string;
     canRun: boolean;
     artifact?: { name: string; missing: boolean };
+    discovery?: boolean;
+    baseline?: { origin: "local" | "file"; commit: string; reason?: string };
     links: { key: string; label: string; diff: boolean; canOpen: boolean }[];
   };
   folders?: Picker[];

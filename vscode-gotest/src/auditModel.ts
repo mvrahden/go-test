@@ -204,6 +204,7 @@ interface RuntimeComparison {
 
 export interface AuditDocument {
   review?: AuditReview;
+  baseline?: { origin: "local" | "file"; commit: string; reason?: string };
   helperReviews?: HelperReview[];
   runtimeComparison?: RuntimeComparison;
   version: string;
@@ -254,6 +255,7 @@ export function parseAuditDocument(stdout: string): AuditDocument | undefined {
     moduleDirs: list<ModuleDir>(raw.moduleDirs),
     summary: raw.summary as AuditSummary,
     review: raw.review as AuditReview | undefined,
+    baseline: raw.baseline as AuditDocument["baseline"],
     helperReviews: raw.helperReviews as HelperReview[] | undefined,
     runtimeComparison: raw.runtimeComparison as RuntimeComparison | undefined,
     findings: list<AuditFinding>(raw.findings),
