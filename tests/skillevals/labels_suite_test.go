@@ -120,6 +120,7 @@ var witnesses = []witness{
 	{file: "reference/cli.md", quote: "`--changed` (v1.42+)", label: "v1.42+", path: "cmd/gotest/changed.go", literal: "func planRun"},
 	{file: "SKILL.md", quote: "those whose tests read a variable or a file in the module", label: "v1.44+", path: "internal/gotestrunner/observe.go", literal: "func InputsChanged"},
 	{file: "reference/cli.md", quote: "every verdict", label: "v1.44+", path: "internal/gotestrunner/keptverdicts.go", literal: "func KeptVerdictsOf"},
+	{file: "reference/refactoring.md", quote: "compare the saved gotest runs", label: "v1.44+", path: "internal/gotestaudit/runtime.go", literal: "func compareRuntime("},
 	{file: "reference/cli.md", quote: "the record also keeps what", label: "v1.44+", path: "internal/gotestrunner/observe.go", literal: "func InputsChanged"},
 	{file: "reference/cli.md", quote: "The plain text run is censused too", label: "v1.42+", path: "internal/gotestrunner/census.go", literal: "func reportsResult"},
 	{file: "reference/reporting.md", quote: "text run (v1.42+", label: "v1.42+", path: "internal/gotestrunner/census.go", literal: "func reportsResult"},

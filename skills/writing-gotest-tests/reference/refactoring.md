@@ -45,3 +45,45 @@ asserts/diff data → Each or When/It · numbered names (Test1/Test2) →
 behavior names · isolated sequential suite → Parallel · sleep+assert →
 Eventually · "And"-named suite → split · per-implementation suite copies →
 contract suite via scaffold · default-restating config → delete marker.
+
+## Review the cases that ran
+
+Use the two captures from SKILL.md. Record `base=$(git rev-parse HEAD)`
+before editing a clean checkout. Use the same gotest and Go versions,
+platform, packages, build flags and `-short` setting on both sides.
+Use complete passing runs without filters, repetitions or `--changed`.
+
+If `go tool gotest help audit` lists `--baseline`, start with
+`go tool gotest audit --base="$base" -race ./...`. It checks this
+checkout's history for the exact base and the latest applicable head.
+For a base exported elsewhere, add `--baseline="$runs/base.baseline"`.
+If discovery is unavailable or the history expired, verify the streams'
+revisions and scope. On v1.44+ compare the saved gotest runs directly.
+
+```sh
+go tool gotest audit --base="$base" -race ./... \
+  --base-evidence="$runs/before.jsonl" --evidence="$runs/after.jsonl"
+```
+
+Read the [review](https://github.com/mvrahden/go-test/blob/main/docs/suite-review.md)
+before running anything else. If evidence is stale or incomplete, say
+which side is missing and keep the source findings. Only collect fresh
+evidence if the decision needs it. Replay the head with
+`go tool gotest spec --input="$runs/after.jsonl"` to check the wording.
+
+- For a missing case, check planned renames, moves and data changes.
+  Find the assertion that still protects the same behavior.
+- For a helper edit, inspect the arguments at its possible callers. Even
+  equal counts can hide a weaker check. A measured drop can come from
+  different inputs or a different branch. Trace the affected case.
+- These observations are advisory. Report the behavior at risk and the
+  evidence for it. A count alone cannot establish a regression.
+
+### Reviewing in VS Code
+
+With a compatible extension and CLI, select the head run in **Runs** and
+check the base revision in **Change**. Open **Full audit** for the CLI's
+JSON if a comparison is missing. **Choose base run…** overrides discovery
+with a trusted event stream or compact `.baseline` file. **Remove base run**
+restores automatic selection. **Disable automatic baseline** and **Use
+automatic baseline** apply to this folder for the current session.
