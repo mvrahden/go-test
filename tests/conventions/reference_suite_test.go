@@ -391,6 +391,7 @@ var documentSchemaRows = []struct{ Desc, typ, key, constant string }{
 	{Desc: "the scenarios document", typ: "internal/gotestscenarios.Document", key: "scenarios", constant: "gotestscenarios.Schema"},
 	{Desc: "the bench report", typ: "internal/gotestbench.Report", key: "bench", constant: "gotestbench.ReportSchema"},
 	{Desc: "the bench baseline", typ: "internal/gotestbench.Baseline", key: "benchBaseline", constant: "gotestbench.BaselineSchema"},
+	{Desc: "the suite review baseline", typ: "internal/gotestrunner.ReviewBaseline", key: "reviewBaseline", constant: "gotestrunner.ReviewSchema"},
 }
 
 // carriesSchema reports whether a struct has a field tagged json "schema"
