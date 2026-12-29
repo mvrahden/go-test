@@ -10,6 +10,10 @@ import (
 
 type ReviewBaselineTestSuite struct{}
 
+func (*ReviewBaselineTestSuite) SuiteConfig() gotest.SuiteConfig {
+	return gotest.SuiteConfig{Parallel: true}
+}
+
 func reviewInputs() (*protocol.Manifest, *protocol.RunResult) {
 	clean := false
 	m := &protocol.Manifest{Commit: strings.Repeat("a", 40), Dirty: &clean, Version: "v1", GoVersion: "go1.27", BuildContext: strings.Repeat("b", 64), Build: []string{"-ldflags=private"}}
