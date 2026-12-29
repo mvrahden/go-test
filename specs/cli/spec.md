@@ -422,11 +422,11 @@ The version subcommand SHALL exit 0 and print the version on stdout.
 - **THEN** names schema 3 of events in schemas
 
 ### Requirement: Every schema in the version
-`gotest version --json` SHALL name under `schemas`, beside the stream's `events`, every document gotest writes that carries a schema number, with that number: `audit`, the audit's document and record; `scenarios`, the scenarios document; `bench`, the report of bench --json; `benchBaseline`, a saved benchmark baseline. A tool reads them before it parses a document, and a document gotest starts to number is added here.
+`gotest version --json` SHALL name under `schemas`, beside the stream's `events`, every document gotest writes that carries a schema number, with that number: `audit`, the audit's document and record; `scenarios`, the scenarios document; `bench`, the report of bench --json; `benchBaseline`, a saved benchmark baseline, and `reviewBaseline`, a compact suite review. A tool reads them before it parses a document, and a document gotest starts to number is added here.
 
 #### Scenario: Asking which documents carry a schema
 - **WHEN** the version subcommand is asked with --json which documents carry a schema
-- **THEN** names audit, bench and benchBaseline in schemas with 1, scenarios with 2, events with 3, and no other
+- **THEN** names audit, bench, benchBaseline and reviewBaseline in schemas with 1, scenarios with 2, events with 3, and no other
 
 ### Requirement: A shared fixture with per-test hooks
 gotest SHALL refuse with exit 2 a shared fixture that declares BeforeEach or AfterEach, in the suite's package or another: shared fixtures have no per-test hooks, so the hook would never run. The error is located at the hook and says where the per-test work goes instead.
