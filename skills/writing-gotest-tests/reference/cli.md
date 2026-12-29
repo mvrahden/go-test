@@ -214,7 +214,7 @@ instead of default output; `--no-color` strips ANSI codes from it.
 `--skip-group=<name>` leaves them out (both repeatable).
 `--compile-parallel=<n>` bounds concurrent compilations (default NumCPU,
 halved under `-race`). `--github` emits annotations and the step summary
-(on by default in GitHub Actions). `--events-file=<path>`, with `-json` or
+(on by default in GitHub Actions). With a clean checkout, `summary --save-baseline=<file>` exports a compact review baseline. `--events-file=<path>`, with `-json` or
 in `summary`, also writes the event stream to that file; `--live` (**v1.42+**, with `-json`, or `GOTEST_LIVE=1`) writes each suite's events as they happen instead of when its process ends. `--timeout <dur>` is the global pipeline
 deadline (default 15m) and `--setup-timeout <dur>` a flat shared-fixture
 setup budget (default: what the fixtures declare, v1.34+) — `0` disables either; `--min <pct>` gates
