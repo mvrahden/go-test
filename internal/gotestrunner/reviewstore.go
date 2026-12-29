@@ -19,7 +19,7 @@ import (
 // Keep the same upper bound on a file we consume as on one we create.
 // The count bound also limits the size of the tree reconstructed at audit.
 const (
-	reviewSchema = 1
+	ReviewSchema = 1
 	reviewBytes  = 8 << 20
 	reviewCases  = 50000
 	historyBytes = 32 << 20
@@ -96,7 +96,7 @@ func EncodeReview(rec *protocol.RunRecord, cases []ReviewCase) ([]byte, error) {
 		}
 	}
 	r := rec.Result.Tests
-	b := ReviewBaseline{Schema: reviewSchema, Identity: id, Dirty: *rec.Manifest.Dirty, Passed: rec.Result.Behaviors.Passed, Suites: rec.Result.Suites, Cases: cases}
+	b := ReviewBaseline{Schema: ReviewSchema, Identity: id, Dirty: *rec.Manifest.Dirty, Passed: rec.Result.Behaviors.Passed, Suites: rec.Result.Suites, Cases: cases}
 	if !b.valid() || len(cases) != r.Passed+r.Skipped || countSkipped(cases) != r.Skipped {
 		return nil, errors.New("incomplete or oversized case history")
 	}
@@ -199,7 +199,7 @@ func ReadReview(path string) (*ReviewBaseline, error) {
 	b := new(ReviewBaseline)
 	decoder := json.NewDecoder(bytes.NewReader(env.Review))
 	decoder.DisallowUnknownFields()
-	if decoder.Decode(b) != nil || b.Schema != reviewSchema || !b.valid() {
+	if decoder.Decode(b) != nil || b.Schema != ReviewSchema || !b.valid() {
 		return nil, errors.New("unsupported or invalid baseline")
 	}
 	return b, nil
