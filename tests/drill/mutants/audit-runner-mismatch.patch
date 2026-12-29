@@ -1,0 +1,11 @@
+Expect: ^FAIL .*conformance/audit AuditRuntimeReview / IncompatibleStreams / when a base stream was recorded by a different version of gotest / audit explains the runner mismatch and makes no runtime claims \(
+Clause: when a base stream was recorded by a different version of gotest → audit explains the runner mismatch and makes no runtime claims
+--- a/internal/gotestaudit/runtime.go
++++ b/internal/gotestaudit/runtime.go
+@@ -162,5 +162,5 @@
+ 		return r
+ 	}
+-	if b.tree.stream.Run.Version != h.tree.stream.Run.Version {
++	if b.tree.stream.Run.Version == h.tree.stream.Run.Version {
+ 		r.Reason = "the runs used different gotest versions"
+ 		return r

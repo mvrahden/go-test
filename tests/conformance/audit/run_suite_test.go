@@ -115,7 +115,7 @@ func (s *AuditRunTestSuite) TestTheAuditsOwnRun(t *gotest.T) {
 			gotest.True(it, st.Ran)
 			gotest.True(it, st.Current, st.Stale)
 			gotest.NotZero(it, st.Run)
-			gotest.Equal(it, strings.TrimSpace(git(it, s.checkout, "rev-parse", "--short", "HEAD")), st.Run.Commit)
+			gotest.Equal(it, strings.TrimSpace(git(it, s.checkout, "rev-parse", "HEAD")), st.Run.Commit)
 			gotest.True(it, *st.Run.Dirty, "the head is uncommitted")
 			// F_TestTotal narrows the run to itself.
 			total := doc.evidenceOf("Cart / Total")

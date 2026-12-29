@@ -161,6 +161,10 @@ func compareRuntime(d *Document, base, head *Record, bases, heads []streamTree, 
 		r.Reason = "head: " + reason
 		return r
 	}
+	if b.tree.stream.Run.Version != h.tree.stream.Run.Version {
+		r.Reason = "the runs used different gotest versions"
+		return r
+	}
 	if b.tree.stream.Run.GoVersion != h.tree.stream.Run.GoVersion || !slices.Equal(b.build, h.build) {
 		r.Reason = "the runs used different Go versions or build flags"
 		return r

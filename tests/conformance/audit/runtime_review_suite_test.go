@@ -21,6 +21,20 @@ type AuditRuntimeReviewTestSuite struct {
 
 func (s *AuditRuntimeReviewTestSuite) TestIncompatibleStreams(t *gotest.T) {
 	s.writeSource(t, reviewRuntimeSource)
+	t.When("a base stream was recorded by a different version of gotest", func(w *gotest.T) {
+		head := s.saveRun(w)
+		w.It("audit explains the runner mismatch and makes no runtime claims", func(it *gotest.T) {
+			data, err := os.ReadFile(s.baseStream)
+			gotest.NoError(it, err)
+			base := filepath.Join(it.TempDir(), "old.jsonl")
+			changed := strings.Replace(string(data), `"Manifest":{"Version":"`, `"Manifest":{"Version":"old-`, 1)
+			gotest.NoError(it, os.WriteFile(base, []byte(changed), 0o600))
+			r := readRuntime(it, s.auditRuntime(it, base, head, "--format=json"))
+			gotest.Contains(it, r.Reason, "different gotest versions")
+			gotest.Zero(it, r.Compared)
+			gotest.Empty(it, r.Rows)
+		})
+	})
 	t.When("only one of the two runs uses short mode", func(w *gotest.T) {
 		head := s.saveRun(w, "-short")
 		w.It("audit identifies the selection mismatch without claiming a missing case", func(it *gotest.T) {

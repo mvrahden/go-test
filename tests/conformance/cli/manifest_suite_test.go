@@ -130,8 +130,7 @@ func (s *CLIRunManifestTestSuite) TestARunInACheckout(t *gotest.T) {
 			})
 			w.It("names the checkout's commit and whether it has uncommitted changes", func(it *gotest.T) {
 				gotest.NotZero(it, first.Manifest)
-				gotest.GreaterOrEqual(it, len(first.Manifest.Commit), 7)
-				gotest.Regexp(it, "^"+first.Manifest.Commit, head)
+				gotest.Equal(it, head, first.Manifest.Commit)
 				gotest.NotZero(it, first.Manifest.Dirty)
 				gotest.Equal(it, r.dirty, *first.Manifest.Dirty)
 			})
