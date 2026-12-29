@@ -565,6 +565,9 @@ func (r *streamRun) finish() PipelineResult {
 		result.CapturedJSON = c.CapturedJSON()
 	}
 	result.Judged, result.Failed = c.judged()
+	if capture := c.assertions.review; capture != nil && len(capture.open) == 0 {
+		result.ReviewCases = capture.cases
+	}
 	if c.starts != nil && c.starts.digest != nil {
 		c.gate.mu.RLock()
 		result.StreamDigest = hex.EncodeToString(c.starts.digest.Sum(nil))

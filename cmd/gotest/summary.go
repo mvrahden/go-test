@@ -22,6 +22,10 @@ func runSummary(inv Invocation) int { //nolint:gocritic // hugeParam: stable API
 
 	format := own.ValueOr("--format", "terminal")
 	if format == formatTestResult {
+		if own.Given("--save-baseline") {
+			fmt.Fprintln(os.Stderr, "FAIL: --save-baseline requires a live summary")
+			return 2
+		}
 		return runTestResult(own, goTestArgs)
 	}
 	if err := checkFormat(format); err != nil {
@@ -143,7 +147,7 @@ func runSummary(inv Invocation) int { //nolint:gocritic // hugeParam: stable API
 	}
 
 	code, coverageFailure := coverageVerdict(plan, coverProfile, minCoverage, result.ExitCode)
-	saveRun(&result, code, manifest, recordOptions{plan: plan, eventsFile: own.Value("--events-file"), stream: stream, narrowed: narrowedBy(&cfg, plan)})
+	saveRun(&result, code, manifest, recordOptions{plan: plan, baseline: own.Value("--save-baseline"), eventsFile: own.Value("--events-file"), stream: stream, narrowed: narrowedBy(&cfg, plan)})
 	events, err := gotestspec.ParseEvents(bytes.NewReader(result.CapturedJSON))
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "FAIL: parsing test events: %s\n", err)
@@ -183,6 +187,10 @@ func summaryNotes(byPkg map[string]int) []string {
 // --input, and reports whether one was given.
 func refuseInputFlags(own OwnFlags) bool { //nolint:gocritic // hugeParam: OwnFlags is passed by value everywhere
 	if refuseGroups(own, "--input") {
+		return true
+	}
+	if own.Given("--save-baseline") {
+		fmt.Fprintln(os.Stderr, "FAIL: --save-baseline requires a live summary")
 		return true
 	}
 	if own.Given("--events-file") {

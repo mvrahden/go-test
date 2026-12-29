@@ -59,15 +59,15 @@ func historyDirAbs(root, dir string) (string, error) {
 // their failed units, from the record before it. A merging run that ran no
 // package leaves last.json as it is. now dates it. A wait for the records'
 // lock is said on stderr and ends, the run unrecorded, with ctx.
-func SaveRun(ctx context.Context, stderr io.Writer, rec protocol.RunRecord, merge bool, now time.Time, stream *RunStream) error { //nolint:gocritic // hugeParam: once per run
+func SaveRun(ctx context.Context, stderr io.Writer, rec protocol.RunRecord, merge bool, now time.Time, stream *RunStream, review []byte) error { //nolint:gocritic // hugeParam: once per run
 	root, err := cacheRoot()
 	if err != nil {
 		return err
 	}
-	return saveRunIn(ctx, stderr, root, rec, merge, now, stream)
+	return saveRunIn(ctx, stderr, root, rec, merge, now, stream, review)
 }
 
-func saveRunIn(ctx context.Context, stderr io.Writer, root string, rec protocol.RunRecord, merge bool, now time.Time, stream *RunStream) (err error) { //nolint:gocritic // hugeParam: once per run
+func saveRunIn(ctx context.Context, stderr io.Writer, root string, rec protocol.RunRecord, merge bool, now time.Time, stream *RunStream, review []byte) (err error) { //nolint:gocritic // hugeParam: once per run
 	rec.Time = now.UTC()
 	unlock, err := lockRuns(ctx, stderr, recordLockQuiet, root, rec.Dir)
 	if err != nil {
@@ -88,7 +88,7 @@ func saveRunIn(ctx context.Context, stderr io.Writer, root string, rec protocol.
 	if merge {
 		if before, err := readRecordIn(root, rec.Dir); err == nil {
 			if len(rec.Packages) == 0 && len(rec.Failed) == 0 {
-				return keep(root, rec, id, now)
+				return keep(root, rec, id, now, review)
 			}
 			last = mergeRecords(before, rec)
 		}
@@ -96,7 +96,7 @@ func saveRunIn(ctx context.Context, stderr io.Writer, root string, rec protocol.
 	if err := writeRecordIn(root, last); err != nil {
 		return err
 	}
-	return keep(root, rec, id, now)
+	return keep(root, rec, id, now, review)
 }
 
 // ImportRun keeps rec, read from a saved stream, in its checkout's
@@ -115,7 +115,7 @@ func ImportRun(rec protocol.RunRecord, now time.Time) error { //nolint:gocritic 
 		return err
 	}
 	defer unlock()
-	return keep(root, rec, recordID(now), now)
+	return keep(root, rec, recordID(now), now, nil)
 }
 
 // lockRuns takes the checkout's lock of its run records. A wait longer
@@ -201,7 +201,7 @@ func recordID(now time.Time) string {
 // keep writes rec into the history as id and prunes it: all but the newest
 // HistoryCount, those older than HistoryAge, and the streams past the
 // newest HistoryStreams.
-func keep(root string, rec protocol.RunRecord, id string, now time.Time) error { //nolint:gocritic // hugeParam: once per run
+func keep(root string, rec protocol.RunRecord, id string, now time.Time, review []byte) error { //nolint:gocritic // hugeParam: once per run
 	dir := historyDir(root, rec.Dir)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
@@ -213,8 +213,12 @@ func keep(root string, rec protocol.RunRecord, id string, now time.Time) error {
 	if err := writeAtomic(filepath.Join(dir, id+".json"), append(data, '\n')); err != nil {
 		return err
 	}
+	if len(review) != 0 {
+		_ = writeAtomic(filepath.Join(dir, id+".baseline"), review)
+	}
 	prune(dir, now)
 	pruneStreams(dir, now)
+	pruneReviews(dir)
 	return nil
 }
 

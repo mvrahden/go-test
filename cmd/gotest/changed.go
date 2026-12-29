@@ -228,6 +228,7 @@ func narrowPackages(pkgs *gotestgen.RunPackages, keep map[string]bool) {
 type recordOptions struct {
 	plan       *runPlan
 	eventsFile string
+	baseline   string
 	// stream is the stream kept beside the record; nil for none.
 	stream *gotestrunner.RunStream
 	// narrowed reports whether a package ran a part of its tests.
@@ -288,7 +289,19 @@ func saveRun(result *gotestrunner.PipelineResult, code int, manifest *protocol.M
 	defer stop()
 	opts.stream.End(code)
 	now := time.Now()
-	if err := gotestrunner.SaveRun(ctx, os.Stderr, rec, merge, now, opts.stream); err != nil {
+	var review []byte
+	if len(result.ReviewCases) > 0 || opts.baseline != "" {
+		review, err = gotestrunner.EncodeReview(&rec, result.ReviewCases)
+		if opts.baseline != "" {
+			if err == nil {
+				err = gotestrunner.ExportReview(opts.baseline, &rec, review)
+			}
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "gotest: baseline unavailable: %s\n", err)
+			}
+		}
+	}
+	if err := gotestrunner.SaveRun(ctx, os.Stderr, rec, merge, now, opts.stream, review); err != nil {
 		fmt.Fprintf(os.Stderr, "gotest: the run is not recorded for --failed: %s\n", err)
 	}
 	if err := gotestrunner.KeepVerdicts(ctx, os.Stderr, rec.Packages, processStart, now); err != nil {
