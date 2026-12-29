@@ -22,10 +22,6 @@ func runSummary(inv Invocation) int { //nolint:gocritic // hugeParam: stable API
 
 	format := own.ValueOr("--format", "terminal")
 	if format == formatTestResult {
-		if own.Given("--save-baseline") {
-			fmt.Fprintln(os.Stderr, "FAIL: --save-baseline requires a live summary")
-			return 2
-		}
 		return runTestResult(own, goTestArgs)
 	}
 	if err := checkFormat(format); err != nil {
