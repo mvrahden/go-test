@@ -1,8 +1,12 @@
 baseURL = 'https://mvrahden.github.io/go-test/'
-languageCode = 'en-us'
+locale = 'en-US'
 title = 'gotest'
 enableRobotsTXT = true
 enableGitInfo = true
+
+[security]
+  # The hand-written API reference in content/reference.html is trusted HTML.
+  allowContent = ['^text/(markdown|html)$']
 
 [frontmatter]
   # An explicit lastmod is an editorial statement about the content and wins;

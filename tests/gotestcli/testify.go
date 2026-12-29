@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/mvrahden/go-test/pkg/gotest"
@@ -45,7 +46,7 @@ func (f *TestifyModuleSharedFixture) BeforeAll(ctx context.Context) error {
 
 	goMod := "module example.com/m\n\ngo 1.26.0\n\nrequire (\n" +
 		"\tgithub.com/mvrahden/go-test v0.0.0-00010101000000-000000000000\n" +
-		"\tgithub.com/stretchr/testify v1.11.1\n)\n\n" +
+		"\tgithub.com/stretchr/testify v1.12.1\n)\n\n" +
 		"replace github.com/mvrahden/go-test => " + root + "\n"
 	stub := "package m\n\nimport (\n" +
 		"\t_ \"github.com/mvrahden/go-test/pkg/gotest\"\n" +
@@ -93,6 +94,20 @@ func warmTestBuild(ctx context.Context, dir string) error {
 		return fmt.Errorf("go test: %w\n%s", err, out)
 	}
 	return nil
+}
+
+// WithoutTestifySum drops the checksum of the imported module itself.
+// Testify's indirect dependencies can change with each release.
+func (f *TestifyModuleSharedFixture) WithoutTestifySum(t *gotest.T) string {
+	var kept strings.Builder
+	for line := range strings.Lines(f.GoSum) {
+		if !strings.HasPrefix(line, "github.com/stretchr/testify ") || strings.Contains(line, "/go.mod ") {
+			kept.WriteString(line)
+		}
+	}
+	sum := kept.String()
+	gotest.NotEqual(t, f.GoSum, sum, "fixture lacks the testify module checksum")
+	return sum
 }
 
 // Write makes dir the module, with files (by slash path) in it.

@@ -1,5 +1,5 @@
 {{ define "main" }}
-{{ $repo := .Site.Params.repoURL }}{{ $fig := .Site.Data.figures }}
+{{ $repo := .Site.Params.repoURL }}{{ $fig := hugo.Data.figures }}
 <main id="content">
 <div class="hero"><div class="art" role="img" aria-label="The gotest gopher at the desk of a control room, a hand on the Run Tests button"></div><div class="wrap"><div class="pitch">
   <h1>Your agent removed a test. The rest still pass.</h1>

@@ -4,7 +4,7 @@
 {{- range where site.RegularPages "Section" "in" (slice "blog" "") -}}
   {{- if and (ne .Layout "reference") (not .Params.unlisted) -}}
   {{- $title := .Title | markdownify | plainify | htmlUnescape -}}
-  {{- $words := "" }}{{ with .Params.keywords }}{{ $words = cond (reflect.IsSlice .) (delimit . " ") . }}{{ end -}}
+  {{- $words := "" }}{{ with .Keywords }}{{ $words = delimit . " " }}{{ end -}}
   {{- $list = $list | append (dict "t" $title "d" .Description "u" .RelPermalink "k" $words "w" 3) -}}
   {{- $page := . }}{{ range findRE `<h2 id="[^"]+">.*?</h2>` .Content -}}
     {{- $id := replaceRE `<h2 id="([^"]+)".*` "$1" . -}}

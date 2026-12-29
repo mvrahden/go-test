@@ -2,7 +2,7 @@
 
 # Must ship x/tools >= v0.46.0, the first that reads Go 1.27 export data.
 # Move it with the Go version the workflows test.
-GOLANGCI_VERSION := v2.15.0
+GOLANGCI_VERSION := v2.16.0
 ACTIONLINT_VERSION := v1.7.12
 
 SPECS_DIR ?= specs
@@ -69,7 +69,7 @@ extension-contract:
 	cd vscode-gotest && npm run contract:check
 
 extension-package:
-	cd vscode-gotest && npx @vscode/vsce package --no-dependencies
+	cd vscode-gotest && npm run package -- --no-dependencies
 
 vuln:
 	go run golang.org/x/vuln/cmd/govulncheck@latest ./... ./examples/...

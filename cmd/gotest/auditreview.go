@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 
@@ -59,12 +60,20 @@ func scenarioURL(file string, line int) string {
 	file = filepath.ToSlash(file)
 	u := url.URL{Path: "./" + file}
 	workspace, server, repo, sha := os.Getenv("GITHUB_WORKSPACE"), os.Getenv("GITHUB_SERVER_URL"), os.Getenv("GITHUB_REPOSITORY"), os.Getenv("GITHUB_SHA")
-	if workspace != "" && server != "" && repo != "" && sha != "" {
+	owner, name, _ := strings.Cut(repo, "/")
+	validPart := func(s string) bool {
+		return s != "" && s != "." && s != ".." && !strings.ContainsAny(s, `/\`)
+	}
+	if workspace != "" && server != "" && validPart(owner) && validPart(name) && validPart(sha) {
 		abs, err := filepath.Abs(file)
 		rel, relErr := filepath.Rel(workspace, abs)
 		base, parseErr := url.Parse(server)
 		if err == nil && relErr == nil && filepath.IsLocal(rel) && parseErr == nil && base.Scheme == "https" && base.Host != "" {
-			u = *base.JoinPath(repo, "blob", sha, filepath.ToSlash(rel))
+			// Path holds decoded names. Let URL.String escape them exactly once,
+			// including any literal percent escapes in a checkout's filenames.
+			u = *base
+			u.Path = path.Join(base.Path, owner, name, "blob", sha, filepath.ToSlash(rel))
+			u.RawPath = ""
 		}
 	}
 	u.Fragment = fmt.Sprintf("L%d", line)

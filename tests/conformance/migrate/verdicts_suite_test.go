@@ -390,13 +390,7 @@ func (s *MigrateVerdictsTestSuite) TestGOFLAGSAskingForModMod(t *gotest.T) {
 		w.It("migrate writes neither go.mod nor go.sum", func(it *gotest.T) {
 			dir := it.TempDir()
 			gotest.NoError(it, s.Mod.Write(dir, map[string]string{"p/a_test.go": suiteFile("", "", "func (s *VSuite) TestA() { s.True(true) }\n")}))
-			var kept []string
-			for line := range strings.Lines(s.Mod.GoSum) {
-				if !strings.Contains(line, "go-difflib") {
-					kept = append(kept, line)
-				}
-			}
-			sum := strings.Join(kept, "")
+			sum := s.Mod.WithoutTestifySum(it)
 			gotest.NoError(it, os.WriteFile(filepath.Join(dir, "go.sum"), []byte(sum), 0o600))
 			mig, err := testkit.RunCLIWithEnv(it.Context(), dir, []string{"GOWORK=off", "GOFLAGS=-mod=mod"}, "migrate", "./...")
 			gotest.NoError(it, err)

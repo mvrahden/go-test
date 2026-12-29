@@ -35,9 +35,9 @@ jobs:
     needs: check
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
           cache-dependency-path: vscode-gotest/package-lock.json
       - run: npm ci
@@ -46,11 +46,15 @@ jobs:
         run: npm version "${TAG#v}" --no-git-tag-version
         env:
           TAG: ${{ inputs.tag }}
-      - run: npx @vscode/vsce package --no-dependencies
+      - run: npm run package -- --no-dependencies
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: vsix
-          path: vscode-gotest/*.vsix
+          # Both publishers use the same locked tools that packaged the VSIX.
+          path: |
+            vscode-gotest/*.vsix
+            vscode-gotest/package.json
+            vscode-gotest/package-lock.json
 
   publish-github:
     runs-on: ubuntu-latest
@@ -83,13 +87,19 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: vsix
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+        working-directory: .
       - name: Require the marketplace identity
         working-directory: .
         env:
           AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
           AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
         run: test -n "$AZURE_CLIENT_ID" -a -n "$AZURE_TENANT_ID" || { echo "::error::repository variables AZURE_CLIENT_ID and AZURE_TENANT_ID must name the Entra identity that publishes to the marketplace"; exit 1; }
-      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3
+      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
@@ -101,7 +111,7 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           for attempt in 1 2 3 4 5; do
-            if npx @vscode/vsce publish --azure-credential --no-dependencies --skip-duplicate --packagePath ./*.vsix 2>&1 | tee publish.log; then
+            if ./node_modules/.bin/vsce publish --azure-credential --no-dependencies --skip-duplicate --packagePath ./*.vsix 2>&1 | tee publish.log; then
               exit 0
             fi
             grep -q "Request timeout" publish.log || exit 1
@@ -124,12 +134,18 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: vsix
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+        working-directory: .
       - name: Require an Open VSX token
         working-directory: .
         env:
           OVSX_PAT: ${{ secrets.OPENVSX_TOKEN }}
         run: test -n "$OVSX_PAT" || { echo "::error::OVSX_PAT is empty — the token never reached this job"; exit 1; }
       - working-directory: .
-        run: npx ovsx publish ./*.vsix
+        run: ./node_modules/.bin/ovsx publish ./*.vsix
         env:
           OVSX_PAT: ${{ secrets.OPENVSX_TOKEN }}
