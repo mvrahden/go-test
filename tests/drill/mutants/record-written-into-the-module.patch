@@ -6,9 +6,9 @@ Clause: when a text run of a failing package ends → the module holds no file i
  	if err != nil {
  		return err
  	}
--	return saveRunIn(ctx, stderr, root, rec, merge, now, stream)
+-	return saveRunIn(ctx, stderr, root, rec, merge, now, stream, review)
 +	_ = root
-+	return saveRunIn(ctx, stderr, rec.Dir, rec, merge, now, stream)
++	return saveRunIn(ctx, stderr, rec.Dir, rec, merge, now, stream, review)
  }
  
- func saveRunIn(ctx context.Context, stderr io.Writer, root string, rec protocol.RunRecord, merge bool, now time.Time, stream *RunStream) (err error) { //nolint:gocritic // hugeParam: once per run
+ func saveRunIn(ctx context.Context, stderr io.Writer, root string, rec protocol.RunRecord, merge bool, now time.Time, stream *RunStream, review []byte) (err error) { //nolint:gocritic // hugeParam: once per run

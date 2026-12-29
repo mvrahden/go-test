@@ -2,6 +2,10 @@
 
 A passing run can hide a change to what a test checks. Start with the short review at the top of the audit. It names the comparison base, the evidence available, and one place to investigate. The [full report](../specs/audit/spec.md#requirement-review-summary) includes the rest of the changes.
 
+## Keep a compact baseline
+
+For a later review on another machine, use `go tool gotest summary --save-baseline="$privateDir/base.baseline" ./...` on the clean base commit. Choose a new file outside the checkout. The [compact format](../specs/audit/spec.md#requirement-retaining-review-baselines) includes package and test names. Treat names derived from test data as private. Local copies share the run history lifetime and `clean --runs` removes them. Each checkout retains up to 32 MiB of these copies, with a limit of 8 MiB and 50,000 cases per run.
+
 ## Compare two runs
 
 Use the same gotest version, Go toolchain, build flags and package selection on both sides. Save each run outside the checkout. The following commands assume a module that declares the gotest tool. In this repository use `go run ./cmd/gotest` in its place.

@@ -148,7 +148,8 @@ type PipelineResult struct {
 	CompileSpan time.Duration
 	// Judged is what the run judged, its exit code aside; nil for a run that
 	// judged nothing, such as -list. A text run counts no tests.
-	Judged *protocol.RunResult
+	Judged      *protocol.RunResult
+	ReviewCases []ReviewCase
 	// Failed are the units the run failed, for --failed.
 	Failed []protocol.FailedUnit
 	// Packages are the verdicts of the packages the run judged.

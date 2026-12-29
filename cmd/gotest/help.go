@@ -414,6 +414,8 @@ Flags:
                           --input also intoto-test-result (experimental), the
                           in-toto test-result predicate (v0.1) of the saved run
   --output=<file>         Write to file instead of stdout
+  --save-baseline=<file>  Export compact review data from a complete, clean run
+                          to a new file. Export failures are advisory.
   --events-file=<file>    Also write the run's go test -json event stream to
                           file as it happens; summary --input reads it back
   --input=<file>          Read from saved JSON ("-" for stdin); exits as the

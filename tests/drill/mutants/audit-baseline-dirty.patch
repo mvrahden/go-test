@@ -1,0 +1,11 @@
+Expect: ^FAIL .*conformance/audit AuditRuntimeReview / PortableBaseline / when a clean checkout exports a passing summary for review / the baseline retains case counts without the stream or invocation and refuses a dirty replacement \(
+Clause: when a clean checkout exports a passing summary for review → the baseline retains case counts without the stream or invocation and refuses a dirty replacement
+--- a/internal/gotestrunner/reviewstore.go
++++ b/internal/gotestrunner/reviewstore.go
+@@ -208,5 +208,5 @@
+ // ExportReview refuses to replace an existing file or follow a symlink.
+ func ExportReview(path string, rec *protocol.RunRecord, data []byte) error {
+-	if rec.Manifest.Dirty == nil || *rec.Manifest.Dirty || len(data) == 0 {
++	if rec.Manifest.Dirty == nil || len(data) == 0 {
+ 		return errors.New("export requires a clean checkout and a complete run")
+ 	}

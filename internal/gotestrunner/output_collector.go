@@ -166,6 +166,9 @@ func NewOutputCollector(mode RunMode, verbose bool, opts ...OutputOption) *Outpu
 		liveStream.Store(nil)
 	}
 	if c.manifest != nil && mode != RunBatchText {
+		if fullRevision(c.manifest.Commit) && c.manifest.Dirty != nil {
+			c.assertions.review = &reviewCapture{open: map[assertionKey]int{}}
+		}
 		// The manifest is the stream's first event.
 		c.jsonTarget()
 	}

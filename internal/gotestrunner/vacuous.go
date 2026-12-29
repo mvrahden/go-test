@@ -14,6 +14,7 @@ import (
 // that passed with none and declared no other means. A leaf no attribute
 // was reported for is unknown, never vacuous.
 type assertionIndex struct {
+	review  *reviewCapture
 	partial []byte
 	pending map[assertionKey]*leafCount
 	// counted says the stream holds a count: a runtime that reports them ran.
@@ -56,7 +57,7 @@ func (x *assertionIndex) Write(p []byte) (int, error) {
 
 func (x *assertionIndex) observe(line []byte) {
 	attr, run := bytes.Contains(line, attrMarker), bytes.Contains(line, runMarker)
-	if !attr && !run && (len(x.pending) == 0 || !containsAny(line, resultMarker)) {
+	if !attr && !run && (len(x.pending) == 0 && x.review == nil || !containsAny(line, resultMarker)) {
 		return
 	}
 	var ev struct {
@@ -73,9 +74,11 @@ func (x *assertionIndex) observe(line []byte) {
 	switch ev.Action {
 	case "run":
 		x.started(key)
+		x.capture(key, ev.Gotest, ev.Action)
 	case "attr":
 		x.attr(key, ev.Key, ev.Value)
 	case "pass", "fail", "skip":
+		x.capture(key, ev.Gotest, ev.Action)
 		x.verdict(key, ev.Action)
 	}
 }

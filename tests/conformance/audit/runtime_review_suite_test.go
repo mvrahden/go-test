@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/mvrahden/go-test/internal/gotestaudit"
+	"github.com/mvrahden/go-test/internal/gotestrunner"
 	"github.com/mvrahden/go-test/internal/gotestspec"
 	"github.com/mvrahden/go-test/internal/testkit"
 	"github.com/mvrahden/go-test/pkg/gotest"
@@ -290,6 +291,39 @@ func (s *AuditRuntimeReviewTestSuite) TestRuntimeComparison(t *gotest.T) {
 			run := s.auditRuntime(it, "", head, "--format=json")
 			gotest.NotEmpty(it, readDoc(it, run.Stdout).Behaviors)
 			gotest.Contains(it, readRuntime(it, run).Reason, "no base stream")
+		})
+	})
+}
+
+func (s *AuditRuntimeReviewTestSuite) TestPortableBaseline(t *gotest.T) {
+	t.When("a clean checkout exports a passing summary for review", func(w *gotest.T) {
+		s.writeSource(w, reviewRuntimeSource)
+		w.It("the baseline retains case counts without the stream or invocation and refuses a dirty replacement", func(it *gotest.T) {
+			export := func(file string) string {
+				run, err := testkit.RunCLIWithEnv(it.Context(), s.checkout, append(outside(s.dir), "GOTEST_CACHE_DIR="+s.cache), "summary", "--save-baseline="+file, "./calc")
+				gotest.NoError(it, err)
+				gotest.Zero(it, run.Exit, "%s", run.Stderr)
+				return run.Stderr
+			}
+			file := filepath.Join(it.TempDir(), "clean.baseline")
+			msg := export(file)
+			b, err := gotestrunner.ReadReview(file)
+			gotest.NoError(it, err, "%s", msg)
+			if b == nil {
+				return
+			}
+			gotest.True(it, slices.ContainsFunc(b.Cases, func(c gotestrunner.ReviewCase) bool { return c.Assertions != nil && *c.Assertions > 0 }))
+			data, err := os.ReadFile(file)
+			gotest.NoError(it, err)
+			for _, secret := range []string{"Output", "--save-baseline", s.checkout, "InputHash", "Args", "Elapsed"} {
+				gotest.NotContains(it, string(data), secret)
+			}
+			s.writeSource(it, reviewRuntimeSource+"\n// uncommitted\n")
+			defer s.writeSource(it, reviewRuntimeSource)
+			dirty := filepath.Join(it.TempDir(), "dirty.baseline")
+			gotest.Contains(it, export(dirty), "baseline unavailable")
+			_, err = os.Stat(dirty)
+			gotest.True(it, os.IsNotExist(err))
 		})
 	})
 }

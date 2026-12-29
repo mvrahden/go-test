@@ -505,3 +505,10 @@ The audit SHALL show one advisory review for each changed helper declaration rea
 
 - **WHEN** a local method passes its test handle to a changed helper and two test variants declare the same test path
 - **THEN** names the transitive caller in its own variant without attributing the other variant's caller
+
+### Requirement: Retaining review baselines
+A successful, complete, unfiltered streamed run in a Git checkout SHALL retain a bounded projection of case paths, placement, verdicts and assertion counts beside its local run record. A live summary with `--save-baseline` SHALL export a versioned projection only from a clean checkout. It SHALL omit test output, argument values and observed input details. Failure to keep or export a baseline SHALL NOT change a test verdict.
+
+#### Scenario: Portable baseline
+- **WHEN** a clean checkout exports a passing summary for review
+- **THEN** the baseline retains case counts without the stream or invocation and refuses a dirty replacement

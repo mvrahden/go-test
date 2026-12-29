@@ -2,19 +2,19 @@ Expect: ^FAIL .*conformance/cli CLIVersion / TheStreamSchemaInTheVersion / when 
 Clause: when the version subcommand is asked with --json what the stream marks → names schema 3 of events in schemas
 --- a/cmd/gotest/version.go
 +++ b/cmd/gotest/version.go
-@@ -11,7 +11,6 @@
- 	"github.com/mvrahden/go-test/internal/gotestaudit"
+@@ -12,7 +12,6 @@
  	"github.com/mvrahden/go-test/internal/gotestbench"
+ 	"github.com/mvrahden/go-test/internal/gotestrunner"
  	"github.com/mvrahden/go-test/internal/gotestscenarios"
 -	"github.com/mvrahden/go-test/internal/protocol"
  )
  
  // versionDoc is what version --json prints: the CLI, the Go it was built
-@@ -32,7 +31,6 @@
- 		"audit":         gotestaudit.Schema,
- 		"bench":         gotestbench.ReportSchema,
- 		"benchBaseline": gotestbench.BaselineSchema,
--		"events":        protocol.EventsSchema,
- 		"scenarios":     gotestscenarios.Schema,
+@@ -33,7 +32,6 @@
+ 		"audit":          gotestaudit.Schema,
+ 		"bench":          gotestbench.ReportSchema,
+ 		"benchBaseline":  gotestbench.BaselineSchema,
+-		"events":         protocol.EventsSchema,
+ 		"reviewBaseline": gotestrunner.ReviewSchema,
+ 		"scenarios":      gotestscenarios.Schema,
  	}
- }

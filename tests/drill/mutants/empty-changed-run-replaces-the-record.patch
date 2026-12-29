@@ -7,7 +7,7 @@ Clause: when a --changed run given only an unchanged package follows a run that 
  	if merge {
  		if before, err := readRecordIn(root, rec.Dir); err == nil {
 -			if len(rec.Packages) == 0 && len(rec.Failed) == 0 {
--				return keep(root, rec, id, now)
+-				return keep(root, rec, id, now, review)
 -			}
  			last = mergeRecords(before, rec)
  		}

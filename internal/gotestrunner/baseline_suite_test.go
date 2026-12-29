@@ -2,10 +2,13 @@ package gotestrunner_test
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+
 	"github.com/mvrahden/go-test/internal/gotestrunner"
 	"github.com/mvrahden/go-test/internal/protocol"
 	"github.com/mvrahden/go-test/pkg/gotest"
-	"strings"
 )
 
 type ReviewBaselineTestSuite struct{}
@@ -68,4 +71,50 @@ func (*ReviewBaselineTestSuite) TestIneligible(t *gotest.T) {
 		_, why := gotestrunner.ReviewRun(m, r, true)
 		gotest.NotEmpty(t, why, "variation %d", i)
 	}
+}
+
+func (*ReviewBaselineTestSuite) TestKeepAndValidate(t *gotest.T) {
+	m, r := reviewInputs()
+	rec := &protocol.RunRecord{Manifest: *m, Result: *r}
+	n := 0
+	cases := []gotestrunner.ReviewCase{{Package: "z", Test: "TestOne", Assertions: &n}, {Package: "a", Test: "TestOne"}, {Package: "a", Test: "TestTwo"}}
+	data, err := gotestrunner.EncodeReview(rec, cases)
+	gotest.NoError(t, err)
+	file := filepath.Join(t.TempDir(), "review")
+	gotest.NoError(t, gotestrunner.ExportReview(file, rec, data))
+	gotest.Error(t, gotestrunner.ExportReview(file, rec, data))
+	b, err := gotestrunner.ReadReview(file)
+	gotest.NoError(t, err)
+	if b != nil {
+		gotest.Equal(t, cases, b.Cases)
+	}
+	for _, bad := range []string{"{", strings.Replace(string(data), "TestOne", "TestSix", 1), strings.Repeat("x", 8<<20+1)} {
+		gotest.NoError(t, os.WriteFile(file, []byte(bad), 0o600))
+		_, err = gotestrunner.ReadReview(file)
+		gotest.Error(t, err)
+	}
+	_, err = gotestrunner.EncodeReview(rec, cases[1:])
+	gotest.Error(t, err)
+	rec.Imported = true
+	_, err = gotestrunner.EncodeReview(rec, cases)
+	gotest.Error(t, err)
+}
+
+func (*ReviewBaselineTestSuite) TestRetention(t *gotest.T) {
+	dir := t.TempDir()
+	for _, id := range []string{"0", "1", "2", "3", "4", "5"} {
+		path := filepath.Join(dir, id+".baseline")
+		gotest.NoError(t, os.WriteFile(path, nil, 0o600))
+		gotest.NoError(t, os.Truncate(path, 8<<20))
+		if id != "5" {
+			gotest.NoError(t, os.WriteFile(filepath.Join(dir, id+".json"), nil, 0o600))
+		}
+	}
+	gotestrunner.ExportPruneReviews(dir)
+	paths, err := filepath.Glob(filepath.Join(dir, "*.baseline"))
+	gotest.NoError(t, err)
+	for i, p := range paths {
+		paths[i] = filepath.Base(p)
+	}
+	gotest.Equal(t, []string{"1.baseline", "2.baseline", "3.baseline", "4.baseline"}, paths)
 }

@@ -41,6 +41,7 @@ var gotestFlags = map[string]FlagKind{
 	"--output":           ValueFlag,
 	"--input":            ValueFlag,
 	"--events-file":      ValueFlag,
+	"--save-baseline":    ValueFlag,
 	"--parallel":         ValueFlag,
 	"--compile-parallel": ValueFlag,
 	"--timeout":          ValueFlag,
@@ -110,7 +111,7 @@ var summaryAllowed = flagSet(
 	"--debug", "--ci", "--update-snapshots", "--no-cache",
 	"--min", "--setup-timeout", "--timeout", "--parallel", "--compile-parallel",
 	"--format", "--output", "--input", "--no-color", "--github",
-	"--coverage", "--render-only", "--badge", "--events-file",
+	"--coverage", "--render-only", "--badge", "--events-file", "--save-baseline",
 	"--group", "--skip-group", "--control", "--failed", "--changed", "--check-fresh",
 )
 

@@ -1036,7 +1036,7 @@ var (
 
 // ExportSaveRunIn is saveRunIn under no stop, telling nobody that it waits.
 func ExportSaveRunIn(root string, rec protocol.RunRecord, merge bool, now time.Time) error { //nolint:gocritic // hugeParam: as SaveRun
-	return saveRunIn(context.Background(), io.Discard, root, rec, merge, now, nil)
+	return saveRunIn(context.Background(), io.Discard, root, rec, merge, now, nil, nil)
 }
 
 var ExportLockRuns = lockRuns
@@ -1044,7 +1044,7 @@ var ExportLockRuns = lockRuns
 // ExportSaveRunWithStreamIn is ExportSaveRunIn keeping stream beside the
 // record.
 func ExportSaveRunWithStreamIn(root string, rec protocol.RunRecord, now time.Time, stream *RunStream) error { //nolint:gocritic // hugeParam: as SaveRun
-	return saveRunIn(context.Background(), io.Discard, root, rec, false, now, stream)
+	return saveRunIn(context.Background(), io.Discard, root, rec, false, now, stream, nil)
 }
 
 // ExportNewRunStreamIn is the stream of a run made in dir under root.
@@ -1141,3 +1141,5 @@ var (
 	ExportKeptPath       = keptPath
 	ExportLockKept       = lockKept
 )
+
+func ExportPruneReviews(dir string) { pruneReviews(dir) }
