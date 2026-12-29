@@ -1,0 +1,15 @@
+Expect: ^FAIL .*conformance/audit AuditReview / TheReview / when audit compares a changed clause with an unavailable base stream / links to the tested commit on GitHub Actions with literal percent signs in the scenario path escaped \(
+Clause: when audit compares a changed clause with an unavailable base stream → links to the tested commit on GitHub Actions with literal percent signs in the scenario path escaped
+--- a/cmd/gotest/auditreview.go
++++ b/cmd/gotest/auditreview.go
+@@ -71,9 +71,7 @@
+ 		if err == nil && relErr == nil && filepath.IsLocal(rel) && parseErr == nil && base.Scheme == "https" && base.Host != "" {
+ 			// Path holds decoded names. Let URL.String escape them exactly once,
+ 			// including any literal percent escapes in a checkout's filenames.
+-			u = *base
+-			u.Path = path.Join(base.Path, owner, name, "blob", sha, filepath.ToSlash(rel))
+-			u.RawPath = ""
++			u = *base.JoinPath(path.Join(owner, name, "blob", sha, filepath.ToSlash(rel)))
+ 		}
+ 	}
+ 	u.Fragment = fmt.Sprintf("L%d", line)

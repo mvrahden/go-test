@@ -1228,6 +1228,7 @@ shards of one run do not add up to every mutant exactly once.
 | `audit-test-only-profile-refused` | refuses a header-only profile for a suite with no production code | audit conformance: the header-only profile clause fails |
 | `audit-review-no-rerun` | loses the rerun target of the next action | audit conformance: the review clause fails |
 | `audit-review-next-hidden` | omits the next action in text and Markdown | audit conformance: the review clause fails |
+| `audit-review-decoded-path` | reads a literal percent escape in a file name as URL syntax | audit conformance checks the commit link |
 | `audit-fail-on-ignored` | `--fail-on` never fails | audit conformance: the policy It sees exit 0 |
 | `audit-unknown-class-taken` | an unknown class is taken | audit conformance: the unknown-class It sees exit 0 |
 | `audit-base-recorded-from-the-worktree` | `--base` records the working tree as the base | audit conformance: the git It finds no finding where the records find 15 |

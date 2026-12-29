@@ -475,6 +475,7 @@ Audit SHALL summarize its base, checks, changes, evidence limits and next action
 - **WHEN** audit compares a changed clause with an unavailable base stream
 - **THEN** keeps the source finding and points to the clause's scenario and exact rerun while explaining the missing evidence
 - **AND** shows the next action and the comparison limits above the detailed text and Markdown reports
+- **AND** links to the tested commit on GitHub Actions with literal percent signs in the scenario path escaped
 
 ### Requirement: Same-package test helper edits
 

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/mvrahden/go-test/internal/testkit"
 	"github.com/mvrahden/go-test/pkg/gotest"
 )
 
@@ -18,7 +19,7 @@ func (s *AuditReviewTestSuite) SuiteConfig() gotest.SuiteConfig {
 func (s *AuditReviewTestSuite) TestTheReview(t *gotest.T) {
 	t.When("audit compares a changed clause with an unavailable base stream", func(w *gotest.T) {
 		tmp := w.TempDir()
-		dir := gatesCheckout(w, tmp, "repo")
+		dir := gatesCheckout(w, tmp, "repo%20")
 		cache := filepath.Join(tmp, "cache")
 		src := filepath.Join(dir, "calc", "review_suite_test.go")
 		const start = `package calc
@@ -85,6 +86,14 @@ func (*AmountTestSuite) TestAmount(t *gotest.T) {
 					gotest.Contains(it, run.Stdout, "[Full audit](#full-audit)")
 				}
 			}
+		})
+		w.It("links to the tested commit on GitHub Actions with literal percent signs in the scenario path escaped", func(it *gotest.T) {
+			env := append(outside(tmp), "GOTEST_CACHE_DIR="+cache, "GITHUB_WORKSPACE="+tmp,
+				"GITHUB_SERVER_URL=https://github.example/git", "GITHUB_REPOSITORY=team/shop", "GITHUB_SHA=abc123")
+			run, err := testkit.RunCLIWithEnv(it.Context(), dir, env, append([]string{"audit", "--format=json"}, args...)...)
+			gotest.NoError(it, err)
+			gotest.Equal(it, 0, run.Exit, run.Stderr)
+			gotest.Contains(it, run.Stdout, "https://github.example/git/team/shop/blob/abc123/repo%2520/specs/fees/spec.md#L3")
 		})
 	})
 }
