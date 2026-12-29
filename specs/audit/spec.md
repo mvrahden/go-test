@@ -519,3 +519,7 @@ With a Git base and a live working tree, audit SHALL look for a compatible, clea
 #### Scenario: An ordinary review after two passing runs
 - **WHEN** a developer reviews an edit after complete base and working tree runs
 - **THEN** audit finds the exact local baseline and the measured decline until the source changes again
+
+#### Scenario: Consistent helper review across machines
+- **WHEN** the same shared helper edit is reviewed from run history and a portable baseline
+- **THEN** both reviews link the same measured losses without executing tests again

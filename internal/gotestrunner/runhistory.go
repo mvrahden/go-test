@@ -202,6 +202,9 @@ func recordID(now time.Time) string {
 // HistoryCount, those older than HistoryAge, and the streams past the
 // newest HistoryStreams.
 func keep(root string, rec protocol.RunRecord, id string, now time.Time, review []byte) error { //nolint:gocritic // hugeParam: once per run
+	if len(review) != 0 {
+		rec.ReviewDigest = reviewDigest(review)
+	}
 	dir := historyDir(root, rec.Dir)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err

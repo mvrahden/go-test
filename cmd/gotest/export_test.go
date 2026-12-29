@@ -563,3 +563,8 @@ func ExportInputsStamp(ctx context.Context, ready <-chan struct{}, hashes inputh
 	}
 	return in.stamp(ctx)
 }
+
+var (
+	ExportLocalReviewHead = localHead
+	ExportLocalReviewBase = localBase
+)

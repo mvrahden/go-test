@@ -1,6 +1,8 @@
 package gotestrunner_test
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -60,6 +62,8 @@ func (*ReviewBaselineTestSuite) TestIneligible(t *gotest.T) {
 		func(m *protocol.Manifest, _ *protocol.RunResult) { m.Dirty = nil },
 		func(m *protocol.Manifest, _ *protocol.RunResult) { m.Changed = &protocol.Changed{} },
 		func(m *protocol.Manifest, _ *protocol.RunResult) { m.Args = []string{"-count=2"} },
+		func(m *protocol.Manifest, _ *protocol.RunResult) { m.Args = []string{"-args", "-custom"} },
+		func(m *protocol.Manifest, _ *protocol.RunResult) { m.Build = []string{"-toolexec=external"} },
 		func(m *protocol.Manifest, _ *protocol.RunResult) { m.Args = []string{"-run", "TestOne"} },
 		func(_ *protocol.Manifest, r *protocol.RunResult) { r.ExitCode = 1 },
 		func(_ *protocol.Manifest, r *protocol.RunResult) { r.Suites[1] = r.Suites[0] },
@@ -83,6 +87,20 @@ func (*ReviewBaselineTestSuite) TestKeepAndValidate(t *gotest.T) {
 	file := filepath.Join(t.TempDir(), "review")
 	gotest.NoError(t, gotestrunner.ExportReview(file, rec, data))
 	gotest.Error(t, gotestrunner.ExportReview(file, rec, data))
+	digest := sha256.Sum256(data)
+	rec.ReviewDigest = hex.EncodeToString(digest[:])
+	kept := &gotestrunner.KeptRun{ID: "first", Record: *rec}
+	local := filepath.Join(filepath.Dir(file), "first.baseline")
+	gotest.NoError(t, os.WriteFile(local, data, 0o600))
+	_, err = gotestrunner.ReadKeptReview(filepath.Dir(file), kept)
+	gotest.NoError(t, err)
+	n = 1
+	other, err := gotestrunner.EncodeReview(rec, cases)
+	gotest.NoError(t, err)
+	gotest.NoError(t, os.WriteFile(local, other, 0o600))
+	_, err = gotestrunner.ReadKeptReview(filepath.Dir(file), kept)
+	gotest.ErrorContains(t, err, "disagree")
+	n = 0
 	b, err := gotestrunner.ReadReview(file)
 	gotest.NoError(t, err)
 	if b != nil {

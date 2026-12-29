@@ -39,6 +39,8 @@ func ReviewRun(m *protocol.Manifest, r *protocol.RunResult, base bool) (ReviewId
 		return id, "no full checkout revision"
 	case base && *m.Dirty:
 		return id, "the base checkout had uncommitted changes"
+	case slices.ContainsFunc(m.Build, excludedReviewFlag):
+		return id, "the run supplied a custom build tool or external inputs"
 	case m.Changed != nil || slices.ContainsFunc(m.Args, excludedReviewFlag) || ExtractCountValue(m.Args) > 1 || SelectsTests(m.Args) || r.NotRun != nil && *r.NotRun != 0:
 		return id, "the run was narrowed or repeated"
 	}
@@ -94,7 +96,8 @@ func (id *ReviewIdentity) Mismatch(commit string, head *ReviewIdentity) string {
 func excludedReviewFlag(arg string) bool {
 	name, _, _ := strings.Cut(arg, "=")
 	switch name {
-	case "-args", "--args", "--group", "--skip-group", "--changed", "--failed", "-bench", "-fuzz":
+	case "-args", "--args", "--group", "--skip-group", "--changed", "--failed", "-bench", "-fuzz",
+		"-toolexec", "-exec", "-overlay", "-modfile", "--toolexec", "--exec", "--overlay", "--modfile":
 		return true
 	}
 	return false
