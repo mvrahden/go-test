@@ -112,8 +112,8 @@ final message.
 a distinct, intentional guarantee that callers depend on and a future
 implementation must preserve. Check the existing requirements first. If
 the guarantee is already clear or its intent is uncertain, leave the spec
-alone. A regression, a missing case or a lower assertion count alone
-doesn't establish a requirement.
+alone. A regression, a missing case or a lower assertion count is a reason
+to investigate what changed.
 
 When the repository keeps OpenSpec scenarios (`specs/` or `openspec/specs/`),
 bind each one you implement by its text (v1.42+). For a new guarantee,
@@ -158,9 +158,10 @@ in the suite, using `gotest.Each` when only the inputs and expected values
 vary.
 
 `go tool gotest scenarios` checks bindings without running tests. Resolve
-unbound or ambiguous spec clauses. Treat `--unstated` as a review aid.
-An ordinary test can stand on its own. Follow any stricter binding rules
-for the repository's conformance suites. To check the assertions, reuse
+unbound or ambiguous spec clauses. Use `--unstated` to review extra `It`
+checks under a bound `When`. Leave supporting checks in tests unless they
+reveal a missing guarantee. Follow any stricter binding rules for the
+repository's conformance suites. To check the assertions, reuse
 a current gotest stream with `go tool gotest scenarios --input=<file> --check-fresh`
 (v1.43+) or run `go tool gotest scenarios --verify` for fresh verdicts.
 
