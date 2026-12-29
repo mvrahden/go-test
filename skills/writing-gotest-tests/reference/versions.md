@@ -1075,3 +1075,18 @@ What v1.43 changes:
    `-run` run, an edit undone or a second worktree makes nothing run again
    ([kept verdicts](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-verdicts-kept-by-their-inputs)).
    The first `--changed` after the upgrade runs everything once.
+5. **Lint follows helpers across the module** — a suite can now get a
+   finding for a call made inside a helper in another package. When
+   upgrading, follow the call chain to the shared helper before changing
+   each caller ([what a helper does](https://github.com/mvrahden/go-test/blob/main/specs/lint/spec.md#requirement-what-a-helper-does)).
+6. **A saved pass shows how much ran** — check [suite scope](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-scope-of-a-suite-result)
+   and the [local reuse decision](https://github.com/mvrahden/go-test/blob/main/specs/cli/spec.md#requirement-reusing-a-historical-pass-locally)
+   in `gotest runs` or with `--check-fresh` in `spec` and `summary`.
+   Older streams can lack scope. A matching source tree alone cannot tell
+   you whether the package needs another run.
+7. **Audit compares two suite runs** — use the [suite review guide](https://github.com/mvrahden/go-test/blob/main/docs/suite-review.md)
+   to compare saved evidence from the base and head. The [review summary](https://github.com/mvrahden/go-test/blob/main/specs/audit/spec.md#requirement-review-summary)
+   points to edits in shared helpers, cases that executed fewer assertions
+   and changes to the rows that ran. These observations are advisory.
+   Below v1.44, `--base-evidence` can supply assertion counts for source
+   findings but cannot show these runtime comparisons.
