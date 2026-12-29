@@ -186,16 +186,29 @@ func (s *SkillCommandsTestSuite) TestTheLintPairRuns(t *gotest.T) {
 
 func (s *SkillCommandsTestSuite) TestTheCaseCaptureRuns(t *gotest.T) {
 	script := shBlocks(t)[3]
-	stdout, stderr, exit := s.sh(t, script)
-	cases, err := os.ReadFile(filepath.Join(s.dir, "cases-before.txt"))
+	tmp := t.TempDir()
+	stdout, stderr, exit := s.sh(t, script, "TMPDIR="+tmp)
 	t.When("SKILL.md's case capture block runs in a consumer module", func(w *gotest.T) {
 		w.It("exits 0", func(it *gotest.T) {
 			gotest.Zero(it, exit, "%s", shown(script, stdout, stderr, exit))
 		})
+		if exit != 0 {
+			return
+		}
+		lists, err := filepath.Glob(filepath.Join(tmp, "gotest-review.*", "cases-before.txt"))
+		gotest.NoError(w, err)
+		gotest.Len(w, lists, 1)
 		w.It("lists the cases of both runners by package and test", func(it *gotest.T) {
+			cases, err := os.ReadFile(lists[0]) //nolint:gosec // G304: the skill's capture in our temp dir
 			gotest.NoError(it, err)
 			gotest.Contains(it, string(cases), `"Package":"example.com/shopd/store","Test":"TestStoreTestSuite/TestReserve1"`, "%s", string(cases))
 			gotest.Contains(it, string(cases), `"Package":"example.com/shopd/pricing","Test":"TestTotal"`, "%s", string(cases))
+		})
+		w.It("keeps the suite stream separate for replay", func(it *gotest.T) {
+			stream, err := os.ReadFile(filepath.Join(filepath.Dir(lists[0]), "before.jsonl"))
+			gotest.NoError(it, err)
+			gotest.Contains(it, string(stream), `"Test":"TestStoreTestSuite/TestReserve1"`)
+			gotest.NotContains(it, string(stream), `"Test":"TestTotal"`)
 		})
 	})
 }

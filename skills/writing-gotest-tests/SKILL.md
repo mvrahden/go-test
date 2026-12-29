@@ -38,9 +38,10 @@ without go-test yet, `go.work`, vendoring). A `FAIL:` refusal about a
 drifted binary is never a fault in the tests: switch to `go tool gotest`;
 never upgrade just to silence it.
 
-This skill describes **v1.44**, the newest release; a rule tagged with a
-later version waits for that release. On a release you could not upgrade from,
-read `reference/versions.md` before writing anything: it lists what each
+This skill describes **v1.44**, the newest release. For automatic review
+baselines, check the pinned tool's help as described in `reference/versions.md`.
+A rule tagged with a later version waits for that release. If you could
+not upgrade, read `reference/versions.md` first. It lists what each
 older release lacks or does differently, including rules below that fail
 there (on v1.25.x, rules 2, 3 and 10). A rule tagged **v1.27+** (or later)
 needs that release; skip it on older ones.
@@ -83,9 +84,18 @@ trees' suites from source and lists every weakening before the behaviors
 added, removed, reworded, moved and changed: a test removed, an `X_` or
 `F_` added, a guard, a raised budget or `NoDeadline`, a new suppression, a
 rewritten snapshot, fewer assertions, a new `AssertsBy`. Each one is what
-the change meant, said in your report, or a mistake to undo. Add `--run` to
-run what changed: each behavior then shows its verdict, and the changed
-production lines no test executed are listed. When the change adds logic,
+the change meant, said in your report, or a mistake to undo.
+
+If `go tool gotest help audit` lists `--baseline`, start with the plain
+Git audit after your usual `-json`, `summary` or `spec` run. It looks for a
+clean run of that exact base and a run matching the current sources without
+executing tests. For uncommitted edits starting at a clean HEAD, use
+`--base=HEAD`. Match the run's packages and build flags, including `-race`.
+Report any gap in the evidence. A missing comparison tells you nothing
+about lost cases. See `reference/refactoring.md` for interpreting a change.
+
+Add `--run` only when you need fresh verdicts for changed behaviors or
+the list of changed production lines no test executed. When the change adds logic,
 add `--mutate` (v1.42+), experimental, within its budget: it makes each
 changed line a test executed wrong and reports the lines no test noticed.
 For a survivor,
@@ -322,14 +332,19 @@ were asked to clean up. Follow `reference/refactoring.md` for the ladder and
 smells list. Non-negotiable safety invariants (tests protect nothing —
 observed failure: agents restructure with no case accounting):
 
-1. Capture the executed case LIST before and after, into separate files,
-   and diff them:
+1. List planned renames and merges before editing. Save both runners'
+   streams separately in a private directory outside the checkout so
+   capturing the base keeps it clean. In the same shell, run
 
    ```sh
-   go tool gotest -json ./... > run-before.json
-   go test -json ./... >> run-before.json
-   grep -o '"Package":"[^"]*","Test":"[^"]*"' run-before.json | sort -u > cases-before.txt
-   test -s cases-before.txt
+   capture_cases() {
+     go tool gotest -json -race ./... > "$runs/$1.jsonl" &&
+     go test -json -race ./... > "$runs/$1-go.jsonl" &&
+     grep -ho '"Package":"[^"]*","Test":"[^"]*"' "$runs/$1.jsonl" "$runs/$1-go.jsonl" |
+       sort -u > "$runs/cases-$1.txt" &&
+     test -s "$runs/cases-$1.txt"
+   }
+   runs=$(mktemp -d "${TMPDIR:-/tmp}/gotest-review.XXXXXXXX") && capture_cases before
    ```
 
    Both runs must exit 0 — a run that failed partway still leaves a
@@ -339,10 +354,10 @@ observed failure: agents restructure with no case accounting):
    Package+Test PAIR — bare `Test` names collapse identically named suites
    across packages, hiding whole-package deletions.
 
-   After the refactor, capture `cases-after.txt` the same way and run
-   `diff cases-before.txt cases-after.txt`. Enumerate every rename/merge
-   BEFORE editing; every diff line must map to that list. Coverage may
-   only grow.
+   After the refactor, run `capture_cases after` and compare with
+   `diff "$runs/cases-before.txt" "$runs/cases-after.txt"`. Account for
+   every difference against your list. Coverage may only grow. Reuse
+   the gotest streams for review as shown in `reference/refactoring.md`.
 2. Both runners + `-race` green before AND after.
 3. Never delete or weaken an assertion without saying so in your report.
 4. Never touch production code during a test refactor — a test that resists
@@ -384,7 +399,7 @@ func (s *CartTestSuite) TestTotalsItems(t *gotest.T) {
 - `reference/config.md` — config semantics, budgets, presets, compose form
 - `reference/fixtures.md` — fixture DAG, shared fixtures, hooks
 - `reference/cli.md` — the full CLI surface and flags
-- `reference/refactoring.md` — restructuring ladder, smells → moves
+- `reference/refactoring.md` — restructuring, baseline selection and case review
 - `reference/ci.md` — CI workflow shape, the gotest action, linter coexistence
 - `reference/migration.md` — testify/stdlib → gotest
 - `reference/fuzzing.md` — fuzz targets, seeds, struct arguments, the crasher loop

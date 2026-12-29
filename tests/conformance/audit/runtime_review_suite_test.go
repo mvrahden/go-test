@@ -327,3 +327,41 @@ func (s *AuditRuntimeReviewTestSuite) TestPortableBaseline(t *gotest.T) {
 		})
 	})
 }
+
+func (s *AuditRuntimeReviewTestSuite) TestAutomaticBaseline(t *gotest.T) {
+	t.When("a developer reviews an edit after complete base and working tree runs", func(w *gotest.T) {
+		s.writeSource(w, reviewRuntimeSource)
+		s.saveRun(w)
+		s.writeSource(w, strings.Replace(reviewRuntimeSource, "extraCheck = true", "extraCheck = false", 1))
+		defer s.writeSource(w, reviewRuntimeSource)
+		s.saveRun(w)
+		w.It("audit finds the exact local baseline and the measured decline until the source changes again", func(it *gotest.T) {
+			audit := func(flags ...string) *gotestaudit.Document {
+				run := auditIn(it, s.checkout, s.cache, append([]string{"--base=HEAD", "--format=json", "--fail-on=all,changed", "./calc"}, flags...)...)
+				gotest.Zero(it, run.Exit, "%s", run.Stderr)
+				var d gotestaudit.Document
+				gotest.NoError(it, json.Unmarshal([]byte(run.Stdout), &d))
+				return &d
+			}
+			d := audit()
+			gotest.NotZero(it, d.Baseline)
+			if d.Baseline == nil {
+				return
+			}
+			gotest.Empty(it, d.Baseline.Reason)
+			gotest.Equal(it, "local", d.Baseline.Origin)
+			gotest.NotZero(it, d.RuntimeComparison)
+			if r := d.RuntimeComparison; r != nil {
+				gotest.Len(it, r.Declines, 1)
+				gotest.Equal(it, 2, r.Declines[0].Base)
+				gotest.Equal(it, 1, r.Declines[0].Head)
+			}
+			gotest.Empty(it, d.Streams)
+			gotest.Zero(it, audit("--baseline=off").Baseline)
+			s.writeSource(it, reviewRuntimeSource+"\n// stale\n")
+			stale := audit()
+			gotest.Contains(it, stale.Baseline.Reason, "inputs changed")
+			gotest.Zero(it, stale.RuntimeComparison)
+		})
+	})
+}

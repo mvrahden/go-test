@@ -1090,3 +1090,16 @@ What v1.43 changes:
    and changes to the rows that ran. These observations are advisory.
    Below v1.44, `--base-evidence` can supply assertion counts for source
    findings but cannot show these runtime comparisons.
+
+## Automatic review baselines after v1.44
+
+Check the CLI pinned in the consumer module. The skill and the CLI can
+come from different revisions. v1.44 supports the two saved streams above.
+
+- If `go tool gotest help summary` lists `--save-baseline`, a live
+  summary can [export a compact file](https://github.com/mvrahden/go-test/blob/main/specs/audit/spec.md#requirement-retaining-review-baselines).
+  `go tool gotest version --json` reports its format in `schemas.reviewBaseline`.
+- Check `go tool gotest help audit` separately for `--baseline` before
+  relying on [automatic selection](https://github.com/mvrahden/go-test/blob/main/specs/audit/spec.md#requirement-automatic-baseline-selection)
+  or passing a file. If absent, omit the flag and use saved streams when
+  available. Keep the project's pin when reviewing existing evidence.

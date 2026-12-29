@@ -18,7 +18,7 @@ import (
 )
 
 var auditAllowed = flagSet("--record", "--base", "--base-record", "--head-record", "--fail-on", "--format", "--output",
-	"--evidence", "--base-evidence", "--run", "--coverage", "--diff", "--agent", "--control",
+	"--evidence", "--base-evidence", "--baseline", "--run", "--coverage", "--diff", "--agent", "--control",
 	"--mutate", "--mutate-budget", "--mutate-strings", "--parallel")
 
 // auditUsage is what an audit without a base is told.
@@ -102,6 +102,7 @@ type auditArgs struct {
 	record              bool
 	baseRef, baseFile   string
 	headFile            string
+	baseline            string
 	format, output      string
 	failOn              []string
 	patterns, loadFlags []string
@@ -132,6 +133,7 @@ func parseAuditArgs(own OwnFlags, rest []string) (auditArgs, error) {
 		output:        own.Value("--output"),
 		evidence:      own.Values("--evidence"),
 		baseEvidence:  own.Values("--base-evidence"),
+		baseline:      own.ValueOr("--baseline", "auto"),
 		run:           own.Bool("--run"),
 		coverage:      own.Value("--coverage"),
 		diff:          own.Value("--diff"),
@@ -207,7 +209,7 @@ func cutVerbose(args []string) (rest []string, verbose bool) {
 }
 
 // proofFlags are the flags that say what runs and coverage prove.
-var proofFlags = []string{"--evidence", "--base-evidence", "--run", "--coverage", "--diff", "--mutate"}
+var proofFlags = []string{"--evidence", "--base-evidence", "--baseline", "--run", "--coverage", "--diff", "--mutate"}
 
 // checkMutate refuses the mutation flags where they cannot apply.
 func (a *auditArgs) checkMutate(own OwnFlags) error {
@@ -255,6 +257,8 @@ func (a *auditArgs) check(own OwnFlags) error {
 		return nil
 	}
 	switch {
+	case own.Given("--baseline") && a.baseline != "off" && (a.baseRef == "" || a.headFile != "" || a.run):
+		return errors.New("--baseline requires a Git --base and a live head without --run")
 	case a.baseRef != "" && a.baseFile != "":
 		return errors.New("--base and --base-record both name the base; give one")
 	case a.baseRef == "" && a.baseFile == "":
@@ -434,6 +438,9 @@ Flags:
   --base-record=<file>  The base, a record --record wrote
   --head-record=<file>  The head, a record --record wrote
   --evidence=<stream>   A -json stream of a run of the head; repeatable
+  --baseline=<choice>   Discover compatible local runs (auto, default), disable
+                        discovery (off), or use a compact baseline file. An
+                        explicit --base-evidence stream takes precedence.
   --base-evidence=<stream>
                         Compare observed cases and assertion counts with a
                         matching base run. Missing streams leave source review

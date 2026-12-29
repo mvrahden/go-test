@@ -94,6 +94,13 @@ func Summarize(d *Document) *Review {
 			count(added, "new observed row"+plural(added))
 		}
 	}
+	if decision := d.Baseline; decision != nil {
+		if decision.Reason != "" {
+			evidence = "Runtime comparison unavailable (" + decision.Reason + ")"
+		} else {
+			evidence += " using " + decision.Origin + " baseline " + decision.Commit[:12]
+		}
+	}
 	if len(changes) == 0 {
 		changes = append(changes, "No changes in the compared behaviors")
 	}

@@ -1,0 +1,11 @@
+Expect: ^FAIL .*conformance/audit AuditRuntimeReview / AutomaticBaseline / when a developer reviews an edit after complete base and working tree runs / audit finds the exact local baseline and the measured decline until the source changes again \(
+Clause: when a developer reviews an edit after complete base and working tree runs → audit finds the exact local baseline and the measured decline until the source changes again
+--- a/cmd/gotest/auditbaseline.go
++++ b/cmd/gotest/auditbaseline.go
+@@ -102,5 +102,5 @@
+ 			return nil, "latest head: " + why
+ 		}
+-		if !currentReview(r, &id) {
++		if false && !currentReview(r, &id) {
+ 			return nil, "head inputs changed or cannot be verified"
+ 		}

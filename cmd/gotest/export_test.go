@@ -369,6 +369,31 @@ func ExportRunsEntryJSON(k *gotestrunner.KeptRun) string {
 
 // audit.go, auditmutate.go, auditmutate_run.go
 
+var ExportRecordWorkingTree = recordWorkingTree
+
+// ExportAuditProof reviews records captured on either side of an edit.
+// recordRef would launch the test binary as a child CLI to read the base.
+func ExportAuditProof(base, head *gotestaudit.Record, args []string) (*gotestaudit.Document, error) {
+	own, rest, err := SplitArgs(args, auditAllowed)
+	if err != nil {
+		return nil, err
+	}
+	a, err := parseAuditArgs(own, rest)
+	if err != nil {
+		return nil, err
+	}
+	g, err := resolveBase(a.baseRef)
+	if err != nil {
+		return nil, err
+	}
+	doc := gotestaudit.Compare(base, head)
+	if err := a.prove(&doc, base, head, g); err != nil {
+		return nil, err
+	}
+	a.review(&doc, head, nil)
+	return &doc, nil
+}
+
 // ExportAuditView is what an audit's flags set for --mutate.
 type ExportAuditView struct {
 	Mutate, Run, Strings bool

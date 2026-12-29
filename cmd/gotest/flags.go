@@ -82,6 +82,7 @@ var gotestFlags = map[string]FlagKind{
 
 	"--evidence":       ListFlag,
 	"--base-evidence":  ListFlag,
+	"--baseline":       ValueFlag,
 	"--run":            BoolFlag,
 	"--mutate":         BoolFlag,
 	"--mutate-budget":  ValueFlag,

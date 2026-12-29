@@ -177,6 +177,10 @@ func compareRuntime(d *Document, base, head *Record, bases, heads []streamTree, 
 		r.Reason = "the runs used different -short settings"
 		return r
 	}
+	return compareSides(d, base, head, b, h, r)
+}
+
+func compareSides(d *Document, base, head *Record, b, h runtimeSide, r *RuntimeComparison) *RuntimeComparison {
 	b.index(base, SideBase)
 	h.index(head, SideHead)
 	r.BaselinePassed, r.HeadPassed = b.passed, h.passed

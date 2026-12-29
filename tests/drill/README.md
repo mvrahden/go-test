@@ -1227,6 +1227,7 @@ shards of one run do not add up to every mutant exactly once.
 | `audit-short-settings-ignored` | compares a short run with a regular run | audit conformance: the shorter selection clause fails |
 | `audit-test-only-profile-refused` | refuses a header-only profile for a suite with no production code | audit conformance: the header-only profile clause fails |
 | `audit-review-no-rerun` | loses the rerun target of the next action | audit conformance: the review clause fails |
+| `audit-baseline-stale` | uses obsolete head inputs | audit conformance: AuditRuntimeReview / AutomaticBaseline |
 | `audit-baseline-dirty` | publishes a dirty baseline | audit conformance: AuditRuntimeReview / PortableBaseline |
 | `audit-runner-mismatch` | compares different gotest versions | audit conformance: AuditRuntimeReview / IncompatibleStreams |
 | `audit-review-next-hidden` | omits the next action in text and Markdown | audit conformance: the review clause fails |
