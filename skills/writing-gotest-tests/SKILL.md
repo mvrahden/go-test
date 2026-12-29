@@ -106,17 +106,21 @@ suppression. The gotest plugin's stop hook checks source only when you end
 a turn. It reports each new weakening once. Undo it or explain it in your
 final message.
 
-## From a behavioral fact to a test case
+## When a test case warrants a spec
+
+**Keep ordinary cases in tests.** Add a fact to a spec only when it states
+a distinct, intentional guarantee that callers depend on and a future
+implementation must preserve. Check the existing requirements first. If
+the guarantee is already clear or its intent is uncertain, leave the spec
+alone. A regression, a missing case or a lower assertion count alone
+doesn't establish a requirement.
 
 When the repository keeps OpenSpec scenarios (`specs/` or `openspec/specs/`),
-bind each one you implement by its text (v1.42+). Start with what a caller
-can rely on. A missing case or a drop in assertion count is a reason to
-look for that promise. Confirm it against the requirements before adding
-a spec. Avoid freezing an incidental implementation detail into a rule.
-
-State the rule once in the capability's `spec.md`. Pick inputs on either
-side of a decision and derive the expected results from the rule. For
-example, under `## Requirements` in `specs/inventory/spec.md` write
+bind each one you implement by its text (v1.42+). For a new guarantee,
+state it once before writing the test. Add a scenario only when it
+clarifies a distinct outcome. For example, callers retrying a rejected
+reservation need to know whether the failed attempt consumed stock.
+Under `## Requirements` in `specs/inventory/spec.md` this could read
 
 ```md
 ### Requirement: Stock reservations
@@ -129,7 +133,7 @@ A larger request SHALL return an error and preserve stock.
 - **AND** 3 units remain available
 ```
 
-Give each observable result its own clause. Copy the WHEN text into
+Give each promised result its own clause. Copy the WHEN text into
 `t.When` and each THEN and AND into a direct `w.It`. Exercise the action
 once so both checks describe the same request.
 
@@ -147,13 +151,16 @@ t.When("a customer reserves 4 of the 3 available units", func(w *gotest.T) {
 })
 ```
 
-The second check catches a reservation that returns an error but consumes
-stock. Write a separate scenario for reserving exactly 3 units. It must
-succeed and leave zero, catching an off-by-one rejection.
+The second check catches an error that still consumes stock. Reserving
+exactly 3 units is also worth testing to catch an off-by-one rejection.
+The rule already covers it. Keep that boundary case and other quantities
+in the suite, using `gotest.Each` when only the inputs and expected values
+vary.
 
-`go tool gotest scenarios --unstated` checks the labels in both directions
-without running tests. Resolve missing or ambiguous bindings and keep the
-labels in sync when rewording a scenario. To check the assertions, reuse
+`go tool gotest scenarios` checks bindings without running tests. Resolve
+unbound or ambiguous spec clauses. Treat `--unstated` as a review aid.
+An ordinary test can stand on its own. Follow any stricter binding rules
+for the repository's conformance suites. To check the assertions, reuse
 a current gotest stream with `go tool gotest scenarios --input=<file> --check-fresh`
 (v1.43+) or run `go tool gotest scenarios --verify` for fresh verdicts.
 

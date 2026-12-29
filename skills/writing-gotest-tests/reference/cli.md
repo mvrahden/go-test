@@ -200,6 +200,9 @@ invocation runs tests — there is NO `test` subcommand:
   verified, failing, not-run or vacuous; `--unstated` lists the behaviors no
   clause states, `--fail-on=<statuses>` exits 1 on a listed status,
   `--format=json|md` for tools and pull requests.
+  Investigate unbound scenarios against the suite and build. A test listed by
+  `--unstated` can be useful on its own. Apply the criteria in SKILL.md
+  before adding a requirement.
   **v1.43+:** `--input=<file> --check-fresh` marks `stale` a scenario
   whose behaviors' package changed since that run, and `--fail-on=stale` gates on it
   ([Evidence older than the tree](https://github.com/mvrahden/go-test/blob/main/specs/scenarios/spec.md#requirement-evidence-older-than-the-tree)).
