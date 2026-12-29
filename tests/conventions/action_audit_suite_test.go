@@ -42,7 +42,8 @@ echo "$*" >> "$STANDIN_LOG"
 out=""
 for a in "$@"; do
   case "$a" in
-    --help) echo "  --events-file=<file>"; echo "  --evidence=<stream>"; [ -z "$STANDIN_NO_BASE" ] && echo "  --base-evidence=<stream>"; [ -z "$STANDIN_NO_MUTATE" ] && echo "  --mutate-budget=<d>"; printf '%1048576s\n' ''; exit 0 ;;
+    --help) [ -n "$STANDIN_BASELINE" ] && echo "  --save-baseline=<file> --baseline=<choice>"; echo "  --events-file=<file>"; echo "  --evidence=<stream>"; [ -z "$STANDIN_NO_BASE" ] && echo "  --base-evidence=<stream>"; [ -z "$STANDIN_NO_MUTATE" ] && echo "  --mutate-budget=<d>"; printf '%1048576s\n' ''; exit 0 ;;
+    --save-baseline=*) echo baseline > "${a#--save-baseline=}" ;;
     --events-file=*) echo '{}' > "${a#--events-file=}" ;;
     -coverprofile=*) echo 'mode: set' > "${a#-coverprofile=}" ;;
     --output=*) out="${a#--output=}" ;;
@@ -344,4 +345,59 @@ func (s *ActionAuditTestSuite) TestTheAttestationIsSoftAndTyped(t *gotest.T) {
 	run := runActionStep(t, report.Run, t.TempDir(), nil)
 	gotest.Equal(t, 0, run.exit)
 	gotest.Contains(t, run.summary, "id-token: write and attestations: write")
+}
+
+func (s *ActionAuditTestSuite) TestBaselineLookup(t *gotest.T) {
+	sha := strings.Repeat("a", 40)
+	const gh = `#!/bin/bash
+case "$*" in
+ "api repos/o/r/actions/runs/99 --jq .workflow_id") echo 23 ;;
+ *"repos/o/r/actions/workflows/23/runs"*"event=push"*"status=success"*"branch=main"*"head_sha=$BASE_SHA"*".head_repository.id==.repository.id"*)
+   printf '12\t3\t23\t%s\tmain\to/r\n' "$RETURN_SHA"
+   ;;
+ *) exit 2;;
+esac`
+	locate := func(key, returned string) actionRun {
+		return runActionStep(t, actionStep(t, "locate"), t.TempDir(), map[string]string{"gh": gh}, "REVIEW_KEY="+key, "GITHUB_REPOSITORY=o/r", "GITHUB_RUN_ID=99", "GH_TOKEN=mock", "BASE_BRANCH=main", "DEFAULT_BRANCH=main", "BASE_SHA="+sha, "RETURN_SHA="+returned)
+	}
+	run := locate("linux", sha)
+	gotest.Zero(t, run.exit, run.stderr)
+	gotest.Contains(t, run.output, "run=12\nname=gotest-review-linux-"+sha+"-3\n")
+	gotest.Empty(t, locate("linux", strings.Repeat("b", 40)).output)
+	gotest.Empty(t, locate("a\nrun=34", sha).output)
+}
+
+func (s *ActionAuditTestSuite) TestBaselinePublication(t *gotest.T) {
+	dir, _, head := twoCommits(t)
+	test := func(event, branch string) auditRun {
+		return s.runStep(t, dir, "test", map[string]string{"audit": "auto", "audit-baseline": "linux"}, "STANDIN_BASELINE=yes", "EVENT_NAME="+event, "DEFAULT_BRANCH=main", "GITHUB_REF=refs/heads/"+branch, "GITHUB_SHA="+head)
+	}
+	push := test("push", "main")
+	gotest.Zero(t, push.exit, push.stderr)
+	gotest.Contains(t, push.output, "baseline="+push.temp)
+	gotest.Contains(t, push.call("summary --github"), "--save-baseline=")
+	gotest.NotContains(t, test("pull_request", "main").output, "baseline=")
+	gotest.NotContains(t, test("push", "topic").output, "baseline=")
+}
+
+func (s *ActionAuditTestSuite) TestBaselineDownload(t *gotest.T) {
+	dir, base, _ := twoCommits(t)
+	stream := filepath.Join(dir, "head.json")
+	file := filepath.Join(dir, "review.baseline")
+	for _, f := range []string{stream, file} {
+		gotest.NoError(t, os.WriteFile(f, []byte("data"), 0o600))
+	}
+	run := func(result, manual string) auditRun {
+		return s.runStep(t, dir, "audit", map[string]string{"audit": "auto", "audit-baseline": "linux", "audit-base-evidence": manual}, "EVENT_NAME=pull_request", "PR_BASE="+base, "STREAM="+stream, "STANDIN_BASELINE=yes", "REVIEW_DIR="+dir, "DOWNLOAD_RESULT="+result)
+	}
+	ok := run("success", "")
+	gotest.Zero(t, ok.exit, ok.stderr)
+	gotest.Contains(t, ok.call("audit --base"), "--baseline="+file)
+	missing := run("failure", "")
+	gotest.Zero(t, missing.exit)
+	gotest.Contains(t, missing.summary, "Runtime comparison unavailable")
+	gotest.Contains(t, missing.call("audit --base"), "--baseline=off")
+	chosen := run("success", stream)
+	gotest.Contains(t, chosen.call("audit --base"), "--base-evidence="+stream)
+	gotest.NotContains(t, chosen.call("audit --base"), "--baseline="+file)
 }
