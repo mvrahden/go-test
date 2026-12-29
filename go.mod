@@ -10,7 +10,11 @@ require (
 	golang.org/x/tools v0.54.0
 )
 
-require golang.org/x/sync v0.25.0 // indirect
+require (
+	// x/tools selects Goldmark v1.4.13 (GO-2026-5320). Keep this pin until x/tools upgrades.
+	github.com/yuin/goldmark v1.8.8 // indirect
+	golang.org/x/sync v0.25.0 // indirect
+)
 
 // The v1.34.0 tag was moved after the module proxy recorded it, so the proxy and
 // GitHub serve different code. Use v1.35.0 or later.

@@ -45,7 +45,7 @@ func (f *TestifyModuleSharedFixture) BeforeAll(ctx context.Context) error {
 
 	goMod := "module example.com/m\n\ngo 1.26.0\n\nrequire (\n" +
 		"\tgithub.com/mvrahden/go-test v0.0.0-00010101000000-000000000000\n" +
-		"\tgithub.com/stretchr/testify v1.11.1\n)\n\n" +
+		"\tgithub.com/stretchr/testify v1.12.1\n)\n\n" +
 		"replace github.com/mvrahden/go-test => " + root + "\n"
 	stub := "package m\n\nimport (\n" +
 		"\t_ \"github.com/mvrahden/go-test/pkg/gotest\"\n" +
