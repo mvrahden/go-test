@@ -192,7 +192,10 @@ func (s *SkillCommandsTestSuite) TestTheCaseCaptureRuns(t *gotest.T) {
 		w.It("exits 0", func(it *gotest.T) {
 			gotest.Zero(it, exit, "%s", shown(script, stdout, stderr, exit))
 		})
-		lists, err := filepath.Glob(filepath.Join(tmp, "*", "cases-before.txt"))
+		if exit != 0 {
+			return
+		}
+		lists, err := filepath.Glob(filepath.Join(tmp, "gotest-review.*", "cases-before.txt"))
 		gotest.NoError(w, err)
 		gotest.Len(w, lists, 1)
 		w.It("lists the cases of both runners by package and test", func(it *gotest.T) {
