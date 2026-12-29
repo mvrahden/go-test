@@ -38,6 +38,10 @@ type resourceDescriptor struct {
 // runTestResult prints the test-result predicate of the stream --input
 // names.
 func runTestResult(own OwnFlags, goTestArgs []string) int { //nolint:gocritic // hugeParam: OwnFlags is passed by value everywhere
+	if own.Given("--save-baseline") {
+		fmt.Fprintln(os.Stderr, "FAIL: --save-baseline requires a live summary")
+		return 2
+	}
 	input := own.Value("--input")
 	if input == "" {
 		fmt.Fprintln(os.Stderr, "FAIL: --format="+formatTestResult+" reads a saved stream; give --input=<file> (a run's --events-file)")
