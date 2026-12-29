@@ -215,6 +215,9 @@ invocation runs tests — there is NO `test` subcommand:
   (see `versions.md`). Choose a new path outside the checkout. Check the
   file was written even when tests passed. It includes package and case
   names, so keep it private. Only the full event stream can be replayed.
+  Local baselines expire with run history. `go tool gotest clean --cache`
+  clears that history and unused test binaries across checkouts. Exported
+  files remain where you saved them.
 - Also: `prepare`, `generate`, `clean`, `version`, `help <cmd>`.
 
 Flags shared by run modes: `--ci` (or env `GOTEST_CI`/`CI`; `0`, `f`, `F`,

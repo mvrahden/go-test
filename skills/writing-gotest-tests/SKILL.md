@@ -1,6 +1,6 @@
 ---
 name: writing-gotest-tests
-description: Use when running, writing, fixing, reviewing, or restructuring tests in a Go repository that uses the gotest framework (github.com/mvrahden/go-test) — any `gotest` or `go test` command there, reading a run's verdict or its recorded runs, `*TestSuite` structs, `gotest.T`, `BeforeEach`/`AfterAll` hooks, `*Fixture` types — when migrating testify or stdlib tests to gotest, and when setting up or fixing CI for a gotest repository.
+description: Use when running, writing, fixing, reviewing, or restructuring tests in a Go repository that uses the gotest framework (github.com/mvrahden/go-test) — any `gotest` or `go test` command there, reading a run's verdict, comparing runs against a baseline, turning requirements into OpenSpec scenarios and suite tests, `*TestSuite` structs, `gotest.T`, `BeforeEach`/`AfterAll` hooks, `*Fixture` types — when migrating testify or stdlib tests to gotest, and when setting up or fixing CI for a gotest repository.
 ---
 
 # Writing gotest tests
@@ -102,16 +102,60 @@ For a survivor,
 write the assertion that tells the mutant apart; only a mutant no test can
 tell apart, such as a heuristic's equally valid result, takes
 `//gotest:mutate-ignore <the true reason>`, which audit lists as a
-suppression. The gotest plugin's stop hook
-runs the same audit when you end a turn and hands you each new weakening
-once: undo it, or name it in your final message.
+suppression. The gotest plugin's stop hook checks source only when you end
+a turn. It reports each new weakening once. Undo it or explain it in your
+final message.
+
+## From a behavioral fact to a test case
 
 When the repository keeps OpenSpec scenarios (`specs/` or `openspec/specs/`),
-bind each one you implement by its text (v1.42+): a `t.When` whose label is
-the scenario's WHEN and, directly under it, a `t.It` per THEN and AND,
-copied word for word. `go tool gotest scenarios --verify` then names every
-scenario no suite states, every clause two tests claim, and the verdict of
-each bound one; rewording a scenario means rewording its labels too.
+bind each one you implement by its text (v1.42+). Start with what a caller
+can rely on. A missing case or a drop in assertion count is a reason to
+look for that promise. Confirm it against the requirements before adding
+a spec. Avoid freezing an incidental implementation detail into a rule.
+
+State the rule once in the capability's `spec.md`. Pick inputs on either
+side of a decision and derive the expected results from the rule. For
+example, under `## Requirements` in `specs/inventory/spec.md` write
+
+```md
+### Requirement: Stock reservations
+A reservation up to the available quantity SHALL deduct the requested units.
+A larger request SHALL return an error and preserve stock.
+
+#### Scenario: Oversized reservation
+- **WHEN** a customer reserves 4 of the 3 available units
+- **THEN** the reservation returns an error
+- **AND** 3 units remain available
+```
+
+Give each observable result its own clause. Copy the WHEN text into
+`t.When` and each THEN and AND into a direct `w.It`. Exercise the action
+once so both checks describe the same request.
+
+```go
+t.When("a customer reserves 4 of the 3 available units", func(w *gotest.T) {
+	inv := store.NewInventory()
+	inv.Add("tea", 3)
+	err := inv.Reserve("tea", 4)
+	w.It("the reservation returns an error", func(it *gotest.T) {
+		gotest.Error(it, err)
+	})
+	w.It("3 units remain available", func(it *gotest.T) {
+		gotest.Equal(it, 3, inv.Stock("tea"))
+	})
+})
+```
+
+The second check catches a reservation that returns an error but consumes
+stock. Write a separate scenario for reserving exactly 3 units. It must
+succeed and leave zero, catching an off-by-one rejection.
+
+`go tool gotest scenarios --unstated` checks the labels in both directions
+without running tests. Resolve missing or ambiguous bindings and keep the
+labels in sync when rewording a scenario. To check the assertions, reuse
+a current gotest stream with `go tool gotest scenarios --input=<file> --check-fresh`
+(v1.43+) or run `go tool gotest scenarios --verify` for fresh verdicts.
 
 ## The write loop
 
