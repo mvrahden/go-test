@@ -20,9 +20,6 @@ import (
 // the change: the evidence of the streams given and of the run --run makes,
 // and the changed production lines no test executed.
 func (a *auditArgs) prove(doc *gotestaudit.Document, base, head *gotestaudit.Record, git *gitBase) error {
-	if len(a.evidence)+len(a.baseEvidence) == 0 && !a.run && a.coverage == "" {
-		return nil
-	}
 	var files []gotestaudit.ProdFile
 	var tests []string
 	var lines string
@@ -91,6 +88,9 @@ func (a *auditArgs) prove(doc *gotestaudit.Document, base, head *gotestaudit.Rec
 	}
 	if len(inputs) > 0 {
 		gotestaudit.AddEvidence(doc, base, head, inputs)
+	}
+	if git != nil && a.headFile == "" && !a.run && len(a.baseEvidence) == 0 && a.baseline != "off" {
+		a.discover(doc, base, head, git, inputs)
 	}
 	if len(a.baseEvidence) > 0 && !slices.ContainsFunc(inputs, func(in gotestaudit.StreamInput) bool { return in.Side == gotestaudit.SideBase }) {
 		doc.RuntimeComparison = &gotestaudit.RuntimeComparison{Reason: "base stream unreadable"}

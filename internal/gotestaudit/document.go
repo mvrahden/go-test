@@ -40,6 +40,7 @@ type Document struct {
 	Evidence []Evidence `json:"evidence"`
 	// RuntimeComparison is the advisory comparison of paired run streams.
 	RuntimeComparison *RuntimeComparison `json:"runtimeComparison,omitempty"`
+	Baseline          *BaselineDecision  `json:"baseline,omitempty"`
 	// Coverage says where the unproven lines were read from; absent when
 	// they were not looked for.
 	Coverage *Coverage `json:"coverage,omitempty"`

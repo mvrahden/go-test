@@ -512,3 +512,10 @@ A successful, complete, unfiltered streamed run in a Git checkout SHALL retain a
 #### Scenario: Portable baseline
 - **WHEN** a clean checkout exports a passing summary for review
 - **THEN** the baseline retains case counts without the stream or invocation and refuses a dirty replacement
+
+### Requirement: Automatic baseline selection
+With a Git base and a live working tree, audit SHALL look for a compatible, clean baseline at the exact base commit and a source-current head run. It SHALL use only local, unexpired runs or a specified compact baseline. It SHALL explain the choice or the absence of a match, without executing tests, changing policy or treating the projection as a replayable stream. An explicit base stream SHALL take precedence. `--baseline=off` SHALL disable discovery.
+
+#### Scenario: An ordinary review after two passing runs
+- **WHEN** a developer reviews an edit after complete base and working tree runs
+- **THEN** audit finds the exact local baseline and the measured decline until the source changes again
