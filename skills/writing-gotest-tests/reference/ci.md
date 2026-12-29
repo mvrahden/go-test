@@ -96,6 +96,32 @@ jobs:
   the in-toto test-result predicate through `actions/attest`; the job must
   grant `id-token: write` and `attestations: write`, or the attestation is
   skipped with a summary line. Do not add a separate audit or attest step.
+- **[Automatic suite review](https://github.com/mvrahden/go-test/blob/main/docs/github-action.md#comparing-runs)**
+  is opt-in. Check that the selected Action declares `audit-baseline` and
+  the pinned CLI supports both export and discovery (see `versions.md`).
+  Enable it only if repository readers may see package and test names.
+  Run the same workflow on default-branch pushes and pull requests. Add
+  these inputs to the existing suite step for a Linux race job.
+
+  ```yaml
+  with:
+    audit: auto
+    audit-baseline: linux-race
+    race: true
+  ```
+
+  Give each matrix combination a stable, distinct key (1–64 letters,
+  digits, dots, underscores or hyphens). Match toolchains, flags and
+  packages across events. Grant the job `contents: read` and `actions: read`
+  and ensure `gh` is available. The Action saves a compact file for 14 days
+  and looks up a successful push of the exact PR base SHA in this workflow.
+  It reuses the PR's test stream. A missing or incompatible artifact,
+  insufficient permissions or mutation testing leaves automatic comparison
+  unavailable. Check the step summary before drawing conclusions.
+
+  If the workflow already downloads a trusted full event stream for that
+  base, supply its path via `audit-base-evidence`. This overrides lookup.
+  Keep the comparison advisory and avoid a second suite run.
 - **v1.43+ scenarios input:** `scenarios: true` runs `gotest scenarios`
   over the same packages after the tests, judged by the run's stream, and
   appends its table per capability to the step summary. It only reports
