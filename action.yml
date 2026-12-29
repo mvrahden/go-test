@@ -57,6 +57,9 @@ inputs:
   audit:
     description: "After the tests, append gotest audit's comparison with the base commit to the step summary, with the run's stream as evidence and its coverage profile when it made one: false (default) never, auto on pull_request events against the pull request's base, true also on other events against the pushed range's first parent (github.event.before)"
     default: "false"
+  audit-baseline:
+    description: "Opt in to sharing compact review data between default branch pushes and pull requests. Give a stable key per job, for example linux-race."
+    default: ""
   audit-base-evidence:
     description: "Optional path to the downloaded event stream of a successful run of the audit base. Use the same build and selection as the head. Missing artifacts leave the source audit available."
     default: ""
@@ -114,6 +117,52 @@ outputs:
 runs:
   using: "composite"
   steps:
+    - name: Locate a trusted review baseline
+      id: locate
+      if: ${{ inputs.audit-baseline != '' && inputs.audit != 'false' && inputs.audit-base-evidence == '' && github.event_name == 'pull_request' }}
+      shell: bash
+      continue-on-error: true
+      env:
+        GH_TOKEN: ${{ github.token }}
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        BASE_BRANCH: ${{ github.event.pull_request.base.ref }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        REVIEW_KEY: ${{ inputs.audit-baseline }}
+      run: |
+        # Resolve the current workflow by ID before any project code runs.
+        [[ "$REVIEW_KEY" =~ ^[a-zA-Z0-9._-]{1,64}$ ]] || exit 0
+        [[ "$BASE_SHA" =~ ^[a-f0-9]{40,64}$ && "$BASE_BRANCH" == "$DEFAULT_BRANCH" ]] || exit 0
+        [[ -n "$GH_TOKEN" ]] && command -v gh >/dev/null || exit 0
+        api="repos/$GITHUB_REPOSITORY/actions"
+        workflow=$(gh api "$api/runs/$GITHUB_RUN_ID" --jq .workflow_id 2>/dev/null) || exit 0
+        [[ "$workflow" =~ ^[0-9]+$ ]] || exit 0
+        # Both server-side filters and response validation are intentional.
+        runs=$(gh api --method GET "$api/workflows/$workflow/runs" -f event=push -f status=success \
+          -f branch="$DEFAULT_BRANCH" -f head_sha="$BASE_SHA" -f per_page=20 \
+          --jq '.workflow_runs[] | select(.event=="push" and .conclusion=="success" and .head_repository.id==.repository.id) | [.id,.run_attempt,.workflow_id,.head_sha,.head_branch,.repository.full_name] | @tsv' 2>/dev/null) || exit 0
+        while IFS=$'\t' read -r run attempt source sha branch repo; do
+          [[ "$run" =~ ^[0-9]+$ && "$attempt" =~ ^[0-9]+$ ]] || continue
+          [[ "$source" == "$workflow" && "$sha" == "$BASE_SHA" && "$branch" == "$DEFAULT_BRANCH" && "$repo" == "$GITHUB_REPOSITORY" ]] || continue
+          target=$(mktemp -d "$RUNNER_TEMP/gotest-review-XXXXXX")
+          {
+            echo "run=$run"
+            echo "name=gotest-review-$REVIEW_KEY-$BASE_SHA-$attempt"
+            echo "directory=$target"
+          } >> "$GITHUB_OUTPUT"
+          break
+        done <<< "$runs"
+
+    - name: Download the base run for review
+      id: download
+      if: ${{ steps.locate.outputs.run != '' }}
+      continue-on-error: true
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+      with:
+        name: ${{ steps.locate.outputs.name }}
+        path: ${{ steps.locate.outputs.directory }}
+        run-id: ${{ steps.locate.outputs.run }}
+        github-token: ${{ github.token }}
+
     - name: Install gotest
       if: ${{ inputs.version != 'gomod' }}
       shell: bash
@@ -177,6 +226,8 @@ runs:
         INPUT_EVENTS_FILE: ${{ inputs.events-file }}
         INPUT_VERSION: ${{ inputs.version }}
         INPUT_AUDIT: ${{ inputs.audit }}
+        INPUT_AUDIT_BASELINE: ${{ inputs.audit-baseline }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         INPUT_SCENARIOS: ${{ inputs.scenarios }}
         INPUT_ATTEST: ${{ inputs.attest }}
         EVENT_NAME: ${{ github.event_name }}
@@ -205,9 +256,20 @@ runs:
         # The help is read whole: grep -q would close the pipe early, and
         # pipefail turns the CLI's broken pipe into a failed probe.
         summary_help=""
-        if [ -n "$INPUT_EVENTS_FILE" ] || [ -n "$want_audit" ] || [ "$scenarios" = "true" ] || [ "$INPUT_ATTEST" = "true" ]; then
+        if [ -n "$INPUT_AUDIT_BASELINE" ] || [ -n "$INPUT_EVENTS_FILE" ] || [ -n "$want_audit" ] || [ "$scenarios" = "true" ] || [ "$INPUT_ATTEST" = "true" ]; then
           summary_help="$("${cmd[@]}" summary --help 2>/dev/null || true)"
         fi
+        baseline=""
+        if [ -n "$INPUT_AUDIT_BASELINE" ] && [ "$EVENT_NAME" = push ] && [ "$GITHUB_REF" = "refs/heads/$DEFAULT_BRANCH" ]; then
+          if [[ "$INPUT_AUDIT_BASELINE" =~ ^[a-zA-Z0-9._-]{1,64}$ && "$summary_help" == *--save-baseline* ]] &&
+            [ "$(git rev-parse HEAD 2>/dev/null || true)" = "$GITHUB_SHA" ] && folder=$(mktemp -d "$RUNNER_TEMP/gotest-review-XXXXXX"); then
+            baseline="$folder/review.baseline"
+            args+=("--save-baseline=$baseline")
+          else
+            echo "> Baseline export unavailable. Check the key, checkout and gotest version." >> "$GITHUB_STEP_SUMMARY"
+          fi
+        fi
+
 
         events_file=""
         if [ -n "$INPUT_EVENTS_FILE" ]; then
@@ -336,6 +398,13 @@ runs:
           done
           trap - INT TERM
         fi
+        if [ -n "$baseline" ] && [ "$exit_code" = 0 ]; then
+          if [ -s "$baseline" ]; then
+            echo "baseline=$baseline" >> "$GITHUB_OUTPUT"
+          else
+            echo "> No eligible clean review baseline was produced." >> "$GITHUB_STEP_SUMMARY"
+          fi
+        fi
         set -e
 
         echo "exit-code=$exit_code" >> "$GITHUB_OUTPUT"
@@ -368,6 +437,22 @@ runs:
 
         exit "$exit_code"
 
+    - name: Keep the default branch baseline
+      id: publish
+      if: ${{ github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && inputs.audit-baseline != '' && steps.test.outputs.baseline != '' }}
+      continue-on-error: true
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      with:
+        name: gotest-review-${{ inputs.audit-baseline }}-${{ github.sha }}-${{ github.run_attempt }}
+        path: ${{ steps.test.outputs.baseline }}
+        retention-days: 14
+        if-no-files-found: warn
+
+    - name: Report an unavailable baseline upload
+      if: ${{ !cancelled() && steps.publish.outcome == 'failure' }}
+      shell: bash
+      run: echo '> The review baseline could not be uploaded.' >> "$GITHUB_STEP_SUMMARY"
+
     - name: Audit the change
       id: audit
       if: ${{ !cancelled() && inputs.audit != 'false' && steps.test.outputs.exit-code != '' }}
@@ -375,6 +460,9 @@ runs:
       env:
         INPUT_AUDIT: ${{ inputs.audit }}
         INPUT_AUDIT_BASE_EVIDENCE: ${{ inputs.audit-base-evidence }}
+        INPUT_AUDIT_BASELINE: ${{ inputs.audit-baseline }}
+        REVIEW_DIR: ${{ steps.locate.outputs.directory }}
+        DOWNLOAD_RESULT: ${{ steps.download.outcome }}
         INPUT_AUDIT_FAIL_ON: ${{ inputs.audit-fail-on }}
         INPUT_AUDIT_MUTATE: ${{ inputs.audit-mutate }}
         INPUT_PACKAGES: ${{ inputs.packages }}
@@ -444,6 +532,21 @@ runs:
           else
             args+=("--base-evidence=$INPUT_AUDIT_BASE_EVIDENCE")
           fi
+        fi
+        # Never substitute a self-hosted runner's local history for CI evidence.
+        if [[ "$audit_help" == *--baseline=* ]]; then
+          choice=off
+          if [ -n "$INPUT_AUDIT_BASELINE" ] && [ -z "$INPUT_AUDIT_BASE_EVIDENCE" ] && [ "$EVENT_NAME" = pull_request ]; then
+            if [ "$DOWNLOAD_RESULT" = success ] && [ -n "$REVIEW_DIR" ] && [ -s "$REVIEW_DIR/review.baseline" ] &&
+              [ ! -L "$REVIEW_DIR/review.baseline" ] && [ -f "$STREAM" ] && [ "${#mutate[@]}" -eq 0 ]; then
+              choice="$REVIEW_DIR/review.baseline"
+            else
+              echo "> Runtime comparison unavailable. Check the successful default-branch run, artifact retention, actions: read, head stream and mutation settings." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          args+=("--baseline=$choice")
+        elif [ -n "$INPUT_AUDIT_BASELINE" ] && [ -z "$INPUT_AUDIT_BASE_EVIDENCE" ]; then
+          echo "> Runtime comparison unavailable. The selected CLI cannot read compact baselines." >> "$GITHUB_STEP_SUMMARY"
         fi
         if [ -n "$PROFILE" ] && [ -f "$PROFILE" ]; then
           args+=("--coverage=$PROFILE")

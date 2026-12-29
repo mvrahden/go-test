@@ -46,6 +46,7 @@ The tables below are the canonical action surface — a drift guard test keeps t
 | `fuzz-cache` | Carry Go's fuzz cache between runs so each session resumes where the last stopped; `false` for a from-seeds run (default `true`) |
 | `events-file` | Also save the run's go test `-json` event stream to this path (`--events-file`); prefer one under `runner.temp`; needs gotest v1.36.0 or newer, and the step fails naming it with an older CLI; default empty saves nothing |
 | `audit` | `false` (default) never audits; `auto` appends `gotest audit`'s comparison with the pull request's base to the step summary on `pull_request` events; `true` also on other events, against `github.event.before` ([Audit and attestation](#audit-and-attestation)) |
+| `audit-baseline` | Optional [automatic baseline](#comparing-runs) key for this job, such as `linux-race` |
 | `audit-base-evidence` | Optional path to a downloaded [base run](#comparing-runs) for the audit |
 | `audit-fail-on` | Finding classes the audit fails the step on (`--fail-on`), comma-separated; default empty reports and never fails |
 | `audit-mutate` | Experimental. Also judge the mutants of the changed lines (`--mutate`): a duration such as `5m` is their budget (`--mutate-budget`), `true` the CLI's default; default empty mutates nothing |
@@ -93,6 +94,28 @@ permissions:
 Without them, as on a pull request from a fork, the attestation fails softly: the job goes on and the summary says what was missing. Verify one with `gh attestation verify` against the archive, with `--predicate-type https://in-toto.io/attestation/test-result/v0.1`.
 
 ### Comparing runs
+
+For automatic comparison, run the same workflow on pushes to the default branch and on pull requests. Give each matrix combination a stable, distinct key (1–64 letters, digits, dots, underscores or hyphens). Use an Action and a pinned CLI that both support `--save-baseline`. The following example assumes the Action is checked out at the workspace root.
+
+```yaml
+permissions:
+  contents: read
+  actions: read
+steps:
+  - uses: actions/checkout@v6
+  - uses: actions/setup-go@v6
+    with:
+      go-version-file: go.mod
+  - uses: ./
+    with:
+      audit: auto
+      audit-baseline: linux-race
+      race: true
+```
+
+The Action keeps a [compact file](suite-review.md#keep-a-compact-baseline) for 14 days. Enable sharing only if readers of the repository may see your package and test names. On a pull request, the runner needs `gh` to find a successful push of the exact base SHA in this repository and workflow. The token is scoped to the lookup and download steps. The audit continues with source review if the artifact is missing or incompatible, permissions are insufficient, or the CLI is too old. Automatic pairing is disabled during mutation testing. An explicit `audit-base-evidence` overrides lookup.
+
+#### Using an existing stream
 
 Use an Action and a pinned CLI that both include [suite review](suite-review.md). In a successful base build, save `events-file` under `runner.temp` and retain it with your usual artifact step. Identify the artifact by its tested commit and build settings. In the pull request workflow, download that trusted artifact for `github.event.pull_request.base.sha` into a separate directory before the suite step. Keep the download optional so an expired artifact leaves the rest of the job available.
 
