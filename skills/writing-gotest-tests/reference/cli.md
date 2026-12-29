@@ -168,8 +168,14 @@ invocation runs tests — there is NO `test` subcommand:
   instead. For the [suite review](https://github.com/mvrahden/go-test/blob/main/docs/suite-review.md),
   pair one such head stream with `--base-evidence=<stream>` to check observed
   cases and assertion counts. Check the evidence limits before relying on a pass.
-  A live Git audit looks for matching local runs. Use `--baseline=off` to skip
-  discovery or `--baseline=<file>` to supply a compact baseline.
+  When supported (see `versions.md`), `--baseline=auto` is the default with
+  a Git `--base` and live working tree. It searches this checkout's run
+  history without executing tests. `--baseline=off` skips discovery.
+  `--baseline=<file>` supplies a trusted compact base, optionally alongside
+  one `--evidence=<stream>` for the head. An explicit `--base-evidence`
+  takes precedence. Keep discovery separate from comparing source records,
+  `--run` and `--mutate`. In JSON check `baseline.origin`, `baseline.commit`
+  and any `baseline.reason` before interpreting `runtimeComparison`.
   Supply `--coverage=<profile>` with `--base` or `--diff=<file>` to list
   changed production lines no test executed. Under `--run`, a binary a test
   starts counts when built with `go build -cover`, which writes to the
@@ -204,6 +210,11 @@ invocation runs tests — there is NO `test` subcommand:
 - `go tool gotest summary ./...` — run and print a failure-first summary
   for CI; `--input <file|->` renders a saved stream, `--coverage=<path>`
   names the coverage profile, `--badge=<path>` writes a coverage badge SVG.
+  To share a base across checkouts, add `--save-baseline="$runs/base.baseline"`
+  to the usual live summary on the clean base commit when supported
+  (see `versions.md`). Choose a new path outside the checkout. Check the
+  file was written even when tests passed. It includes package and case
+  names, so keep it private. Only the full event stream can be replayed.
 - Also: `prepare`, `generate`, `clean`, `version`, `help <cmd>`.
 
 Flags shared by run modes: `--ci` (or env `GOTEST_CI`/`CI`; `0`, `f`, `F`,
@@ -216,7 +227,7 @@ instead of default output; `--no-color` strips ANSI codes from it.
 `--skip-group=<name>` leaves them out (both repeatable).
 `--compile-parallel=<n>` bounds concurrent compilations (default NumCPU,
 halved under `-race`). `--github` emits annotations and the step summary
-(on by default in GitHub Actions). With a clean checkout, `summary --save-baseline=<file>` exports a compact review baseline. `--events-file=<path>`, with `-json` or
+(on by default in GitHub Actions). `--events-file=<path>`, with `-json` or
 in `summary`, also writes the event stream to that file; `--live` (**v1.42+**, with `-json`, or `GOTEST_LIVE=1`) writes each suite's events as they happen instead of when its process ends. `--timeout <dur>` is the global pipeline
 deadline (default 15m) and `--setup-timeout <dur>` a flat shared-fixture
 setup budget (default: what the fixtures declare, v1.34+) — `0` disables either; `--min <pct>` gates
