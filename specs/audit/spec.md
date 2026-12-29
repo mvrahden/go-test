@@ -151,7 +151,11 @@ With `--base-evidence=<stream>`, a stream of the base's run, a finding of class 
 - **THEN** the assertions finding carries the base's and the head's run-time counts
 
 ### Requirement: Comparing executed assertions
-Audit SHALL compare assertion counts of passing leaf behaviors matched by package, test variant and full case path in comparable runs. The runs SHALL agree on short mode. It SHALL identify observed declines even without a source finding, and explain when a stream, suite or case cannot be compared. A missing count SHALL remain unknown. Runtime comparisons are advisory and SHALL have no policy class.
+Audit SHALL compare assertion counts of passing leaf behaviors matched by package, test variant and full case path in comparable runs. The runs SHALL agree on the gotest version and short mode. It SHALL identify observed declines even without a source finding, and explain when a stream, suite or case cannot be compared. A missing count SHALL remain unknown. Runtime comparisons are advisory and SHALL have no policy class.
+
+#### Scenario: An incompatible runner
+- **WHEN** a base stream was recorded by a different version of gotest
+- **THEN** audit explains the runner mismatch and makes no runtime claims
 
 #### Scenario: An unchanged method runs fewer assertions
 - **WHEN** matching passing leaves report fewer assertions in the head run without a source body change

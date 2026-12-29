@@ -5,7 +5,7 @@ Clause: when spec --format=json renders a live run of a failing package → its 
 --- a/cmd/gotest/provenance.go
 +++ b/cmd/gotest/provenance.go
 @@ -50,7 +50,7 @@
- 	wg.Go(func() { p = readProvenance(cwd) })
+ 	wg.Go(func() { p = checkoutProvenance(cwd, true) })
  	wg.Go(func() { m.GoVersion, m.BuildContext = buildContext(cwd) })
  	wg.Wait()
 -	if p.Commit != "" {

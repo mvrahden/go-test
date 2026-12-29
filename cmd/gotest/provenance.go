@@ -21,11 +21,19 @@ import (
 // whether it has uncommitted changes. Outside a checkout, or without git,
 // it is the zero value.
 func readProvenance(dir string) gotestspec.Provenance {
+	return checkoutProvenance(dir, false)
+}
+
+func checkoutProvenance(dir string, full bool) gotestspec.Provenance {
 	branch, err := git(dir, "rev-parse", "--abbrev-ref", "HEAD")
 	if err != nil {
 		return gotestspec.Provenance{}
 	}
-	commit, err := git(dir, "rev-parse", "--short", "HEAD")
+	args := []string{"rev-parse", "HEAD"}
+	if !full {
+		args = []string{"rev-parse", "--short", "HEAD"}
+	}
+	commit, err := git(dir, args...)
 	if err != nil {
 		return gotestspec.Provenance{}
 	}
@@ -47,7 +55,7 @@ func runManifest() *protocol.Manifest {
 	}
 	var wg sync.WaitGroup
 	var p gotestspec.Provenance
-	wg.Go(func() { p = readProvenance(cwd) })
+	wg.Go(func() { p = checkoutProvenance(cwd, true) })
 	wg.Go(func() { m.GoVersion, m.BuildContext = buildContext(cwd) })
 	wg.Wait()
 	if p.Commit != "" {

@@ -785,7 +785,7 @@ A -json run given --live, or made under GOTEST_LIVE=1, SHALL write each event of
 - **THEN** names the hanging method in the stream with the line that names the deadline
 
 ### Requirement: What a run says it was
-A -json run, and the run spec or summary renders, SHALL open its go test -json stream with a start event of the package `gotest run`, marked RunLevel, whose `Manifest` holds `Version` (the CLI's), `GoVersion` (the go command's), `Args`, `Commit` and `Dirty` (the checkout's commit and whether it has uncommitted changes) and `Agent`, the coding agent the run is made under. A fact the run cannot learn SHALL be left out and SHALL NOT fail the run.
+A -json run, and the run spec or summary renders, SHALL open its go test -json stream with a start event of the package `gotest run`, marked RunLevel, whose `Manifest` holds `Version` (the CLI's), `GoVersion` (the go command's), `Args`, `Commit` and `Dirty` (the checkout's full commit ID and whether it has uncommitted changes) and `Agent`, the coding agent the run is made under. A fact the run cannot learn SHALL be left out and SHALL NOT fail the run.
 
 #### Scenario: A run in a checkout
 - **WHEN** a -json run is made in a checkout

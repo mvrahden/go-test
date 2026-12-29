@@ -3,7 +3,7 @@ Clause: when a -json run is made outside a checkout → names no commit and no d
 --- a/cmd/gotest/provenance.go
 +++ b/cmd/gotest/provenance.go
 @@ -50,10 +50,8 @@
- 	wg.Go(func() { p = readProvenance(cwd) })
+ 	wg.Go(func() { p = checkoutProvenance(cwd, true) })
  	wg.Go(func() { m.GoVersion, m.BuildContext = buildContext(cwd) })
  	wg.Wait()
 -	if p.Commit != "" {
