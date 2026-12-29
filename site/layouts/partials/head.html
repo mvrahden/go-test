@@ -3,7 +3,7 @@
   <title>{{ if .IsHome }}gotest: {{ .Site.Params.description }}{{ else }}{{ .Title | markdownify | plainify }} | gotest for Go{{ end }}</title>
   <meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{ .Site.Params.tagline }}{{ end }}">
   {{ with .Description }}{{ if gt (len .) 160 }}{{ warnf "SEO: description is %d chars (max 160) on %s" (len .) $.Path }}{{ end }}{{ end }}
-  {{ with .Params.keywords }}<meta name="keywords" content="{{ if reflect.IsSlice . }}{{ delimit . ", " }}{{ else }}{{ . }}{{ end }}">{{ end }}
+  {{ with .Keywords }}<meta name="keywords" content="{{ delimit . ", " }}">{{ end }}
 
   {{ $card := partial "card.html" . }}{{ $ogImage := $card.Permalink }}
   <meta property="og:type" content="{{ if and (eq .Section "blog") .IsPage }}article{{ else }}website{{ end }}">
