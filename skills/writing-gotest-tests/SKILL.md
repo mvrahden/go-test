@@ -395,7 +395,7 @@ observed failure: agents restructure with no case accounting):
        sort -u > "$runs/cases-$1.txt" &&
      test -s "$runs/cases-$1.txt"
    }
-   runs=$(mktemp -d) && capture_cases before
+   runs=$(mktemp -d "${TMPDIR:-/tmp}/gotest-review.XXXXXXXX") && capture_cases before
    ```
 
    Both runs must exit 0 — a run that failed partway still leaves a
