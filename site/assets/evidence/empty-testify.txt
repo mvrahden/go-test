@@ -1,2 +1,2 @@
-ok  	example.com/shop/empty/testify	0.014s
+ok  	example.com/shop/empty/testify	0.009s
 [exit 0]

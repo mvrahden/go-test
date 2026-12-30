@@ -1,0 +1,18 @@
+{{ $get := printf "go get -tool %s/cmd/gotest@%s" site.Params.module (site.Params.version | default "latest") }}
+<fieldset class="module">
+  <legend>Where are you starting?</legend>
+  <label><input type="radio" name="module" value="new" checked><span>New module</span></label>
+  <label><input type="radio" name="module" value="existing"><span>Existing module</span></label>
+  <div class="new">
+    <p>Start in an empty directory.</p>
+    <div class="code-block" data-copy><pre>go mod init example.com/settings
+{{ $get }}</pre></div>
+  </div>
+  <div class="existing">
+    <p>From the module root, check whether you already depend on gotest.</p>
+    {{ partial "copy.html" "go list -m github.com/mvrahden/go-test" }}
+    <p>If Go reports a version, use it after <code>@</code> below to keep your current pin. If gotest is new to the module, use the command as written.</p>
+    <div class="code-block" data-copy><pre>{{ $get }}</pre></div>
+    <p>Review the diff in <code>go.mod</code>. Adding the tool can raise the Go version. For this example, continue in a new, empty subdirectory of the module.</p>
+  </div>
+</fieldset>

@@ -4,6 +4,14 @@ title = 'gotest'
 enableRobotsTXT = true
 enableGitInfo = true
 
+# Reuse the extension's screenshot without maintaining a second copy.
+[[module.mounts]]
+  source = 'static'
+  target = 'static'
+[[module.mounts]]
+  source = '../vscode-gotest/static/observed-row.png'
+  target = 'static/images/observed-row.png'
+
 [security]
   # The hand-written API reference in content/reference.html is trusted HTML.
   allowContent = ['^text/(markdown|html)$']
@@ -14,12 +22,14 @@ enableGitInfo = true
   lastmod = ['lastmod', ':git', 'date']
 
 [params]
-  description = 'Go test suites for working with coding agents'
-  tagline = 'gotest is a test-suite framework and runner for Go. See which tests a branch changed or removed and which passed without recording an assertion.'
+  description = 'Go tests that read like specs'
+  tagline = 'Write Go suites as structs, run each in its own process and read the results as behavior reports. Review changes that leave your tests passing.'
   gaID = 'G-7WHJ67Z1J0'
   repoURL = 'https://github.com/mvrahden/go-test'
   module = 'github.com/mvrahden/go-test'
-  version = 'v1.43.0'
+  # Set by site/build.sh from the published release.
+  version = ''
+  unreleased = ''
   author = 'Menno van Rahden'
   authorURL = 'https://github.com/mvrahden'
   # The subjects of the guides page, in order: front matter topic, then the
@@ -113,6 +123,6 @@ enableGitInfo = true
 
 [[params.doors]]
   t = 'Use it in your editor'
-  d = 'VS Code has an extension; other editors run the generated functions'
-  u = 'start/#when-something-looks-wrong'
+  d = 'Run, debug and compare suites in VS Code'
+  u = 'blog/your-editor-knows-your-tests/'
   k = 'goland intellij neovim vim emacs jetbrains ide debug vscode gopls'

@@ -1,0 +1,5 @@
+{{- /* Return a line of the recording. A changed example should fail the build. */ -}}
+{{- $pattern := printf "(?m)^%s.*$" .match -}}
+{{- $line := findRE $pattern (resources.Get (printf "evidence/%s.txt" .file)).Content 1 -}}
+{{- if not $line }}{{ errorf "%s: missing recording for %q" .file .match }}{{ end -}}
+{{- return (index $line 0) -}}

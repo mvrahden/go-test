@@ -1,2 +1,10 @@
-{{ define "main" }}<main id="content" class="ref">{{ .Content }}</main>{{ end }}
+{{ define "main" }}
+{{- /* Keep the first cell intact for the name filter and ?entry= deep links. */ -}}
+{{- $body := .Content -}}
+{{- range findRE `[a-z0-9-]+` site.Params.unreleased -}}
+  {{- $row := printf `(<tr><td><code>%s(?:=[^<]*)?</code></td>(?:<td>[^\n]*?</td>)?<td>)([^\n]*?</td></tr>)` . -}}
+  {{- $body = replaceRE $row `${1}<small class="unreleased">Unreleased</small> ${2}` $body -}}
+{{- end -}}
+<main id="content" class="ref">{{ $body | safeHTML }}</main>
+{{ end }}
 {{ define "scripts" }}{{ $js := resources.Get "js/reference.js" | minify | fingerprint }}<script src="{{ $js.RelPermalink }}" defer></script>{{ end }}

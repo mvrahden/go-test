@@ -2,8 +2,8 @@ gotest: agent output on (AI_AGENT=evidence): failures only, the verdict on the l
     orders_test.go:29: Equal failed:
           expected: "cancelled"
           actual:   "canceled"
---- FAIL: TestOrdersTestSuite/TestCancel (0.00s)
---- FAIL: TestOrdersTestSuite (0.00s)
-FAIL	example.com/shop/shared/gotest/orders	0.089s
+--- FAIL: TestOrdersTestSuite/TestCancel (0.01s)
+--- FAIL: TestOrdersTestSuite (0.01s)
+FAIL	example.com/shop/shared/gotest/orders	0.127s
 gotest: FAIL exit 1 | tests: 4 passed, 1 failed, 0 skipped | packages: 3 passed, 1 failed, 0 skipped | rerun: go tool gotest --failed
 [exit 1]

@@ -1,0 +1,4 @@
+{{- /* A recording keeps the version that made it, even after another release. */ -}}
+{{- $pin := findRESubmatch `(?m)^\s*github\.com/mvrahden/go-test (v[0-9]+\.[0-9]+\.[0-9]+)$` (readFile "evidence/go.mod") 1 -}}
+{{- if not $pin }}{{ errorf "Missing stable gotest pin in evidence/go.mod" }}{{ end -}}
+{{- return (index $pin 0 1) -}}

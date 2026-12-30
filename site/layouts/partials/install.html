@@ -1,1 +1,1 @@
-{{ partial "copy.html" (printf "go get -tool %s/cmd/gotest@latest" site.Params.module) }}
+{{ partial "copy.html" (printf "go get -tool %s/cmd/gotest@%s" site.Params.module (site.Params.version | default "latest")) }}

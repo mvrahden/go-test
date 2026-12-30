@@ -1,0 +1,10 @@
+4 suites, 20 behaviors: 20 passed
+-			gotest.Equal(t, 3.00, c.cart.Total())
++			gotest.GreaterOrEqual(t, c.cart.Total(), 0.0)
+-			gotest.Equal(t, 4.50, c.cart.Total())
+gotest: PASS exit 0 | tests: 20 passed, 0 failed, 0 skipped, 0 not run, 1 vacuous | packages: 1 passed, 0 failed, 0 skipped
+gotest audit: base HEAD 81b92e8 → head 81b92e8 with uncommitted changes
+  assertions   vacuous      ./cart ShoppingCart / AddMultipleItems / when adding multiple different items / sums the total across items: 1 → 0 (run time ? → 0) (cart/suite_test.go:46)
+  changed    vacuous      ./cart ShoppingCart / AddMultipleItems / when adding multiple different items / sums the total across items (cart/suite_test.go:46)
+  changed    pass 1       ./cart ShoppingCart / AddSingleItem / when adding a single item / calculates the line total (cart/suite_test.go:32)
+gotest audit: PASS exit 0 | weakenings: 1 (assertions 1) | behaviors: 0 added, 0 removed, 0 reworded, 0 moved, 2 changed | evidence: 2 (failing 0, not run 0, vacuous 1, stale 0)

@@ -2,6 +2,7 @@
 <main id="content">
 <section class="head hub"><div class="art" aria-hidden="true"></div><div class="wrap"><h1>Guides</h1><p>New to gotest? <a href="{{ "start/" | relURL }}">Write and run your first suite in five minutes.</a></p></div></section>
 <div class="wrap">
+  {{ partial "paths.html" . }}
   {{ range .Site.Params.topics }}
   <section class="shelf" aria-labelledby="{{ .title | urlize }}">
     <h2 id="{{ .title | urlize }}">{{ .title }}</h2>

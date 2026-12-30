@@ -1,0 +1,37 @@
+{{- $go := readFile "evidence/settings/settings_test.go" -}}
+{{- $excerpt := index (findRE `(?ms)^\t\tkey, value, .*?\n\t\t\}\)\n\t\tw\.It.*?\n\t\t\}\)` $go 1) 0 | replaceRE `(?m)^\t\t` "" -}}
+{{- $broken := replace $excerpt `"a=b", value` `"a", value` -}}
+{{- $highlight := printf "hl_lines=%d" (len (split (index (split $excerpt `"a=b", value`) 0) "\n")) -}}
+{{- if eq $excerpt $broken }}{{ errorf "settings example no longer contains the value check" }}{{ end -}}
+<div class="demo" id="green">
+  <div class="bar">
+    <h2><span class="num">01</span>Split <code>query=a=b</code> at the first <code>=</code></h2>
+    <button hidden type="button" id="toggle" aria-controls="parser-source report">Break one check →</button>
+  </div>
+  <div class="work">
+    <div id="parser-source">
+      <div class="sub"><span>settings_test.go</span><a href="{{ "start/" | relURL }}#2-add-a-suite" data-quick>Full suite ↗</a></div>
+      <div data-run="pass">{{ highlight $excerpt "go" $highlight }}</div>
+      <div data-run="fail">{{ highlight $broken "go" $highlight }}</div>
+    </div>
+    <div id="report" aria-live="polite" aria-atomic="true">
+      <div class="sub"><span>go tool gotest spec ./settings</span><small>Recorded</small></div>
+      {{ range $fail := slice false true }}
+        {{ $file := cond $fail "settings-broken" "settings" }}
+        <div class="report" data-run="{{ cond $fail "fail" "pass" }}">
+          {{ range $pattern := slice "Settings — " "  Parse " "    when " "      ✓ reads the key" (cond $fail "      ✗ keeps the complete value" "      ✓ keeps the complete value") }}
+            {{ $line := partial "record-line.html" (dict "file" $file "match" $pattern) }}
+            <div class="{{ cond (in $line "✓") "ok" (cond (in $line "✗") "no" "") }}">{{ $line }}</div>
+          {{ end }}
+          {{ if $fail }}
+            {{ range slice "          settings_test.go:" "                expected:" "                actual:" }}
+              <div class="reason">{{ partial "record-line.html" (dict "file" $file "match" .) | strings.TrimSpace }}</div>
+            {{ end }}
+          {{ end }}
+        </div>
+      {{ end }}
+    </div>
+  </div>
+  <p class="hint" data-run="pass">The key is <code>query</code>. Everything after the first <code>=</code> belongs to the value.</p>
+  <p class="hint" data-run="fail">The key still passes. The second check expected <code>"a"</code> and got <code>"a=b"</code>.</p>
+</div>

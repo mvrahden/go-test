@@ -6,6 +6,6 @@
         	            	actual  : 7
         	Test:       	TestStock
 FAIL
-FAIL	example.com/shop/parallel/testify	0.004s
+FAIL	example.com/shop/parallel/testify	0.009s
 FAIL
 [exit 1]
