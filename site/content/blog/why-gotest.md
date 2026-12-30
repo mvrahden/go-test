@@ -48,4 +48,4 @@ go tool gotest ./...
 
 Measure how often setup runs and how long a second, unchanged run takes. gotest reuses builds but executes every selected suite. Check your editor workflow too. The [VS Code extension]({{< ref "/blog/your-editor-knows-your-tests" >}}) discovers suites. Other editors may see plain methods.
 
-Leaving requires writing entry points and replacing fixture orchestration. Review [the full costs](https://github.com/mvrahden/go-test#what-it-costs) before converting the next package.
+Leaving requires writing entry points and replacing fixture orchestration. Review [the full costs](https://github.com/mvrahden/go-test/blob/main/docs/getting-started.md#what-it-costs) before converting the next package.

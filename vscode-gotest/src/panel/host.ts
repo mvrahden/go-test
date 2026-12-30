@@ -119,9 +119,9 @@ export type ScenariosSource = Pick<
   | "dispose"
 >;
 
-// Where the README says how scenarios are written.
-const SCENARIOS_README =
-  "https://github.com/mvrahden/go-test#scenarios-from-openspec";
+// Guide to writing the scenarios shown in the panel.
+const SCENARIOS_GUIDE =
+  "https://github.com/mvrahden/go-test/blob/main/docs/specification.md#scenarios-from-openspec";
 
 const SCENARIO_STATUSES: readonly ScenarioStatus[] = [
   "bound",
@@ -764,7 +764,7 @@ export class PanelHost implements vscode.Disposable {
         return;
       }
       case "readme":
-        void vscode.env.openExternal(vscode.Uri.parse(SCENARIOS_README));
+        void vscode.env.openExternal(vscode.Uri.parse(SCENARIOS_GUIDE));
         return;
       case "upgrade": {
         const u = scope.folder && this.scenariosUpgrade.get(scope.folder);

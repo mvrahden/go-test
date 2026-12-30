@@ -44,4 +44,4 @@ Give an independent scenario a fresh setup. In gotest, `BeforeEach` runs for a m
 
 An accurate name can outlive its assertion. In the [cart experiment]({{< ref "/blog/review-a-passing-change" >}}), “sums the total across items” still appears after its price check disappears. Read the report for the intent and inspect the assertion for the evidence.
 
-For syntax and nesting, see [readable Go subtests]({{< ref "/blog/readable-tests-with-bdd" >}}). For projects that keep requirements in OpenSpec, [scenario verification](https://github.com/mvrahden/go-test#scenarios-from-openspec) links written clauses to those labels.
+For syntax and nesting, see [readable Go subtests]({{< ref "/blog/readable-tests-with-bdd" >}}). For projects that keep requirements in OpenSpec, [scenario verification](https://github.com/mvrahden/go-test/blob/main/docs/specification.md#scenarios-from-openspec) links written clauses to those labels.

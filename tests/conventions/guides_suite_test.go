@@ -28,12 +28,12 @@ type guide struct {
 	data []byte
 }
 
-// loadGuides reads README.md, AGENTS.md, ARCHITECTURE.md, every Markdown file
-// under docs/ and skills/, and every README.md under tests/.
+// loadGuides reads both READMEs, the project and extension guides, agent
+// instructions, architecture, skills and test documentation.
 func loadGuides(t *gotest.T) (string, []guide) {
 	root, err := filepath.Abs(filepath.Join("..", ".."))
 	gotest.NoError(t, err)
-	paths := []string{"README.md", "AGENTS.md", "ARCHITECTURE.md"}
+	paths := []string{"README.md", "vscode-gotest/README.md", "AGENTS.md", "ARCHITECTURE.md"}
 	walk := func(dir string, keep func(name string) bool) {
 		err := filepath.WalkDir(filepath.Join(root, dir), func(p string, d fs.DirEntry, err error) error {
 			if err != nil || d.IsDir() || !keep(d.Name()) {
@@ -47,6 +47,7 @@ func loadGuides(t *gotest.T) (string, []guide) {
 	}
 	isMarkdown := func(name string) bool { return strings.HasSuffix(name, ".md") }
 	walk("docs", isMarkdown)
+	walk("vscode-gotest/docs", isMarkdown)
 	walk("skills", isMarkdown)
 	walk("tests", func(name string) bool { return name == "README.md" })
 

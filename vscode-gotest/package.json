@@ -462,7 +462,7 @@
     "format": "prettier --write 'src/**/*.ts' 'test/**/*.ts' 'scripts/**/*.mjs' package.json",
     "format:check": "prettier --check 'src/**/*.ts' 'test/**/*.ts' 'scripts/**/*.mjs' package.json",
     "vscode:prepublish": "node scripts/bundle-skill.mjs && node esbuild.config.mjs",
-    "package": "vsce package"
+    "package": "vsce package --baseContentUrl https://github.com/mvrahden/go-test/blob/main/vscode-gotest --baseImagesUrl https://raw.githubusercontent.com/mvrahden/go-test/main/vscode-gotest"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",

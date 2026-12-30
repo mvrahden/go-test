@@ -797,7 +797,7 @@ A -json run, and the run spec or summary renders, SHALL open its go test -json s
 - **THEN** names no commit and no dirty flag, and exits 0
 
 ### Requirement: The agent a run is made under
-A run's agent SHALL be named by the first row of the [agent table](../../README.md#agents-gotest-recognises) whose variable the run's environment sets to the row's value, or to any non-blank value where the row names none: by the row's agent, or by the variable's value for `AI_AGENT`. `AI_AGENT` set to `0`, `false`, `no` or `off`, in any case, SHALL match no row, and the table SHALL be read on past it. A run no row matches SHALL name no agent.
+A run's agent SHALL be named by the first row of the [agent table](../../docs/coding-agents.md#agents-gotest-recognises) whose variable the run's environment sets to the row's value, or to any non-blank value where the row names none: by the row's agent, or by the variable's value for `AI_AGENT`. `AI_AGENT` set to `0`, `false`, `no` or `off`, in any case, SHALL match no row, and the table SHALL be read on past it. A run no row matches SHALL name no agent.
 
 #### Scenario: A run under an agent
 - **WHEN** a -json run is made under an agent

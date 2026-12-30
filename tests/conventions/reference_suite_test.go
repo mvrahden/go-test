@@ -22,7 +22,7 @@ import (
 )
 
 // ReferenceTestSuite holds the hand-written reference lists to the code: the
-// skill lists every assertion once with its signature, the README's tour and
+// skill lists every assertion once with its signature, the assertion guide's tour and
 // the website name every assertion, the config fields are named where they
 // are tabled, and the design spec tables every environment variable a user
 // may set. The lists keep their own groups, order and wording.
@@ -230,16 +230,16 @@ func (s *ReferenceTestSuite) TestTheSkillListsEveryAssertion(t *gotest.T) {
 
 func (s *ReferenceTestSuite) TestTheTourAndTheWebsiteNameEveryAssertion(t *gotest.T) {
 	source := assertions(t)
-	readme, site := readmeTour(t), readDoc(t, "site/content/reference.html")
-	t.When("the README and the website reference are read", func(w *gotest.T) {
-		w.It("the README's assertion tour calls every assertion", func(it *gotest.T) {
+	tour, site := assertionTour(t), readDoc(t, "site/content/reference.html")
+	t.When("the assertion guide and the website reference are read", func(w *gotest.T) {
+		w.It("the assertion guide calls every assertion", func(it *gotest.T) {
 			var missing []string
 			for _, name := range slices.Sorted(maps.Keys(source)) {
-				if !regexp.MustCompile(`gotest\.` + name + `[(\[]`).MatchString(readme) {
+				if !regexp.MustCompile(`gotest\.` + name + `[(\[]`).MatchString(tour) {
 					missing = append(missing, name)
 				}
 			}
-			gotest.Empty(it, missing, "README.md's Type-Safe Assertions tour calls no gotest.<Name> for these; add each to its group")
+			gotest.Empty(it, missing, "The Type-Safe Assertions tour calls no gotest.<Name> for these; add each to its group")
 		})
 		w.It("the website reference tables every assertion", func(it *gotest.T) {
 			var missing []string
@@ -253,10 +253,10 @@ func (s *ReferenceTestSuite) TestTheTourAndTheWebsiteNameEveryAssertion(t *gotes
 	})
 }
 
-// readmeTour is the README's "Type-Safe Assertions" section, to the next heading.
-func readmeTour(t *gotest.T) string {
-	_, tour, found := strings.Cut(readDoc(t, "README.md"), "### Type-Safe Assertions\n")
-	gotest.True(t, found, "README.md has no Type-Safe Assertions section")
+// assertionTour is the guide's "Type-Safe Assertions" section, to the next heading.
+func assertionTour(t *gotest.T) string {
+	_, tour, found := strings.Cut(readDoc(t, "docs/assertions.md"), "## Type-Safe Assertions\n")
+	gotest.True(t, found, "docs/assertions.md has no Type-Safe Assertions section")
 	if end := strings.Index(tour, "\n#"); end >= 0 {
 		tour = tour[:end]
 	}
@@ -559,8 +559,8 @@ func tableUnder(t *gotest.T, doc, heading string) []string {
 
 func (s *ReferenceTestSuite) TestTheGuidesTableEveryAgent(t *gotest.T) {
 	t.When("the guides' agent tables are compared with the variables a run reads", func(w *gotest.T) {
-		w.It("the README tables each, in the order they are read", func(it *gotest.T) {
-			gotest.Equal(it, agentRows(), tableUnder(it, readDoc(it, "README.md"), "### Agents gotest recognises"))
+		w.It("the coding agents guide tables each, in the order they are read", func(it *gotest.T) {
+			gotest.Equal(it, agentRows(), tableUnder(it, readDoc(it, "docs/coding-agents.md"), "## Agents gotest recognises"))
 		})
 		w.It("the skill's CLI reference tables each, in the order they are read", func(it *gotest.T) {
 			gotest.Equal(it, agentRows(), tableUnder(it, readDoc(it, "skills/writing-gotest-tests/reference/cli.md"), "## Agents gotest recognises"))

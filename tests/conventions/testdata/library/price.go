@@ -1,4 +1,4 @@
-// Package price is the README's library example, kept runnable so the README
+// Package price is the getting started guide's library example. The guide
 // shows a test that passes under plain go test.
 package price
 
