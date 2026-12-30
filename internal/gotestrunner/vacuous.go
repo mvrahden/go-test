@@ -131,7 +131,14 @@ func (x *assertionIndex) verdict(key assertionKey, action string) {
 // observeCounts judges the leaves a text run's process of pkg reported, as
 // readTextLeaves reads them, and returns them.
 func (x *assertionIndex) observeCounts(pkg string, data, stdout []byte) textLeaves {
-	t := readTextLeaves(data, stdout)
+	var review *textReview
+	if x.review != nil {
+		review = &textReview{pkg: pkg, capture: x.review, placer: protocol.NewPlacer(), groups: map[string]int64{}}
+	}
+	t := readTextLeaves(data, stdout, review)
+	if review != nil && (review.capture == nil || len(review.groups) != 0 || !review.complete) {
+		x.review = nil
+	}
 	for _, lc := range t.leaves {
 		x.counted = true
 		if lc.Assertions == 0 && !lc.AssertsBy && !lc.Failed {

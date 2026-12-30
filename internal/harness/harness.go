@@ -24,6 +24,9 @@ type FuzzTarget[T any] struct {
 
 // Constructors builds the values generated code hands a suite.
 type Constructors[T, B, F any] struct {
+	// Underlying lets the harness derive a cleanup context without
+	// exposing the testing handle to user code.
+	Underlying func(t T) *testing.T
 	// EachT is the T a benchmark's BeforeEach and AfterEach get.
 	EachT func(tb testing.TB) T
 	// BenchB is the B a suite's benchmark method gets.
@@ -34,6 +37,8 @@ type Constructors[T, B, F any] struct {
 	// Count counts the assertions of t, a test method, and reports them on
 	// t as it ends.
 	Count func(t *testing.T)
+	// CountSuite brackets the suite's method reports in a text run.
+	CountSuite func(t *testing.T, methods int)
 }
 
 // Registered is the Constructors[*gotest.T, *gotest.B, *gotest.F] pkg/gotest

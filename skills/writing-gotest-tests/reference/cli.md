@@ -170,7 +170,10 @@ invocation runs tests — there is NO `test` subcommand:
   cases and assertion counts. Check the evidence limits before relying on a pass.
   When supported (see `versions.md`), `--baseline=auto` is the default with
   a Git `--base` and live working tree. It searches this checkout's run
-  history without executing tests. `--baseline=off` skips discovery.
+  history without executing tests. Plain runs with complete case reports
+  work alongside `summary`, `spec` and `-json`. Use a streamed run if
+  the runtime cannot report the full case tree in text mode.
+  `--baseline=off` skips discovery.
   `--baseline=<file>` supplies a trusted compact base, optionally alongside
   one `--evidence=<stream>` for the head. An explicit `--base-evidence`
   takes precedence. Keep discovery separate from comparing source records,

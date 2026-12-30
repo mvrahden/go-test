@@ -62,6 +62,11 @@ type LeafCount struct {
 	AssertsBy  bool   `json:"AssertsBy,omitempty"`
 	Failed     bool   `json:"Failed,omitempty"`
 	Skipped    string `json:"Skipped,omitempty"`
+	// Groups bracket their children so a text run can place slash-bearing
+	// names and detect missing lines. Older runners ignore both markers.
+	Open     string `json:"Open,omitempty"`
+	Close    string `json:"Close,omitempty"`
+	Children int64  `json:"Children,omitempty"`
 }
 
 // The test attributes the runtime reports on a leaf test as it ends, which go

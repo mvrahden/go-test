@@ -50,7 +50,7 @@ func (a *auditArgs) discover(doc *gotestaudit.Document, base, head *gotestaudit.
 		}
 		r := &latest.Record
 		h = &gotestaudit.ReviewHead{Build: r.Manifest.Build}
-		h.Identity, decision.Reason = gotestrunner.ReviewRun(&r.Manifest, &r.Result, false)
+		h.Identity, decision.Reason = gotestrunner.RecordedReview(r, false)
 		if decision.Reason != "" {
 			decision.Reason = "latest head: " + decision.Reason
 		}
@@ -149,7 +149,7 @@ func localBase(dir string, history []gotestrunner.KeptRun, commit string, head *
 		if k == latest || rec.Manifest.Commit != commit || !recentReview(rec) || rec.Manifest.Dirty == nil || *rec.Manifest.Dirty {
 			continue
 		}
-		id, why := gotestrunner.ReviewRun(&rec.Manifest, &rec.Result, true)
+		id, why := gotestrunner.RecordedReview(rec, true)
 		if why == "" {
 			why = id.Mismatch(commit, head)
 		}
@@ -172,7 +172,7 @@ func localProjection(dir string, k *gotestrunner.KeptRun, id *gotestrunner.Revie
 	b, err := gotestrunner.ReadKeptReview(dir, k)
 	rec := &k.Record
 	if err != nil || b.Dirty != *rec.Manifest.Dirty || b.Identity.Mismatch(id.Commit, id) != "" ||
-		!slices.Equal(b.Suites, rec.Result.Suites) || b.Passed != rec.Result.Behaviors.Passed || len(b.Cases) != rec.Result.Tests.Passed+rec.Result.Tests.Skipped {
+		!b.MatchesResult(&rec.Result) {
 		return nil, "missing or invalid local baseline"
 	}
 	return b, ""

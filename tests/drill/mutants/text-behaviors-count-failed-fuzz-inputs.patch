@@ -12,7 +12,7 @@ Clause: when a text and a -json run of a test beside two fuzz targets end, one r
  	"unicode/utf8"
 @@ -92,7 +91,6 @@
  // failure its stdout names and no line marks is the leaf's last run.
- func readTextLeaves(data, stdout []byte) textLeaves {
+ func readTextLeaves(data, stdout []byte, review *textReview) textLeaves {
  	t := textLeaves{failed: textFailedNames(stdout)}
 -	maps.DeleteFunc(t.failed, func(name string, _ int) bool { return inFuzz(name) })
  	for line := range bytes.Lines(data) {

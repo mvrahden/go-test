@@ -136,3 +136,73 @@ func (*ReviewBaselineTestSuite) TestRetention(t *gotest.T) {
 	}
 	gotest.Equal(t, []string{"1.baseline", "2.baseline", "3.baseline", "4.baseline"}, paths)
 }
+
+func (*ReviewBaselineTestSuite) TestTextHistory(t *gotest.T) {
+	m, r := reviewInputs()
+	r.Tests = nil
+	r.Behaviors = &protocol.Tally{Passed: 2, Skipped: 1}
+	rec := &protocol.RunRecord{Manifest: *m, Result: *r}
+	_, why := gotestrunner.RecordedReview(rec, false)
+	gotest.Contains(t, why, "summary")
+
+	n := 1
+	cases := []gotestrunner.ReviewCase{
+		{Package: "z", Test: "TestOne"},
+		{Package: "z", Test: "TestOne/TestMethod", Assertions: &n},
+		{Package: "a", Test: "TestOne", Assertions: &n},
+		{Package: "a", Test: "TestTwo", Skipped: true},
+	}
+	data, err := gotestrunner.EncodeReview(rec, cases)
+	gotest.NoError(t, err)
+	digest := sha256.Sum256(data)
+	rec.ReviewDigest = hex.EncodeToString(digest[:])
+	_, why = gotestrunner.RecordedReview(rec, true)
+	gotest.Empty(t, why)
+	_, why = gotestrunner.ReviewRun(m, r, true)
+	gotest.NotEmpty(t, why, "a stream still needs its own test tally")
+
+	for _, tally := range []protocol.Tally{{Passed: 1, Skipped: 1}, {Passed: 2}} {
+		rec.Result.Behaviors = &tally
+		_, err = gotestrunner.EncodeReview(rec, cases)
+		gotest.Error(t, err)
+	}
+}
+
+func (*ReviewBaselineTestSuite) TestTextReports(t *gotest.T) {
+	const complete = `{"Open":"TestS"}
+{"Open":"TestS/TestM"}
+{"Open":"TestS/TestP"}
+{"Test":"TestS/TestM/a/b","Assertions":2}
+{"Test":"TestS/TestP/zero","Assertions":0}
+{"Skipped":"TestS/TestM/a/b#01"}
+{"Close":"TestS/TestM","Children":2}
+{"Close":"TestS/TestP","Children":1}
+{"Close":"TestS","Children":2}
+`
+	t.It("keeps the labels and counts of interleaved methods and distinguishes skips from zero assertions", func(it *gotest.T) {
+		rows := gotestrunner.ExportTextReview(complete)
+		gotest.Len(it, rows, 6)
+		gotest.Zero(it, rows[1].Assertions)
+		gotest.Equal(it, &protocol.Stamp{Subtest: "a/b"}, rows[3].Stamp)
+		gotest.Equal(it, 2, *rows[3].Assertions)
+		gotest.Zero(it, *rows[4].Assertions)
+		gotest.True(it, rows[5].Skipped)
+		gotest.Zero(it, rows[5].Assertions)
+		gotest.Equal(it, &protocol.Stamp{Subtest: "a/b#01", Repeat: 1}, rows[5].Stamp)
+	})
+	t.It("discards the whole comparison if any process has an unreliable report", func(it *gotest.T) {
+		for _, bad := range []string{
+			"", "{\n", `{"Test":"TestS/TestM","Assertions":2}` + "\n",
+			strings.TrimSuffix(complete, "\n"),
+			strings.Replace(complete, `"Children":2`, `"Children":3`, 1),
+			strings.Replace(complete, `"Assertions":2`, `"Failed":true`, 1),
+			strings.Replace(complete, `"Assertions":2`, `"Assertions":-1`, 1),
+			strings.Replace(complete, `"Open":"TestS/TestM"`, `"Open":"TestQ/TestM"`, 1),
+			strings.Replace(complete, `"Open":"TestS/TestM"`, `"Close":"TestS/TestM"`, 1),
+			strings.Replace(complete, `"Open":"TestS/TestM"`, `"Open":"TestS/TestM","Test":"TestM"`, 1),
+			complete + "{}\n",
+		} {
+			gotest.Empty(it, gotestrunner.ExportTextReview(complete, bad), "%q", bad)
+		}
+	})
+}

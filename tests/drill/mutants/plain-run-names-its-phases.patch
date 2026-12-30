@@ -4,7 +4,7 @@ Clause: when the package is run without --debug → stderr names no phases
 +++ b/cmd/gotest/exec.go
 @@ -27,7 +27,7 @@
  // caller to print last.
- func execRun(cfg ExecConfig) (exit int, judged *gotestrunner.PipelineResult, plan *runPlan, phases string) { //nolint:gocritic // hugeParam: stable API
+ func execRun(cfg *ExecConfig, pending <-chan *protocol.Manifest) (exit int, judged *gotestrunner.PipelineResult, plan *runPlan, phases string) {
  	clock := phaseClock{start: time.Now()}
 -	if cfg.Debug {
 +	if true {

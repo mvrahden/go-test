@@ -39,6 +39,13 @@ type T struct {
 // the generator rejects a hook that calls T() in such a suite. It is also nil
 // inside Eventually and Consistently.
 func (t *T) T() *testing.T {
+	if countsFile != nil {
+		if c := t.census(); c != nil {
+			// A group that also hands out its testing.T may have raw
+			// subtests mixed in with the children gotest can count.
+			c.exposed.Store(true)
+		}
+	}
 	return t.t
 }
 

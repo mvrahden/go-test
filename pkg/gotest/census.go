@@ -16,10 +16,11 @@ import (
 // census counts the assertions one test makes. A test that opens a subtest
 // is no leaf, and its count is not reported.
 type census struct {
-	n      atomic.Int64
-	nested atomic.Bool
-	void   atomic.Bool            // the test's body panicked: no count
-	by     atomic.Pointer[string] // the reason AssertsBy declared
+	n        atomic.Int64
+	children atomic.Int64
+	exposed  atomic.Bool
+	void     atomic.Bool            // the test's body panicked: no count
+	by       atomic.Pointer[string] // the reason AssertsBy declared
 }
 
 var (
@@ -42,11 +43,17 @@ func openCensus(tt *testing.T, by *string) *census {
 	tt.Cleanup(func() {
 		censuses.Delete(tt)
 		openCensuses.Add(-1)
-		if c.nested.Load() || c.void.Load() {
+		if children := c.children.Load(); children > 0 {
+			if !c.exposed.Load() {
+				closeGroup(tt, children)
+			}
+			return
+		}
+		if c.void.Load() {
 			return
 		}
 		if tt.Skipped() {
-			writeLine(tt, protocol.LeafCount{Skipped: tt.Name()})
+			writeLine(tt, &protocol.LeafCount{Skipped: tt.Name()})
 			return
 		}
 		by, n := c.by.Load(), c.n.Load()
@@ -104,19 +111,38 @@ func ranSubtests(tt *testing.T) bool {
 
 // writeCount appends tt's count to countsFile.
 func writeCount(tt *testing.T, n int64, by bool) {
-	writeLine(tt, protocol.LeafCount{Test: tt.Name(), Assertions: n, AssertsBy: by, Failed: tt.Failed()})
+	writeLine(tt, &protocol.LeafCount{Test: tt.Name(), Assertions: n, AssertsBy: by, Failed: tt.Failed()})
 }
 
 // writeLine appends lc, tt's line, to countsFile, written whole; a test that
 // ran subtests is no leaf, and a failed write leaves the line unread.
-func writeLine(tt *testing.T, lc protocol.LeafCount) {
+func writeLine(tt *testing.T, lc *protocol.LeafCount) {
 	if countsFile == nil || ranSubtests(tt) {
 		return
 	}
+	appendCount(lc)
+}
+
+func appendCount(lc *protocol.LeafCount) {
 	line, _ := json.Marshal(lc)
 	countsMu.Lock()
 	defer countsMu.Unlock()
 	_, _ = countsFile.Write(append(line, '\n'))
+}
+
+// countSuite closes after parallel methods have finished. A missed method,
+// a missing leaf count or a truncated file leaves an incomplete tree.
+func countSuite(t *testing.T, methods int) {
+	if countsFile != nil {
+		appendCount(&protocol.LeafCount{Open: t.Name()})
+		t.Cleanup(func() { closeGroup(t, int64(methods)) })
+	}
+}
+
+func closeGroup(t *testing.T, children int64) {
+	if countsFile != nil && !t.Skipped() && !t.Failed() {
+		appendCount(&protocol.LeafCount{Close: t.Name(), Children: children})
+	}
 }
 
 // voidCount keeps tt, a test whose body panicked, from reporting a count.
@@ -163,8 +189,8 @@ func countAssertion(t testingT) {
 
 // opens marks t's test as one that opens subtests: no leaf.
 func (t *T) opens() {
-	if c := t.census(); c != nil {
-		c.nested.Store(true)
+	if c := t.census(); c != nil && c.children.Add(1) == 1 && countsFile != nil {
+		appendCount(&protocol.LeafCount{Open: t.Name()})
 	}
 }
 
