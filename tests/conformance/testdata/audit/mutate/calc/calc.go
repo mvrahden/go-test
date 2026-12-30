@@ -18,11 +18,16 @@ func Discount(total int) int {
 }
 
 // Sum adds n, n-1, …, 1.
-func Sum(n int) int {
+func Sum(n int, done <-chan struct{}) int {
 	s := 0
 	for i := n; i > 0; { //gotest:mutate-ignore at i == 0 the loop adds nothing
 		s += i
 		i--
+		select {
+		case <-done:
+			return s
+		default:
+		}
 	}
 	return s
 }

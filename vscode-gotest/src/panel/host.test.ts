@@ -64,7 +64,7 @@ vi.mock("../cli.js", () => ({
   offerCliUpgrade: cli.offerCliUpgrade,
   pinnedBelow: cli.pinnedBelow,
   cliPackagePath: () => "github.com/mvrahden/go-test/cmd/gotest",
-  SCENARIOS_CLI_VERSION: "v1.43.0",
+  SCENARIOS_CLI_VERSION: "v1.45.0",
   stripGoRunExitEcho: (s: string) => s,
 }));
 
@@ -904,10 +904,10 @@ describe("the panel's Scenarios tab", () => {
     cli.pinnedBelow.mockResolvedValue(offer);
     const { fake, model } = await open({ kind: "older", version: "v1.42.0" });
     await vi.advanceTimersByTimeAsync(COALESCE_MS);
-    expect(cli.pinnedBelow).toHaveBeenCalledWith("/ws", "v1.43.0", channel);
+    expect(cli.pinnedBelow).toHaveBeenCalledWith("/ws", "v1.45.0", channel);
     expect(model().empty!.text).toContain("This folder's CLI is v1.42.0.");
     expect(model().empty!.text).toContain(
-      "Run: go get -tool github.com/mvrahden/go-test/cmd/gotest@v1.43.0",
+      "Run: go get -tool github.com/mvrahden/go-test/cmd/gotest@v1.45.0",
     );
     expect(model().empty!.action).toEqual({
       act: "upgrade",

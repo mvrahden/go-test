@@ -12,6 +12,7 @@ vi.mock("vscode", () => ({
 }));
 
 import {
+  AUDIT_CLI_VERSION,
   compareVersions,
   escapeRegExp,
   formatCliCommand,
@@ -20,6 +21,7 @@ import {
   marksInterruptedOf,
   MIN_CLI_VERSION,
   parseCliCapabilities,
+  RUNS_CLI_VERSION,
   SCENARIOS_CLI_VERSION,
   scenariosSupportOf,
 } from "./cli.js";
@@ -27,8 +29,14 @@ import {
 // Every other test reads the floor from cli.ts; this one pins its value, so
 // raising it is a deliberate edit here too.
 describe("MIN_CLI_VERSION", () => {
-  it("is v1.43.0", () => {
-    expect(MIN_CLI_VERSION).toBe("v1.43.0");
+  it("is v1.45.0", () => {
+    expect(MIN_CLI_VERSION).toBe("v1.45.0");
+  });
+
+  it("recommends a supported CLI in every upgrade prompt", () => {
+    expect(AUDIT_CLI_VERSION).toBe(MIN_CLI_VERSION);
+    expect(RUNS_CLI_VERSION).toBe(MIN_CLI_VERSION);
+    expect(SCENARIOS_CLI_VERSION).toBe(MIN_CLI_VERSION);
   });
 });
 
@@ -249,9 +257,5 @@ describe("scenariosSupportOf", () => {
       ),
     ).toBe("none");
     expect(scenariosSupportOf(undefined)).toBe("none");
-  });
-
-  it("names the release that brings schema 2 for the upgrade advice", () => {
-    expect(SCENARIOS_CLI_VERSION).toBe("v1.43.0");
   });
 });

@@ -14,7 +14,7 @@ code --install-extension mvrahden.gotest
 
 [Marketplace](https://marketplace.visualstudio.com/items?itemName=mvrahden.gotest) · [Open VSX](https://open-vsx.org/extension/mvrahden/gotest) · [First Go suite](https://mvrahden.github.io/go-test/start/)
 
-Use VS Code 1.123+, Go 1.26+ and [gotest CLI v1.43.0 or newer](docs/reference.md#requirements). Install [Delve](https://github.com/go-delve/delve) for debugging.
+Use VS Code 1.123+, Go 1.26+ and [gotest CLI v1.45.0 or newer](docs/reference.md#requirements). Install [Delve](https://github.com/go-delve/delve) for debugging.
 
 ## Find the missing case
 

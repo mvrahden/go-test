@@ -45,7 +45,7 @@ import { EvidenceSelection } from "../../src/evidence.js";
 import { PanelHost } from "../../src/panel/host.js";
 import { buildRunsTab } from "../../src/runsView.js";
 import { shownHtml } from "./shownPanel.js";
-import { clearBinaryCache } from "../../src/cli.js";
+import { clearBinaryCache, MIN_CLI_VERSION } from "../../src/cli.js";
 import type { Memento } from "../../src/acceptance.js";
 import { createRecordingChannel } from "./vscodeStub.js";
 import { FakeTestRun } from "./vscodeTestApi.js";
@@ -162,8 +162,8 @@ beforeAll(async () => {
     { cwd: repoRoot, encoding: "utf-8" },
   );
   expect(built.status, `go build failed: ${built.stderr}`).toBe(0);
-  currentCli = wrapper("gotest-current", "v1.43.0", real, true);
-  oldCli = wrapper("gotest-old", "v1.43.0", real, false);
+  currentCli = wrapper("gotest-current", MIN_CLI_VERSION, real, true);
+  oldCli = wrapper("gotest-old", MIN_CLI_VERSION, real, false);
 
   mod = path.join(tmp, "mod");
   cpSync(path.join(audit, "head"), mod, { recursive: true });
@@ -359,7 +359,7 @@ describe.skipIf(sh)("run records", () => {
       const { s } = runsScope();
       await s.refresh(mod);
       const v = s.view();
-      expect(v.state).toMatchObject({ kind: "oldCli", floor: "v1.42.0" });
+      expect(v.state).toMatchObject({ kind: "oldCli", floor: MIN_CLI_VERSION });
 
       const panel = new PanelHost(
         createRecordingChannel().channel as never,
