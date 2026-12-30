@@ -44,7 +44,9 @@ go get -tool github.com/mvrahden/go-test/cmd/gotest@latest
 
 For an existing module, check its pin with `go list -m github.com/mvrahden/go-test`. Use that version in place of `@latest` when adding the tool. A global CLI can drift from your runtime.
 
-Review [release notes](https://github.com/mvrahden/go-test/releases) and [version differences](../skills/writing-gotest-tests/reference/versions.md) before upgrading. Minor releases can introduce stricter checks or change reported counts. For example, v1.43 counts behaviors in the summary and requires a runtime of at least v1.43.0. Check scripts that consume results as well as tests.
+The v1.45 CLI requires the gotest runtime at v1.45.0 or newer. The v1.45 VS Code extension requires the same CLI minimum. To upgrade the CLI and runtime together, run `go get -tool github.com/mvrahden/go-test/cmd/gotest@v1.45.0`.
+
+Review [release notes](https://github.com/mvrahden/go-test/releases) and [version differences](../skills/writing-gotest-tests/reference/versions.md) before upgrading. Minor releases can introduce stricter checks or change reported counts. Check scripts that consume results as well as tests.
 
 `@latest` can raise your module's Go version. Check a candidate with `go list -m -f '{{.GoVersion}}' github.com/mvrahden/go-test@<version>`. Try the upgrade on a branch, run both commands below and review the module diff before merging. See [runtime compatibility](../specs/lifecycle/spec.md#requirement-a-suite-under-a-cli-older-than-its-runtime) if versions disagree.
 

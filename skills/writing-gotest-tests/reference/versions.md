@@ -1091,15 +1091,26 @@ What v1.43 changes:
    Below v1.44, `--base-evidence` can supply assertion counts for source
    findings but cannot show these runtime comparisons.
 
-## Automatic review baselines after v1.44
+## v1.45
 
-Check the CLI pinned in the consumer module. The skill and the CLI can
-come from different revisions. v1.44 supports the two saved streams above.
+**The v1.45 CLI requires gotest v1.45.0 or newer in `go.mod`.** The
+v1.45 VS Code extension requires the same CLI minimum. To upgrade both the
+tool and runtime together, run
+`go get -tool github.com/mvrahden/go-test/cmd/gotest@v1.45.0`.
+After upgrading, collect fresh runs on both revisions with the same tool
+and flags. Keep the project's pin when reviewing existing evidence.
 
-- If `go tool gotest help summary` lists `--save-baseline`, a live
-  summary can [export a compact file](https://github.com/mvrahden/go-test/blob/main/specs/audit/spec.md#requirement-retaining-review-baselines).
-  `go tool gotest version --json` reports its format in `schemas.reviewBaseline`.
-- Check `go tool gotest help audit` separately for `--baseline` before
-  relying on [automatic selection](https://github.com/mvrahden/go-test/blob/main/specs/audit/spec.md#requirement-automatic-baseline-selection)
-  or passing a file. If absent, omit the flag and use saved streams when
-  available. Keep the project's pin when reviewing existing evidence.
+1. **Audit looks for a matching base run.** After a plain run, try
+   `go tool gotest audit --base=origin/main ./...`. Check the selected
+   commit and any evidence limits before drawing conclusions. Use
+   `--baseline=off` to skip [automatic selection](https://github.com/mvrahden/go-test/blob/main/specs/audit/spec.md#requirement-automatic-baseline-selection).
+   On v1.44, compare the two saved streams described above.
+2. **A live summary can [export a compact baseline](https://github.com/mvrahden/go-test/blob/main/specs/audit/spec.md#requirement-retaining-review-baselines).**
+   Check for `--save-baseline` in `go tool gotest help summary` and
+   `--baseline` in `go tool gotest help audit` if the skill and CLI
+   come from different revisions. `go tool gotest version --json`
+   reports the file format in `schemas.reviewBaseline`.
+3. **The Action and VS Code can select baselines.** For pull requests,
+   opt in with [`audit-baseline`](https://github.com/mvrahden/go-test/blob/main/docs/github-action.md#comparing-runs).
+   In VS Code, check the base in **Change** or use **Choose base run…**
+   to supply a trusted file for that folder.

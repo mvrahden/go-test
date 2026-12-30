@@ -47,7 +47,7 @@ import { ChangeScope, STOPPED_NOTICE } from "../../src/changeScope.js";
 import { buildChangeTab } from "../../src/changeView.js";
 import { PanelHost } from "../../src/panel/host.js";
 import { shownHtml } from "./shownPanel.js";
-import { clearBinaryCache } from "../../src/cli.js";
+import { clearBinaryCache, MIN_CLI_VERSION } from "../../src/cli.js";
 import type { Memento } from "../../src/acceptance.js";
 import { createRecordingChannel } from "./vscodeStub.js";
 import { setChildObserver } from "../../src/managedChild.js";
@@ -154,10 +154,13 @@ beforeAll(() => {
     { cwd: repoRoot, encoding: "utf-8" },
   );
   expect(built.status, `go build failed: ${built.stderr}`).toBe(0);
-  currentCli = wrapper("gotest-current", "v1.43.0", real, "real");
-  oldCli = wrapper("gotest-old", "v1.43.0", real);
+  currentCli = wrapper("gotest-current", MIN_CLI_VERSION, real, "real");
+  oldCli = wrapper("gotest-old", MIN_CLI_VERSION, real);
   // A build between releases of a tree that has audit.
-  const pre = "v1.43.1-0.20261214120000-abcdef123456";
+  const pre = MIN_CLI_VERSION.replace(
+    /\.0$/,
+    ".1-0.20261230120000-abcdef123456",
+  );
   preCli = wrapper(
     "gotest-pre",
     pre,
@@ -488,8 +491,8 @@ describe.skipIf(sh)("the Change scope", () => {
     const v = s.view();
     expect(v.state).toMatchObject({
       kind: "oldCli",
-      version: "v1.43.0",
-      floor: "v1.42.0",
+      version: MIN_CLI_VERSION,
+      floor: MIN_CLI_VERSION,
       canUpgrade: false,
     });
     expect(rec.errors).toEqual([]);
@@ -738,6 +741,9 @@ func (*RowsTestSuite) TestRows(t *gotest.T) {
     state.cliPath = oldCli;
     const { s } = scope(checkout);
     const md = await s.auditMarkdown(checkout, {});
-    expect(md).toMatch(/has no audit command; it needs v1\.42\.0/);
+    expect(md).toContain(`has no audit command; it needs ${MIN_CLI_VERSION}`);
+    expect(md).toContain(
+      `go get -tool github.com/mvrahden/go-test/cmd/gotest@${MIN_CLI_VERSION}`,
+    );
   });
 });

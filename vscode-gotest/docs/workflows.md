@@ -124,7 +124,7 @@ The audit of a change: what the working tree did to the tests against a base, as
 - **Changed lines no test ran** — with a coverage profile in use, how many of the changed production lines no test executed, then per file its line ranges, each opening the file at those lines, and **Open**; a row counts the changed files the run did not cover (their packages did not run in it) and offers **Test this change**. Without a profile the section says so in one line, with the same offer. A run from this editor keeps its profile beside its events file in the extension's storage (`<run>.cover.out`) while `gotest.coverOnRun` is on, and loses it with that file: the newest 50, none older than 30 days. Per-file percentages and gutters stay in VS Code's Test Coverage view
 - **Information, not compared, notes** — the document's other lists, when it has them
 - **Test this change** — `gotest audit --run`: the CLI runs the packages of the changed behaviors, with coverage of the changed production packages, and takes that run as evidence. **Stop** sends the stop to the CLI's standard input, the run's fixtures are torn down, and the document it still writes shows the run as stopped. **Compare again, without a test run** (More actions) is the fast audit
-- **An older CLI** — before it audits, the tab asks the folder's CLI what it can do (`gotest version --json`); one without `audit` gets the `go get` that upgrades to v1.42.0, with **Upgrade** when `go.mod` pins the CLI; one that writes a newer schema asks for a newer extension
+- **An older CLI** — before it audits, the tab asks the folder's CLI what it can do (`gotest version --json`); one without `audit` gets the `go get` that upgrades to v1.45.0, with **Upgrade** when `go.mod` pins the CLI; one that writes a newer schema asks for a newer extension
 
 ### Scenarios
 
@@ -143,7 +143,7 @@ The scenarios a repository writes in `specs/` or `openspec/specs/`, bound to its
 - **Show in Now** — on a clause, a scenario's row or a card, reveals the behavior's row in the Now tab, as **Go Test: Show in Panel** does, through the Test Explorer item discovery holds at that line; a place discovery does not know opens the file at the line instead
 - **Run scenario tests** — runs the packages that hold a bound behavior, the way **Run all tests** runs, so the verdicts land in Now and Scenarios alike. While a run is on its way the tab shows it, with **Stop**, as the Runs tab does, and the button stays off until it ends. It is also off while nothing is bound
 - **When it asks again** — after a run ends, whoever made it, and once a burst of edits to Go files, `go.mod`, testdata, a `spec.md` or `.gotest.yml` settles, while the panel is on show; never while a run from this editor is in progress. **Refresh** under More actions asks at once. A folder without spec files says so with a link to how scenarios are written, and is asked again only when a `spec.md` or `.gotest.yml` changes
-- **An older CLI** — one without `scenarios`, or whose document cannot mark a scenario stale, gets the `go get` that upgrades to v1.43.0, with **Upgrade** when `go.mod` pins the CLI; one that writes a newer schema asks for a newer extension
+- **An older CLI** — one without `scenarios`, or whose document cannot mark a scenario stale, gets the `go get` that upgrades to v1.45.0, with **Upgrade** when `go.mod` pins the CLI; one that writes a newer schema asks for a newer extension
 - The opened capabilities, the filters and the scroll are kept across a reload
 
 ### Runs

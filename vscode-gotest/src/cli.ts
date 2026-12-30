@@ -22,6 +22,8 @@ export { resolveGoBinary } from "./goBinary.js";
 
 const execFileAsync = promisify(execFile);
 const DEFAULT_MODULE_PATH = "github.com/mvrahden/go-test/cmd/gotest";
+// v1.45.0 adds automatic baseline discovery and the runtime case reports
+// it uses for plain runs. Keep the extension and the runtime on that floor.
 // v1.43.0 is the release whose runtime names each skipped test, which a
 // text run's behavior count reads, and whose CLI counts behaviors and keeps
 // a run's stream, so the CLI's runtime floor moved there and this floor
@@ -47,24 +49,14 @@ const DEFAULT_MODULE_PATH = "github.com/mvrahden/go-test/cmd/gotest";
 // that older versions do not have. Never below the CLI's
 // gotestgen.MinRuntimeVersion (a Go test guards the order): a CLI the
 // extension accepts must enforce a runtime floor no newer than itself.
-export const MIN_CLI_VERSION = "v1.43.0";
+export const MIN_CLI_VERSION = "v1.45.0";
 
-// The Change scope reads `gotest audit`, which v1.42.0 brings. Whether a
-// CLI has it is asked of the CLI (`version --json`); this is the version
-// the upgrade advice names. The extension's floor is the same release, so a
-// released CLI always has it.
-export const AUDIT_CLI_VERSION = "v1.42.0";
-
-// Run records (`gotest runs`), --changed and spec's --check-fresh come with
-// the same release; a CLI that lists `runs` among its commands has all three.
-export const RUNS_CLI_VERSION = "v1.42.0";
+// A capability probe determines whether a command is available. Each
+// upgrade prompt must recommend a version discovery will accept.
+export const AUDIT_CLI_VERSION = MIN_CLI_VERSION;
+export const RUNS_CLI_VERSION = MIN_CLI_VERSION;
+export const SCENARIOS_CLI_VERSION = MIN_CLI_VERSION;
 export const RUNS_COMMAND = "runs";
-
-// The Scenarios tab reads schema 2 of `gotest scenarios --format=json`, the
-// one that can mark a scenario stale; this is the release the upgrade advice
-// names. Whether a CLI writes it is asked of the CLI. The extension's floor
-// is the same release, so a released CLI always writes it.
-export const SCENARIOS_CLI_VERSION = "v1.43.0";
 export const SCENARIOS_COMMAND = "scenarios";
 
 // The stream schema from which a package verdict an interrupt cut off
@@ -224,8 +216,7 @@ export async function buildCliCommand(
       suggestToolDirective(effectiveDir, modulePath, pinned, log);
       return { bin: goBin, args: ["run", qualified, ...subcommandArgs] };
     }
-    // Below the floor a newer CLI would generate code the pinned runtime
-    // cannot compile, so refuse rather than substitute one.
+    // A newer CLI would refuse the pinned runtime.
     log?.warn(`[cli] go.mod pins ${pin}, requires >= ${MIN_CLI_VERSION}`);
     const err = new CliBelowFloorError(
       pin,

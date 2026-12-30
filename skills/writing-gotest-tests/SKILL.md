@@ -38,8 +38,8 @@ without go-test yet, `go.work`, vendoring). A `FAIL:` refusal about a
 drifted binary is never a fault in the tests: switch to `go tool gotest`;
 never upgrade just to silence it.
 
-This skill describes **v1.44**, the newest release. For automatic review
-baselines, check the pinned tool's help as described in `reference/versions.md`.
+This skill describes **v1.45**. For automatic review baselines, check the
+pinned tool's help as described in `reference/versions.md`.
 A rule tagged with a later version waits for that release. If you could
 not upgrade, read `reference/versions.md` first. It lists what each
 older release lacks or does differently, including rules below that fail

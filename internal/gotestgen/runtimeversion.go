@@ -8,18 +8,17 @@ import (
 	"golang.org/x/tools/go/packages"
 )
 
-// MinRuntimeVersion is the oldest gotest runtime generated code compiles
-// against; bump it when the renderer uses a newer runtime symbol or the
-// runner a newer protocol (v1.38.0: the stop travels on the control
-// channel; v1.39.0: the shared fixture program and the benchmark and fuzz
-// constructors live in the runtime; v1.42.0: the runtime counts each
-// test's assertions and reports what a suite process ran, which CI mode's
-// gate and the text run's census read; v1.43.0: the runtime names each
-// skipped test, which a text run's behavior count reads), and never leave
-// it on a retracted release (v1.34.0 is one). The extension's
-// MIN_CLI_VERSION is a separate, CLI-side floor that must never fall below
-// it (a test guards the order).
-const MinRuntimeVersion = "v1.43.0"
+// MinRuntimeVersion is the oldest gotest runtime the CLI supports.
+// Raise it when the renderer needs a new runtime symbol or the runner needs
+// a new protocol. Never leave it on a retracted release. The extension's
+// MIN_CLI_VERSION must be at least this high (a test guards the order).
+//
+//   - v1.38.0 sends stops on the control channel.
+//   - v1.39.0 adds the shared fixture program and benchmark and fuzz constructors.
+//   - v1.42.0 reports assertion counts and what each suite process ran.
+//   - v1.43.0 names skipped tests for the text run's behavior count.
+//   - v1.45.0 reports the case tree for automatic baselines from plain runs.
+const MinRuntimeVersion = "v1.45.0"
 
 // CheckRuntimeVersion refuses to generate against a runtime older than
 // MinRuntimeVersion. Replaced and main modules have no version to check.

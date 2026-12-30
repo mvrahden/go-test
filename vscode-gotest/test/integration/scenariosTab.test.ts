@@ -34,7 +34,7 @@ import { spawnTestProcess } from "../../src/runnerUtils.js";
 import { SpecStore, coverOf } from "../../src/specStore.js";
 import { ScenariosScope } from "../../src/scenariosScope.js";
 import type { ScenariosDocument } from "../../src/scenariosModel.js";
-import { clearBinaryCache } from "../../src/cli.js";
+import { clearBinaryCache, MIN_CLI_VERSION } from "../../src/cli.js";
 import { createRecordingChannel } from "./vscodeStub.js";
 
 const extensionDir = path.resolve(__dirname, "..", "..");
@@ -179,7 +179,7 @@ beforeAll(() => {
     wrapper,
     [
       "#!/bin/sh",
-      `if [ "$1" = "version" ] && [ "$2" != "--json" ]; then echo "gotest v1.43.0 integration"; exit 0; fi`,
+      `if [ "$1" = "version" ] && [ "$2" != "--json" ]; then echo "gotest ${MIN_CLI_VERSION} integration"; exit 0; fi`,
       `exec ${bin} "$@"`,
       "",
     ].join("\n"),
