@@ -5,17 +5,11 @@ lead: "Write one suite, run it, then break it on purpose. You need Go 1.26 or ne
 page: start
 ---
 
-Working in a module that already has tests? From the module root, run only the `go get` command in step 1, then continue with step 2. Read [add it to your own module](#add-it-to-your-own-module) before you commit.
-
 <a id="1-create-a-module"></a><a id="try-it-without-changing-your-project"></a>
 
 ## 1. Add the tool
 
-```sh
-mkdir gotest-demo && cd gotest-demo
-go mod init example.com/gotest-demo
-go get -tool github.com/mvrahden/go-test/cmd/gotest@latest
-```
+{{< module-choice >}}
 
 This pins gotest in `go.mod`, so everybody who checks out the module runs the same version. There is no global binary to install.
 
@@ -53,13 +47,7 @@ Put the `"a=b"` back. That is the whole loop. [Build a suite with setup and fres
 
 ## Add it to your own module
 
-```sh
-go get -tool github.com/mvrahden/go-test/cmd/gotest@latest
-go mod tidy
-git diff go.mod
-```
-
-Look at the diff before you commit. The command adds indirect requirements and can raise the `go` line of your module. If the module already requires gotest, name that version instead of `@latest`.
+Before you commit, check the module changes in step 1.
 
 From now on there are two commands. A suite needs a harness before `go test` can see it, and `go tool gotest` generates that for each run:
 

@@ -18,9 +18,12 @@
     {{- $id := index (findRESubmatch `id="([^"]+)"` . 1) 0 1 -}}
     {{- $head := index (findRESubmatch `<h2>(.*?)</h2>` . 1) 0 1 | htmlUnescape -}}
     {{- $list = $list | append (dict "t" $head "d" "Reference" "u" (printf "%s#%s" $ref.RelPermalink $id) "w" 2) -}}
-    {{- range findRESubmatch `(?s)<tr><td>(.*?)</td><td>(.*?)</td>` . -}}
+    {{- range findRESubmatch `(?s)<tr><td>(.*?)</td><td>(.*?)</td>(?:<td>(.*?)</td>)?</tr>` . -}}
       {{- $t := index . 1 | plainify | htmlUnescape | strings.TrimSpace -}}
-      {{- $list = $list | append (dict "t" $t "d" (index . 2 | plainify | htmlUnescape | truncate 130 | htmlUnescape | htmlUnescape) "u" (printf "%s?entry=%s#%s" $ref.RelPermalink (urlquery $t) $id) "k" $head "w" 1) -}}
+      {{- /* Action inputs put the default in the second cell and the description last. */ -}}
+      {{- $description := default (index . 2) (index . 3) -}}
+      {{- $pending := and (in (slice "cli" "ci-integration") $id) (in (findRE `[a-z0-9-]+` site.Params.unreleased) (index (split $t "=") 0)) -}}
+      {{- $list = $list | append (dict "t" $t "pending" $pending "d" ($description | plainify | htmlUnescape | truncate 130 | htmlUnescape | htmlUnescape) "u" (printf "%s?entry=%s#%s" $ref.RelPermalink (urlquery $t) $id) "k" $head "w" 1) -}}
     {{- end -}}
   {{- end -}}
 {{- end -}}

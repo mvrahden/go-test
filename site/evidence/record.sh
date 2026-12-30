@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Records the outputs the website shows, into site/assets/evidence/. Every
 # command runs for real, against the gotest version go.mod pins. Timings and
-# the scratch path vary between runs; nothing else is edited.
+# the scratch path vary between runs; the cart recording keeps the diff and audit excerpts.
 set -uo pipefail
 cd "$(dirname "$0")" || exit
 here=$PWD out=$PWD/../assets/evidence
@@ -70,6 +70,20 @@ record survived-run go tool gotest -cover ./shipping
 record survived-audit go tool gotest audit --base=HEAD --mutate ./shipping
 git checkout -q .
 record migrate go tool gotest migrate --dry-run ./migrate
+
+# The repository's cart example is a larger suite than the two-check cart
+# in this module. Record it with the CLI from the same release as the demos.
+tag=$(go list -m -f '{{.Version}}' github.com/mvrahden/go-test) || exit 1
+git -C "$here" clone --quiet --local --branch "$tag" --single-branch -c advice.detachedHead=false ../.. "$work/release" || exit 1
+git -C "$work/release" switch -qc demo || exit 1
+(cd "$work/release" && unset GOWORK && sh examples/cart/review.sh) >"$work/cart.log" 2>&1 || {
+	cat "$work/cart.log" >&2
+	exit 1
+}
+# Keep the package totals, edited assertions and audit lines, without the
+# unchanged diff context or individual results from the other suites.
+grep -E '^([0-9]+ suites,|[+-][[:space:]]+gotest[.]|gotest: |  assertions |  changed |gotest audit: )' \
+	"$work/cart.log" >"$out/cart-review.txt" || exit 1
 
 # The figures the website states about gotest's own tests, counted in the tree.
 root=$here/../..

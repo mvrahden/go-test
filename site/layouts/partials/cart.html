@@ -1,0 +1,46 @@
+{{- $file := "cart-review" -}}
+{{- $totals := partial "record-line.html" (dict "file" $file "match" "4 suites, 20 behaviors: 20 passed") -}}
+{{- $run := partial "record-line.html" (dict "file" $file "match" "gotest: PASS .*20 passed, 0 failed, .*1 vacuous") -}}
+{{- $lost := partial "record-line.html" (dict "file" $file "match" "  assertions +vacuous .*1 → 0") -}}
+{{- $changed := partial "record-line.html" (dict "file" $file "match" "  changed +pass 1 .*AddSingleItem") -}}
+{{- $verdict := partial "record-line.html" (dict "file" $file "match" "gotest audit: PASS .*weakenings: 1 ") -}}
+<div class="demo">
+  <div class="bar">
+    <h3><span class="num">02</span>Review the cart total</h3>
+    <div class="totals"><span class="ok">✓ {{ index (split $totals ": ") 1 }}</span>{{ index (split $totals ",") 0 }}</div>
+  </div>
+  <div class="work">
+    <div>
+      <div class="choice" role="group" aria-label="Changed check" hidden>
+        <button type="button" data-edit="lost" aria-pressed="true">Deleted check</button>
+        <button type="button" data-edit="loose" aria-pressed="false">Looser check</button>
+      </div>
+      {{ range $i, $patterns := slice (slice `-\s+gotest.Equal.*4\.50`) (slice `-\s+gotest.Equal.*3\.00` `\+\s+gotest.GreaterOrEqual`) }}
+        <div class="diff" data-check="{{ cond $i "loose" "lost" }}">
+          <p>{{ cond $i "Two apples · $3.00 expected" "Apple and bread · $4.50 expected" }}</p>
+          {{ range $patterns }}
+            {{ $line := partial "record-line.html" (dict "file" $file "match" .) }}
+            <code class="{{ cond (hasPrefix $line "+") "plus" "minus" }}">{{ replaceRE `\t+` " " $line }}</code>
+          {{ end }}
+        </div>
+      {{ end }}
+    </div>
+    <div aria-live="polite" aria-atomic="true">
+      <div class="sub"><span>gotest audit</span><small>Advisory</small></div>
+      <div class="finding" data-check="lost">
+        <h3>Vacuous <span>1 → 0 assertions</span></h3>
+        <p>The test still runs, but it no longer checks the total. gotest flags the missing assertion.</p>
+      </div>
+      <div class="finding" data-check="loose">
+        <h3>Changed <span>1 → 1 assertion</span></h3>
+        <p>A total of zero would now pass. gotest shows the edit. The reviewer decides whether giving away two apples is a bug.</p>
+      </div>
+    </div>
+  </div>
+  <details><summary>See the recorded audit lines</summary><pre>{{ $run }}
+
+{{ $lost }}
+{{ $changed }}
+
+{{ $verdict }}</pre></details>
+</div>

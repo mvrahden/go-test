@@ -151,7 +151,7 @@ go 1.26
 tool github.com/mvrahden/go-test/cmd/gotest
 ```
 
-For a standalone CLI, set `version` to your module’s release tag, for example `version: v1.43.0`. Keep the CLI and runtime together when upgrading.
+For a standalone CLI, set `version` to your module’s release tag. Keep the CLI and runtime together when upgrading.
 
 ## CI mode and the focus-prefix guard
 

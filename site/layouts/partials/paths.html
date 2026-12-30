@@ -1,0 +1,12 @@
+<div class="paths">
+  <a id="loop" href="{{ "blog/shared-fixtures/" | relURL }}"><b>Share a server across packages</b><span>Four packages, one server, a separate client for each suite.</span></a>
+  <a id="move" href="{{ "blog/testify-migration-guide/" | relURL }}"><b>Preview a move from testify</b><span>See the proposed changes before writing any files.</span></a>
+  <a href="{{ "blog/your-editor-knows-your-tests/" | relURL }}"><b>Review a change in VS Code</b><span>Find a missing case and rerun its method.</span></a>
+  <a id="agent" href="{{ "blog/teach-your-coding-agent-gotest/" | relURL }}"><b>Set up a coding agent</b><span>Teach it the suite conventions and check its edits.</span></a>
+  <a href="{{ "blog/gotest-in-ci/" | relURL }}"><b>Run suites in GitHub Actions</b><span>Run both kinds of tests and review the patch.</span></a>
+  {{ if .IsHome }}
+    <a href="{{ "guides/" | relURL }}"><b>All guides</b><span>Find recipes for assertions, fixtures, benchmarks and fuzzing.</span></a>
+  {{ else }}
+    <a href="{{ "blog/review-a-passing-change/" | relURL }}"><b>Review a passing change</b><span>Find the two weaker price checks in the cart demo.</span></a>
+  {{ end }}
+</div>

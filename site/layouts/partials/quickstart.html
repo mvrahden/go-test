@@ -1,0 +1,14 @@
+<dialog id="quickstart" aria-labelledby="quick-title">
+  <form method="dialog"><strong>Get started · Go 1.26+</strong><button>Close</button></form>
+  <div>
+    <h2 id="quick-title">Run your first suite</h2>
+    <h3>1. Add the tool</h3>
+    {{ partial "module-choice.html" . }}
+    <h3 id="save-suite">2. Save as <code>settings_test.go</code></h3>
+    <div class="code-block" data-copy><span class="code-label">settings_test.go</span>{{ partial "source.html" (dict "file" "settings/settings_test.go") }}</div>
+    <h3>3. Read the report</h3>
+    {{ partial "copy.html" "go tool gotest spec ./..." }}
+    <p>Both checks should pass. Change the expected value to <code>"a"</code> and run it again. Only the value check fails.</p>
+    <a href="{{ "start/" | relURL }}">Open the full guide →</a>
+  </div>
+</dialog>

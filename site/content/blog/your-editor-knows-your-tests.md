@@ -20,6 +20,16 @@ Run **Go Test: Show Panel (Change)** from the command palette. Check the base re
 
 Use **Test this change** when the panel has no matching run. A comparison can identify a removed test from source alone. It takes a run to see which assertions executed.
 
+## Find a missing case
+
+A shipping test covers both sides of a price boundary. Eight cases passed on the base commit. Seven pass on the branch. Which weight disappeared?
+
+The screenshot uses development builds of the CLI, runtime and extension with automatic baseline support. Run all suites on the clean base commit and again after your edit in the same checkout.
+
+[![The Change panel shows the missing TestShippingFees/1001g row under Observed case changes.](../../images/observed-row.png)](../../images/observed-row.png)
+
+Expand **Observed case changes**. The first parcel in the new price band, `1001g`, never ran. Check whether it moved or was renamed. If it was removed by mistake, restore it in the test and choose **Rerun** to run its method. A rerun alone cannot bring back a deleted case.
+
 ## Debug the current failure
 
 Open **Now** for the newest results. Jump to the failing behavior, set a breakpoint and debug its method in Test Explorer with Delve. With watch mode enabled, saving a fix reruns affected packages. Check the freshness notice after editing files or switching branches.

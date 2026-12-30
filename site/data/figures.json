@@ -1,6 +1,6 @@
 {
-  "requirements": 365,
-  "scenarios": 870,
+  "requirements": 384,
+  "scenarios": 925,
   "starts": { "testmain": 4, "fixture": 1 },
-  "mutants": 1163
+  "mutants": 1230
 }

@@ -1,9 +1,20 @@
 {{ define "main" }}
 <main id="content" class="article">
   <header class="head"><div class="wrap"><h1>{{ .Title }}</h1><p class="stand">{{ .Params.lead | default .Description | markdownify }}</p></div></header>
+  {{ if eq .Params.page "compare" }}
+    <section class="wrap compare" aria-label="Compare recorded runs">
+      {{ partial "console.html" . }}
+      <p>Recorded with gotest {{ partialCached "recorded.html" . }}. <a href="{{ site.Params.repoURL }}/tree/main/site/evidence">Reproduce the comparison</a></p>
+    </section>
+  {{ end }}
   <div class="wrap cols">
     <div class="side-nav"><details open><summary>On this page</summary>{{ .TableOfContents }}</details></div>
     <article class="prose">{{ .Content }}</article>
   </div>
 </main>
+{{ end }}
+{{ define "scripts" }}
+  {{ if eq .Params.page "compare" }}
+    {{ with resources.Get "js/compare.js" | minify | fingerprint }}<script src="{{ .RelPermalink }}" defer></script>{{ end }}
+  {{ end }}
 {{ end }}

@@ -8,6 +8,7 @@ Settings — 1 passed, 1 failed (1ms)
           settings_test.go:19: Equal failed:
                 expected: "a"
                 actual:   "a=b"
+Suite scope incomplete — example.com/shop/settings TestSettingsTestSuite — suite process failed
 
 Needs attention
 ✗ settings › Settings › Parse › when the value contains an equals sign › keeps the complete value
@@ -15,7 +16,7 @@ Needs attention
         expected: "a"
         actual:   "a=b"
 
-Runs from 2026-12-15 22:18 to 22:18 UTC
+Runs from 2026-12-30 16:31 to 16:31 UTC
 
 1 suite, 2 behaviors: 1 passed, 1 failed
 [exit 1]

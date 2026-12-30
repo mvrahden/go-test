@@ -5,16 +5,26 @@ on:
     branches: [main]
     paths:
       - site/**
+      - vscode-gotest/static/observed-row.png
       - .github/workflows/deploy-site.yml
+  pull_request:
+    paths:
+      - site/**
+      - vscode-gotest/static/observed-row.png
+      - .github/workflows/deploy-site.yml
+  # The release workflow starts on publication. workflow_run uses main,
+  # the only ref permitted by the github-pages environment, even for a tag.
+  workflow_run:
+    workflows: [release]
+    types: [requested]
   workflow_dispatch:
 
 permissions:
-  pages: write
-  id-token: write
+  contents: read
 
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -40,12 +50,33 @@ jobs:
         with:
           hugo-version: '0.173.2'
           extended: true
-      - run: hugo --minify --panicOnWarning --source site
+      - name: Resolve the latest stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "SITE_RELEASE=$version" >> "$GITHUB_ENV"
+      - name: Build and verify the site
+        run: |
+          site/build.sh --check
+          echo "Built the site for [$SITE_RELEASE]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$SITE_RELEASE)." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: github.event_name == 'pull_request'
+        with:
+          name: gotest-site
+          path: site/public
+          retention-days: 7
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
           path: site/public
 
   deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    permissions:
+      pages: write
+      id-token: write
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 5

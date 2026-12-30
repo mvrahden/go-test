@@ -61,7 +61,14 @@ function find() {
   hits.replaceChildren(...found.map((e, i) => {
     const row = document.createElement('li'), link = document.createElement('a'), name = document.createElement('b'), about = document.createElement('span');
     row.id = 'hit-' + i; row.setAttribute('role', 'option'); link.href = e.u; link.tabIndex = -1;
-    name.textContent = e.t; about.textContent = e.d; link.append(name, about); row.append(link);
+    name.textContent = e.t;
+    if (e.pending) {
+      const badge = document.createElement('small');
+      badge.className = 'unreleased';
+      badge.textContent = 'Unreleased';
+      name.append(' ', badge);
+    }
+    about.textContent = e.d; link.append(name, about); row.append(link);
     return row;
   }));
   said.textContent = found.length ? '' : `Nothing matches “${input.value.trim()}”. Try the name of a function, a flag, or what you are testing.`;

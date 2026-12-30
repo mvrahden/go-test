@@ -16,7 +16,7 @@
   <div class="case{{ if not $i }} on{{ end }}" data-why="{{ .why }}" data-l="{{ .l }}" data-r="{{ .r }}"><p class="brief">{{ .what }} <span>{{ .more }}</span></p><div class="split">
     <div class="side l"><p>testify/suite<b>v1.12.1</b></p><div class="src">{{ if .patch }}{{ partial "patch.html" "dropped/testify/change.patch" }}{{ else }}{{ partial "source.html" (dict "file" (printf "%s/testify/%s_test.go" .dir .file) "from" .from "upto" .upto) }}{{ end }}</div>
       <div class="res"><code>$ go test ./{{ .dir }}/testify</code><pre>{{ partial "lines.html" (dict "file" (printf "%s-testify" .dir) "pick" .lpick "class" (cond (eq .l "ok") "ok" "no")) }}</pre></div></div>
-    <div class="side r"><p>gotest<b>{{ site.Params.version }}</b></p><div class="src">{{ if .patch }}{{ partial "patch.html" "dropped/gotest/change.patch" }}{{ else }}{{ partial "source.html" (dict "file" (printf "%s/gotest/%s_test.go" .dir .file) "from" .from) }}{{ end }}</div>
+    <div class="side r"><p>gotest<b>{{ partialCached "recorded.html" . }}</b></p><div class="src">{{ if .patch }}{{ partial "patch.html" "dropped/gotest/change.patch" }}{{ else }}{{ partial "source.html" (dict "file" (printf "%s/gotest/%s_test.go" .dir .file) "from" .from) }}{{ end }}</div>
       <div class="res">{{ with .told }}<em>{{ . }}</em>{{ else }}<code>$ go tool gotest {{ .flag }}./{{ .dir }}/gotest</code>{{ end }}<pre>{{ partial "lines.html" (dict "file" (printf "%s-gotest" .dir) "pick" .rpick "class" (cond (eq .r "ok") "ok" "no")) }}</pre></div></div>
   </div></div>{{ end }}
   </div>

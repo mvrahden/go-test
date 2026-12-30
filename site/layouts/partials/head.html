@@ -13,7 +13,7 @@
   <meta property="og:image" content="{{ $ogImage }}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="{{ if .IsHome }}Your agent removed a test. The rest still pass.{{ else }}{{ .Title | plainify }}{{ end }}">
+  <meta property="og:image:alt" content="{{ if .IsHome }}Go tests that read like specs.{{ else }}{{ .Title | plainify }}{{ end }}">
 
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{{ if .IsHome }}gotest: {{ .Site.Params.description }}{{ else }}{{ .Title | markdownify | plainify }}{{ end }}">
@@ -94,6 +94,7 @@
     "@context": "https://schema.org",
     "@type": "SoftwareSourceCode",
     "name": "gotest",
+    {{ with .Site.Params.version }}"version": {{ . | jsonify | safeJS }},{{ end }}
     "description": {{ .Site.Params.tagline | jsonify | safeJS }},
     "url": {{ .Site.BaseURL | jsonify | safeJS }},
     "codeRepository": {{ .Site.Params.repoURL | jsonify | safeJS }},
@@ -126,3 +127,6 @@
   {{ $own := cond .IsHome "css/home.css" "css/pages.css" }}
   {{ $css := slice (resources.Get "css/base.css") (resources.Get $own) | resources.Concat (cond .IsHome "css/home.bundle.css" "css/pages.bundle.css") | minify | fingerprint }}
   <link rel="stylesheet" href="{{ $css.RelPermalink }}">
+  {{ if eq .Params.page "compare" }}
+    {{ with resources.Get "css/compare.css" | minify | fingerprint }}<link rel="stylesheet" href="{{ .RelPermalink }}">{{ end }}
+  {{ end }}

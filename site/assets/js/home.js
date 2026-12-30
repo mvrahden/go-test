@@ -1,31 +1,38 @@
 {
-  const $ = (s, in_ = document) => in_.querySelector(s), $$ = (s, in_ = document) => [...in_.querySelectorAll(s)];
-  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-
-  // The console: pick an example, run it. On a narrow screen one framework shows at a time.
-  const tour = $('#tour'), why = $('.why', tour), panels = $('.panels', tour), cases = $$('.case', tour);
-  const pane = side => { panels.dataset.p = side; $(`[name=pane][value=${side}]`, tour).checked = true; };
-  const rest = () => { tour.classList.remove('ran'); why.textContent = 'Choose an example to compare the recorded results.'; };
-  for (const input of $$('[name=case]', tour)) {
-    const show = () => { if (input.checked) cases.forEach((c, i) => c.classList.toggle('on', i === +input.value)); };
-    input.addEventListener('change', () => { show(); rest(); });
-    show(); // a reload keeps the choice
-  }
-  for (const input of $$('[name=pane]', tour)) input.addEventListener('change', () => pane(input.value));
-  pane('l');
-  let turn;
-  $('.fire', tour).onclick = () => {
-    clearTimeout(turn);
-    tour.classList.remove('ran'); void tour.offsetWidth; tour.classList.add('ran');
-    const now = $('.case.on', tour);
-    why.textContent = now.dataset.why;
-    $$('.pane .chip', tour).forEach((c, i) => { const v = c.textContent = now.dataset['lr'[i]]; c.className = `chip ${v === 'ok' ? 'ok' : 'no'}`; });
-    if (getComputedStyle($('.pane', tour)).display !== 'none') { pane('l'); turn = setTimeout(() => pane('r'), 1100); }
-    const below = $('.res', now).getBoundingClientRect().bottom + 90 - innerHeight;
-    if (below > 0) scrollBy({top: below, behavior: calm ? 'auto' : 'smooth'});
+  const toggle = document.getElementById('toggle');
+  for (const part of document.querySelectorAll('[data-run=fail], [data-check=loose]')) part.hidden = true;
+  let broken = false;
+  toggle.hidden = false;
+  toggle.onclick = () => {
+    broken = !broken;
+    toggle.textContent = broken ? 'Restore the check ↶' : 'Break one check →';
+    for (const part of document.querySelectorAll('[data-run]')) {
+      part.hidden = part.dataset.run !== (broken ? 'fail' : 'pass');
+    }
   };
 
-  // A name in the code and the same name in the report
-  const light = w => $$('mark').forEach(m => m.classList.toggle('on', m.dataset.w === w));
-  for (const m of $$('mark')) { m.onmouseenter = m.onclick = () => light(m.dataset.w); m.onmouseleave = () => light(); }
+  const choice = document.querySelector('.choice');
+  const buttons = choice.querySelectorAll('[data-edit]');
+  choice.hidden = false;
+  for (const button of buttons) {
+    button.onclick = () => {
+      for (const other of buttons) other.setAttribute('aria-pressed', other === button);
+      for (const part of document.querySelectorAll('[data-check]')) {
+        part.hidden = part.dataset.check !== button.dataset.edit;
+      }
+    };
+  }
+
+  // The links still work as ordinary links without dialog support.
+  const quick = document.getElementById('quickstart');
+  if (quick.showModal) {
+    for (const link of document.querySelectorAll('[data-quick], .mast .start')) {
+      link.onclick = e => {
+        if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+        e.preventDefault();
+        quick.showModal();
+        quick.scrollTop = link.hash ? document.getElementById('save-suite').offsetTop - 65 : 0;
+      };
+    }
+  }
 }
