@@ -10,7 +10,7 @@ After your usual `summary`, `spec` or `-json` run, try `go tool gotest audit --b
 
 ## Keep a compact baseline
 
-For a later review on another machine, use `go tool gotest summary --save-baseline="$privateDir/base.baseline" ./...` on the clean base commit. Choose a new file outside the checkout. The [compact format](../specs/audit/spec.md#requirement-retaining-review-baselines) includes package and test names. Treat names derived from test data as private. Local copies share the run history lifetime and `clean --runs` removes them. Each checkout retains up to 32 MiB of these copies, with a limit of 8 MiB and 50,000 cases per run.
+For a later review on another machine, use `go tool gotest summary --save-baseline="$privateDir/base.baseline" ./...` on the clean base commit. Choose a new file outside the checkout. The [compact format](../specs/audit/spec.md#requirement-retaining-review-baselines) includes package and test names. Treat names derived from test data as private. Local copies expire with their run records. `go tool gotest clean --cache` clears the local history and unused test binaries across checkouts. Exported files remain where you saved them. Each checkout retains up to 32 MiB of these copies, with a limit of 8 MiB and 50,000 cases per run.
 
 Pass `--baseline="$privateDir/base.baseline"` to the audit in the head checkout. You can also give `--evidence="$privateDir/head.jsonl"` to use a specific head stream. The file is checked against the Git base and the head run. Use files from trusted sources. A checksum detects accidental damage and cannot establish who produced the file.
 

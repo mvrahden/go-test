@@ -130,6 +130,7 @@ func (s *CLIRunManifestTestSuite) TestARunInACheckout(t *gotest.T) {
 			})
 			w.It("names the checkout's commit and whether it has uncommitted changes", func(it *gotest.T) {
 				gotest.NotZero(it, first.Manifest)
+				gotest.Regexp(it, "^[0-9a-f]{40}([0-9a-f]{24})?$", first.Manifest.Commit)
 				gotest.Equal(it, head, first.Manifest.Commit)
 				gotest.NotZero(it, first.Manifest.Dirty)
 				gotest.Equal(it, r.dirty, *first.Manifest.Dirty)

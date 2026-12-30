@@ -23,6 +23,8 @@ type RunRecord struct {
 	EventsFile string `json:"EventsFile,omitempty"`
 	// StreamDigest identifies the stream body in the local record only.
 	StreamDigest string `json:"StreamDigest,omitempty"`
+	// ReviewDigest binds a local projection to this record's source hashes.
+	ReviewDigest string `json:"ReviewDigest,omitempty"`
 	// Imported marks a record read from a saved stream, not left by a run.
 	Imported bool `json:"Imported,omitempty"`
 }

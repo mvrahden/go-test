@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"os"
-	"path/filepath"
 	"slices"
 	"time"
 
@@ -40,10 +39,21 @@ func (a *auditArgs) discover(doc *gotestaudit.Document, base, head *gotestaudit.
 		history, _ = gotestrunner.KeptRuns(cwd)
 	}
 	var h *gotestaudit.ReviewHead
+	var latest *gotestrunner.KeptRun
 	if len(inputs) == 1 {
 		h, decision.Reason = gotestaudit.StreamHead(&inputs[0])
 	} else {
-		h, decision.Reason = localHead(dir, history, head, revision)
+		latest = localHead(history, head, revision)
+		if latest == nil {
+			decision.Reason = "no local head run for this revision and selection"
+			return
+		}
+		r := &latest.Record
+		h = &gotestaudit.ReviewHead{Build: r.Manifest.Build}
+		h.Identity, decision.Reason = gotestrunner.ReviewRun(&r.Manifest, &r.Result, false)
+		if decision.Reason != "" {
+			decision.Reason = "latest head: " + decision.Reason
+		}
 	}
 	if decision.Reason != "" {
 		return
@@ -54,7 +64,7 @@ func (a *auditArgs) discover(doc *gotestaudit.Document, base, head *gotestaudit.
 	}
 	var previous *gotestrunner.ReviewBaseline
 	if a.baseline == "auto" {
-		previous, decision.Reason = localBase(dir, history, g.commit, &h.Identity)
+		previous, decision.Reason = localBase(dir, history, g.commit, &h.Identity, latest)
 	} else {
 		previous, err = gotestrunner.ReadReview(a.baseline)
 		switch {
@@ -66,9 +76,22 @@ func (a *auditArgs) discover(doc *gotestaudit.Document, base, head *gotestaudit.
 			decision.Reason = previous.Identity.Mismatch(g.commit, &h.Identity)
 		}
 	}
-	if decision.Reason == "" {
-		gotestaudit.AddBaseline(doc, base, head, previous, h)
+	if decision.Reason != "" {
+		return
 	}
+	// Compute source hashes only once, and only after finding a base.
+	// A cold cache need not load the package graph a second time.
+	if latest != nil {
+		h.Local, decision.Reason = localProjection(dir, latest, &h.Identity)
+		if decision.Reason != "" {
+			return
+		}
+		if !currentReview(&latest.Record, &h.Identity) {
+			decision.Reason = "head inputs changed or cannot be verified"
+			return
+		}
+	}
+	gotestaudit.AddBaseline(doc, base, head, previous, h)
 }
 
 func recentReview(rec *protocol.RunRecord) bool {
@@ -79,7 +102,7 @@ func recentReview(rec *protocol.RunRecord) bool {
 // Filter the small manifests first. Only the newest applicable head can
 // stand for today's source. In particular a failed run cannot be hidden
 // by reaching back to a green one.
-func localHead(dir string, history []gotestrunner.KeptRun, head *gotestaudit.Record, revision string) (*gotestaudit.ReviewHead, string) {
+func localHead(history []gotestrunner.KeptRun, head *gotestaudit.Record, revision string) *gotestrunner.KeptRun {
 	wanted := map[string]bool{}
 	for i := range head.Packages {
 		p := &head.Packages[i]
@@ -93,20 +116,9 @@ func localHead(dir string, history []gotestrunner.KeptRun, head *gotestaudit.Rec
 		if !recentReview(r) || r.Manifest.Commit != revision || !slices.ContainsFunc(r.Result.Suites, func(s protocol.SuiteScope) bool { return wanted[s.Package] }) {
 			continue
 		}
-		id, why := gotestrunner.ReviewRun(&r.Manifest, &r.Result, false)
-		if why != "" {
-			return nil, "latest head: " + why
-		}
-		b, why := localProjection(dir, k, &id)
-		if why != "" {
-			return nil, "latest head: " + why
-		}
-		if !currentReview(r, &id) {
-			return nil, "head inputs changed or cannot be verified"
-		}
-		return &gotestaudit.ReviewHead{Identity: id, Local: b, Build: r.Manifest.Build}, ""
+		return k
 	}
-	return nil, "no local head run for this revision and selection"
+	return nil
 }
 
 func currentReview(r *protocol.RunRecord, id *gotestrunner.ReviewIdentity) bool {
@@ -129,12 +141,12 @@ func currentReview(r *protocol.RunRecord, id *gotestrunner.ReviewIdentity) bool 
 	return true
 }
 
-func localBase(dir string, history []gotestrunner.KeptRun, commit string, head *gotestrunner.ReviewIdentity) (*gotestrunner.ReviewBaseline, string) {
+func localBase(dir string, history []gotestrunner.KeptRun, commit string, head *gotestrunner.ReviewIdentity, latest *gotestrunner.KeptRun) (*gotestrunner.ReviewBaseline, string) {
 	reason := "no clean local baseline at the requested commit"
 	for i := range history {
 		k := &history[i]
 		rec := &k.Record
-		if rec.Manifest.Commit != commit || !recentReview(rec) || rec.Manifest.Dirty == nil || *rec.Manifest.Dirty {
+		if k == latest || rec.Manifest.Commit != commit || !recentReview(rec) || rec.Manifest.Dirty == nil || *rec.Manifest.Dirty {
 			continue
 		}
 		id, why := gotestrunner.ReviewRun(&rec.Manifest, &rec.Result, true)
@@ -157,7 +169,7 @@ func localProjection(dir string, k *gotestrunner.KeptRun, id *gotestrunner.Revie
 	if dir == "" {
 		return nil, "run history unavailable"
 	}
-	b, err := gotestrunner.ReadReview(filepath.Join(dir, k.ID+".baseline"))
+	b, err := gotestrunner.ReadKeptReview(dir, k)
 	rec := &k.Record
 	if err != nil || b.Dirty != *rec.Manifest.Dirty || b.Identity.Mismatch(id.Commit, id) != "" ||
 		!slices.Equal(b.Suites, rec.Result.Suites) || b.Passed != rec.Result.Behaviors.Passed || len(b.Cases) != rec.Result.Tests.Passed+rec.Result.Tests.Skipped {

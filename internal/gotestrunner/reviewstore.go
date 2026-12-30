@@ -148,17 +148,25 @@ func (b *ReviewBaseline) valid() bool {
 		}
 		delete(pkgs, p)
 	}
-	seen := map[assertionKey]bool{}
+	seen := make(map[assertionKey]bool, len(b.Cases))
 	for i := range b.Cases {
 		c := &b.Cases[i]
 		k := assertionKey{c.Package, c.Test, 1}
+		var stamp protocol.Stamp
 		if c.Stamp != nil {
-			if c.Stamp.Instance < 0 || c.Stamp.Instance > reviewCases || c.Stamp.Repeat < 0 || !strings.HasSuffix(c.Test, c.Stamp.Subtest) {
+			stamp = *c.Stamp
+			if stamp.Instance < 0 || stamp.Instance > reviewCases || stamp.Repeat < 0 || !strings.HasSuffix(c.Test, stamp.Subtest) {
 				return false
 			}
 			k.instance = max(1, c.Stamp.Instance)
 		}
 		if seen[k] || c.Test == "" || c.Package == "" || c.Assertions != nil && *c.Assertions < 0 {
+			return false
+		}
+		// The parent must have started first. Do not let a malformed path
+		// synthesize an arbitrary chain of placeholders in the tree builder.
+		pl := protocol.PlacementFromStamp(c.Test, stamp)
+		if pl.Parent != "" && !seen[assertionKey{c.Package, pl.Parent, k.instance}] {
 			return false
 		}
 		seen[k] = true
@@ -172,18 +180,45 @@ func (b *ReviewBaseline) valid() bool {
 }
 
 func ReadReview(path string) (*ReviewBaseline, error) {
+	return readReview(path, "")
+}
+
+func reviewDigest(data []byte) string {
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
+}
+
+// ReadKeptReview also rejects a valid file swapped between two runs with
+// the same revision, case names and tallies but different working trees.
+func ReadKeptReview(dir string, k *KeptRun) (*ReviewBaseline, error) {
+	if dir == "" || k.Record.Imported || k.Record.ReviewDigest == "" || filepath.Base(k.ID) != k.ID {
+		return nil, errors.New("no recorded local baseline")
+	}
+	return readReview(filepath.Join(dir, k.ID+".baseline"), k.Record.ReviewDigest)
+}
+
+func readReview(path, digest string) (*ReviewBaseline, error) {
+	info, err := os.Lstat(path)
+	if err != nil || !info.Mode().IsRegular() || info.Size() > reviewBytes {
+		return nil, errors.New("invalid or oversized baseline")
+	}
 	f, err := os.Open(path) //nolint:gosec // G304: the selected baseline, read only
 	if err != nil {
 		return nil, err
 	}
 	defer f.Close()
-	info, err := f.Stat()
-	if err != nil || !info.Mode().IsRegular() || info.Size() > reviewBytes {
+	fileInfo, err := f.Stat()
+	if err != nil || !os.SameFile(info, fileInfo) {
 		return nil, errors.New("invalid or oversized baseline")
 	}
-	data, err := io.ReadAll(io.LimitReader(f, reviewBytes+1))
-	if err != nil || len(data) > reviewBytes {
+	data := make([]byte, info.Size()+1)
+	n, err := io.ReadFull(f, data)
+	if !errors.Is(err, io.ErrUnexpectedEOF) || n != len(data)-1 {
 		return nil, errors.New("cannot read bounded baseline")
+	}
+	data = data[:n]
+	if digest != "" && digest != reviewDigest(data) {
+		return nil, errors.New("record and baseline disagree")
 	}
 	var env struct {
 		SHA256 string          `json:"sha256"`
@@ -192,8 +227,7 @@ func ReadReview(path string) (*ReviewBaseline, error) {
 	if json.Unmarshal(data, &env) != nil {
 		return nil, errors.New("invalid baseline envelope")
 	}
-	sum := sha256.Sum256(env.Review)
-	if env.SHA256 != hex.EncodeToString(sum[:]) {
+	if env.SHA256 != reviewDigest(env.Review) {
 		return nil, errors.New("baseline checksum mismatch")
 	}
 	b := new(ReviewBaseline)

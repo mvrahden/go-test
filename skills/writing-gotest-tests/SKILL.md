@@ -1,6 +1,6 @@
 ---
 name: writing-gotest-tests
-description: Use when running, writing, fixing, reviewing, or restructuring tests in a Go repository that uses the gotest framework (github.com/mvrahden/go-test) — any `gotest` or `go test` command there, reading a run's verdict or its recorded runs, `*TestSuite` structs, `gotest.T`, `BeforeEach`/`AfterAll` hooks, `*Fixture` types — when migrating testify or stdlib tests to gotest, and when setting up or fixing CI for a gotest repository.
+description: Use when running, writing, fixing, reviewing, or restructuring tests in a Go repository that uses the gotest framework (github.com/mvrahden/go-test) — any `gotest` or `go test` command there, reading a run's verdict, comparing runs against a baseline, turning requirements into OpenSpec scenarios and suite tests, `*TestSuite` structs, `gotest.T`, `BeforeEach`/`AfterAll` hooks, `*Fixture` types — when migrating testify or stdlib tests to gotest, and when setting up or fixing CI for a gotest repository.
 ---
 
 # Writing gotest tests
@@ -102,16 +102,68 @@ For a survivor,
 write the assertion that tells the mutant apart; only a mutant no test can
 tell apart, such as a heuristic's equally valid result, takes
 `//gotest:mutate-ignore <the true reason>`, which audit lists as a
-suppression. The gotest plugin's stop hook
-runs the same audit when you end a turn and hands you each new weakening
-once: undo it, or name it in your final message.
+suppression. The gotest plugin's stop hook checks source only when you end
+a turn. It reports each new weakening once. Undo it or explain it in your
+final message.
+
+## When a test case warrants a spec
+
+**Keep ordinary cases in tests.** Add a fact to a spec only when it states
+a distinct, intentional guarantee that callers depend on and a future
+implementation must preserve. Check the existing requirements first. If
+the guarantee is already clear or its intent is uncertain, leave the spec
+alone. A regression, a missing case or a lower assertion count is a reason
+to investigate what changed.
 
 When the repository keeps OpenSpec scenarios (`specs/` or `openspec/specs/`),
-bind each one you implement by its text (v1.42+): a `t.When` whose label is
-the scenario's WHEN and, directly under it, a `t.It` per THEN and AND,
-copied word for word. `go tool gotest scenarios --verify` then names every
-scenario no suite states, every clause two tests claim, and the verdict of
-each bound one; rewording a scenario means rewording its labels too.
+bind each one you implement by its text (v1.42+). For a new guarantee,
+state it once before writing the test. Add a scenario only when it
+clarifies a distinct outcome. For example, callers retrying a rejected
+reservation need to know whether the failed attempt consumed stock.
+Under `## Requirements` in `specs/inventory/spec.md` this could read
+
+```md
+### Requirement: Stock reservations
+A reservation up to the available quantity SHALL deduct the requested units.
+A larger request SHALL return an error and preserve stock.
+
+#### Scenario: Oversized reservation
+- **WHEN** a customer reserves 4 of the 3 available units
+- **THEN** the reservation returns an error
+- **AND** 3 units remain available
+```
+
+Give each promised result its own clause. Copy the WHEN text into
+`t.When` and each THEN and AND into a direct `w.It`. Exercise the action
+once so both checks describe the same request.
+
+```go
+t.When("a customer reserves 4 of the 3 available units", func(w *gotest.T) {
+	inv := store.NewInventory()
+	inv.Add("tea", 3)
+	err := inv.Reserve("tea", 4)
+	w.It("the reservation returns an error", func(it *gotest.T) {
+		gotest.Error(it, err)
+	})
+	w.It("3 units remain available", func(it *gotest.T) {
+		gotest.Equal(it, 3, inv.Stock("tea"))
+	})
+})
+```
+
+The second check catches an error that still consumes stock. Reserving
+exactly 3 units is also worth testing to catch an off-by-one rejection.
+The rule already covers it. Keep that boundary case and other quantities
+in the suite, using `gotest.Each` when only the inputs and expected values
+vary.
+
+`go tool gotest scenarios` checks bindings without running tests. Resolve
+unbound or ambiguous spec clauses. Use `--unstated` to review extra `It`
+checks under a bound `When`. Leave supporting checks in tests unless they
+reveal a missing guarantee. Follow any stricter binding rules for the
+repository's conformance suites. To check the assertions, reuse
+a current gotest stream with `go tool gotest scenarios --input=<file> --check-fresh`
+(v1.43+) or run `go tool gotest scenarios --verify` for fresh verdicts.
 
 ## The write loop
 

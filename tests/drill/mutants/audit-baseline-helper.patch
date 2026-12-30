@@ -1,0 +1,9 @@
+Expect: ^FAIL .*conformance/audit AuditHelperReview / AutomaticHelperReview / when the same shared helper edit is reviewed from run history and a portable baseline / both reviews link the same measured losses without executing tests again \(
+Clause: when the same shared helper edit is reviewed from run history and a portable baseline → both reviews link the same measured losses without executing tests again
+--- a/internal/gotestaudit/baseline.go
++++ b/internal/gotestaudit/baseline.go
+@@ -67,3 +67,3 @@
+ 	d.RuntimeComparison = compareSides(d, base, head, previous, live, r)
+-	linkHelperLosses(d)
++	if h.Local == nil { linkHelperLosses(d) }
+ }

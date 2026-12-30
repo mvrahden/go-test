@@ -119,7 +119,7 @@ func stopAudit(root, base string) *gotestaudit.Document {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), hookStopBudget)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, self, "audit", "--base="+base, "--format=json", "--agent=false") //nolint:gosec // G204: this executable, on the agent's module
+	cmd := exec.CommandContext(ctx, self, "audit", "--base="+base, "--format=json", "--agent=false", "--baseline=off") //nolint:gosec // G204: this executable, on the agent's module
 	cmd.Dir = root
 	// A hook never downloads: a module not in the cache fails the load.
 	cmd.Env = append(os.Environ(), "GOPROXY=off")

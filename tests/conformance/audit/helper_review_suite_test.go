@@ -246,3 +246,66 @@ func (s *AuditHelperReviewTestSuite) TestHelperVariants(t *gotest.T) {
 		})
 	})
 }
+
+func (s *AuditHelperReviewTestSuite) TestAutomaticHelperReview(t *gotest.T) {
+	t.When("the same shared helper edit is reviewed from run history and a portable baseline", func(w *gotest.T) {
+		checkout := s.edited(w, helperSource)
+		work := w.TempDir()
+		count := filepath.Join(work, "executions")
+		baseline := filepath.Join(work, "review.baseline")
+		head := filepath.Join(work, "head.jsonl")
+		writeHelperFixture(w, checkout, "execution_test.go", `package helperreview
+import "os"
+func init() {
+ f,err:=os.OpenFile(os.Getenv("REVIEW_EXECUTIONS"),os.O_CREATE|os.O_APPEND|os.O_WRONLY,0600)
+ if err!=nil {panic(err)}
+ defer f.Close()
+ if _,err=f.WriteString("run\n");err!=nil {panic(err)}
+}
+`)
+		git(w, checkout, "add", "-A")
+		git(w, checkout, "-c", "user.name=gotest", "-c", "user.email=gotest@example.com", "commit", "-qm", "track suite execution")
+		ref := strings.TrimSpace(git(w, checkout, "rev-parse", "HEAD"))
+		run := func(t *gotest.T, cache string, args ...string) *testkit.Run {
+			env := append(outside(s.dir), "GOTEST_CACHE_DIR="+filepath.Join(work, cache), "REVIEW_EXECUTIONS="+count)
+			result, err := testkit.RunCLIWithEnv(t.Context(), checkout, env, args...)
+			gotest.NoError(t, err)
+			gotest.Zero(t, result.Exit, "stdout: %s\nstderr: %s", result.Stdout, result.Stderr)
+			return &result
+		}
+		run(w, "local", "summary", "--save-baseline="+baseline, ".")
+		writeHelperFixture(w, checkout, "helpers_test.go", strings.Replace(helperSource, "\tgotest.Equal(t, 0, 0)\n", "", 1))
+		git(w, checkout, "-c", "user.name=gotest", "-c", "user.email=gotest@example.com", "commit", "-qam", "remove a helper assertion")
+		run(w, "local", "summary", "--events-file="+head, ".")
+		w.It("both reviews link the same measured losses without executing tests again", func(it *gotest.T) {
+			args := []string{"audit", "--base=" + ref, "--format=json", "--fail-on=all,changed", "."}
+			bytes, err := os.ReadFile(count)
+			gotest.NoError(it, err)
+			gotest.NotEmpty(it, bytes)
+			local := helperReviewDoc(it, run(it, "local", args...))
+			args[3] = "--fail-on=all,changed,failing,not-run,vacuous,stale"
+			remote := helperReviewDoc(it, run(it, "other", append(args, "--baseline="+baseline, "--evidence="+head)...))
+			args[3] = "--fail-on=all,changed"
+			for _, doc := range []*gotestaudit.Document{&local, &remote} {
+				gotest.NotZero(it, doc.Baseline)
+				gotest.Empty(it, doc.Baseline.Reason)
+				gotest.Equal(it, ref, doc.Baseline.Commit)
+				gotest.Len(it, doc.HelperReviews, 1)
+				gotest.Len(it, doc.HelperReviews[0].MeasuredLosses, 52)
+				gotest.Equal(it, 101, doc.RuntimeComparison.Compared)
+				gotest.Len(it, doc.RuntimeComparison.Declines, 52)
+			}
+			gotest.Equal(it, local.RuntimeComparison.Declines, remote.RuntimeComparison.Declines)
+			gotest.Empty(it, local.Streams)
+			gotest.Len(it, remote.Streams, 1)
+			gotest.NoError(it, os.WriteFile(baseline, []byte("{"), 0o600))
+			broken := helperReviewDoc(it, run(it, "local", append(args, "--baseline="+baseline)...))
+			gotest.NotEmpty(it, broken.Baseline.Reason)
+			gotest.Zero(it, broken.RuntimeComparison)
+			gotest.Len(it, broken.HelperReviews, 1)
+			after, err := os.ReadFile(count)
+			gotest.NoError(it, err)
+			gotest.Equal(it, string(bytes), string(after))
+		})
+	})
+}

@@ -197,9 +197,11 @@ invocation runs tests — there is NO `test` subcommand:
   suites' `When`/`It` labels by text, read from source, and lists the
   unbound and ambiguous ones; `--verify` runs the bound packages, or
   `--input=<events file>` reads a run, to judge each bound scenario
-  verified, failing, not-run or vacuous; `--unstated` lists the behaviors no
-  clause states, `--fail-on=<statuses>` exits 1 on a listed status,
-  `--format=json|md` for tools and pull requests.
+  verified, failing, not-run or vacuous. `--unstated` lists extra `It` labels
+  directly under a bound `When`. Standalone test methods stay outside this
+  list. Review each extra check against the criteria in SKILL.md before
+  adding a requirement. `--fail-on=<statuses>` exits 1 on a listed status.
+  Use `--format=json|md` for tools and pull requests.
   **v1.43+:** `--input=<file> --check-fresh` marks `stale` a scenario
   whose behaviors' package changed since that run, and `--fail-on=stale` gates on it
   ([Evidence older than the tree](https://github.com/mvrahden/go-test/blob/main/specs/scenarios/spec.md#requirement-evidence-older-than-the-tree)).
@@ -215,6 +217,9 @@ invocation runs tests — there is NO `test` subcommand:
   (see `versions.md`). Choose a new path outside the checkout. Check the
   file was written even when tests passed. It includes package and case
   names, so keep it private. Only the full event stream can be replayed.
+  Local baselines expire with run history. `go tool gotest clean --cache`
+  clears that history and unused test binaries across checkouts. Exported
+  files remain where you saved them.
 - Also: `prepare`, `generate`, `clean`, `version`, `help <cmd>`.
 
 Flags shared by run modes: `--ci` (or env `GOTEST_CI`/`CI`; `0`, `f`, `F`,
