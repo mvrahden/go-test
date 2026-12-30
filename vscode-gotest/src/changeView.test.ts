@@ -133,7 +133,7 @@ describe("the Change tab", () => {
     const t = buildChangeTab(view());
     expect(t.headline).toBe("2 changes need your decision");
     expect(t.sub).toBe(
-      "Each weakens a test or has no passing result. Fix it, or accept it. 1 behaviors added, 1 removed, 0 changed.",
+      "Each weakens a test or has no passing result. Fix it, or accept it. 1 behavior added, 1 removed.",
     );
     expect(t.head).toBe("feat/x");
     expect(t.base).toBe("merge-base with origin/main (aaaa1111)");
@@ -353,6 +353,21 @@ describe("the Change tab", () => {
     );
   });
 
+  it("reports moves and wording changes even when nothing was added or removed", () => {
+    const summary = { ...doc().summary, added: 0, removed: 0 };
+    const changes = doc({ summary: { ...summary, reworded: 2, moved: 1 } });
+    expect(buildChangeTab(view({ state: docState(changes) })).sub).toContain(
+      "2 behaviors reworded, 1 moved.",
+    );
+    const partial = doc({
+      summary,
+      incomplete: ["./broken: does not compile"],
+    });
+    expect(buildChangeTab(view({ state: docState(partial) })).sub).toContain(
+      "Source comparison incomplete.",
+    );
+  });
+
   it("says how the judged behaviors fared", () => {
     const d = (over: object) =>
       doc({
@@ -368,6 +383,12 @@ describe("the Change tab", () => {
     expect(buildChangeTab(view({ state: docState(d({})) })).sub).toContain(
       "All 4 judged behaviors passed.",
     );
+    expect(
+      buildChangeTab(view({ state: docState(d({ evidence: 0 })) })).sub,
+    ).not.toContain("judged");
+    expect(
+      buildChangeTab(view({ state: docState(d({ evidence: 1 })) })).sub,
+    ).toContain("The judged behavior passed.");
     expect(
       buildChangeTab(view({ state: docState(d({ failing: 1, notRun: 2 })) }))
         .sub,
@@ -615,6 +636,8 @@ it("connects the advisory review to the helper, rerun and scenario, without addi
   const d = doc({
     findings: [],
     behaviors: [],
+    summary: { ...doc().summary, added: 0, removed: 0, weakenings: 0 },
+    streams: [{ file: "e", side: "head", run: null, current: true }],
     review: {
       ...run,
       checks: "source, head stream, base stream",
@@ -644,6 +667,8 @@ it("connects the advisory review to the helper, rerun and scenario, without addi
       },
     ],
     runtimeComparison: {
+      baselinePassed: 8,
+      headPassed: 7,
       declines: [{ ...run, base: 3, head: 2, helperReview: "abc" }],
       rows: [
         {
@@ -659,6 +684,20 @@ it("connects the advisory review to the helper, rerun and scenario, without addi
   );
   expect(t.openCount).toBe(0);
   expect(t.headline).toBe("Review the suite changes");
+  expect(t.sub).toBe(
+    "8 cases passed on the base commit and 7 passed in this run.",
+  );
+  const unavailable = doc({
+    ...d,
+    runtimeComparison: {
+      reason: "no baseline",
+      baselinePassed: 0,
+      headPassed: 0,
+    },
+  });
+  expect(buildChangeTab(view({ state: docState(unavailable) })).sub).toBe(
+    "No behavior changes found in source.",
+  );
   expect(t.review?.next).toBe("Inspect checkCopy");
   expect(t.review?.links.map((l) => l.key)).toEqual([
     "helper:abc",

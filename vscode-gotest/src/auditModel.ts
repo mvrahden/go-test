@@ -188,6 +188,9 @@ interface RuntimeCase extends Selector {
 }
 
 interface RuntimeComparison {
+  reason?: string;
+  baselinePassed?: number;
+  headPassed?: number;
   rows?: {
     method: RuntimeCase;
     missing?: RuntimeCase[];

@@ -310,15 +310,50 @@ export function linesOf(
   };
 }
 
+function behaviorSummary(doc: AuditDocument): string {
+  const s = doc.summary;
+  const changes: string[] = [];
+  for (const kind of [
+    "added",
+    "removed",
+    "changed",
+    "reworded",
+    "moved",
+  ] as const) {
+    const n = s[kind];
+    if (!n) continue;
+    const noun = changes.length ? "" : n === 1 ? " behavior" : " behaviors";
+    changes.push(`${n}${noun} ${kind}`);
+  }
+  if (changes.length) return changes.join(", ") + ".";
+  if (s.incomplete || doc.incomplete.length)
+    return "Source comparison incomplete.";
+  const comparison = doc.runtimeComparison;
+  if (
+    comparison &&
+    !comparison.reason &&
+    typeof comparison.baselinePassed === "number" &&
+    typeof comparison.headPassed === "number"
+  ) {
+    const { baselinePassed, headPassed } = comparison;
+    return `${baselinePassed} ${baselinePassed === 1 ? "case" : "cases"} passed on the base commit and ${headPassed} passed in this run.`;
+  }
+  return "No behavior changes found in source.";
+}
+
 function judgedText(doc: AuditDocument): string {
   const s = doc.summary;
-  if (doc.streams.length === 0) return "";
+  if (doc.streams.length === 0 || !s.evidence) return "";
   const bad = [
     (s.failing ?? 0) > 0 ? `${s.failing} failing` : "",
     (s.notRun ?? 0) > 0 ? `${s.notRun} not run` : "",
     (s.vacuous ?? 0) > 0 ? `${s.vacuous} without an assertion` : "",
     (s.stale ?? 0) > 0 ? `${s.stale} out of date` : "",
   ].filter(Boolean);
+  if (s.evidence === 1)
+    return bad.length === 0
+      ? " The judged behavior passed."
+      : ` One behavior judged, ${bad.join(", ")}.`;
   if (bad.length === 0) return ` All ${s.evidence} judged behaviors passed.`;
   return ` Of ${s.evidence} judged behaviors, ${bad.join(", ")}.`;
 }
@@ -573,7 +608,6 @@ export function buildChangeTab(view: ChangeView): ChangeTab {
         ? "Review the suite changes"
         : "No change needs your decision"
       : `${open} ${open === 1 ? "change needs" : "changes need"} your decision`;
-  const sm = doc.summary;
   const sub =
     (open > 0
       ? "Each weakens a test or has no passing result. Fix it, or accept it. "
@@ -581,7 +615,7 @@ export function buildChangeTab(view: ChangeView): ChangeTab {
     (routineWeak > 0
       ? `${routineWeak} more ${routineWeak === 1 ? "is" : "are"} routine and grouped below. `
       : "") +
-    `${sm.added} behaviors added, ${sm.removed} removed, ${sm.changed} changed.` +
+    behaviorSummary(doc) +
     judgedText(doc);
   const hidden = decisions.slice(FIRST_DECISIONS);
   let exit: string | undefined;
