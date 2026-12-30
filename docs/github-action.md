@@ -134,7 +134,7 @@ The Action supplies its own head run. The audit checks the [comparison condition
 
 ## Scenarios
 
-With `scenarios: true` the action runs [`gotest scenarios`](../README.md#scenarios-from-openspec) over the same packages after the tests and appends its Markdown document to the step summary: each OpenSpec scenario under `specs/` or `openspec/specs/`, bound to the suites by text and judged by the run's own event stream ([Evidence](../specs/scenarios/spec.md#requirement-evidence)), which the action keeps in `runner.temp` when `events-file` is not set. The step only reports: a scenario the CLI's default policy flags is a warning, and the step fails only when `scenarios-fail-on` names statuses ([The policy exit](../specs/scenarios/spec.md#requirement-the-policy-exit)), and then also when the CLI cannot judge them. A module without a spec file, a run that saved no stream, or a gotest without the `scenarios` command gets a line in the summary saying the report was skipped and why.
+With `scenarios: true` the action runs [`gotest scenarios`](specification.md#scenarios-from-openspec) over the same packages after the tests and appends its Markdown document to the step summary: each OpenSpec scenario under `specs/` or `openspec/specs/`, bound to the suites by text and judged by the run's own event stream ([Evidence](../specs/scenarios/spec.md#requirement-evidence)), which the action keeps in `runner.temp` when `events-file` is not set. The step only reports: a scenario the CLI's default policy flags is a warning, and the step fails only when `scenarios-fail-on` names statuses ([The policy exit](../specs/scenarios/spec.md#requirement-the-policy-exit)), and then also when the CLI cannot judge them. A module without a spec file, a run that saved no stream, or a gotest without the `scenarios` command gets a line in the summary saying the report was skipped and why.
 
 ```yaml
 - uses: mvrahden/go-test@v1
@@ -145,7 +145,7 @@ With `scenarios: true` the action runs [`gotest scenarios`](../README.md#scenari
 
 ## Event Stream
 
-`events-file` keeps the run's go test `-json` event stream, per-test timings of passing tests included, without a second run. Upload it for later analysis, `gotestsum --raw-command -- jq -c 'select(.Package != "gotest run")' events.json` for JUnit ([Commands](../README.md#commands)), or `gotest summary --input` to render it again:
+`events-file` keeps the run's go test `-json` event stream, per-test timings of passing tests included, without a second run. Upload it for later analysis, `gotestsum --raw-command -- jq -c 'select(.Package != "gotest run")' events.json` for JUnit ([Commands](cli.md#commands)), or `gotest summary --input` to render it again:
 
 ```yaml
 - uses: mvrahden/go-test@v1

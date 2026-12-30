@@ -7,7 +7,6 @@ import (
 	"go/parser"
 	"go/token"
 	"go/types"
-	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -19,9 +18,7 @@ import (
 	"github.com/mvrahden/go-test/pkg/gotest"
 )
 
-// DocsCodeTestSuite type-checks the Go blocks of README.md and AGENTS.md
-// against the real pkg/gotest, so a name or call shape the package does not
-// have fails with the document's line.
+// DocsCodeTestSuite checks Go examples against the real pkg/gotest.
 type DocsCodeTestSuite struct {
 	gotest *types.Package // read-only after BeforeAll
 	imp    types.Importer // read-only after BeforeAll
@@ -277,16 +274,27 @@ func (s *DocsCodeTestSuite) TestBlocksAreFoundWithTheirLines(t *gotest.T) {
 	gotest.Equal(t, []docBlock{{3, "x := 1"}, {9, "y := 2"}}, blocks)
 }
 
+type codeGuide struct {
+	Name      string
+	MinBlocks int
+}
+
+// Keep all 25 Go blocks from the original README covered after the split.
+var suiteGuides = []codeGuide{
+	{gettingStarted, 3},
+	{"docs/specification.md", 1},
+	{"docs/isolation.md", 8},
+	{"docs/assertions.md", 8},
+	{"docs/benchmarks-and-fuzzing.md", 2},
+	{"docs/cli.md", 3},
+	{"docs/coding-agents.md", 0},
+}
+
 func (s *DocsCodeTestSuite) TestTheDocumentsTypeCheck(t *gotest.T) {
-	// AGENTS.md points at the skill for signatures and holds no Go block; a
-	// block added to it is checked all the same.
-	for sub, tc := range gotest.Each(t, []struct {
-		Name      string
-		MinBlocks int
-	}{{"README.md", 20}, {"AGENTS.md", 0}}) {
-		data, err := os.ReadFile(filepath.Join("..", "..", tc.Name))
-		gotest.NoError(sub, err)
-		gotest.GreaterOrEqual(sub, len(goBlocks(string(data))), tc.MinBlocks, "%s lost its Go blocks", tc.Name)
-		gotest.Empty(sub, s.checkDocBlocks(tc.Name, string(data)))
+	docs := append([]codeGuide{{"README.md", 1}, {"AGENTS.md", 0}}, suiteGuides...)
+	for sub, tc := range gotest.Each(t, docs) {
+		doc := readDoc(sub, tc.Name)
+		gotest.GreaterOrEqual(sub, len(goBlocks(doc)), tc.MinBlocks, "%s lost its Go blocks", tc.Name)
+		gotest.Empty(sub, s.checkDocBlocks(tc.Name, doc))
 	}
 }

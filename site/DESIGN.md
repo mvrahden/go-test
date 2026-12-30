@@ -25,4 +25,4 @@ Code and output on the homepage come from `evidence/` and `assets/evidence/`. `e
 
 ## Pictures for links
 
-`layouts/partials/card.html` sets each page's title beside the scene, from `assets/og/`. `static/gopher.png` is for the project README and `static/gopher-vscode.png` for the extension; both READMEs load them from `main`, so keep the paths.
+`layouts/partials/card.html` sets each page's title beside the scene, from `assets/og/`. The project README uses `static/gopher.png`. The extension keeps its images under `vscode-gotest/static/`. Keep `static/gopher-vscode.png` available for older Marketplace listings.

@@ -1576,7 +1576,7 @@ The repository root ships a composite GitHub Action (`action.yml`, "Go - Test Su
 
 Inputs: `packages`, `race`, `coverage`, `min-coverage`, `flags`, `go-test-flags`, `badge`, `badge-branch`, `bench`, `bench-baseline`, `bench-gate`, `bench-save`, `fuzz`, `fuzz-for`, `fuzz-cache`, `version`.
 Outputs: `exit-code`, `coverage`, `badge`, `bench-report`, `bench-breached-keys`, `fuzz-crashers`.
-README.md's input and output tables are canonical; a drift guard keeps them in step with `action.yml`.
+The [Action guide](../github-action.md#reference) holds the canonical input and output tables. A drift guard keeps them in step with `action.yml`.
 
 Manual setup works without the action, once the tool is declared in `go.mod` (`go get -tool`, see README.md); in a bash step, `exec` lets a cancelled job's signal reach gotest instead of the step's shell:
 
@@ -1625,7 +1625,7 @@ User-facing:
 | Variable | Effect |
 |---|---|
 | `GOTEST_CI` | CI mode: on for `1`, `t`, `T`, `true`, `TRUE` and `True`, off for `0`, `f`, `F`, `false`, `FALSE` and `False`; any other value is refused with exit 2 ([Switch values that are no boolean](../../specs/assertions/spec.md#requirement-switch-values-that-are-no-boolean)); unset, the standard `CI` variable turns it on |
-| `GOTEST_AGENT` | A text run's agent output, off for the same values as `GOTEST_CI` and on for any other; unset, an agent the README's [agent table](../../README.md#agents-gotest-recognises) detects turns it on, and `--agent` wins over it |
+| `GOTEST_AGENT` | Controls agent output for text runs. The same values as `GOTEST_CI` turn it off and any other value turns it on. When unset, gotest enables it for [recognised agents](../coding-agents.md#agents-gotest-recognises). The `--agent` flag takes precedence. |
 | `GOTEST_LIVE` | A `-json` run's live event stream, on for any value but those that turn `GOTEST_CI` off; unset, off; `--live` wins over it, and no other run reads it ([A live event stream](../../specs/cli/spec.md#requirement-a-live-event-stream)) |
 | `GOTEST_CACHE_DIR` | Cache location for test binaries and each working directory's last run record (default `os.UserCacheDir()/gotest`; a run evicts the binaries of a gone checkout, those unused for 7 days, then the least recently used above 5 GiB) |
 | `GOTEST_EXCLUSIVE_LOCK` | `0` lets the run's exclusive scopes overlap another run's; any other value or unset, runs of one module take turns at them through lock files under the cache's `exclusive/` directory ([Exclusive across runs](../../specs/lifecycle/spec.md#requirement-exclusive-across-runs)) |

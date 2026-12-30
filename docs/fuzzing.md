@@ -2,7 +2,7 @@
 
 An ordinary suite run replays the seeds. Use `go tool gotest fuzz` to explore new inputs. Fuzz targets share suite setup, and each input gets its own per-test hooks.
 
-[Try the example](../examples/fuzzing/) · [Read the command guide](../README.md#fuzzing) · [Keep a crasher as a regression test](https://mvrahden.github.io/go-test/blog/fuzz-crasher-triage/)
+[Try the example](../examples/fuzzing/) · [Read the command guide](benchmarks-and-fuzzing.md#fuzzing) · [Keep a crasher as a regression test](https://mvrahden.github.io/go-test/blog/fuzz-crasher-triage/)
 
 ## Struct arguments
 
@@ -64,7 +64,7 @@ At generation time, gotest mines each `Fuzz*` method's package for literal primi
 Your existing valid-input examples become a starting corpus for free — coverage-guided mutation from real inputs finds interesting states far faster than starting from `""`.
 
 Harvesting only scans test files, never production code, and only lifts literal shapes — basic literals, `true`/`false`, a unary-minus of one, or a single-arg conversion of one — never computed expressions.
-It's on by default; disable it for one run with `--no-harvest`, or persistently with `fuzz: harvest: false` in `.gotest.yml` (see [Project Configuration](../README.md#project-configuration)).
+It's on by default; disable it for one run with `--no-harvest`, or persistently with `fuzz: harvest: false` in `.gotest.yml` (see [Project Configuration](cli.md#project-configuration)).
 
 ## Seed replay
 

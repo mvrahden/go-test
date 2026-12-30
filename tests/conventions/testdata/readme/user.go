@@ -1,4 +1,4 @@
-// Package readme is the README's first example, kept runnable so the README
+// Package readme is the getting started guide's suite example. The guide
 // shows what the code prints.
 package readme
 

@@ -13,10 +13,8 @@ import (
 	"github.com/mvrahden/go-test/pkg/gotest"
 )
 
-// ReadmeExampleTestSuite: the README's first example is kept as a fixture
-// package, runs green as written, and the README shows what it prints. It
-// guards this repository's README, not gotest's behavior, so it is a
-// convention rather than a scenario in specs/.
+// ReadmeExampleTestSuite checks the runnable examples in the README and
+// the getting started guide against their fixtures and printed results.
 type ReadmeExampleTestSuite struct{}
 
 func (s *ReadmeExampleTestSuite) SuiteConfig() gotest.SuiteConfig {
@@ -31,22 +29,22 @@ var (
 	packageHeading = regexp.MustCompile(`(?m)^=== \S+ — `)
 )
 
-// readmeExample returns the fenced blocks of the README's suite example, in
+const gettingStarted = "docs/getting-started.md"
+
+// guideExample returns the fenced blocks of the guide's suite example, in
 // order: the suite, its production code, the run command, its output, the
 // spec command, its output.
-func readmeExample(t *gotest.T) []string {
-	out := readmeBlocks(t, "\n### Step 2: Write a Suite\n", "README has no Step 2: Write a Suite section")
+func guideExample(t *gotest.T) []string {
+	out := readmeBlocks(t, gettingStarted, "### Step 2: Write a Suite")
 	gotest.Len(t, out, 6, "the example shows the suite, its production code, a run, its output, a spec run and its output")
 	return out
 }
 
-// readmeBlocks returns the bodies of the fenced blocks of the README section
+// readmeBlocks returns the bodies of the fenced blocks of the document section
 // that opens with heading and ends at the next heading of level two or three.
-func readmeBlocks(t *gotest.T, heading, missing string) []string {
-	data, err := os.ReadFile(filepath.Join("..", "..", "README.md"))
-	gotest.NoError(t, err)
-	_, section, found := strings.Cut(string(data), heading)
-	gotest.True(t, found, missing)
+func readmeBlocks(t *gotest.T, file, heading string) []string {
+	_, section, found := strings.Cut(readDoc(t, file), "\n"+heading+"\n")
+	gotest.True(t, found, "%s has no %s section", file, heading)
 	section, _, _ = strings.Cut(section, "\n## ")
 	section, _, _ = strings.Cut(section, "\n### ")
 	var blocks []string
@@ -63,8 +61,7 @@ func readmeBlocks(t *gotest.T, heading, missing string) []string {
 	return out
 }
 
-// asShown is a fixture file as the README prints it, from its package line
-// on: the README indents with four spaces where gofmt writes a tab.
+// asShown reads a fixture from its package line with the guides' indentation.
 func asShown(t *gotest.T, path string) string {
 	data, err := os.ReadFile(path) //nolint:gosec // G304: the suite's own fixture
 	gotest.NoError(t, err)
@@ -80,11 +77,40 @@ func dropNameLine(block string) string {
 	return strings.Join(strings.Split(block, "\n")[1:], "\n")
 }
 
+func (s *ReadmeExampleTestSuite) TestQuickstart(t *gotest.T) {
+	report := readmeBlocks(t, "README.md", "## What should a parser keep?")
+	gotest.Len(t, report, 1)
+	blocks := readmeBlocks(t, "README.md", "## Run your first suite")
+	gotest.Len(t, blocks, 3)
+	gotest.Equal(t, "go tool gotest spec ./...", blocks[2])
+	root, err := testkit.RepoRoot()
+	gotest.NoError(t, err)
+	gotest.Equal(t, asShown(t, filepath.Join(root, "site", "evidence", "settings", "settings_test.go")), blocks[1])
+
+	// Use the checked-out runtime and CLI in place of downloading @latest.
+	dir := t.TempDir()
+	gotest.NoError(t, testkit.WriteModule(root, dir, "example.com/settings"))
+	run := func(source string) testkit.Run {
+		gotest.NoError(t, os.WriteFile(filepath.Join(dir, "settings_test.go"), []byte(source), 0o600))
+		result, err := testkit.RunCLI(t.Context(), dir, "spec", "--no-color", "./...")
+		gotest.NoError(t, err)
+		return result
+	}
+	first := run(blocks[1])
+	gotest.Zero(t, first.Exit, "%s", first.Stderr)
+	gotest.Contains(t, durations.ReplaceAllString(first.Stdout, "(…)"), durations.ReplaceAllString(report[0], "(…)"))
+
+	edited := run(strings.Replace(blocks[1], `"a=b"`, `"a"`, 1))
+	gotest.Equal(t, 1, edited.Exit, "%s", edited.Stderr)
+	gotest.Contains(t, edited.Stdout, "✓ reads the key")
+	gotest.Contains(t, edited.Stdout, "✗ keeps the complete value")
+}
+
 func (s *ReadmeExampleTestSuite) TestTheFirstExampleIsTheFixture(t *gotest.T) {
-	blocks := readmeExample(t)
+	blocks := guideExample(t)
 	suite := strings.Replace(dropNameLine(blocks[0]), "package user\n", "package readme\n", 1)
 	code := strings.Replace(dropNameLine(blocks[1]), "package user\n", "package readme\n", 1)
-	t.When("the README shows its first suite", func(w *gotest.T) {
+	t.When("the getting started guide shows its first suite", func(w *gotest.T) {
 		w.It("is the suite the fixture package holds, to the line", func(it *gotest.T) {
 			gotest.Equal(it, strings.TrimSpace(suite), asShown(it, filepath.Join("testdata", "readme", "user_service_suite_test.go")))
 		})
@@ -95,14 +121,14 @@ func (s *ReadmeExampleTestSuite) TestTheFirstExampleIsTheFixture(t *gotest.T) {
 }
 
 func (s *ReadmeExampleTestSuite) TestTheFirstExampleRunsAsWritten(t *gotest.T) {
-	blocks := readmeExample(t)
+	blocks := guideExample(t)
 	run, err := testkit.RunCLI(t.Context(), ".", "./testdata/readme/", "-v")
 	gotest.NoError(t, err)
-	t.When("the README's first example runs with -v", func(w *gotest.T) {
+	t.When("the guide's first example runs with -v", func(w *gotest.T) {
 		w.It("passes as written", func(it *gotest.T) {
 			gotest.Equal(it, 0, run.Exit, "stdout: %s\nstderr: %s", run.Stdout, run.Stderr)
 		})
-		w.It("prints every line the README shows for it", func(it *gotest.T) {
+		w.It("prints every line the guide shows for it", func(it *gotest.T) {
 			// Whole lines: a shortened name must not pass as a prefix of the real one.
 			got := strings.Split(durations.ReplaceAllString(run.Stdout, "(…)"), "\n")
 			for _, line := range strings.Split(durations.ReplaceAllString(blocks[3], "(…)"), "\n") {
@@ -113,15 +139,15 @@ func (s *ReadmeExampleTestSuite) TestTheFirstExampleRunsAsWritten(t *gotest.T) {
 }
 
 func (s *ReadmeExampleTestSuite) TestTheFirstExampleRendersTheSpecShown(t *gotest.T) {
-	blocks := readmeExample(t)
+	blocks := guideExample(t)
 	run, err := testkit.RunCLI(t.Context(), ".", "spec", "--no-color", "./testdata/readme/")
 	gotest.NoError(t, err)
-	t.When("the README's first example renders as a spec", func(w *gotest.T) {
-		w.It("prints the tree the README shows, durations aside", func(it *gotest.T) {
+	t.When("the guide's first example renders as a spec", func(w *gotest.T) {
+		w.It("prints the tree the guide shows, durations aside", func(it *gotest.T) {
 			gotest.Equal(it, 0, run.Exit, "stderr: %s", run.Stderr)
 			want := durations.ReplaceAllString(strings.TrimSpace(blocks[5]), "(…)")
 			got := durations.ReplaceAllString(strings.TrimSpace(run.Stdout), "(…)")
-			// The README names a package of its own and no checkout or run times.
+			// The guide names a package of its own and no checkout or run times.
 			got = provenanceLine.ReplaceAllString(got, "")
 			got = packageHeading.ReplaceAllString(got, "=== pkg/user — ")
 			gotest.Equal(it, want, got)
@@ -130,38 +156,26 @@ func (s *ReadmeExampleTestSuite) TestTheFirstExampleRendersTheSpecShown(t *gotes
 }
 
 func (s *ReadmeExampleTestSuite) TestTheContentsListEverySection(t *gotest.T) {
-	data, err := os.ReadFile(filepath.Join("..", "..", "README.md"))
-	gotest.NoError(t, err)
-	var want, got []string
-	inFence, inContents := false, false
-	for _, line := range strings.Split(string(data), "\n") {
-		if strings.HasPrefix(line, "```") {
-			inFence = !inFence
-			continue
-		}
-		if inFence {
-			continue
-		}
-		if heading, ok := strings.CutPrefix(line, "## "); ok {
-			inContents = heading == "Contents"
-			if !inContents {
-				want = append(want, "- ["+heading+"](#"+speccatalog.Slug(heading)+")")
+	for sub, guide := range gotest.Each(t, suiteGuides) {
+		doc := readDoc(sub, guide.Name)
+		want := []string{"[All guides](README.md)"}
+		inFence := false
+		for line := range strings.Lines(doc) {
+			if strings.HasPrefix(line, "```") {
+				inFence = !inFence
 			}
-			continue
+			if heading, ok := strings.CutPrefix(strings.TrimSpace(line), "## "); ok && !inFence {
+				want = append(want, "["+heading+"](#"+speccatalog.Slug(heading)+")")
+			}
 		}
-		if inContents && strings.HasPrefix(line, "- [") {
-			got = append(got, line)
-		}
+		parts := strings.SplitN(doc, "\n\n", 3)
+		gotest.Len(sub, parts, 3)
+		gotest.Equal(sub, strings.Join(want, " · "), parts[1])
 	}
-	t.When("the README's contents are compared with its sections", func(w *gotest.T) {
-		w.It("list every section once, in order, by the anchor GitHub gives it", func(it *gotest.T) {
-			gotest.Equal(it, want, got)
-		})
-	})
 }
 
 func (s *ReadmeExampleTestSuite) TestTheLibraryExampleRunsUnderGoTest(t *gotest.T) {
-	blocks := readmeBlocks(t, "\n### Step 1: Use the Library in the Tests You Have\n", "README has no Step 1: Use the Library in the Tests You Have section")
+	blocks := readmeBlocks(t, gettingStarted, "### Step 1: Use the Library in the Tests You Have")
 	gotest.NotEmpty(t, blocks)
 	root, err := testkit.RepoRoot()
 	gotest.NoError(t, err)
@@ -172,7 +186,7 @@ func (s *ReadmeExampleTestSuite) TestTheLibraryExampleRunsUnderGoTest(t *gotest.
 	cmd.Dir = dir
 	cmd.Env = testkit.ChildEnv(dir, "GOFLAGS=")
 	out, err := cmd.CombinedOutput()
-	t.When("the README's library example runs under plain go test", func(w *gotest.T) {
+	t.When("the guide's library example runs under plain go test", func(w *gotest.T) {
 		w.It("is the test the fixture package holds, to the line", func(it *gotest.T) {
 			gotest.Equal(it, strings.TrimSpace(dropNameLine(blocks[0])), asShown(it, filepath.Join("testdata", "library", "price_test.go")))
 		})

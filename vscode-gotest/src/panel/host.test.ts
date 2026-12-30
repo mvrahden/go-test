@@ -895,7 +895,7 @@ describe("the panel's Scenarios tab", () => {
     expect(model().error).toBeUndefined();
     fake.send!({ type: "scenariosAct", act: "readme" });
     expect(editor.openExternal).toHaveBeenCalledWith({
-      url: "https://github.com/mvrahden/go-test#scenarios-from-openspec",
+      url: "https://github.com/mvrahden/go-test/blob/main/docs/specification.md#scenarios-from-openspec",
     });
   });
 

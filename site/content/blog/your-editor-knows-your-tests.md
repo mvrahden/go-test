@@ -14,7 +14,7 @@ A branch removes a cart test and extends a timeout. The remaining tests pass. Be
 
 ## Open the comparison
 
-Install [gotest for VS Code](https://marketplace.visualstudio.com/items?itemName=mvrahden.gotest) and open a workspace that already uses gotest suites. The extension follows the module’s CLI pin. Check the [requirements](https://github.com/mvrahden/go-test/blob/main/vscode-gotest/README.md#requirements) if the panel is missing.
+Install [gotest for VS Code](https://marketplace.visualstudio.com/items?itemName=mvrahden.gotest) and open a workspace that already uses gotest suites. The extension follows the module’s CLI pin. Check the [requirements](https://github.com/mvrahden/go-test/blob/main/vscode-gotest/docs/reference.md#requirements) if the panel is missing.
 
 Run **Go Test: Show Panel (Change)** from the command palette. Check the base revision. Open **Diff** on a removal and look for the behavior in the remaining tests. If the check moved, verify its new location before accepting the change.
 
@@ -30,4 +30,4 @@ Open **Now** for the newest results. Jump to the failing behavior, set a breakpo
 
 In a project with OpenSpec scenarios, open **Scenarios**. A failed payment might be expected to leave the order open. Open the clause and its matching test side by side. A failing assertion, an ambiguous match and a missing test each call for a different fix.
 
-See [panel screenshots and commands](https://github.com/mvrahden/go-test/blob/main/vscode-gotest/README.md) or [try a passing change in the terminal]({{< ref "/blog/review-a-passing-change" >}}).
+See the [panel walkthrough](https://github.com/mvrahden/go-test/blob/main/vscode-gotest/docs/workflows.md#the-panel) or [try a passing change in the terminal]({{< ref "/blog/review-a-passing-change" >}}).
