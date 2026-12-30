@@ -355,16 +355,26 @@ case "$*" in
  *"repos/o/r/actions/workflows/23/runs"*"event=push"*"status=success"*"branch=main"*"head_sha=$BASE_SHA"*".head_repository.id==.repository.id"*)
    printf '12\t3\t23\t%s\tmain\to/r\n' "$RETURN_SHA"
    ;;
+ *"repos/o/r/actions/runs/12/artifacts"*"name=gotest-review-linux-$BASE_SHA-3"*".expired==false"*".name"*)
+   if [ "$ARTIFACT" = denied ]; then exit 1; fi
+   echo "$ARTIFACT"
+   ;;
  *) exit 2;;
 esac`
-	locate := func(key, returned string) actionRun {
-		return runActionStep(t, actionStep(t, "locate"), t.TempDir(), map[string]string{"gh": gh}, "REVIEW_KEY="+key, "GITHUB_REPOSITORY=o/r", "GITHUB_RUN_ID=99", "GH_TOKEN=mock", "BASE_BRANCH=main", "DEFAULT_BRANCH=main", "BASE_SHA="+sha, "RETURN_SHA="+returned)
+	locate := func(key, returned, artifact string) actionRun {
+		return runActionStep(t, actionStep(t, "locate"), t.TempDir(), map[string]string{"gh": gh}, "REVIEW_KEY="+key, "GITHUB_REPOSITORY=o/r", "GITHUB_RUN_ID=99", "GH_TOKEN=mock", "BASE_BRANCH=main", "DEFAULT_BRANCH=main", "BASE_SHA="+sha, "RETURN_SHA="+returned, "ARTIFACT="+artifact)
 	}
-	run := locate("linux", sha)
+	name := "gotest-review-linux-" + sha + "-3"
+	run := locate("linux", sha, name)
 	gotest.Zero(t, run.exit, run.stderr)
-	gotest.Contains(t, run.output, "run=12\nname=gotest-review-linux-"+sha+"-3\n")
-	gotest.Empty(t, locate("linux", strings.Repeat("b", 40)).output)
-	gotest.Empty(t, locate("a\nrun=34", sha).output)
+	gotest.Contains(t, run.output, "run=12\nname="+name+"\n")
+	gotest.Empty(t, locate("linux", strings.Repeat("b", 40), name).output)
+	gotest.Empty(t, locate("a\nrun=34", sha, name).output)
+	for _, unavailable := range []string{"", "denied", name + "-other", name + "\n" + name} {
+		miss := locate("linux", sha, unavailable)
+		gotest.Zero(t, miss.exit, miss.stderr)
+		gotest.Empty(t, miss.output, "do not invoke download-artifact on a miss")
+	}
 }
 
 func (s *ActionAuditTestSuite) TestBaselinePublication(t *gotest.T) {

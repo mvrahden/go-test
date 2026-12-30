@@ -143,10 +143,16 @@ runs:
         while IFS=$'\t' read -r run attempt source sha branch repo; do
           [[ "$run" =~ ^[0-9]+$ && "$attempt" =~ ^[0-9]+$ ]] || continue
           [[ "$source" == "$workflow" && "$sha" == "$BASE_SHA" && "$branch" == "$DEFAULT_BRANCH" && "$repo" == "$GITHUB_REPOSITORY" ]] || continue
+          # A successful run can have no baseline. download-artifact marks
+          # a missing file as an error even with continue-on-error.
+          name="gotest-review-$REVIEW_KEY-$BASE_SHA-$attempt"
+          available=$(gh api --method GET "$api/runs/$run/artifacts" -f name="$name" \
+            --jq '.artifacts[] | select(.expired==false) | .name' 2>/dev/null) || exit 0
+          [[ "$available" == "$name" ]] || exit 0
           target=$(mktemp -d "$RUNNER_TEMP/gotest-review-XXXXXX")
           {
             echo "run=$run"
-            echo "name=gotest-review-$REVIEW_KEY-$BASE_SHA-$attempt"
+            echo "name=$name"
             echo "directory=$target"
           } >> "$GITHUB_OUTPUT"
           break
