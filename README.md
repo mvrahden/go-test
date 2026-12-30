@@ -67,9 +67,9 @@ gotest generates the suite harness for each run. Keep `go test ./...` for ordina
 
 ## What can a passing run hide?
 
-In the [cart demo](examples/cart/README.md), deleting the total price check leaves **20 tests passing**. gotest flags the test that made zero assertions. A second edit still makes one assertion but accepts a total of zero. The audit points you to the change. You decide whether the new rule is right.
+In the [cart demo](examples/cart/README.md), deleting the total price check leaves **20 tests passing across four suites**. gotest flags the test that made zero assertions. A second edit still makes one assertion but accepts a total of zero. The audit points you to the change. You decide whether the new rule is right.
 
-![The cart still passes. The deleted total check goes from one assertion to zero. A looser comparison still makes one assertion.](docs/images/cart-review.png)
+![All 20 cart tests pass across four suites. The deleted total check goes from one assertion to zero. A looser comparison still makes one assertion.](docs/images/cart-review.png)
 
 Run the demo from the root of a local clone with Git and a POSIX shell. It edits a temporary copy.
 
