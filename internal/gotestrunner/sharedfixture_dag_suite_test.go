@@ -352,12 +352,11 @@ func (s *SharedFixtureDAGTestSuite) TestAReleaseGivenUpIsNotWaitedForAgain(t *go
 		proc, release := startDAG(t, dagFixtures(false, r.names...))
 		releaseErr := proc.TeardownKeys(t.Context(), []string{dagKey("DagA")}, 300*time.Millisecond)
 		if r.delay < time.Second {
-			// The 800ms AfterAll has ended, so its late ack is on its way.
-			for end := time.Now().Add(testkit.Scaled(30 * time.Second)); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
-				if data, _ := os.ReadFile(log); strings.Contains(string(data), "DagA AfterAll end ") {
-					break
-				}
-			}
+			// The fixture logs the end of AfterAll before it sends its ack.
+			// Wait until the runner has processed that late ack before Teardown.
+			gotest.Eventually(t, testkit.Scaled(30*time.Second), 20*time.Millisecond, func(poll *gotest.R) {
+				gotest.False(poll, gotestrunner.ExportHoldsFixture(proc, dagKey("DagA")))
+			})
 		}
 		began := time.Now()
 		teardownErr := release()

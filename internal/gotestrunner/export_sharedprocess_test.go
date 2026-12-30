@@ -41,5 +41,12 @@ func ExportStateKeys(p *SharedFixtureProcess) []string {
 	return slices.Sorted(maps.Keys(p.state))
 }
 
+// ExportHoldsFixture reports whether the runner still awaits the fixture's release.
+func ExportHoldsFixture(p *SharedFixtureProcess, key string) bool {
+	p.cmdMu.Lock()
+	defer p.cmdMu.Unlock()
+	return p.held[key]
+}
+
 // ExportPid is the shared fixture process's pid.
 func ExportPid(p *SharedFixtureProcess) int { return p.cmd.Process.Pid }
