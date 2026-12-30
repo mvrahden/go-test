@@ -18,8 +18,8 @@ import (
 // own suite never gives Discount 100, so that boundary survives; only
 // report's suite calls Grade, and under json waits out its first mutant
 // run; only the label binary a test builds calls Label; no test calls
-// Unused; removing Sum's i-- loops forever. The text and md audits run
-// ./calc alone: there no suite executes Grade or Label.
+// Unused; removing Sum's i-- loops until the runner stops it. The text and
+// md audits run ./calc alone: there no suite executes Grade or Label.
 type AuditMutateTestSuite struct {
 	// base is the module's own record: the audits with --mutate change no
 	// behavior, so no suite runs for a changed behavior. calcBase is the
@@ -196,7 +196,7 @@ func (s *AuditMutateTestSuite) TestMutantsOfTheChangedLines(t *gotest.T) {
 			for i := range doc.Mutation.Lines {
 				lines = append(lines, doc.Mutation.Lines[i].Line)
 			}
-			gotest.ElementsMatch(it, []int{6, 14, 17, 22, 23, 24, 25, 32, 37, 42}, lines)
+			gotest.ElementsMatch(it, []int{6, 14, 17, 22, 23, 24, 25, 37, 42, 47}, lines)
 			gotest.Equal(it, 21, doc.Mutation.Counts.Mutants)
 			gotest.Equal(it, []string{
 				"literal 0 → 1 killed mutmod/calc TestCalcTestSuite/TestDiscount",
@@ -216,7 +216,7 @@ func (s *AuditMutateTestSuite) TestTheSuitesThatJudgeAMutant(t *gotest.T) {
 	t.When("audit --mutate judges lines only another package's tests or a binary a test starts execute", func(w *gotest.T) {
 		w.It("judges each line's mutants by the suites that executed it, that package's suite and the one starting the binary among them", func(it *gotest.T) {
 			doc := readMutation(it, s.json)
-			grade, label := doc.line(it, 6), doc.line(it, 42)
+			grade, label := doc.line(it, 6), doc.line(it, 47)
 			gotest.Equal(it, []string{"mutmod/report TestReportTestSuite"}, grade.Suites)
 			gotest.Equal(it, []string{
 				`early-return if score >= 50 { return "pass" } → return "" killed mutmod/report TestReportTestSuite/TestGrades`,
@@ -227,7 +227,7 @@ func (s *AuditMutateTestSuite) TestTheSuitesThatJudgeAMutant(t *gotest.T) {
 			gotest.Equal(it, 3, label.Killed)
 		})
 		w.It("reads the mutants of a line no test executed as not covered", func(it *gotest.T) {
-			unused := readMutation(it, s.json).line(it, 32)
+			unused := readMutation(it, s.json).line(it, 37)
 			gotest.Equal(it, "not covered", unused.Verdict)
 			gotest.Equal(it, 3, unused.NotCovered)
 			gotest.Empty(it, unused.Suites)
@@ -242,7 +242,7 @@ func (s *AuditMutateTestSuite) TestAMutantsVerdict(t *gotest.T) {
 			gotest.Equal(it, 0, s.json.Exit, "stderr: %s", s.json.Stderr)
 			gotest.Equal(it, 13, doc.Mutation.Counts.Killed)
 			gotest.Equal(it, []string{"delete-stmt s += i →  killed mutmod/calc TestCalcTestSuite/TestSum"}, verdicts(doc.line(it, 24)))
-			gotest.Equal(it, []string{"early-return return n / 2 → return 0 killed mutmod/calc TestCalcTestSuite/TestHalf"}, verdicts(doc.line(it, 37)))
+			gotest.Equal(it, []string{"early-return return n / 2 → return 0 killed mutmod/calc TestCalcTestSuite/TestHalf"}, verdicts(doc.line(it, 42)))
 		})
 		w.It("marks the boundary mutant survived, naming the suites that ran its line", func(it *gotest.T) {
 			doc := readMutation(it, s.json)
@@ -343,7 +343,7 @@ func (s *AuditMutateTestSuite) TestMutantsInTheDocument(t *gotest.T) {
 			}
 			gotest.Len(it, ids, 10)
 			// Survived, timeout, not covered, ignored, then the killed lines.
-			gotest.Equal(it, []int{14, 25, 32, 23}, []int{doc.Mutation.Lines[0].Line, doc.Mutation.Lines[1].Line, doc.Mutation.Lines[2].Line, doc.Mutation.Lines[3].Line})
+			gotest.Equal(it, []int{14, 25, 37, 23}, []int{doc.Mutation.Lines[0].Line, doc.Mutation.Lines[1].Line, doc.Mutation.Lines[2].Line, doc.Mutation.Lines[3].Line})
 		})
 		w.It("finds the mutants counted by verdict in the summary", func(it *gotest.T) {
 			doc := readMutation(it, s.json)
@@ -423,8 +423,8 @@ func (s *AuditMutateTestSuite) TestKeepingALineFromMutation(t *gotest.T) {
 		})
 		w.It("judges the function's mutants and notes that the comment without a reason keeps no line", func(it *gotest.T) {
 			doc := readMutation(it, s.json)
-			gotest.Equal(it, "killed", doc.line(it, 37).Verdict)
-			gotest.Contains(it, doc.Notes, "--mutate: calc/calc.go:35: //gotest:mutate-ignore without a reason keeps no line")
+			gotest.Equal(it, "killed", doc.line(it, 42).Verdict)
+			gotest.Contains(it, doc.Notes, "--mutate: calc/calc.go:40: //gotest:mutate-ignore without a reason keeps no line")
 		})
 	})
 	t.When("the head adds mutate-ignore comments", func(w *gotest.T) {
@@ -440,7 +440,7 @@ func (s *AuditMutateTestSuite) TestKeepingALineFromMutation(t *gotest.T) {
 			gotest.Len(it, rec.MutateIgnores, 2)
 			first, second := rec.MutateIgnores[0], rec.MutateIgnores[1]
 			gotest.Equal(it, []any{"calc/calc.go", 23, "line", 23, 23, "at i == 0 the loop adds nothing"}, []any{first.File, first.Line, first.Scope, first.Start, first.End, first.Reason})
-			gotest.Equal(it, []any{"calc/calc.go", 35, "function", 36, 38, "Half", ""}, []any{second.File, second.Line, second.Scope, second.Start, second.End, second.Func, second.Reason})
+			gotest.Equal(it, []any{"calc/calc.go", 40, "function", 41, 43, "Half", ""}, []any{second.File, second.Line, second.Scope, second.Start, second.End, second.Func, second.Reason})
 		})
 		w.It("audit lists each as a suppression finding naming the comment", func(it *gotest.T) {
 			var heads []string

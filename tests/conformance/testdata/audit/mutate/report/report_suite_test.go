@@ -14,6 +14,11 @@ import (
 // itself in stalled waits until it is stopped.
 type ReportTestSuite struct{}
 
+// Only the mutation runner should release the deliberate stall in TestGrades.
+func (s *ReportTestSuite) SuiteConfig() gotest.SuiteConfig {
+	return gotest.SuiteConfig{Timeout: gotest.NoDeadline}
+}
+
 func (s *ReportTestSuite) TestGrades(t *gotest.T) {
 	if dir, id := os.Getenv("MUTMOD_STALL"), os.Getenv("GOTEST_MUTANT"); dir != "" && id != "" {
 		logRun(t, dir, "run "+id)
