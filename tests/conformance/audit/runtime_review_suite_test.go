@@ -365,3 +365,39 @@ func (s *AuditRuntimeReviewTestSuite) TestAutomaticBaseline(t *gotest.T) {
 		})
 	})
 }
+
+func (s *AuditRuntimeReviewTestSuite) TestTextBaseline(t *gotest.T) {
+	t.When("a developer runs the suites in text mode before and after removing a dynamic row", func(w *gotest.T) {
+		cache := w.TempDir()
+		run := func(source string) {
+			s.writeSource(w, source)
+			r, err := testkit.RunCLIWithEnv(w.Context(), s.checkout, append(outside(s.dir), "GOTEST_CACHE_DIR="+cache, "GOTEST_AGENT=0"), "./calc")
+			gotest.NoError(w, err)
+			gotest.Zero(w, r.Exit, "%s", r.Stderr)
+			gotest.Contains(w, r.Stderr, "gotest: PASS")
+		}
+		defer s.writeSource(w, reviewRuntimeSource)
+		run(reviewRuntimeSource)
+		edited := strings.Replace(reviewRuntimeSource, `, {"second"}`, "", 1)
+		run(strings.Replace(edited, "extraCheck = true", "extraCheck = false", 1))
+		w.It("audit identifies the missing row from local history without a saved event stream", func(it *gotest.T) {
+			r := auditIn(it, s.checkout, cache, "--base=HEAD", "--format=json", "--fail-on=all,changed", "./calc")
+			gotest.Zero(it, r.Exit, "%s", r.Stderr)
+			var d gotestaudit.Document
+			gotest.NoError(it, json.Unmarshal([]byte(r.Stdout), &d))
+			gotest.Empty(it, d.Streams)
+			gotest.NotZero(it, d.RuntimeComparison, "%s", r.Stdout)
+			gotest.Len(it, d.RuntimeComparison.Rows, 1)
+			row := d.RuntimeComparison.Rows[0]
+			gotest.Len(it, row.Missing, 1)
+			gotest.Equal(it, []string{"TestRuntimeTestSuite", "TestRows", "second"}, row.Missing[0].Path)
+			gotest.Len(it, d.RuntimeComparison.Declines, 1)
+			history := filepath.Join(cache, "runs", "*", "history")
+			for suffix, want := range map[string]int{".json": 2, ".jsonl.gz": 0, ".baseline": 2} {
+				files, err := filepath.Glob(filepath.Join(history, "*"+suffix))
+				gotest.NoError(it, err)
+				gotest.Len(it, files, want, "%s", suffix)
+			}
+		})
+	})
+}

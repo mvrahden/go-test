@@ -87,11 +87,12 @@ rewritten snapshot, fewer assertions, a new `AssertsBy`. Each one is what
 the change meant, said in your report, or a mistake to undo.
 
 If `go tool gotest help audit` lists `--baseline`, start with the plain
-Git audit after your usual `-json`, `summary` or `spec` run. It looks for a
+Git audit after your usual test run. It looks for a
 clean run of that exact base and a run matching the current sources without
 executing tests. For uncommitted edits starting at a clean HEAD, use
 `--base=HEAD`. Match the run's packages and build flags, including `-race`.
-Report any gap in the evidence. A missing comparison tells you nothing
+If plain runs lack complete case reports, use `summary` on both sides
+when you need fresh evidence. Report any gap. A missing comparison tells you nothing
 about lost cases. See `reference/refactoring.md` for interpreting a change.
 
 Add `--run` only when you need fresh verdicts for changed behaviors or

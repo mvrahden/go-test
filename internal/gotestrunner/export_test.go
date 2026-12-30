@@ -1143,3 +1143,14 @@ var (
 )
 
 func ExportPruneReviews(dir string) { pruneReviews(dir) }
+
+func ExportTextReview(reports ...string) []ReviewCase {
+	x := assertionIndex{review: &reviewCapture{}}
+	for _, data := range reports {
+		x.observeCounts("pkg", []byte(data), nil)
+	}
+	if x.review == nil {
+		return nil
+	}
+	return x.review.cases
+}

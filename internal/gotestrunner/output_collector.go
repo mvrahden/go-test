@@ -165,10 +165,10 @@ func NewOutputCollector(mode RunMode, verbose bool, opts ...OutputOption) *Outpu
 		// A stream of an earlier run in this process is not this run's.
 		liveStream.Store(nil)
 	}
+	if c.manifest != nil && fullRevision(c.manifest.Commit) && c.manifest.Dirty != nil {
+		c.assertions.review = &reviewCapture{open: map[assertionKey]int{}}
+	}
 	if c.manifest != nil && mode != RunBatchText {
-		if fullRevision(c.manifest.Commit) && c.manifest.Dirty != nil {
-			c.assertions.review = &reviewCapture{open: map[assertionKey]int{}}
-		}
 		// The manifest is the stream's first event.
 		c.jsonTarget()
 	}

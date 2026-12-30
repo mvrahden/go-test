@@ -4,9 +4,11 @@ A passing run can hide a change to what a test checks. Start with the short revi
 
 ## Review the latest run
 
-After your usual `summary`, `spec` or `-json` run, try `go tool gotest audit --base=origin/main ./...`. If this checkout has a compatible run of that exact commit, the review shows the baseline commit and measured changes. For an uncommitted refactor use `--base=HEAD` after running the suite before and after the edit.
+Run `go tool gotest ./...` on the base commit and again after your edit in the same checkout. Then try `go tool gotest audit --base=origin/main ./...`. If this checkout has a compatible run of that exact commit, the review shows the baseline commit and measured changes. For an uncommitted refactor use `--base=HEAD`.
 
-[Automatic selection](../specs/audit/spec.md#requirement-automatic-baseline-selection) checks the latest applicable head against the working tree. A stale result means you need a fresh streamed run. A missing base leaves the source review available. Use `--baseline=off` to skip discovery. An explicit `--base-evidence` stream takes precedence.
+[Automatic selection](../specs/audit/spec.md#requirement-automatic-baseline-selection) checks the latest applicable head against the working tree. A stale result means you need a fresh run. A missing base leaves the source review available. Use `--baseline=off` to skip discovery. An explicit `--base-evidence` stream takes precedence.
+
+Plain runs use [compact case reports](../specs/audit/spec.md#requirement-retaining-review-baselines). Older runtimes and groups that call `t.T()` alongside `It`, `When` or `Each` can leave the runner unable to account for every case. If the review reports an incomplete case history, try `go tool gotest summary ./...` on both revisions with matching flags.
 
 ## Keep a compact baseline
 

@@ -41,6 +41,15 @@ type reviewCapture struct {
 	size  int
 }
 
+func (c *reviewCapture) add(row ReviewCase) bool {
+	c.size += len(row.Test) + len(row.Package)
+	if len(c.cases) >= reviewCases || c.size > reviewBytes {
+		return false
+	}
+	c.cases = append(c.cases, row)
+	return true
+}
+
 func (x *assertionIndex) capture(key assertionKey, stamp *protocol.Stamp, action string) {
 	c := x.review
 	if c == nil {
@@ -48,13 +57,11 @@ func (x *assertionIndex) capture(key assertionKey, stamp *protocol.Stamp, action
 	}
 	i, found := c.open[key]
 	if action == "run" {
-		c.size += len(key.test) + len(key.pkg)
-		if found || len(c.cases) >= reviewCases || c.size > reviewBytes {
+		if found || !c.add(ReviewCase{Package: key.pkg, Test: key.test, Stamp: stamp}) {
 			x.review = nil
 			return
 		}
-		c.open[key] = len(c.cases)
-		c.cases = append(c.cases, ReviewCase{Package: key.pkg, Test: key.test, Stamp: stamp})
+		c.open[key] = len(c.cases) - 1
 		return
 	}
 	if !found || action == "fail" {
@@ -82,7 +89,7 @@ type ReviewBaseline struct {
 // EncodeReview binds the projection to the completed run, never a merged
 // last.json. Hash the exact payload so truncated or edited files fail closed.
 func EncodeReview(rec *protocol.RunRecord, cases []ReviewCase) ([]byte, error) {
-	id, why := ReviewRun(&rec.Manifest, &rec.Result, false)
+	id, why := reviewRun(&rec.Manifest, &rec.Result, false, len(cases) != 0)
 	if why != "" {
 		return nil, errors.New(why)
 	}
@@ -95,9 +102,8 @@ func EncodeReview(rec *protocol.RunRecord, cases []ReviewCase) ([]byte, error) {
 			return nil, errors.New("partial package selection")
 		}
 	}
-	r := rec.Result.Tests
 	b := ReviewBaseline{Schema: ReviewSchema, Identity: id, Dirty: *rec.Manifest.Dirty, Passed: rec.Result.Behaviors.Passed, Suites: rec.Result.Suites, Cases: cases}
-	if !b.valid() || len(cases) != r.Passed+r.Skipped || countSkipped(cases) != r.Skipped {
+	if !b.valid() || !b.MatchesResult(&rec.Result) {
 		return nil, errors.New("incomplete or oversized case history")
 	}
 	payload, err := json.Marshal(&b)
@@ -113,14 +119,24 @@ func EncodeReview(rec *protocol.RunRecord, cases []ReviewCase) ([]byte, error) {
 	return data, nil
 }
 
-func countSkipped(cases []ReviewCase) int {
-	n := 0
-	for i := range cases {
-		if cases[i].Skipped {
-			n++
+// MatchesResult checks the projection against the counts actually made by
+// the run. Only streamed runs count suite wrappers and intermediate tests.
+func (b *ReviewBaseline) MatchesResult(r *protocol.RunResult) bool {
+	if r.Behaviors == nil || b.Passed != r.Behaviors.Passed || !slices.Equal(b.Suites, r.Suites) {
+		return false
+	}
+	skipped, counted := 0, 0
+	for i := range b.Cases {
+		if b.Cases[i].Skipped {
+			skipped++
+		} else if b.Cases[i].Assertions != nil {
+			counted++
 		}
 	}
-	return n
+	if r.Tests == nil {
+		return counted == r.Behaviors.Passed && skipped == r.Behaviors.Skipped
+	}
+	return len(b.Cases) == r.Tests.Passed+r.Tests.Skipped && skipped == r.Tests.Skipped
 }
 
 func (b *ReviewBaseline) valid() bool {

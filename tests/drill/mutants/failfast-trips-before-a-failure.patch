@@ -5,8 +5,8 @@ Clause: when the first method of a FailFast suite fails → fails the method
 Clause: when the first method of a FailFast suite fails → fails the run
 --- a/pkg/gotestruntime/methods.go
 +++ b/pkg/gotestruntime/methods.go
-@@ -65,8 +65,8 @@
- func RunMethods(t *testing.T, cfg, budget gotest.SuiteConfig, m Methods) {
+@@ -63,8 +63,8 @@
+ 	ctors.CountSuite(t, len(m.Cases))
  	var failedFirst atomic.Pointer[string]
  	tripped := func() string {
 -		if first := failedFirst.Load(); cfg.FailFast && first != nil {

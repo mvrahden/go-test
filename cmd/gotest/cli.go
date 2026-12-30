@@ -246,22 +246,14 @@ func runText(inv Invocation, own OwnFlags, goTestArgs []string, jsonMode bool, a
 		cfg.Events = keptWriter(stream)
 	}
 	cfg.Agent = agent
-	// A text run's manifest is only recorded, so it is read beside the run.
+	// Read provenance alongside package discovery. The collector needs the
+	// checkout identity before it starts keeping cases, even in text mode.
 	manifest := make(chan *protocol.Manifest, 1)
-	if jsonMode || agent != nil {
-		cfg.Manifest = runManifest()
-		manifest <- cfg.Manifest
-	} else {
-		go func() { manifest <- runManifest() }()
-	}
+	go func() { manifest <- runManifest() }()
 
-	code, result, plan, phases := execRun(cfg)
+	code, result, plan, phases := execRun(&cfg, manifest)
 	code = enforceCoverage(plan, coverProfile, minCoverage, code)
-	m := <-manifest
-	if m != nil && plan != nil && m != cfg.Manifest {
-		m.Build, m.Changed = plan.inputs.flags, plan.changed
-	}
-	failed := saveRun(result, code, m, recordOptions{plan: plan, eventsFile: own.Value("--events-file"), stream: stream, narrowed: narrowedBy(&cfg, plan)})
+	failed := saveRun(result, code, cfg.Manifest, recordOptions{plan: plan, eventsFile: own.Value("--events-file"), stream: stream, narrowed: narrowedBy(&cfg, plan)})
 	if agent != nil && len(failed) > 0 {
 		if dir, err := os.Getwd(); err == nil {
 			agent.SetRerun(rerunCommand(dir, inv.Args))

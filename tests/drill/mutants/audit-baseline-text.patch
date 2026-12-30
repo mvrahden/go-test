@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/audit AuditRuntimeReview / TextBaseline / when a developer runs the suites in text mode before and after removing a dynamic row / audit identifies the missing row from local history without a saved event stream \(
+Clause: when a developer runs the suites in text mode before and after removing a dynamic row → audit identifies the missing row from local history without a saved event stream
+--- a/internal/gotestrunner/output_collector.go
++++ b/internal/gotestrunner/output_collector.go
+@@ -165,7 +165,7 @@
+ 		// A stream of an earlier run in this process is not this run's.
+ 		liveStream.Store(nil)
+ 	}
+-	if c.manifest != nil && fullRevision(c.manifest.Commit) && c.manifest.Dirty != nil {
++	if mode != RunBatchText && c.manifest != nil && fullRevision(c.manifest.Commit) && c.manifest.Dirty != nil {
+ 		c.assertions.review = &reviewCapture{open: map[assertionKey]int{}}
+ 	}
+ 	if c.manifest != nil && mode != RunBatchText {

@@ -90,13 +90,19 @@ type textLeaves struct {
 // wrote, one per leaf that ended; a line cut short by the process's end is
 // no count, nor is a test of a fuzz target, which its ending counts. A leaf that panicked reported before testing failed it, so a
 // failure its stdout names and no line marks is the leaf's last run.
-func readTextLeaves(data, stdout []byte) textLeaves {
+func readTextLeaves(data, stdout []byte, review *textReview) textLeaves {
 	t := textLeaves{failed: textFailedNames(stdout)}
 	maps.DeleteFunc(t.failed, func(name string, _ int) bool { return inFuzz(name) })
 	for line := range bytes.Lines(data) {
 		var lc protocol.LeafCount
 		if !bytes.HasSuffix(line, []byte("\n")) || json.Unmarshal(line, &lc) != nil || inFuzz(lc.Test+lc.Skipped) {
+			if review != nil {
+				review.capture = nil
+			}
 			continue
+		}
+		if review != nil && review.capture != nil && !review.observe(&lc) {
+			review.capture = nil
 		}
 		if lc.Test == "" {
 			if lc.Skipped != "" {

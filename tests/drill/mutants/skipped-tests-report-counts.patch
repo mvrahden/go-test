@@ -3,12 +3,12 @@ Judge: ./tests/canary CanaryTestSuite/TestAssertionsAreCounted
 Clause: when a test skips → reports no count
 --- a/pkg/gotest/census.go
 +++ b/pkg/gotest/census.go
-@@ -45,7 +45,7 @@
- 		if c.nested.Load() || c.void.Load() {
+@@ -52,7 +52,7 @@
+ 		if c.void.Load() {
  			return
  		}
 -		if tt.Skipped() {
 +		if false && tt.Skipped() {
- 			writeLine(tt, protocol.LeafCount{Skipped: tt.Name()})
+ 			writeLine(tt, &protocol.LeafCount{Skipped: tt.Name()})
  			return
  		}

@@ -210,7 +210,7 @@ func AfterEachT(t *gotest.T) *gotest.T {
 	if after, ok := afterTs.Load(t); ok {
 		return after.(*gotest.T)
 	}
-	tb := t.T()
+	tb := ctors.Underlying(t)
 	if tb == nil {
 		return t
 	}

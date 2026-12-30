@@ -27,11 +27,21 @@ type ReviewIdentity struct {
 // ReviewRun is deliberately stricter than manual replay. A dirty head
 // can be checked against today's input hashes, a baseline cannot.
 func ReviewRun(m *protocol.Manifest, r *protocol.RunResult, base bool) (ReviewIdentity, string) {
+	return reviewRun(m, r, base, false)
+}
+
+// RecordedReview also accepts a text run bound to a local projection.
+// Text runs count behaviors only. A stream must always supply both tallies.
+func RecordedReview(rec *protocol.RunRecord, base bool) (ReviewIdentity, string) {
+	return reviewRun(&rec.Manifest, &rec.Result, base, rec.ReviewDigest != "")
+}
+
+func reviewRun(m *protocol.Manifest, r *protocol.RunResult, base, compact bool) (ReviewIdentity, string) {
 	var id ReviewIdentity
 	switch {
-	case m == nil || r == nil || r.Tests == nil || r.Behaviors == nil || len(r.Suites) == 0:
+	case m == nil || r == nil || r.Behaviors == nil || len(r.Suites) == 0:
 		return id, "no complete run with suite scope"
-	case r.ExitCode != 0 || r.Tests.Failed != 0 || r.Behaviors.Failed != 0 || r.Packages.Failed != 0:
+	case r.ExitCode != 0 || r.Tests != nil && r.Tests.Failed != 0 || r.Behaviors.Failed != 0 || r.Packages.Failed != 0:
 		return id, "the run did not pass"
 	case m.Version == "" || m.GoVersion == "" || m.BuildContext == "":
 		return id, "unknown runner or build environment"
@@ -52,6 +62,9 @@ func ReviewRun(m *protocol.Manifest, r *protocol.RunResult, base bool) (ReviewId
 		}
 		seen[key] = true
 		id.Packages = append(id.Packages, s.Package)
+	}
+	if r.Tests == nil && !compact {
+		return ReviewIdentity{}, "no complete case report available, try a summary run with the same flags"
 	}
 	slices.Sort(id.Packages)
 	id.Packages = slices.Compact(id.Packages)

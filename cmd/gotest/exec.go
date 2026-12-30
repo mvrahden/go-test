@@ -15,7 +15,7 @@ import (
 )
 
 func Run(cfg ExecConfig) int { //nolint:gocritic // hugeParam: stable API
-	code, _, _, phases := execRun(cfg)
+	code, _, _, phases := execRun(&cfg, nil)
 	if phases != "" {
 		fmt.Fprintln(os.Stderr, phases)
 	}
@@ -25,7 +25,7 @@ func Run(cfg ExecConfig) int { //nolint:gocritic // hugeParam: stable API
 // execRun is Run with what the pipeline judged, nil when it did not run, and
 // the --debug line of where its time went, "" without --debug, for the
 // caller to print last.
-func execRun(cfg ExecConfig) (exit int, judged *gotestrunner.PipelineResult, plan *runPlan, phases string) { //nolint:gocritic // hugeParam: stable API
+func execRun(cfg *ExecConfig, pending <-chan *protocol.Manifest) (exit int, judged *gotestrunner.PipelineResult, plan *runPlan, phases string) {
 	clock := phaseClock{start: time.Now()}
 	if cfg.Debug {
 		// Deferred first, so it is taken last: after the cleanup and the stop.
@@ -35,6 +35,9 @@ func execRun(cfg ExecConfig) (exit int, judged *gotestrunner.PipelineResult, pla
 	loadFlags := gotestrunner.StripNonLoadFlags(classified.BuildFlags)
 	pkgs, err := loadRunPackages(cfg.PackagePatterns, loadFlags)
 	clock.discovered = time.Now()
+	if pending != nil {
+		cfg.Manifest = <-pending
+	}
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "FAIL: %s\n", err)
 		return 2, nil, nil, ""
@@ -46,7 +49,7 @@ func execRun(cfg ExecConfig) (exit int, judged *gotestrunner.PipelineResult, pla
 
 	// The focus guard sees every package given, those --changed leaves out
 	// among them.
-	if code, err := focusGate(pkgs.Loaded, &cfg); err != nil {
+	if code, err := focusGate(pkgs.Loaded, cfg); err != nil {
 		fmt.Fprintf(os.Stderr, "FAIL: %s\n", err)
 		return 2, nil, nil, ""
 	} else if code != 0 {
@@ -58,7 +61,7 @@ func execRun(cfg ExecConfig) (exit int, judged *gotestrunner.PipelineResult, pla
 		manifest = manifestIf(cfg.JSON)
 		cfg.Manifest = manifest
 	}
-	plan, ok := planRun(&cfg, &pkgs)
+	plan, ok := planRun(cfg, &pkgs)
 	if !ok {
 		return 2, nil, nil, ""
 	}

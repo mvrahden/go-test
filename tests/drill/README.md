@@ -1229,6 +1229,7 @@ shards of one run do not add up to every mutant exactly once.
 | `audit-review-no-rerun` | loses the rerun target of the next action | audit conformance: the review clause fails |
 | `audit-baseline-helper` | omits helper losses from local history comparisons | audit conformance: AuditHelperReview / AutomaticHelperReview |
 | `audit-baseline-stale` | uses obsolete head inputs | audit conformance: AuditRuntimeReview / AutomaticBaseline |
+| `audit-baseline-text` | discards the case reports from plain runs | audit conformance: AuditRuntimeReview / TextBaseline |
 | `audit-baseline-dirty` | publishes a dirty baseline | audit conformance: AuditRuntimeReview / PortableBaseline |
 | `audit-runner-mismatch` | compares different gotest versions | audit conformance: AuditRuntimeReview / IncompatibleStreams |
 | `audit-review-next-hidden` | omits the next action in text and Markdown | audit conformance: the review clause fails |

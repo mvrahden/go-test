@@ -60,6 +60,7 @@ type Method struct {
 // run is asked to stop, a method that has not started is skipped with the
 // reason "run stopping".
 func RunMethods(t *testing.T, cfg, budget gotest.SuiteConfig, m Methods) {
+	ctors.CountSuite(t, len(m.Cases))
 	var failedFirst atomic.Pointer[string]
 	tripped := func() string {
 		if first := failedFirst.Load(); cfg.FailFast && first != nil {

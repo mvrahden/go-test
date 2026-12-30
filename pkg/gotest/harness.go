@@ -15,10 +15,12 @@ type fuzzTarget = harness.FuzzTarget[*T]
 // unexported here.
 func init() {
 	harness.Registered = harness.Constructors[*T, *B, *F]{
-		EachT:  func(tb testing.TB) *T { return &T{tb: tb} },
-		BenchB: func(b *testing.B) *B { return &B{b: b} },
-		FuzzF:  newF,
-		Count:  func(t *testing.T) { openCensus(t, nil) },
+		Underlying: func(t *T) *testing.T { return t.t },
+		EachT:      func(tb testing.TB) *T { return &T{tb: tb} },
+		BenchB:     func(b *testing.B) *B { return &B{b: b} },
+		FuzzF:      newF,
+		Count:      func(t *testing.T) { openCensus(t, nil) },
+		CountSuite: countSuite,
 	}
 }
 
