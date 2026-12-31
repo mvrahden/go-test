@@ -2,11 +2,11 @@ Expect: ^FAIL .*conformance/cli CLIPhases .* / the last line of stderr names the
 Clause: when a passing package is run with --debug → the last line of stderr names the six spans as durations
 --- a/cmd/gotest/exec.go
 +++ b/cmd/gotest/exec.go
-@@ -29,7 +29,6 @@
+@@ -38,7 +38,6 @@
  	clock := phaseClock{start: time.Now()}
  	if cfg.Debug {
  		// Deferred first, so it is taken last: after the cleanup and the stop.
 -		defer func() { phases = fmt.Sprint(clock.phases(time.Now())) }()
  	}
- 	classified := gotestrunner.ClassifyGoTestArgs(cfg.GoTestArgs)
- 	if cfg.JSON || cfg.Agent != nil || gotestrunner.ExtractRunFilter(classified.RunFlags) != "" {
+ 	pkgs, err := discoverRun(cfg)
+ 	clock.discovered = time.Now()
