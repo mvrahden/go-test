@@ -88,7 +88,7 @@ type SuiteResult struct {
 type RunMode int
 
 const (
-	// RunBatchText uses a converter only for strict selections that need
+	// RunBatchText uses a converter only for positive selections that need
 	// native subtest verdicts. When all suites for a package
 	// complete, their output is written to stdout followed by a package
 	// summary line.

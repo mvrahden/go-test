@@ -32,6 +32,9 @@ func execRun(cfg *ExecConfig, pending <-chan *protocol.Manifest) (exit int, judg
 		defer func() { phases = fmt.Sprint(clock.phases(time.Now())) }()
 	}
 	classified := gotestrunner.ClassifyGoTestArgs(cfg.GoTestArgs)
+	if cfg.JSON || cfg.Agent != nil || gotestrunner.ExtractRunFilter(classified.RunFlags) != "" {
+		go gotestrunner.PrepareTest2JSON()
+	}
 	loadFlags := gotestrunner.StripNonLoadFlags(classified.BuildFlags)
 	pkgs, err := loadRunPackages(cfg.PackagePatterns, loadFlags)
 	clock.discovered = time.Now()

@@ -14,10 +14,7 @@ func (*CLIVerificationTestSuite) SuiteConfig() gotest.SuiteConfig {
 }
 
 func verificationRun(t *gotest.T, exit int, args ...string) testkit.Run {
-	run, err := testkit.RunCLIWithEnv(t.Context(), ".", []string{"GOTEST_CI=0", "GOTEST_AGENT=0"}, append(args, "../testdata/verification/")...)
-	gotest.NoError(t, err)
-	gotest.Equal(t, exit, run.Exit, "args %v: %s %s", args, run.Stdout, run.Stderr)
-	return run
+	return selectionProbe(t, "verification", exit, args...)
 }
 
 const cartPath = "TestCartTestSuite/TestAdd/one_item/"
@@ -97,6 +94,55 @@ func (*CLIVerificationTestSuite) TestRaw(t *gotest.T) {
 				_, b := closingResult(it, &run)
 				gotest.Equal(it, &tally{Passed: 1}, b)
 			}
+		})
+	})
+}
+
+func selectionProbe(t *gotest.T, pkg string, exit int, args ...string) testkit.Run {
+	run, err := testkit.RunCLIWithEnv(t.Context(), ".", []string{"GOTEST_CI=0", "GOTEST_AGENT=0"}, append(args, "../testdata/"+pkg+"/")...)
+	gotest.NoError(t, err)
+	gotest.Equal(t, exit, run.Exit, "args %v: %s %s", args, run.Stdout, run.Stderr)
+	return run
+}
+
+func (*CLIVerificationTestSuite) TestFuzzSelection(t *gotest.T) {
+	t.When("a positive pattern enters a fuzz target to select an input", func(w *gotest.T) {
+		w.It("a missing input earns no pass and a matching input earns one target verdict", func(it *gotest.T) {
+			const pkg = "behaviorcountfuzz"
+			const target = "-run=FuzzFuzzCountTestSuite_FuzzPasses/"
+			missed := selectionProbe(it, pkg, 2, "-json", "-run=FuzzCountTestSuite/TYPO")
+			_, b := closingResult(it, &missed)
+			gotest.Equal(it, &tally{}, b)
+			gotest.Equal(it, 2, replayStream(it, missed.Stdout, "spec").Exit)
+			selectionProbe(it, pkg, 2, target+"missing")
+			hit := selectionProbe(it, pkg, 0, "-json", target+"seed#0")
+			_, b = closingResult(it, &hit)
+			gotest.Equal(it, &tally{Passed: 1}, b)
+			selectionProbe(it, pkg, 1, "-run=FuzzFuzzCountTestSuite_FuzzTwoFail/seed#1")
+		})
+	})
+}
+
+func (*CLIVerificationTestSuite) TestExclusions(t *gotest.T) {
+	t.When("a positive pattern misses beside an excluded suite or an unrelated skip pattern", func(w *gotest.T) {
+		w.It("unrelated exclusions cannot satisfy the request in any view", func(it *gotest.T) {
+			const pattern = "-run=RunsTestSuite/Typo"
+			for _, mode := range []string{"-json", "--agent", "spec", "summary"} {
+				selectionProbe(it, "clinotests", 2, mode, pattern)
+			}
+			selectionProbe(it, "clinotests", 2, pattern)
+			verificationRun(it, 2, "-run=Cart/TYPO", "-skip=Nothing")
+			selectionProbe(it, "clinotests", 0, "-json", "-run=GuardedTestSuite/TestNever")
+		})
+	})
+	t.When("a native child is selected alongside a skip filter", func(w *gotest.T) {
+		w.It("text and JSON count the same surviving native child", func(it *gotest.T) {
+			const pattern = "-run=Cart/TestRaw/raw"
+			const skip = "-skip=Cart/TestRaw/other"
+			gotest.Contains(it, verificationRun(it, 0, pattern, skip).Stderr, "tests: 1 passed")
+			run := verificationRun(it, 0, "-json", pattern, skip)
+			_, b := closingResult(it, &run)
+			gotest.Equal(it, &tally{Passed: 1}, b)
 		})
 	})
 }

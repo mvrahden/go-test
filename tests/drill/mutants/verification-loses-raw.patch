@@ -6,7 +6,7 @@ Clause: when a method delegates a check to a native Go subtest → text and JSON
  }
  
  func (c *OutputCollector) UsesTest2JSON() bool {
--	return c.mode != RunBatchText || c.verify.strict
+-	return c.mode != RunBatchText || c.verify.result != nil
 +	return c.mode != RunBatchText
  }
  

@@ -246,7 +246,7 @@ func (c *OutputCollector) recordResultLocked(pkg string, idx int, r SuiteResult,
 		note = fmt.Sprintf("gotest: --timeout expired while %s %s was running\n", pkg, r.Target.SuiteName)
 	}
 	var streamed bool
-	if c.mode == RunBatchText && c.verify.strict && r.booked == "" && r.Target.SuiteName != "" {
+	if c.mode == RunBatchText && c.verify.result != nil && r.booked == "" && r.Target.SuiteName != "" {
 		streamed = c.textEvidence(pkg, &r)
 	}
 	if c.holdToTests && r.ExitCode == 0 && r.Target.SuiteName != "" && !r.Target.Bench && ranNone(&r) {
@@ -552,11 +552,13 @@ func (c *OutputCollector) WorstExitCode() int {
 }
 
 func (c *OutputCollector) UsesTest2JSON() bool {
-	return c.mode != RunBatchText || c.verify.strict
+	return c.mode != RunBatchText || c.verify.result != nil
 }
 
 func (c *OutputCollector) EmitSkippedSuites(skippedByPkg map[string][]string) {
-	if c.mode == RunBatchText {
+	// Positive selections already retain excluded suites in Result.Suites.
+	// Synthetic skips would be indistinguishable from an actual guard.
+	if c.mode == RunBatchText || c.verify.result != nil {
 		return
 	}
 	c.mu.Lock()
@@ -719,14 +721,15 @@ func (c *OutputCollector) jsonTarget() io.Writer {
 // split a line; each is passed on whole. A write holds the gate, so an exit
 // comes before or after it, never between stdout and the events file.
 type startWriter struct {
-	verify  *verification
-	groups  map[CensusCase]bool
-	w       io.Writer
-	body    io.Writer // the stream before its closing event
-	digest  hash.Hash // also receives body for a run with a manifest
-	buf     []byte
-	started map[string]bool
-	gate    *writeGate
+	verify        *verification
+	groups        map[CensusCase]bool
+	inputsMatched map[CensusCase]bool
+	w             io.Writer
+	body          io.Writer // the stream before its closing event
+	digest        hash.Hash // also receives body for a run with a manifest
+	buf           []byte
+	started       map[string]bool
+	gate          *writeGate
 	// runLevel is the collector's: the packages the run booked for itself.
 	runLevel map[string]bool
 	// run tallies a stream its manifest opened; nil for one without.
@@ -785,7 +788,7 @@ func (s *startWriter) writeLine(line []byte) {
 			}
 			s.groups[key] = true
 		}
-		traversal := ev.Action == "pass" && ev.Test != "" && (s.groups[key] || s.verify != nil && s.verify.traversal(ev.Test))
+		traversal := ev.Test != "" && isVerdict(ev.Action) && s.traversal(key, ev.Action)
 		if isVerdict(ev.Action) {
 			delete(s.groups, key)
 		}
@@ -1012,4 +1015,30 @@ func (c *OutputCollector) textEvidence(pkg string, r *SuiteResult) bool {
 	c.behaviors.Failed += tally.behaviors.Failed
 	c.behaviors.Skipped += tally.behaviors.Skipped
 	return true
+}
+
+// A fuzz wrapper counts once, but a deeper request must reach an input.
+// Go reports children before parents. Consume the evidence at the target
+// verdict so it cannot leak across packages or repetitions.
+func (s *startWriter) traversal(key CensusCase, action string) bool {
+	group := s.groups[key]
+	partial := s.verify != nil && s.verify.traversal(key.Path)
+	if s.verify != nil && s.verify.result != nil && inFuzz(key.Path) {
+		target, _, child := strings.Cut(key.Path, "/")
+		if child {
+			if !partial && !group && action == "pass" {
+				if s.inputsMatched == nil {
+					s.inputsMatched = make(map[CensusCase]bool)
+				}
+				s.inputsMatched[CensusCase{Pkg: key.Pkg, Path: target}] = true
+			}
+			if !partial && action == "skip" {
+				s.verify.observe(key.Path, action)
+			}
+		} else {
+			partial = partial && !s.inputsMatched[key]
+			delete(s.inputsMatched, key)
+		}
+	}
+	return action == "pass" && (group || partial)
 }

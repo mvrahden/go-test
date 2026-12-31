@@ -2,9 +2,9 @@ Expect: ^FAIL .*conformance/cli CLIVerification .* / deliberate exclusions and z
 Clause: when only one of two same-named suite wrappers contains a requested method → deliberate exclusions and zero repetitions still allow empty runs
 --- a/internal/gotestrunner/verification.go
 +++ b/internal/gotestrunner/verification.go
-@@ -119,7 +119,7 @@
+@@ -148,7 +148,7 @@
  		v.result.Status = "matched"
- 	case b.Skipped > 0:
+ 	case v.skipped:
  		v.result.Status = "skipped"
 -	case !v.strict:
 +	case false && !v.strict:

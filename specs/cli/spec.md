@@ -88,7 +88,19 @@ In a text run given no -run, -skip, -list or -count=0, nor -test.run, -test.skip
 - **THEN** passes each, never naming a suite as one that ran no tests
 
 ### Requirement: A requested behavior
-An ordinary positive -run SHALL record the pattern and decision and exit 2 on no complete match across the run, including replay. Failures, skips and interruptions stand. Explicit exclusions, focus, group filters, -list, ^$, zero count and binary flags after -args may leave no work. A successful wrapper, filtered group or prefix that only leads to a deeper selector SHALL count in raw Tests alone, marked Traversal.
+An ordinary positive -run SHALL record the pattern and decision and exit 2 on no complete match across the run, including replay. Failures, skips and interruptions stand. A -skip that can exclude a requested declared method or fuzz target, focus, group filters, -list, ^$, zero count and binary flags after -args may leave no work. A successful wrapper, filtered group or prefix that only leads to a deeper selector SHALL count in raw Tests alone, marked Traversal.
+
+#### Scenario: Fuzz inputs selected by name
+- **WHEN** a positive pattern enters a fuzz target to select an input
+- **THEN** a missing input earns no pass and a matching input earns one target verdict
+
+#### Scenario: An unrelated exclusion
+- **WHEN** a positive pattern misses beside an excluded suite or an unrelated skip pattern
+- **THEN** unrelated exclusions cannot satisfy the request in any view
+
+#### Scenario: Native child with a skip filter
+- **WHEN** a native child is selected alongside a skip filter
+- **THEN** text and JSON count the same surviving native child
 
 #### Scenario: An unmatched nested request
 - **WHEN** a positive pattern names a missing method, a missing outcome or a path below an actual leaf
@@ -889,7 +901,7 @@ The `Result` of the stream's last event SHALL hold `Behaviors`, the verdicts of 
 - **AND** 12 tests passed and 3 failed
 
 ### Requirement: The behaviors a text run counts
-A text run SHALL count the behaviors a -json run of its suites counts, from what its suite processes report, but for a subtest started through t.T().Run, which it does not count unless it failed. A suite process that says hello with a version below 3, or none, reports no skipped test, and a text run that holds one SHALL count no behaviors.
+A text run SHALL count the behaviors a -json run of its suites counts, from what its suite processes report. Without a positive -run or --exact, it omits subtests started through t.T().Run unless they failed. A suite process that says hello with a version below 3, or none, reports no skipped test, and a text run that holds one SHALL count no behaviors.
 
 #### Scenario: A text and a -json run of one suite
 - **WHEN** a text and a -json run of a package whose Its pass, fail and skip, and whose FailFast suite skips a method, end

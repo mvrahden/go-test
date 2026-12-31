@@ -4,7 +4,7 @@ Clause: when a suite's binary runs none of its tests in a text run without a pat
 +++ b/internal/gotestrunner/dispatch.go
 @@ -272,7 +272,6 @@
  	r.collector = c
- 	c.verify.init(&r.cfg, &r.pf)
+ 	c.verify.init(&r.cfg, &r.pf, &overlay.Declared)
  	c.StdlibTestsByPkg = r.plan.StdlibTests()
 -	c.holdToTests = cfg.OutputMode == RunBatchText && !mayRunNothing(cfg.GoTestArgs, r.pf.RunFlags) && cfg.Only == nil
  	c.censusAside = censusAside(cfg, r.pf.RunFlags)

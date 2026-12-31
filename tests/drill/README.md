@@ -526,6 +526,9 @@ shards of one run do not add up to every mutant exactly once.
 | `suite-that-ran-nothing-passes` | a text run never holds a suite to the tests it runs | CLI conformance: the wrapped binary that ran nothing passes |
 | `dropped-case-gated-alias-reported` | lint reports a generic suite whose only alias sits in a test file the build constraints leave out | lint conformance: the gated generic suite is reported |
 | `dropped-case-generator-verdict-silences-all` | wherever the generator's verdict is known, lint reports no case of a type that is no suite | lint conformance: the case reached from nowhere beside the gated ones is not reported |
+| `verification-fuzz-prefix` | credit a fuzz target without a matching input | CLI verification conformance |
+| `verification-unrelated-skip` | allow an unrelated skip to hide a typo | CLI verification conformance |
+| `verification-skip-raw` | lose native children under a skip filter | CLI verification conformance |
 | `verification-loses-raw` | omit native subtest verdicts from text verification | CLI verification conformance |
 | `verification-forgets-member` | forget a requested leaf that passed | CLI verification conformance |
 | `verification-refuses-empty` | reject a deliberate empty selection | CLI verification conformance |

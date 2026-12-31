@@ -22,6 +22,10 @@ var test2jsonPath = sync.OnceValue(func() string {
 	})
 })
 
+// PrepareTest2JSON overlaps the toolchain lookup with package discovery.
+// converterCmd shares the same once value and waits if discovery wins.
+func PrepareTest2JSON() { test2jsonPath() }
+
 func resolveTest2JSON(locate func() ([]byte, error)) string {
 	out, err := locate()
 	if err != nil {

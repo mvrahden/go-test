@@ -13,12 +13,13 @@ import (
 // generated wrapper and a prefix reached only to discover more children are
 // never proof that the requested behavior completed.
 type verification struct {
-	filter nameFilter
-	strict bool
-	result *protocol.SelectionResult
+	filter           nameFilter
+	strict           bool
+	matched, skipped bool
+	result           *protocol.SelectionResult
 }
 
-func (v *verification) init(cfg *PipelineConfig, flags *ParsedFlags) {
+func (v *verification) init(cfg *PipelineConfig, flags *ParsedFlags, declared *DeclaredUnits) {
 	if flags.UserRunFilter == "" {
 		return
 	}
@@ -36,8 +37,25 @@ func (v *verification) init(cfg *PipelineConfig, flags *ParsedFlags) {
 	}
 	v.strict = flags.UserRunFilter != "^$" && cfg.Only == nil && !cfg.Focused &&
 		len(cfg.Groups)+len(cfg.SkipGroups) == 0 &&
-		!mayRunNothing(StripRunFilter(cfg.GoTestArgs), flags.RunFlags) &&
+		!mayRunNothing(stripFlag(StripRunFilter(cfg.GoTestArgs), "-skip"), flags.RunFlags) &&
 		!asksUsage(cfg.GoTestArgs) && (cfg.Manifest == nil || cfg.Manifest.Changed == nil)
+	if v.strict && flags.UserSkipFilter != "" {
+		skip, err := parseNameFilter(flags.UserSkipFilter, "-skip")
+		if err == nil {
+			v.strict = !filter.overlaps(skip, declared.Tests) && !filter.overlaps(skip, declared.Fuzz)
+		}
+	}
+}
+
+// Only an exclusion that can reach a requested unit may explain an
+// empty run. Dynamic descendants are unknown until the method runs.
+func (f nameFilter) overlaps(skip nameFilter, units []CensusCase) bool {
+	for _, unit := range units {
+		if f.matches(unit.Path, true) && skip.matches(unit.Path, true) {
+			return true
+		}
+	}
+	return false
 }
 
 // traversal is true only for successful infrastructure or incomplete name
@@ -46,28 +64,39 @@ func (v *verification) traversal(test string) bool {
 	if !strings.Contains(test, "/") && strings.HasPrefix(test, "Test") && strings.HasSuffix(test, protocol.SuffixTestSuite) {
 		return true
 	}
-	if v.result == nil || inFuzz(test) {
-		return false
-	}
+	return v.result != nil && !v.filter.matches(test, false)
+}
+
+// matches allows a shorter prefix only while planning. Verification
+// requires one whole alternative, even when a different one is partial.
+func (f nameFilter) matches(test string, prefix bool) bool {
 	levels := strings.Split(test, "/")
 alternatives:
-	for _, alt := range v.filter.alts {
-		if len(alt) > len(levels) {
+	for _, alt := range f.alts {
+		if !prefix && len(alt) > len(levels) {
 			continue
 		}
-		for i, re := range alt {
+		for i, re := range alt[:min(len(alt), len(levels))] {
 			if !re.MatchString(levels[i]) {
 				continue alternatives
 			}
 		}
-		return false
+		return true
 	}
-	return true
+	return false
 }
 
 func (v *verification) observe(test, action string) {
 	if v == nil || v.result == nil {
 		return
+	}
+	// Only observed verdicts can satisfy a request. Scope entries and
+	// synthetic exclusions carry no execution evidence.
+	if action == "pass" {
+		v.matched = true
+	}
+	if action == "skip" && v.filter.matches(test, true) {
+		v.skipped = true
 	}
 	if old, ok := v.result.Targets[test]; ok {
 		if old != "missing" {
@@ -115,9 +144,9 @@ func (v *verification) finish(c *OutputCollector, result *PipelineResult) {
 		if v.strict {
 			reason = "selection cannot be verified for -run " + v.result.Pattern
 		}
-	case b.Passed > 0:
+	case v.matched:
 		v.result.Status = "matched"
-	case b.Skipped > 0:
+	case v.skipped:
 		v.result.Status = "skipped"
 	case !v.strict:
 		v.result.Status = "empty"

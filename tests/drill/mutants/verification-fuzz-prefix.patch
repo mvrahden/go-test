@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLIVerification .* / a missing input earns no pass and a matching input earns one target verdict \(
+Clause: when a positive pattern enters a fuzz target to select an input → a missing input earns no pass and a matching input earns one target verdict
+--- a/internal/gotestrunner/output_collector.go
++++ b/internal/gotestrunner/output_collector.go
+@@ -1036,7 +1036,7 @@
+ 				s.verify.observe(key.Path, action)
+ 			}
+ 		} else {
+-			partial = partial && !s.inputsMatched[key]
++			partial = false
+ 			delete(s.inputsMatched, key)
+ 		}
+ 	}

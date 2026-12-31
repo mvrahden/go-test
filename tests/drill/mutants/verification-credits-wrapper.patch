@@ -2,12 +2,12 @@ Expect: ^FAIL .*conformance/cli CLIVerification .* / the successful wrapper with
 Clause: when only one of two same-named suite wrappers contains a requested method → the successful wrapper without a matching child contributes no behavior in any view
 --- a/internal/gotestrunner/verification.go
 +++ b/internal/gotestrunner/verification.go
-@@ -44,7 +44,7 @@
+@@ -62,7 +62,7 @@
  // matches. A complete alternative anywhere suffices. Failures are retained.
  func (v *verification) traversal(test string) bool {
  	if !strings.Contains(test, "/") && strings.HasPrefix(test, "Test") && strings.HasSuffix(test, protocol.SuffixTestSuite) {
 -		return true
 +		return false
  	}
- 	if v.result == nil || inFuzz(test) {
- 		return false
+ 	return v.result != nil && !v.filter.matches(test, false)
+ }
