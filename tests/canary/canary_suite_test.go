@@ -1601,6 +1601,8 @@ func (s *CanaryTestSuite) TestAssertionsAreCounted(t *gotest.T) {
 	}
 	count, by := " "+protocol.AttrAssertions, " "+protocol.AttrAssertsBy
 	want := map[string]string{
+		"TestCountTestSuite/TestNested " + protocol.AttrGroup:             "true",
+		"TestCountTestSuite/TestDeclaredAbove " + protocol.AttrGroup:      "true",
 		"TestCountTestSuite/TestEverywhere" + count:                       "6",
 		"TestCountTestSuite/TestNothing" + count:                          "0",
 		"TestCountTestSuite/TestNested/asserts_on_the_method's_T" + count: "0",

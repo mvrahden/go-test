@@ -115,6 +115,11 @@ func overlayNodes(declared, observed []*Node, skipped bool) []*Node {
 			if o.Name != d.Name {
 				continue
 			}
+			// A filtered run can lose its empty internal wrapper. The
+			// surviving external twin still occupies the second slot.
+			if o.External {
+				nth = ordinal[d.Name] - 2
+			}
 			if nth == 0 {
 				match = i
 				break

@@ -227,6 +227,7 @@ Flags:
                           halved under -race/-msan/-asan)
   --compile-parallel=<n>  Concurrent compilations (default: NumCPU, halved under
                           -race/-msan/-asan)
+  --exact=<path>          Require this literal full Go behavior path in one package (repeatable)
   --group=<name>          Run only the suites of this ExclusiveGroup (repeatable)
   --skip-group=<name>     Leave the suites of this ExclusiveGroup out (repeatable)
   --agent                 Print for a coding agent: what failed, then the verdict

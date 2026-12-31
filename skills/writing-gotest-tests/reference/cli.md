@@ -231,6 +231,11 @@ the run) AND makes a missing `MatchSnapshot` baseline fail instead of
 being created. `--update-snapshots` rewrites baselines — in CI too, so
 never pass it there. `--spec` renders the spec view
 instead of default output; `--no-color` strips ANSI codes from it.
+Use `--exact=TestCartTestSuite/TestAdd/quantity` with one package to require
+a literal Go leaf path. Repeat the flag to require every path to pass.
+Copy current names from the stream, including duplicate suffixes such as
+`#01`. A positive `-run` that matches nothing normally exits 2.
+
 `--group=<name>` runs only the suites of that `ExclusiveGroup` and
 `--skip-group=<name>` leaves them out (both repeatable).
 `--compile-parallel=<n>` bounds concurrent compilations (default NumCPU,

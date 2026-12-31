@@ -45,7 +45,8 @@ type goTestEvent struct {
 	Value string `json:",omitempty"`
 	// RunLevel is gotest's own: it marks the packages a run books for
 	// itself, which go test's schema has no word for.
-	RunLevel bool `json:",omitempty"`
+	RunLevel  bool `json:",omitempty"`
+	Traversal bool `json:",omitempty"`
 	// Gotest is gotest's own too: where a test event's test sits.
 	Gotest *struct {
 		Subtest  string `json:",omitempty"`

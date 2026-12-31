@@ -259,7 +259,7 @@ func (s *BuildFailureVerdictsTestSuite) TestAnInterruptBooksTheStop(t *gotest.T,
 			gotest.Equal(sub, "FAIL: run interrupted while running: example.com/pkg TestXTestSuite\n", stderr)
 			gotest.Contains(sub, stream, `{"Action":"output","Package":"interrupted","Output":"FAIL: run interrupted while running: example.com/pkg TestXTestSuite\n","RunLevel":true}`)
 			gotest.Contains(sub, stream, `{"Action":"fail","Package":"interrupted","RunLevel":true}`)
-			gotest.Contains(sub, stream, `{"Action":"pass","Package":"example.com/pkg","Test":"TestXTestSuite"}`, "the suite's own verdict is kept")
+			gotest.Contains(sub, stream, `{"Action":"pass","Package":"example.com/pkg","Test":"TestXTestSuite","Traversal":true}`, "the suite's own verdict is kept")
 			gotest.Equal(sub, 130, result.ExitCode)
 		}
 	})
