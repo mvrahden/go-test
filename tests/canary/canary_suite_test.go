@@ -1609,6 +1609,7 @@ func (s *CanaryTestSuite) TestAssertionsAreCounted(t *gotest.T) {
 		"TestCountTestSuite/TestNested/#0" + count:                        "1",
 		"TestCountTestSuite/TestNoRows" + count:                           "0",
 		"TestCountTestSuite/TestRaw" + count:                              "0",
+		"TestCountTestSuite/TestRaw " + protocol.AttrGroup:                "true",
 		"TestCountTestSuite/TestDeclared" + count:                         "0",
 		"TestCountTestSuite/TestDeclared" + by:                            "a raw check",
 		"TestCountTestSuite/TestDeclaredAbove/is_covered" + count:         "0",

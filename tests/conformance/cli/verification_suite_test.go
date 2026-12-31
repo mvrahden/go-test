@@ -233,6 +233,7 @@ func (*CLIVerificationTestSuite) TestLiteralBoundaries(t *gotest.T) {
 				verificationRun(it, 2, "--ci", arg)
 			}
 			verificationRun(it, 0, "--ci", "-json", "--exact=TestCartTestSuite/TestRaw/raw")
+			verificationRun(it, 2, "--ci", "-json", "--exact=TestCartTestSuite/TestRaw")
 			selectionProbe(it, "specslashes", 2, "--ci", "-json", "-run=Slashes/TestRepeats/a_module_is_listed_twice/seed#01/missing")
 		})
 	})
