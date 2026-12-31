@@ -2,12 +2,12 @@ Expect: ^FAIL .*conformance/cli .* / prints, annotates, covers and exits the sam
 Clause: when a summary with annotations and coverage is run with and without --events-file → prints, annotates, covers and exits the same
 --- a/internal/gotestrunner/output_collector.go
 +++ b/internal/gotestrunner/output_collector.go
-@@ -691,7 +691,7 @@
+@@ -695,7 +695,7 @@
  			w = &c.captured
  		}
  		if c.events != nil {
 -			w = io.MultiWriter(w, c.events)
 +			w = c.events
  		}
- 		c.starts = &startWriter{w: w, body: w, started: map[string]bool{}, gate: c.gate, runLevel: c.runLevel, inputs: c.inputs}
+ 		c.starts = &startWriter{verify: &c.verify, w: w, body: w, started: map[string]bool{}, gate: c.gate, runLevel: c.runLevel, inputs: c.inputs}
  		if c.manifest != nil {

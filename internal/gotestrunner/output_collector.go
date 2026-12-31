@@ -20,6 +20,7 @@ import (
 // every run-level failure flows through. It is safe for concurrent use from
 // multiple goroutines.
 type OutputCollector struct {
+	verify verification
 	// observed unites, per package, what its suite processes were seen to
 	// read.
 	observed map[string]*protocol.ObservedInputs
@@ -244,6 +245,10 @@ func (c *OutputCollector) recordResultLocked(pkg string, idx int, r SuiteResult,
 		r.ExitCode = max(r.ExitCode, 1)
 		note = fmt.Sprintf("gotest: --timeout expired while %s %s was running\n", pkg, r.Target.SuiteName)
 	}
+	var streamed bool
+	if c.mode == RunBatchText && c.verify.strict && r.booked == "" && r.Target.SuiteName != "" {
+		streamed = c.textEvidence(pkg, &r)
+	}
 	if c.holdToTests && r.ExitCode == 0 && r.Target.SuiteName != "" && !r.Target.Bench && ranNone(&r) {
 		r.ExitCode = 2
 		r.Stderr = append(r.Stderr, fmt.Sprintf("gotest: %s ran no tests: the test binary holds no such function, so the generated harness was not part of the build; rerun with --debug to inspect it\n", r.Target.SuiteName)...)
@@ -281,7 +286,9 @@ func (c *OutputCollector) recordResultLocked(pkg string, idx int, r SuiteResult,
 	switch c.mode {
 	case RunBatchText:
 		leaves := c.assertions.observeCounts(pkg, r.Counts, r.Stdout)
-		c.countBehaviors(&r, &leaves)
+		if !streamed {
+			c.countBehaviors(&r, &leaves)
+		}
 		c.flushReadyText()
 	case RunStreamJSON, RunCaptureJSON:
 		if census == nil {
@@ -545,7 +552,7 @@ func (c *OutputCollector) WorstExitCode() int {
 }
 
 func (c *OutputCollector) UsesTest2JSON() bool {
-	return c.mode != RunBatchText
+	return c.mode != RunBatchText || c.verify.strict
 }
 
 func (c *OutputCollector) EmitSkippedSuites(skippedByPkg map[string][]string) {
@@ -696,7 +703,7 @@ func (c *OutputCollector) jsonTarget() io.Writer {
 		if c.events != nil {
 			w = io.MultiWriter(w, c.events)
 		}
-		c.starts = &startWriter{w: w, body: w, started: map[string]bool{}, gate: c.gate, runLevel: c.runLevel, inputs: c.inputs}
+		c.starts = &startWriter{verify: &c.verify, w: w, body: w, started: map[string]bool{}, gate: c.gate, runLevel: c.runLevel, inputs: c.inputs}
 		if c.manifest != nil {
 			c.starts.open(c.manifest)
 		}
@@ -712,6 +719,8 @@ func (c *OutputCollector) jsonTarget() io.Writer {
 // split a line; each is passed on whole. A write holds the gate, so an exit
 // comes before or after it, never between stdout and the events file.
 type startWriter struct {
+	verify  *verification
+	groups  map[CensusCase]bool
 	w       io.Writer
 	body    io.Writer // the stream before its closing event
 	digest  hash.Hash // also receives body for a run with a manifest
@@ -755,12 +764,13 @@ func (s *startWriter) bookExit() {
 
 func (s *startWriter) writeLine(line []byte) {
 	var ev struct {
-		Time      json.RawMessage
-		Action    string
-		Package   string
-		Test      string
-		Elapsed   float64
-		InputHash string
+		Key, Value string
+		Time       json.RawMessage
+		Action     string
+		Package    string
+		Test       string
+		Elapsed    float64
+		InputHash  string
 	}
 	if json.Unmarshal(line, &ev) == nil && ev.Package != "" {
 		if ev.Test == "" && isVerdict(ev.Action) && !s.runLevel[ev.Package] && ev.InputHash == "" && s.inputs != nil {
@@ -768,7 +778,24 @@ func (s *startWriter) writeLine(line []byte) {
 				line, ev.InputHash = withInputHash(line, h), h
 			}
 		}
-		s.run.count(ev.Package, ev.Test, ev.Action, ev.Elapsed, ev.InputHash)
+		key := CensusCase{Pkg: ev.Package, Path: ev.Test}
+		if ev.Action == "attr" && ev.Key == protocol.AttrGroup && ev.Value == "true" {
+			if s.groups == nil {
+				s.groups = map[CensusCase]bool{}
+			}
+			s.groups[key] = true
+		}
+		traversal := ev.Action == "pass" && ev.Test != "" && (s.groups[key] || s.verify != nil && s.verify.traversal(ev.Test))
+		if isVerdict(ev.Action) {
+			delete(s.groups, key)
+		}
+		if traversal {
+			end := bytes.LastIndexByte(line, '}')
+			out := append([]byte(nil), line[:end]...)
+			out = append(out, `,"Traversal":true`...)
+			line = append(out, line[end:]...)
+		}
+		s.run.count(ev.Package, ev.Test, ev.Action, ev.Elapsed, ev.InputHash, traversal, s.verify)
 		switch {
 		case !s.started[ev.Package] && ev.Action == "start":
 			s.started[ev.Package] = true
@@ -950,4 +977,39 @@ func (c *OutputCollector) withInputs(vs []protocol.PackageVerdict) []protocol.Pa
 		}
 	}
 	return vs
+}
+
+// textEvidence keeps the compact text renderer and assertion census while
+// verifying positive filters against the same events as -json. A native
+// testing.T.Run descendant has no entry in the framework's counts file.
+func (c *OutputCollector) textEvidence(pkg string, r *SuiteResult) bool {
+	tally := &runTally{}
+	reader := startWriter{body: io.Discard, run: tally, verify: &c.verify, started: map[string]bool{pkg: true}}
+	var out bytes.Buffer
+	var seen bool
+	for line := range bytes.Lines(r.Stdout) {
+		var ev struct{ Action, Test, Output string }
+		if json.Unmarshal(line, &ev) != nil {
+			out.Write(line)
+			continue
+		}
+		seen = true
+		if ev.Action == "output" {
+			out.WriteString(ev.Output)
+		}
+		if ev.Test != "" && (isVerdict(ev.Action) || ev.Action == "attr") {
+			reader.writeLine(line)
+		}
+	}
+	if !seen {
+		return false
+	}
+	r.Stdout = out.Bytes()
+	if c.behaviors == nil {
+		c.behaviors = &protocol.Tally{}
+	}
+	c.behaviors.Passed += tally.behaviors.Passed
+	c.behaviors.Failed += tally.behaviors.Failed
+	c.behaviors.Skipped += tally.behaviors.Skipped
+	return true
 }

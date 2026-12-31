@@ -88,8 +88,8 @@ type SuiteResult struct {
 type RunMode int
 
 const (
-	// RunBatchText runs suites with no converter, their stdout and stderr
-	// apart. Output is batched per-package: when all suites for a package
+	// RunBatchText uses a converter only for strict selections that need
+	// native subtest verdicts. When all suites for a package
 	// complete, their output is written to stdout followed by a package
 	// summary line.
 	RunBatchText RunMode = iota
@@ -410,7 +410,7 @@ func askTestLog(target *SuiteTarget, env []string) (path, blind string) {
 // counts to and names it in env; "" and env as given for a process that
 // writes none. testing prints the counts' attributes only under -v.
 func askCounts(target SuiteTarget, env []string, test2json bool) (string, []string) { //nolint:gocritic // hugeParam: as RunSingleSuite
-	if target.CountsDir == "" || test2json || target.Bench {
+	if target.CountsDir == "" || test2json && target.RunFilter == "" || target.Bench {
 		return "", env
 	}
 	f, err := os.CreateTemp(target.CountsDir, "*.jsonl")
@@ -491,21 +491,21 @@ func suiteFuncs(suiteName string, testless bool, fuzzFuncs []string) []string {
 }
 
 // selectsSuite reports whether the user's -run filter enters one of funcs.
-func selectsSuite(userRunFilter string, funcs []string) bool {
-	if userRunFilter == "" {
+func selectsSuite(run nameFilter, funcs []string) bool {
+	if len(run.alts) == 0 {
 		return true
 	}
-	return slices.ContainsFunc(funcs, func(f string) bool { return selectsFunc(userRunFilter, f) })
+	return slices.ContainsFunc(funcs, run.selects)
 }
 
 // skipsSuite reports whether the user's -skip filter drops a suite whole: go
 // test would enter none of funcs. Otherwise the suite runs and the binary
 // applies the filter.
-func skipsSuite(userSkipFilter string, funcs []string) bool {
-	if userSkipFilter == "" || len(funcs) == 0 {
+func skipsSuite(skip nameFilter, funcs []string) bool {
+	if len(skip.alts) == 0 || len(funcs) == 0 {
 		return false
 	}
-	return !slices.ContainsFunc(funcs, func(f string) bool { return !skipsFunc(userSkipFilter, f) })
+	return !slices.ContainsFunc(funcs, func(f string) bool { return !skip.skips(f) })
 }
 
 // benchTargets builds the bench target of each planned suite whose package
@@ -563,13 +563,14 @@ func processRunFilter(userFilter string, funcs []string) string {
 	if userFilter == "" {
 		return ""
 	}
-	if _, err := parseNameFilter(userFilter, "-run"); err != nil {
+	filter, err := parseNameFilter(userFilter, "-run")
+	if err != nil {
 		return userFilter
 	}
 	alts, _ := splitNameFilter(userFilter)
 	var out []string
-	for _, elems := range alts {
-		re := regexp.MustCompile(rewriteName(elems[0]))
+	for i, elems := range alts {
+		re := filter.alts[i][0]
 		for _, f := range funcs {
 			if !re.MatchString(f) {
 				continue

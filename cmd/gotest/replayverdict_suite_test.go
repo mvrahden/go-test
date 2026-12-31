@@ -204,7 +204,7 @@ func (s *ReplayVerdictTestSuite) TestGotestStreamsThatRanNothing(t *gotest.T) {
 		{"a std package without test files", []string{"unsafe"}, "?   \tunsafe\t[no test files]\n"},
 		{"a package with benchmarks only", []string{"./cmd/gotest/testdata/unrun/benchonly/"}, "ok  \t" + unrun + "benchonly\t0.000s [no tests to run]\n"},
 		{"a package whose suites are all excluded", []string{"./cmd/gotest/testdata/unrun/excluded/"}, "ok  \t" + unrun + "excluded\t0.000s [no tests to run]\n"},
-		{"-run matching no suite", []string{"./cmd/gotest/testdata/census/plain/", "-run", "NoSuchSuite"}, "ok  \tgithub.com/mvrahden/go-test/cmd/gotest/testdata/census/plain\t0.000s [no tests to run]\n"},
+		{"intentional empty selection", []string{"./cmd/gotest/testdata/census/plain/", "-run", "^$"}, "ok  \tgithub.com/mvrahden/go-test/cmd/gotest/testdata/census/plain\t0.000s [no tests to run]\n"},
 	}) {
 		stream, stderr, code := s.cli.runSplit(t, append([]string{"-json"}, tc.args...)...)
 		gotest.Equal(t, 0, code, stderr)

@@ -6,7 +6,7 @@ Expect: ^FAIL .*conformance/cli .* / renders the summary the run rendered, with 
 Clause: when a summary run's --events-file is read back with summary --input → renders the summary the run rendered, with its exit code
 --- a/internal/gotestrunner/output_collector.go
 +++ b/internal/gotestrunner/output_collector.go
-@@ -690,7 +690,7 @@
+@@ -694,7 +694,7 @@
  		if c.mode == RunCaptureJSON {
  			w = &c.captured
  		}
@@ -14,4 +14,4 @@ Clause: when a summary run's --events-file is read back with summary --input →
 +		if false && c.events != nil {
  			w = io.MultiWriter(w, c.events)
  		}
- 		c.starts = &startWriter{w: w, body: w, started: map[string]bool{}, gate: c.gate, runLevel: c.runLevel, inputs: c.inputs}
+ 		c.starts = &startWriter{verify: &c.verify, w: w, body: w, started: map[string]bool{}, gate: c.gate, runLevel: c.runLevel, inputs: c.inputs}

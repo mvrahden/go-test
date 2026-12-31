@@ -48,12 +48,20 @@ const InterruptedField = "Interrupted"
 
 // EventsSchema numbers what gotest adds to go test's events; it grows when
 // a field is added. 1: InterruptedField. 2: RunResult.Behaviors. 3: RunResult.Suites.
-const EventsSchema = 3
+// 4: Traversal and RunResult.Selection.
+const EventsSchema = 4
 
-// RunResult is what a run judged: its exit code and the verdicts its stream
-// holds, the run's own package aside.
+// SelectionResult is independent of assertion counts and Go's raw Tests.
+type SelectionResult struct {
+	Pattern string
+	Status  string
+	Targets map[string]string `json:"Targets,omitempty"`
+}
+
+// RunResult is what a run judged, including its exit and verdicts.
 type RunResult struct {
-	ExitCode int `json:"ExitCode"`
+	Selection *SelectionResult `json:"Selection,omitempty"`
+	ExitCode  int              `json:"ExitCode"`
 	// Packages counts each package by its last verdict; Tests counts every
 	// test verdict, subtests included, nil for a text run, which keeps no
 	// test verdicts.

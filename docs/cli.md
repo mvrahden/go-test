@@ -138,6 +138,20 @@ lint:
 
 ## Test Selection
 
+### Verify specific cases
+
+Use a [positive pattern](../specs/cli/spec.md#requirement-a-requested-behavior) to look for at least one match across packages. If a script previously relied on a typo returning success, handle exit 2. Use `-run='^$'` to explicitly request no tests.
+
+For a checklist, copy full Go names from a run into [exact selections](../specs/cli/spec.md#requirement-exact-behavior-selection).
+
+```sh
+go tool gotest --exact=TestCartTestSuite/TestAdd/one_item/quantity \
+  --exact=TestCartTestSuite/TestAdd/one_item/price ./cart/
+```
+
+Choose one package and supply leaves, including any suffix Go assigned to duplicate names. A name can refer to a different case after reordering rows or same-named suite variants. The command checks current Go names only. For long-term comparisons use [suite review](suite-review.md). In JSON, inspect `Result.Selection.Targets` for individual outcomes and `Result.Behaviors` for the overall tally. Go ancestors remain in `Tests`. A successful traversal event is marked `Traversal` and contributes no successful behavior.
+
+
 ### Focus and Exclude
 
 ```go

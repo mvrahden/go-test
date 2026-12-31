@@ -91,6 +91,7 @@ type PipelineConfig struct {
 	// Groups and SkipGroups are --group and --skip-group: the named groups
 	// the run is narrowed to, and those it leaves out.
 	Groups, SkipGroups []string
+	Exact              []string
 	// Manifest opens a -json stream, which EndRun then closes; nil for a
 	// stream that is neither.
 	Manifest *protocol.Manifest
@@ -336,6 +337,9 @@ func RunPipeline(ctx context.Context, cfg PipelineConfig, overlay *OverlayResult
 		if protocol.SwitchOn(os.Getenv("CI")) {
 			cfg.CI = true
 		}
+	}
+	if len(cfg.Exact) > 0 && len(cfg.PackageOrder) != 1 {
+		return PipelineResult{}, fmt.Errorf("--exact requires one package")
 	}
 	if err := overlay.selectGroups(cfg.Groups, cfg.SkipGroups); err != nil {
 		return PipelineResult{}, err

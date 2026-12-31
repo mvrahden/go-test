@@ -4,13 +4,13 @@ Clause: when -run names a method under a first level that matches two suites of 
 Clause: when -run /TestState runs a package holding a suite that binds a shared fixture beside one that binds none → passes, the fixture's suite running only in the process given its state
 --- a/internal/gotestrunner/suiterun.go
 +++ b/internal/gotestrunner/suiterun.go
-@@ -534,6 +534,9 @@
+@@ -563,6 +563,9 @@
  	if userFilter == "" {
  		return ""
  	}
 +	if userFilter != "" {
 +		return userFilter
 +	}
- 	if _, err := parseNameFilter(userFilter, "-run"); err != nil {
+ 	filter, err := parseNameFilter(userFilter, "-run")
+ 	if err != nil {
  		return userFilter
- 	}

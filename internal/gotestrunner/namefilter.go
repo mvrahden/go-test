@@ -132,40 +132,40 @@ func isNameSpace(r rune) bool {
 	return false
 }
 
-// selectsFunc reports whether the -run filter enters a top-level function. A
-// filter that does not compile selects everything: the binary reports it.
-func selectsFunc(userRunFilter, funcName string) bool {
-	if userRunFilter == "" {
+// A planning pass may check thousands of wrappers against the same filter.
+// Cache by expression for this pass only. --failed can supply a different
+// expression per package. Invalid filters, like absent ones, leave dispatch
+// unrestricted so the test binary can report the error.
+type planFilters map[string]nameFilter
+
+func (m planFilters) compile(pattern string) nameFilter {
+	if pattern == "" {
+		return nameFilter{}
+	}
+	if f, ok := m[pattern]; ok {
+		return f
+	}
+	f, _ := parseNameFilter(pattern, "-run")
+	m[pattern] = f
+	return f
+}
+
+func (f nameFilter) selects(name string) bool {
+	if len(f.alts) == 0 {
 		return true
 	}
-	f, err := parseNameFilter(userRunFilter, "-run")
-	if err != nil {
-		return true
-	}
-	ok, _ := f.matchTop(funcName)
+	ok, _ := f.matchTop(name)
 	return ok
 }
 
-// skipsFunc reports whether the -skip filter keeps a top-level function from
-// running at all: the deciding alternative matches it with no subtest level
-// left over. A partial match only skips subtests inside it, and a filter that
-// does not compile skips nothing: the binary reports it.
-func skipsFunc(userSkipFilter, funcName string) bool {
-	if userSkipFilter == "" {
-		return false
-	}
-	f, err := parseNameFilter(userSkipFilter, "-skip")
-	if err != nil {
-		return false
-	}
-	ok, partial := f.matchTop(funcName)
+// skips excludes a whole wrapper only for a complete match. A partial
+// match still lets the binary run the remaining subtests.
+func (f nameFilter) skips(name string) bool {
+	ok, partial := f.matchTop(name)
 	return ok && !partial
 }
 
-// selectsBench reports whether a bench run dispatches the benchmark wrapper
-// benchFuncName: -run and -bench each enter it (gotest bench reads -run as a
-// suite filter too), and -skip does not skip it, as testing decides for
-// benchmarks.
-func selectsBench(userRunFilter, userBenchFilter, userSkipFilter, benchFuncName string) bool {
-	return selectsFunc(userRunFilter, benchFuncName) && selectsFunc(userBenchFilter, benchFuncName) && !skipsFunc(userSkipFilter, benchFuncName)
+// selectsBench applies both positive selectors to the benchmark wrapper.
+func selectsBench(run, bench, skip nameFilter, name string) bool {
+	return run.selects(name) && bench.selects(name) && !skip.skips(name)
 }

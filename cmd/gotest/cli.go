@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -411,6 +412,14 @@ func parseExecFlags(own OwnFlags, goTestArgs []string, projCfg *config.ProjectCo
 	if hasFlag(goTestArgs, "-fuzz") {
 		return ExecConfig{}, fmt.Errorf("-fuzz is not a run flag: gotest fuzz --target=<FuzzSuite_Method> fuzzes a target, and a run replays its seeds")
 	}
+	exact := own.Values("--exact")
+	if len(exact) > 0 {
+		filter, err := exactFilter(own, goTestArgs, exact)
+		if err != nil {
+			return ExecConfig{}, err
+		}
+		goTestArgs = append([]string{"-run=" + filter}, goTestArgs...)
+	}
 	patterns, err := ExtractPackagePatterns(goTestArgs)
 	if err != nil {
 		return ExecConfig{}, err
@@ -439,6 +448,7 @@ func parseExecFlags(own OwnFlags, goTestArgs []string, projCfg *config.ProjectCo
 		Parallel:        parallel,
 		CompileParallel: compileParallel,
 		HarvestSeeds:    !own.Bool("--no-harvest") && projCfg.Fuzz.HarvestSeeds(),
+		Exact:           exact,
 		Groups:          own.Values("--group"),
 		SkipGroups:      own.Values("--skip-group"),
 		Control:         control,
@@ -446,6 +456,28 @@ func parseExecFlags(own OwnFlags, goTestArgs []string, projCfg *config.ProjectCo
 		Changed:         changed,
 		ChangedFailed:   changed && own.Bool("--failed"),
 	}, nil
+}
+
+// exactFilter quotes each level before joining alternatives: Go splits the
+// pattern at top-level slashes and pipes, even in an anchored expression.
+func exactFilter(own OwnFlags, args, paths []string) (string, error) {
+	if own.Bool("--changed") || own.Bool("--failed") || own.Given("--group") || own.Given("--skip-group") || gotestrunner.SelectsTests(args) || hasFlag(args, "-count") || hasFlag(args, "-cpu") || hasFlag(args, "-args") || hasFlag(args, "-bench") {
+		return "", fmt.Errorf("--exact cannot be combined with selection, repetition, benchmarks or -args")
+	}
+	seen := map[string]bool{}
+	var alts []string
+	for _, path := range paths {
+		levels := strings.Split(path, "/")
+		if len(levels) < 2 || !strings.HasPrefix(levels[0], "Test") || !strings.HasSuffix(levels[0], "TestSuite") || seen[path] {
+			return "", fmt.Errorf("--exact requires distinct full Go test paths (TestExampleTestSuite/TestMethod[/case]), got %q", path)
+		}
+		seen[path] = true
+		for i, level := range levels {
+			levels[i] = "^" + regexp.QuoteMeta(level) + "$"
+		}
+		alts = append(alts, strings.Join(levels, "/"))
+	}
+	return strings.Join(alts, "|"), nil
 }
 
 // rerunFailed is --failed's selection and the packages it runs: those given,

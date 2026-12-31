@@ -7,10 +7,10 @@ Clause: when a text and a -json run of a test beside two fuzz targets end, one r
  	"bytes"
  	"encoding/json"
 -	"maps"
+ 	"slices"
  	"strings"
  	"unicode"
- 	"unicode/utf8"
-@@ -92,7 +91,6 @@
+@@ -93,7 +92,6 @@
  // failure its stdout names and no line marks is the leaf's last run.
  func readTextLeaves(data, stdout []byte, review *textReview) textLeaves {
  	t := textLeaves{failed: textFailedNames(stdout)}

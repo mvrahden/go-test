@@ -1,0 +1,17 @@
+Expect: ^FAIL .*conformance/cli CLIVerification .* / all run views reject the match without crediting its ancestors \(
+Expect: ^FAIL .*conformance/cli CLIVerification .* / replay preserves the unmet request and the raw Go verdicts \(
+Expect: ^FAIL .*conformance/cli CLIVerification .* / the successful member cannot satisfy the absent member \(
+Clause: when a positive pattern names a missing method, a missing outcome or a path below an actual leaf → all run views reject the match without crediting its ancestors
+Clause: when a positive pattern names a missing method, a missing outcome or a path below an actual leaf → replay preserves the unmet request and the raw Go verdicts
+Clause: when two literal paths are requested and only one runs → the successful member cannot satisfy the absent member
+--- a/internal/gotestrunner/verification.go
++++ b/internal/gotestrunner/verification.go
+@@ -132,7 +132,7 @@
+ 		r.mu.Unlock()
+ 	}
+ 	if reason != "" {
+-		result.ExitCode = 2
++		result.ExitCode = 0
+ 		c.reportFailure("FAIL: %s\n", reason)
+ 		c.bookRunFailure("gotest selection", reason)
+ 	}

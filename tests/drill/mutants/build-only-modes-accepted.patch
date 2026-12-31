@@ -2,7 +2,7 @@ Expect: ^FAIL .*conformance/cli .* / refuses each with exit 2, naming what does 
 Clause: when -c, -n or -fuzz is given to a run → refuses each with exit 2, naming what does that job instead
 --- a/cmd/gotest/cli.go
 +++ b/cmd/gotest/cli.go
-@@ -321,15 +321,6 @@
+@@ -403,15 +403,6 @@
  	if hasFlag(goTestArgs, "-overlay") {
  		return ExecConfig{}, fmt.Errorf("-overlay is not supported: gotest compiles its generated harness through an overlay of its own, and the go command reads only one; put the replacement files in the tree, or run with --debug to inspect the overlay gotest writes")
  	}
@@ -15,6 +15,6 @@ Clause: when -c, -n or -fuzz is given to a run → refuses each with exit 2, nam
 -	if hasFlag(goTestArgs, "-fuzz") {
 -		return ExecConfig{}, fmt.Errorf("-fuzz is not a run flag: gotest fuzz --target=<FuzzSuite_Method> fuzzes a target, and a run replays its seeds")
 -	}
- 	patterns, err := ExtractPackagePatterns(goTestArgs)
- 	if err != nil {
- 		return ExecConfig{}, err
+ 	exact := own.Values("--exact")
+ 	if len(exact) > 0 {
+ 		filter, err := exactFilter(own, goTestArgs, exact)

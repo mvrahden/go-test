@@ -2,8 +2,8 @@ Expect: ^FAIL .*conformance/cli CLIInputHash .* / stamps each package's verdict 
 Clause: when a -json run is made with -tags → stamps each package's verdict event with an InputHash and no test event with one
 --- a/internal/gotestrunner/output_collector.go
 +++ b/internal/gotestrunner/output_collector.go
-@@ -702,7 +702,7 @@
- 		InputHash string
+@@ -767,7 +767,7 @@
+ 		InputHash  string
  	}
  	if json.Unmarshal(line, &ev) == nil && ev.Package != "" {
 -		if ev.Test == "" && isVerdict(ev.Action) && !s.runLevel[ev.Package] && ev.InputHash == "" && s.inputs != nil {

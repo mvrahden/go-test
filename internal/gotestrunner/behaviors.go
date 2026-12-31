@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"maps"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -157,7 +158,9 @@ func (t *textLeaves) behaviors(r *SuiteResult) protocol.Tally {
 		id := control.FuncID(name)
 		for _, l := range r.Ended {
 			if l.Func == id {
-				b.Add(endedAction(l.Ended))
+				if action := endedAction(l.Ended); action != "pass" || inFuzz(name) {
+					b.Add(action)
+				}
 			}
 		}
 	}
@@ -233,6 +236,20 @@ func (c *OutputCollector) countBehaviors(r *SuiteResult, t *textLeaves) {
 	case r.Target.Bench || c.list || r.Hello < skipsSince:
 		c.noBehaviors = true
 	default:
+		t.leaves = slices.DeleteFunc(t.leaves, func(l protocol.LeafCount) bool {
+			if l.Failed {
+				c.verify.observe(l.Test, "fail")
+				return false
+			}
+			if c.verify.traversal(l.Test) {
+				return true
+			}
+			c.verify.observe(l.Test, "pass")
+			return false
+		})
+		for _, test := range t.skipped {
+			c.verify.observe(test, "skip")
+		}
 		b := t.behaviors(r)
 		c.behaviors.Passed += b.Passed
 		c.behaviors.Failed += b.Failed

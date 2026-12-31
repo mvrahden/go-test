@@ -190,6 +190,12 @@ func (*ReviewBaselineTestSuite) TestTextReports(t *gotest.T) {
 		gotest.Zero(it, rows[5].Assertions)
 		gotest.Equal(it, &protocol.Stamp{Subtest: "a/b#01", Repeat: 1}, rows[5].Stamp)
 	})
+	t.It("distinguishes identical paths in the two wrapper instances", func(it *gotest.T) {
+		rows := gotestrunner.ExportTextReview(complete + complete)
+		gotest.Len(it, rows, 12)
+		gotest.Equal(it, rows[3].Test, rows[9].Test)
+		gotest.Equal(it, 2, rows[9].Stamp.Instance)
+	})
 	t.It("discards the whole comparison if any process has an unreliable report", func(it *gotest.T) {
 		for _, bad := range []string{
 			"", "{\n", `{"Test":"TestS/TestM","Assertions":2}` + "\n",
@@ -201,6 +207,9 @@ func (*ReviewBaselineTestSuite) TestTextReports(t *gotest.T) {
 			strings.Replace(complete, `"Open":"TestS/TestM"`, `"Close":"TestS/TestM"`, 1),
 			strings.Replace(complete, `"Open":"TestS/TestM"`, `"Open":"TestS/TestM","Test":"TestM"`, 1),
 			complete + "{}\n",
+			complete + complete + complete,
+			complete + strings.ReplaceAll(complete, "TestS", "TestOther"),
+			complete + strings.TrimSuffix(complete, `{"Close":"TestS","Children":2}`+"\n"),
 		} {
 			gotest.Empty(it, gotestrunner.ExportTextReview(complete, bad), "%q", bad)
 		}

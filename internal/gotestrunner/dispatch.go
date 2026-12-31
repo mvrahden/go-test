@@ -270,6 +270,7 @@ func newStreamRun(ctx context.Context, cfg PipelineConfig, overlay *OverlayResul
 
 	c := NewOutputCollector(cfg.OutputMode, pf.Verbose, WithStdout(cfg.Stdout), WithEvents(cfg.Events), WithInputs(cfg.Inputs), WithManifest(cfg.Manifest), WithLive(cfg.Live))
 	r.collector = c
+	c.verify.init(&r.cfg, &r.pf)
 	c.StdlibTestsByPkg = r.plan.StdlibTests()
 	c.holdToTests = cfg.OutputMode == RunBatchText && !mayRunNothing(cfg.GoTestArgs, r.pf.RunFlags) && cfg.Only == nil
 	c.censusAside = censusAside(cfg, r.pf.RunFlags)
@@ -561,6 +562,7 @@ func (r *streamRun) finish() PipelineResult {
 	applySetupFailure(c, &result, setupErr)
 	applyTeardownFailure(c, &result, teardownErr)
 	c.recordScopes(r.plan, r.sel, &r.cfg, &r.pf, dispatchErr, setupErr)
+	c.verify.finish(c, &result)
 	if !empty || result.ExitCode != 0 {
 		result.CapturedJSON = c.CapturedJSON()
 	}

@@ -2,9 +2,9 @@ Expect: ^FAIL .*conformance/cli .* / exits 2 before any build, naming the known 
 Clause: when --group or --skip-group names a group no suite declares → exits 2 before any build, naming the known groups
 --- a/internal/gotestrunner/pipeline.go
 +++ b/internal/gotestrunner/pipeline.go
-@@ -331,9 +331,6 @@
- 			cfg.CI = true
- 		}
+@@ -341,9 +341,6 @@
+ 	if len(cfg.Exact) > 0 && len(cfg.PackageOrder) != 1 {
+ 		return PipelineResult{}, fmt.Errorf("--exact requires one package")
  	}
 -	if err := overlay.selectGroups(cfg.Groups, cfg.SkipGroups); err != nil {
 -		return PipelineResult{}, err
@@ -12,7 +12,7 @@ Clause: when --group or --skip-group names a group no suite declares → exits 2
  	if refuseGoneReruns(cfg, overlay) {
  		return PipelineResult{ExitCode: 1}, nil
  	}
-@@ -360,7 +357,11 @@
+@@ -370,7 +367,11 @@
  			return PipelineResult{}, fmt.Errorf("%s writes one file, and this run starts %d suite processes that would each write it: select one suite of one package with -run '^Test<Suite>$'", name, n)
  		}
  	}

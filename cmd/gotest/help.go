@@ -127,6 +127,7 @@ Flags (gotest — use --double-dash):
                           halved under -race/-msan/-asan)
   --compile-parallel=<n>  Concurrent compilations (default: NumCPU, halved under
                           -race/-msan/-asan)
+  --exact=<path>          Require this literal full Go behavior path in one package (repeatable)
   --group=<name>          Run only the suites of this ExclusiveGroup (repeatable)
   --skip-group=<name>     Leave the suites of this ExclusiveGroup out (repeatable)
   --agent                 Print for a coding agent: what failed, then the verdict
@@ -141,7 +142,8 @@ Flags (gotest — use --double-dash):
 
 Flags (go test — use -single-dash, forwarded automatically):
   -v                      Verbose output
-  -run=<regexp>           Run only matching tests
+  -run=<regexp>           Run matching behaviors. An unmatched positive pattern exits 2.
+                          Use ^$ to select nothing deliberately.
   -skip=<regexp>          Skip matching tests (e.g. -skip='TestFooTestSuite/TestSlow')
   -count=<n>              Run each test n times (default: 1; no result is cached)
   -race                   Enable data race detector
@@ -362,6 +364,7 @@ Flags:
                           halved under -race/-msan/-asan)
   --compile-parallel=<n>  Concurrent compilations (default: NumCPU, halved under
                           -race/-msan/-asan)
+  --exact=<path>          Require this literal full Go behavior path in one package (repeatable)
   --group=<name>          Run only the suites of this ExclusiveGroup (repeatable)
   --skip-group=<name>     Leave the suites of this ExclusiveGroup out (repeatable)
   --failed                Rerun only what failed in the last run in this directory
@@ -441,6 +444,7 @@ Flags:
                           halved under -race/-msan/-asan)
   --compile-parallel=<n>  Concurrent compilations (default: NumCPU, halved under
                           -race/-msan/-asan)
+  --exact=<path>          Require this literal full Go behavior path in one package (repeatable)
   --group=<name>          Run only the suites of this ExclusiveGroup (repeatable)
   --skip-group=<name>     Leave the suites of this ExclusiveGroup out (repeatable)
   --failed                Rerun only what failed in the last run in this directory

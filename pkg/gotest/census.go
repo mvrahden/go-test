@@ -44,6 +44,9 @@ func openCensus(tt *testing.T, by *string) *census {
 		censuses.Delete(tt)
 		openCensuses.Add(-1)
 		if children := c.children.Load(); children > 0 {
+			// A group with no selected children looks like a successful leaf
+			// to test2json. Keep this role explicit in the streamed evidence.
+			tt.Attr(protocol.AttrGroup, "true")
 			if !c.exposed.Load() {
 				closeGroup(tt, children)
 			}

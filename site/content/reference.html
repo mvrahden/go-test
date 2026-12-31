@@ -725,6 +725,7 @@ percentage = covered / total</pre>
           <tr><td><code>--parallel=&lt;n&gt;</code></td><td>Total concurrent test method budget (default: 2×GOMAXPROCS, auto-halved for -race/-msan/-asan).</td></tr>
           <tr><td><code>--compile-parallel=&lt;n&gt;</code></td><td>Concurrent compilation processes (default: NumCPU, auto-halved for -race/-msan/-asan).</td></tr>
           <tr><td><code>--group=&lt;name&gt;</code></td><td>Run only the suites of this <code>ExclusiveGroup</code> (repeatable; default runs, <code>spec</code>, <code>summary</code>); a name no suite declares exits 2 before any build.</td></tr>
+          <tr><td><code>--exact=&lt;path&gt;</code></td><td>Require a literal Go behavior path in one package (repeatable).</td></tr>
           <tr><td><code>--skip-group=&lt;name&gt;</code></td><td>Leave the suites of this <code>ExclusiveGroup</code> out (repeatable).</td></tr>
           <tr><td><code>--agent</code></td><td>Print a text run for a coding agent: what failed, whole, then the verdict as the last line of stdout; on by itself under a detected agent (<code>AI_AGENT</code>, Claude Code, Codex), off with <code>--agent=false</code> or <code>GOTEST_AGENT=0</code>.</td></tr>
           <tr><td><code>--failed</code></td><td>Rerun only what the last run in the working directory failed, read from the record each run leaves in the cache; taken by runs, <code>-json</code>, <code>spec</code> and <code>summary</code>.</td></tr>

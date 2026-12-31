@@ -105,6 +105,7 @@ func execRun(cfg *ExecConfig, pending <-chan *protocol.Manifest) (exit int, judg
 		GlobalTimeout:   cfg.GlobalTimeout,
 		NoTestFiles:     noTestFiles,
 		PackageOrder:    pkgs.Order,
+		Exact:           cfg.Exact,
 		Groups:          cfg.Groups,
 		SkipGroups:      cfg.SkipGroups,
 		Manifest:        manifest,

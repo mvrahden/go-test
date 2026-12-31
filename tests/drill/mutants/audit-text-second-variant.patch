@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/audit .* / the automatic review attributes the decline to the external suite and keeps the internal case distinct \(
+Clause: when a package has internal and external suites with the same name and only the external check changes between two ordinary runs → the automatic review attributes the decline to the external suite and keeps the internal case distinct
+--- a/internal/gotestrunner/textreview.go
++++ b/internal/gotestrunner/textreview.go
+@@ -56,7 +56,7 @@
+ 		switch {
+ 		case r.root == "":
+ 			r.root = name
+-		case r.complete && r.root == name && !r.second:
++		case false && r.complete && r.root == name && !r.second:
+ 			r.second = true
+ 			r.complete = false
+ 		default:

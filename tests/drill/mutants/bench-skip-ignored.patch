@@ -3,9 +3,9 @@ Clause: when -skip names the only benchmark suite binding a shared fixture → a
 --- a/internal/gotestrunner/namefilter.go
 +++ b/internal/gotestrunner/namefilter.go
 @@ -167,5 +167,5 @@
- // suite filter too), and -skip does not skip it, as testing decides for
- // benchmarks.
- func selectsBench(userRunFilter, userBenchFilter, userSkipFilter, benchFuncName string) bool {
--	return selectsFunc(userRunFilter, benchFuncName) && selectsFunc(userBenchFilter, benchFuncName) && !skipsFunc(userSkipFilter, benchFuncName)
-+	return selectsFunc(userRunFilter, benchFuncName) && selectsFunc(userBenchFilter, benchFuncName) && !skipsFunc("", benchFuncName)
+ 
+ // selectsBench applies both positive selectors to the benchmark wrapper.
+ func selectsBench(run, bench, skip nameFilter, name string) bool {
+-	return run.selects(name) && bench.selects(name) && !skip.skips(name)
++	return run.selects(name) && bench.selects(name)
  }

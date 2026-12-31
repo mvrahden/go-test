@@ -73,6 +73,8 @@ type LeafCount struct {
 // test -json carries as attr events: how many assertions it made, and the
 // reason it declared for asserting by other means.
 const (
+	// AttrGroup marks a parent even when filtering prevented every callback.
+	AttrGroup      = "gotest.group"
 	AttrAssertions = "gotest.assertions"
 	AttrAssertsBy  = "gotest.asserts-by"
 )
