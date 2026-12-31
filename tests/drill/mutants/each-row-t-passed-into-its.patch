@@ -3,9 +3,9 @@ Judge: ./tests/canary CanaryTestSuite/TestEachRowsGoOnPastAFailure
 Clause: when an It runs on an Each row's T → an assertion that fails in its body ends the It there, and the row goes on
 --- a/pkg/gotest/t.go
 +++ b/pkg/gotest/t.go
-@@ -166,7 +166,9 @@
- 	by := t.declared()
- 	t.t.Run(description, func(tt *testing.T) {
+@@ -183,7 +183,9 @@
+ 			return
+ 		}
  		openCensus(tt, by)
 -		execTestFn(testFn, t.sub(tt))
 +		it := t.sub(tt)

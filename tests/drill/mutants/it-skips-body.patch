@@ -2,9 +2,9 @@ Expect: ^ *failing pass TestFailingTestSuite/TestBehavior$
 Judge: ./tests/canary CanaryTestSuite/TestEveryAssertionFamilyFails
 --- a/pkg/gotest/t.go
 +++ b/pkg/gotest/t.go
-@@ -178,7 +178,7 @@
- 	by := t.declared()
- 	t.t.Run(description, func(tt *testing.T) {
+@@ -183,7 +183,7 @@
+ 			return
+ 		}
  		openCensus(tt, by)
 -		execTestFn(testFn, t.sub(tt))
 +		_ = testFn

@@ -238,3 +238,37 @@ func (*CLIVerificationTestSuite) TestLiteralBoundaries(t *gotest.T) {
 		})
 	})
 }
+
+func (*CLIVerificationTestSuite) TestExactEvidence(t *gotest.T) {
+	const base = "--exact=TestPathsTestSuite/"
+	t.When("a longer literal path shares a prefix with an It or a row", func(w *gotest.T) {
+		w.It("only the requested callback runs even if the shorter sibling would fail", func(it *gotest.T) {
+			for _, method := range []string{"TestOutcomes", "TestRows"} {
+				arg := base + method + "/a/b"
+				run := selectionProbe(it, "exactpaths", 0, "--ci", "-json", arg)
+				_, b := closingResult(it, &run)
+				gotest.Equal(it, &tally{Passed: 1}, b)
+				gotest.Contains(it, selectionProbe(it, "exactpaths", 0, arg).Stderr, "tests: 1 passed")
+				selectionProbe(it, "exactpaths", 1, base+method+"/a")
+			}
+		})
+	})
+	t.When("a native parent runs another native subtest", func(w *gotest.T) {
+		w.It("an exact parent request cannot claim the inner pass and an observed leaf can pass", func(it *gotest.T) {
+			const native = base + "TestNative/"
+			for _, name := range []string{"outer", "opaque", "asserting"} {
+				run := selectionProbe(it, "exactpaths", 2, "--ci", "-json", "--live", native+name)
+				_, b := closingResult(it, &run)
+				gotest.Equal(it, &tally{}, b)
+				gotest.Contains(it, run.Stdout, `"Status":"incomplete"`)
+				if name == "outer" {
+					gotest.Contains(it, run.Stdout, `"TestPathsTestSuite/TestNative/outer":"unverified"`)
+					gotest.Equal(it, 2, replayStream(it, run.Stdout, "summary").Exit)
+				}
+			}
+			selectionProbe(it, "exactpaths", 2, "--ci", native+"outer")
+			selectionProbe(it, "exactpaths", 0, "--ci", native+"outer/inner")
+			selectionProbe(it, "exactpaths", 0, "--ci", "-json", native+"asserting/inner")
+		})
+	})
+}

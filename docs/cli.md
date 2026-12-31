@@ -154,6 +154,10 @@ go tool gotest --exact=TestCartTestSuite/TestAdd/one_item/quantity \
 Choose one package and supply leaves, including any suffix Go assigned to duplicate names. A name can refer to a different case after reordering rows or same-named suite variants. The command checks current Go names only. For long-term comparisons use [suite review](suite-review.md). In JSON, inspect `Result.Selection.Targets` for individual outcomes and `Result.Behaviors` for the overall tally. Go ancestors remain in `Tests`. A successful traversal event is marked `Traversal` and contributes no successful behavior.
 
 
+For exact reruns, upgrade the module’s gotest runtime along with the CLI. An older runtime leaves targets marked `unsupported` before dispatch. Use methods and `When` for grouping. Exact mode treats `It` and `Each` callbacks as endpoints. Go may report the start of a shorter prefix while looking for a slash-bearing label, but gotest leaves that endpoint’s body untouched.
+
+A native `testing.T.Run` callback runs under Go’s matcher. To supply [leaf evidence](../specs/cli/spec.md#requirement-exact-execution-evidence), use a gotest assertion on the native child handle. If the child is opaque to gotest, an exact run reports `unverified`. Use `-run` for ordinary Go matching, including nested callbacks under table rows.
+
 ### Focus and Exclude
 
 ```go

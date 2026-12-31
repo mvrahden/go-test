@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLIVerification .* / an exact parent request cannot claim the inner pass and an observed leaf can pass \(
+Clause: when a native parent runs another native subtest → an exact parent request cannot claim the inner pass and an observed leaf can pass
+--- a/internal/gotestrunner/output_collector.go
++++ b/internal/gotestrunner/output_collector.go
+@@ -1041,7 +1041,7 @@
+ 		} else if requested && !s.exactLeaves[key] {
+ 			s.verify.observe(key.Path, "unverified")
+ 		}
+-		return !requested || group || !s.exactLeaves[key]
++		return !requested || group
+ 	}
+ 	// Before group markers, a managed leaf reported its assertion count
+ 	// (even zero), while a group that lost every child reported nothing.

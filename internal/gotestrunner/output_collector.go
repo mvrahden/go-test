@@ -723,6 +723,7 @@ func (c *OutputCollector) jsonTarget() io.Writer {
 // comes before or after it, never between stdout and the events file.
 type startWriter struct {
 	verify        *verification
+	exactLeaves   map[CensusCase]bool
 	groups        map[CensusCase]bool
 	inputsMatched map[CensusCase]bool
 	w             io.Writer
@@ -784,6 +785,13 @@ func (s *startWriter) writeLine(line []byte) {
 			}
 		}
 		key := CensusCase{Pkg: ev.Package, Path: ev.Test}
+		if ev.Action == "attr" && (ev.Key == protocol.AttrExactLeaf && ev.Value == "true" ||
+			ev.Key == protocol.AttrAssertions && s.verify != nil && s.verify.legacyRuntime[key.Pkg]) {
+			if s.exactLeaves == nil {
+				s.exactLeaves = map[CensusCase]bool{}
+			}
+			s.exactLeaves[key] = true
+		}
 		if ev.Action == "attr" && ev.Key == protocol.AttrGroup && ev.Value == "true" {
 			if s.groups == nil {
 				s.groups = map[CensusCase]bool{}
@@ -793,6 +801,7 @@ func (s *startWriter) writeLine(line []byte) {
 		traversal := ev.Test != "" && isVerdict(ev.Action) && s.traversal(key, ev.Action)
 		if isVerdict(ev.Action) {
 			delete(s.groups, key)
+			delete(s.exactLeaves, key)
 		}
 		if traversal {
 			end := bytes.LastIndexByte(line, '}')
@@ -1025,6 +1034,20 @@ func (c *OutputCollector) textEvidence(pkg string, r *SuiteResult) bool {
 // verdict so it cannot leak across packages or repetitions.
 func (s *startWriter) traversal(key CensusCase, action string) bool {
 	group := s.groups[key]
+	if action == "pass" && s.verify != nil && s.verify.result != nil && len(s.verify.result.Targets) > 0 {
+		_, requested := s.verify.result.Targets[key.Path]
+		if requested && group {
+			s.verify.observe(key.Path, "container")
+		} else if requested && !s.exactLeaves[key] {
+			s.verify.observe(key.Path, "unverified")
+		}
+		return !requested || group || !s.exactLeaves[key]
+	}
+	// Before group markers, a managed leaf reported its assertion count
+	// (even zero), while a group that lost every child reported nothing.
+	if action == "pass" && s.verify != nil && s.verify.legacyRuntime[key.Pkg] && !s.exactLeaves[key] && !inFuzz(key.Path) && s.verify.legacySkip.matches(key.Path, true) {
+		return true
+	}
 	partial := s.verify != nil && s.verify.traversal(key.Path)
 	if s.verify != nil && s.verify.result != nil && inFuzz(key.Path) {
 		target, _, child := strings.Cut(key.Path, "/")

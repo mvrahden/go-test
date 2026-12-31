@@ -2,6 +2,8 @@ package gotestgen
 
 import (
 	"fmt"
+	"go/constant"
+	"go/types"
 
 	"github.com/mvrahden/go-test/internal/about"
 	"golang.org/x/mod/semver"
@@ -50,4 +52,32 @@ func gotestModule(p *packages.Package) *packages.Module {
 		}
 	}
 	return nil
+}
+
+// SupportsExact checks the actual runtime's export data, including local
+// replacements. A module version or a control hello alone cannot distinguish
+// the older runtime that reports no groups from a verified leaf.
+func (lr *LoadResult) SupportsExact() bool {
+	const path = about.Repo + "/pkg/gotest"
+	for _, p := range []*packages.Package{lr.Ptest, lr.Pxtest} {
+		if p == nil || p.Types == nil {
+			continue
+		}
+		runtime := p.Types
+		if runtime.Path() != path {
+			for _, imp := range runtime.Imports() {
+				if imp.Path() == path {
+					runtime = imp
+					break
+				}
+			}
+		}
+		if runtime.Path() == path {
+			version, ok := runtime.Scope().Lookup("ExactSelectionVersion").(*types.Const)
+			if ok && version.Val().Kind() == constant.Int && constant.Sign(version.Val()) > 0 {
+				return true
+			}
+		}
+	}
+	return false
 }

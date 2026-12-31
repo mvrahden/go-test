@@ -155,6 +155,17 @@ A suite process that reported a function gotest generated for it ran its tests: 
 - **WHEN** a passing test prints the testing package's warning that no tests ran on stderr in a text run without a pattern
 - **THEN** passes with exit 0, never naming the suite as one that ran no tests
 
+### Requirement: Exact execution evidence
+An exact run SHALL require runtime support before dispatch. It and Each callbacks are terminal for exact selection and SHALL run only at requested Go names. Methods and When may discover children. A native subtest without observed leaf evidence SHALL be unverified, contribute no pass and leave the request incomplete. A gotest assertion on the native T can supply that evidence if it attempted no children. Ordinary patterns retain Go matching.
+
+#### Scenario: Longer slash sibling
+- **WHEN** a longer literal path shares a prefix with an It or a row
+- **THEN** only the requested callback runs even if the shorter sibling would fail
+
+#### Scenario: Native leaf evidence
+- **WHEN** a native parent runs another native subtest
+- **THEN** an exact parent request cannot claim the inner pass and an observed leaf can pass
+
 ### Requirement: Benchmarks a test run leaves out
 A test run SHALL note on stderr, in every mode, how many benchmarks its packages declare that it did not run, and that gotest bench runs them. The cases are the table in `tests/conformance/cli/newcomer_suite_test.go`.
 

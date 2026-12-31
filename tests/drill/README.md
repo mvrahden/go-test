@@ -526,6 +526,9 @@ shards of one run do not add up to every mutant exactly once.
 | `suite-that-ran-nothing-passes` | a text run never holds a suite to the tests it runs | CLI conformance: the wrapped binary that ran nothing passes |
 | `dropped-case-gated-alias-reported` | lint reports a generic suite whose only alias sits in a test file the build constraints leave out | lint conformance: the gated generic suite is reported |
 | `dropped-case-generator-verdict-silences-all` | wherever the generator's verdict is known, lint reports no case of a type that is no suite | lint conformance: the case reached from nowhere beside the gated ones is not reported |
+| `verification-outcome` | execute an unrequested shorter outcome | exact sibling canary |
+| `verification-row` | yield a shorter row for a longer exact name | exact sibling canary |
+| `verification-native` | trust a native pass without leaf evidence | CLI verification conformance |
 | `verification-boundary` | run a slash sibling beyond an exact path | CLI verification conformance |
 | `verification-placement` | discard a leaf whose own label contains a slash | CLI verification conformance |
 | `verification-vacuous` | judge traversal as a vacuous pass | CLI verification conformance |

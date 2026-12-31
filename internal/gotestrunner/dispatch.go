@@ -3,6 +3,7 @@ package gotestrunner
 import (
 	"context"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -11,6 +12,8 @@ import (
 	"slices"
 	"strings"
 	"sync"
+
+	"github.com/mvrahden/go-test/internal/protocol"
 )
 
 // dispatchEvent is one step of a run's dispatch.
@@ -156,6 +159,10 @@ func (r *streamRun) runSuite(t SuiteTarget, idx int, mode suiteMode, held chan s
 		return
 	}
 	env = withSuiteCoverDir(env, &t)
+	if len(r.cfg.Exact) > 0 {
+		names, _ := json.Marshal(r.cfg.Exact)
+		env = append(slices.Clone(env), protocol.EnvExact+"="+string(names))
+	}
 	if mode != alone {
 		if held == nil {
 			held = r.slots.queue()
@@ -224,6 +231,11 @@ func newStreamRun(ctx context.Context, cfg PipelineConfig, overlay *OverlayResul
 
 	r.plan = overlay.plan()
 	sel := selection{Run: pf.UserRunFilter, Skip: pf.UserSkipFilter, Groups: overlay.groups, Only: cfg.Only}
+	if len(cfg.Exact) > 0 && len(overlay.legacyRuntime) > 0 {
+		// Book an incomplete selection through the normal stream without
+		// starting any tests or shared fixtures on an incompatible runtime.
+		sel.Run = "^$"
+	}
 	r.sel = sel
 	r.win = planFixtureWindows(r.plan, overlay.SharedFixtures, sel)
 	r.win.reportSkipped()

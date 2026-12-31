@@ -64,6 +64,8 @@ func openCensus(tt *testing.T, by *string) *census {
 		// but identify the parent so CI never judges it as a passing leaf.
 		if ranSubtests(tt) {
 			tt.Attr(protocol.AttrGroup, "true")
+		} else if exactNames != nil && subtestsField != nil {
+			tt.Attr(protocol.AttrExactLeaf, "true")
 		}
 		by, n := c.by.Load(), c.n.Load()
 		if by != nil {
@@ -188,8 +190,14 @@ func countAssertion(t testingT) {
 	switch v := t.(type) {
 	case *T:
 		c = v.census()
+		if c == nil {
+			observeNative(v.t)
+		}
 	case *testing.T:
 		c = censusOf(v)
+		if c == nil {
+			observeNative(v)
+		}
 	}
 	if c != nil {
 		c.n.Add(1)

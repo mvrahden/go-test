@@ -37,6 +37,9 @@ const (
 	// single corpus entry, so a no-longer-failing crasher is still readable.
 	EnvFuzzEchoInput = "GOTEST_FUZZ_ECHO_INPUT"
 
+	// EnvExact carries the exact Go names selected in this suite process.
+	EnvExact = "GOTEST_EXACT"
+
 	// EnvAssertionsFile names the file a text run's suite process appends a
 	// LeafCount line to as each leaf ends: testing prints attributes only
 	// under -v. The runner creates the file; the runtime takes the variable
@@ -73,6 +76,8 @@ type LeafCount struct {
 // test -json carries as attr events: how many assertions it made, and the
 // reason it declared for asserting by other means.
 const (
+	// AttrExactLeaf confirms the runtime observed a leaf in exact mode.
+	AttrExactLeaf = "gotest.exact-leaf"
 	// AttrGroup marks a parent even when filtering prevented every callback.
 	AttrGroup      = "gotest.group"
 	AttrAssertions = "gotest.assertions"

@@ -1670,3 +1670,15 @@ func (s *CanaryTestSuite) TestATextRunReadsTheCounts(t *gotest.T) {
 func (s *CanaryTestSuite) TestAnEmptyReasonFails(t *gotest.T) {
 	s.check(t, "emptyreason")
 }
+
+// A mutant in the callback dispatcher must be judged without relying on
+// It or Each to execute the checks themselves.
+func (s *CanaryTestSuite) TestExactSiblings(t *gotest.T) {
+	for _, method := range []string{"TestOutcomes", "TestRows"} {
+		name := "TestPathsTestSuite/" + method + "/a/b"
+		r := s.runIn(t, "", "../conformance/testdata/exactpaths/", "exactpaths", t.TempDir(), nil, "--exact="+name)
+		if r.code != 0 || !strings.Contains(r.stream, `"`+name+`":"pass"`) {
+			t.Errorf("exact sibling %s: exit %d, want the longer outcome alone: %s", method, r.code, r.stderr)
+		}
+	}
+}

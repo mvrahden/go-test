@@ -1,0 +1,14 @@
+Expect: exact sibling TestOutcomes: exit 1, want the longer outcome alone
+Judge: ./tests/canary CanaryTestSuite/TestExactSiblings
+Clause: when a longer literal path shares a prefix with an It or a row → only the requested callback runs even if the shorter sibling would fail
+--- a/pkg/gotest/t.go
++++ b/pkg/gotest/t.go
+@@ -179,7 +179,7 @@
+ 	t.opens()
+ 	by := t.declared()
+ 	t.t.Run(description, func(tt *testing.T) {
+-		if !selectedOutcome(tt) {
++		if false && !selectedOutcome(tt) {
+ 			return
+ 		}
+ 		openCensus(tt, by)

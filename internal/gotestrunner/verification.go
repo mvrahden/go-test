@@ -16,6 +16,9 @@ import (
 type verification struct {
 	filter           nameFilter
 	strict           bool
+	legacyExact      bool
+	legacySkip       nameFilter
+	legacyRuntime    map[string]bool
 	matched, skipped bool
 	result           *protocol.SelectionResult
 }
@@ -31,6 +34,7 @@ func (v *verification) init(cfg *PipelineConfig, flags *ParsedFlags, overlay *Ov
 	v.filter = filter
 	v.result = &protocol.SelectionResult{Pattern: flags.UserRunFilter}
 	if len(cfg.Exact) > 0 {
+		v.legacyExact = len(overlay.legacyRuntime) > 0
 		v.result.Targets = make(map[string]string, len(cfg.Exact))
 		for _, target := range cfg.Exact {
 			v.result.Targets[target] = "missing"
@@ -40,6 +44,10 @@ func (v *verification) init(cfg *PipelineConfig, flags *ParsedFlags, overlay *Ov
 		len(cfg.Groups)+len(cfg.SkipGroups) == 0 &&
 		!mayRunNothing(stripFlag(StripRunFilter(cfg.GoTestArgs), "-skip"), flags.RunFlags) &&
 		!asksUsage(cfg.GoTestArgs) && (cfg.Manifest == nil || cfg.Manifest.Changed == nil)
+	if flags.UserSkipFilter != "" && len(overlay.legacyRuntime) > 0 {
+		v.legacyRuntime = overlay.legacyRuntime
+		v.legacySkip, _ = parseNameFilter(flags.UserSkipFilter, "-skip")
+	}
 	if v.strict && flags.UserSkipFilter != "" {
 		skip, err := parseNameFilter(flags.UserSkipFilter, "-skip")
 		if err == nil {
@@ -162,6 +170,12 @@ func (v *verification) finish(c *OutputCollector, result *PipelineResult) {
 	switch {
 	case result.ExitCode != 0:
 		v.result.Status = "failed"
+	case v.legacyExact:
+		v.result.Status = "incomplete"
+		for path := range v.result.Targets {
+			v.result.Targets[path] = "unsupported"
+		}
+		reason = "incomplete exact selection: upgrade the gotest runtime to a release supporting --exact"
 	case len(v.result.Targets) > 0:
 		v.result.Status = "matched"
 		for _, path := range slices.Sorted(maps.Keys(v.result.Targets)) {

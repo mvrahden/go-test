@@ -179,6 +179,9 @@ func (t *T) It(description string, testFn func(it *T)) {
 	t.opens()
 	by := t.declared()
 	t.t.Run(description, func(tt *testing.T) {
+		if !selectedOutcome(tt) {
+			return
+		}
 		openCensus(tt, by)
 		execTestFn(testFn, t.sub(tt))
 	})
