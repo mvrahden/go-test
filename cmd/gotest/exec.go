@@ -22,6 +22,15 @@ func Run(cfg ExecConfig) int { //nolint:gocritic // hugeParam: stable API
 	return code
 }
 
+func discoverRun(cfg *ExecConfig) (gotestgen.RunPackages, error) {
+	classified := gotestrunner.ClassifyGoTestArgs(cfg.GoTestArgs)
+	if cfg.JSON || cfg.Agent != nil || gotestrunner.ExtractRunFilter(classified.RunFlags) != "" {
+		go gotestrunner.PrepareTest2JSON()
+	}
+	loadFlags := gotestrunner.StripNonLoadFlags(classified.BuildFlags)
+	return loadRunPackages(cfg.PackagePatterns, loadFlags)
+}
+
 // execRun is Run with what the pipeline judged, nil when it did not run, and
 // the --debug line of where its time went, "" without --debug, for the
 // caller to print last.
@@ -31,9 +40,7 @@ func execRun(cfg *ExecConfig, pending <-chan *protocol.Manifest) (exit int, judg
 		// Deferred first, so it is taken last: after the cleanup and the stop.
 		defer func() { phases = fmt.Sprint(clock.phases(time.Now())) }()
 	}
-	classified := gotestrunner.ClassifyGoTestArgs(cfg.GoTestArgs)
-	loadFlags := gotestrunner.StripNonLoadFlags(classified.BuildFlags)
-	pkgs, err := loadRunPackages(cfg.PackagePatterns, loadFlags)
+	pkgs, err := discoverRun(cfg)
 	clock.discovered = time.Now()
 	if pending != nil {
 		cfg.Manifest = <-pending
@@ -105,6 +112,7 @@ func execRun(cfg *ExecConfig, pending <-chan *protocol.Manifest) (exit int, judg
 		GlobalTimeout:   cfg.GlobalTimeout,
 		NoTestFiles:     noTestFiles,
 		PackageOrder:    pkgs.Order,
+		Exact:           cfg.Exact,
 		Groups:          cfg.Groups,
 		SkipGroups:      cfg.SkipGroups,
 		Manifest:        manifest,

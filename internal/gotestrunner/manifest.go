@@ -15,9 +15,10 @@ import (
 // each package's last verdict, every test verdict and the behaviors among
 // them. Nil counts nothing.
 type runTally struct {
-	mu       sync.Mutex
-	opened   time.Time
-	packages map[string]string
+	selection *protocol.SelectionResult
+	mu        sync.Mutex
+	opened    time.Time
+	packages  map[string]string
 	// elapsed and hashes are each package's last verdict's time and input
 	// hash.
 	elapsed map[string]float64
@@ -36,8 +37,14 @@ type runTally struct {
 }
 
 // count books one event of the stream; the run's own package is not counted.
-func (r *runTally) count(pkg, test, action string, elapsed float64, hash string) {
+func (r *runTally) count(pkg, test, action string, elapsed float64, hash string, traversal bool, verify *verification, stamp *protocol.Stamp) {
 	if r == nil || pkg == protocol.RunPackage {
+		return
+	}
+	if action == "run" && test != "" && stamp != nil && !inFuzz(test) {
+		r.mu.Lock()
+		r.leaves.started(pkg, test, stamp)
+		r.mu.Unlock()
 		return
 	}
 	switch action {
@@ -54,7 +61,8 @@ func (r *runTally) count(pkg, test, action string, elapsed float64, hash string)
 	}
 	if test != "" {
 		r.tests.Add(action)
-		if r.leaves.counts(pkg, test, action) {
+		if r.leaves.counts(pkg, test, action) && !traversal {
+			verify.observe(test, action)
 			r.behaviors.Add(action)
 		}
 		return
@@ -154,7 +162,7 @@ func (s *startWriter) closing(code int, book bool) []byte {
 
 // resultLocked is what the stream has held so far, its exit code aside.
 func (r *runTally) resultLocked() protocol.RunResult {
-	result := protocol.RunResult{Tests: new(r.tests), Behaviors: new(r.behaviors), NotRun: r.notRun, Vacuous: r.vacuous, Suites: r.scopes}
+	result := protocol.RunResult{Selection: r.selection, Tests: new(r.tests), Behaviors: new(r.behaviors), NotRun: r.notRun, Vacuous: r.vacuous, Suites: r.scopes}
 	for _, pkg := range r.order {
 		result.Packages.Add(r.packages[pkg])
 	}

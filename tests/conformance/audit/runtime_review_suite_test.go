@@ -401,3 +401,49 @@ func (s *AuditRuntimeReviewTestSuite) TestTextBaseline(t *gotest.T) {
 		})
 	})
 }
+
+func (*AuditRuntimeReviewTestSuite) TestTextVariants(t *gotest.T) {
+	t.When("a package has internal and external suites with the same name and only the external check changes between two ordinary runs", func(w *gotest.T) {
+		dir := w.TempDir()
+		checkout := gatesCheckout(w, dir, "variants")
+		cache := filepath.Join(dir, "cache")
+		const internal = `package calc
+
+import "github.com/mvrahden/go-test/pkg/gotest"
+
+type SameTestSuite struct{}
+func (*SameTestSuite) TestShared(t *gotest.T) {
+ gotest.Equal(t, 1, 1)
+ gotest.Equal(t, 2, 2)
+}
+`
+		external := strings.Replace(internal, "package calc", "package calc_test", 1)
+		ext := filepath.Join(checkout, "calc", "external_test.go")
+		gotest.NoError(w, os.WriteFile(filepath.Join(checkout, "calc", "internal_test.go"), []byte(internal), 0o600))
+		gotest.NoError(w, os.WriteFile(ext, []byte(external), 0o600))
+		git(w, checkout, "add", "-A")
+		git(w, checkout, "-c", "user.name=gotest", "-c", "user.email=gotest@example.com", "commit", "-q", "-m", "suite variants")
+		run := func() {
+			r, err := testkit.RunCLIWithEnv(w.Context(), checkout, append(outside(dir), "GOTEST_CACHE_DIR="+cache, "GOTEST_AGENT=0"), "./calc")
+			gotest.NoError(w, err)
+			gotest.Zero(w, r.Exit, "%s", r.Stderr)
+		}
+		run()
+		gotest.NoError(w, os.WriteFile(ext, []byte(strings.Replace(external, "gotest.Equal(t, 2, 2)", "", 1)), 0o600))
+		run()
+		w.It("the automatic review attributes the decline to the external suite and keeps the internal case distinct", func(it *gotest.T) {
+			r := auditIn(it, checkout, cache, "--base=HEAD", "--format=json", "./calc")
+			gotest.Zero(it, r.Exit, "%s", r.Stderr)
+			var doc gotestaudit.Document
+			gotest.NoError(it, json.Unmarshal([]byte(r.Stdout), &doc))
+			gotest.NotZero(it, doc.RuntimeComparison, "%s", r.Stdout)
+			c := doc.RuntimeComparison
+			gotest.Empty(it, c.Reason, "%s", r.Stdout)
+			gotest.Len(it, c.Declines, 1, "%s", r.Stdout)
+			gotest.True(it, c.Declines[0].External)
+			gotest.Equal(it, []string{"TestSameTestSuite", "TestShared#01"}, c.Declines[0].Path)
+			gotest.Equal(it, 2, c.Declines[0].Base)
+			gotest.Equal(it, 1, c.Declines[0].Head)
+		})
+	})
+}

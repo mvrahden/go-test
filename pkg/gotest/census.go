@@ -44,6 +44,9 @@ func openCensus(tt *testing.T, by *string) *census {
 		censuses.Delete(tt)
 		openCensuses.Add(-1)
 		if children := c.children.Load(); children > 0 {
+			// A group with no selected children looks like a successful leaf
+			// to test2json. Keep this role explicit in the streamed evidence.
+			tt.Attr(protocol.AttrGroup, "true")
 			if !c.exposed.Load() {
 				closeGroup(tt, children)
 			}
@@ -55,6 +58,14 @@ func openCensus(tt *testing.T, by *string) *census {
 		if tt.Skipped() {
 			writeLine(tt, &protocol.LeafCount{Skipped: tt.Name()})
 			return
+		}
+		// testing marks a native Run even when the matcher rejects
+		// every child. Retain the raw assertion count for stream readers,
+		// but identify the parent so CI never judges it as a passing leaf.
+		if ranSubtests(tt) {
+			tt.Attr(protocol.AttrGroup, "true")
+		} else if exactNames != nil && subtestsField != nil {
+			tt.Attr(protocol.AttrExactLeaf, "true")
 		}
 		by, n := c.by.Load(), c.n.Load()
 		if by != nil {
@@ -179,8 +190,14 @@ func countAssertion(t testingT) {
 	switch v := t.(type) {
 	case *T:
 		c = v.census()
+		if c == nil {
+			observeNative(v.t)
+		}
 	case *testing.T:
 		c = censusOf(v)
+		if c == nil {
+			observeNative(v)
+		}
 	}
 	if c != nil {
 		c.n.Add(1)

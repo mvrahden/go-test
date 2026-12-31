@@ -42,6 +42,7 @@ type GenerateResult struct {
 	SuiteRequiredSharedFixtureKeys map[string][]string // suite identifier → required state keys
 	StdlibTestCount                int                 // stdlib func TestX(*testing.T) declarations — reported, never run by gotest
 	TestCases                      []string            // "Test<Suite>/<Method>" of every effective test method, in source order
+	TwinCases                      []string            // additional external methods for selection only, including Go duplicate suffixes
 	FuzzCases                      []string            // generated Fuzz<Suite>_<Method> wrapper names, in source order
 	BenchCases                     []string            // "Benchmark<Suite>/<Method>" of every effective benchmark method, in source order
 }
@@ -798,6 +799,7 @@ func generateFromLoaded(loadResults []*LoadResult, harvestSeeds, whole bool) (Ge
 			SuiteRequiredSharedFixtureKeys: mergedReqKeys,
 			StdlibTestCount:                countStdlibTests(lr.Ptest, lr.Pxtest),
 			TestCases:                      testCases,
+			TwinCases:                      twinCases(ptestSpec.EffectiveTestSuites, pxtestSpec.EffectiveTestSuites),
 			FuzzCases:                      fuzzCases,
 			BenchCases:                     benchCases,
 		}, nil
@@ -866,4 +868,35 @@ func missingGotestHint(errs []string) string {
 		}
 	}
 	return ""
+}
+
+// twinCases keeps the census unchanged. In a shared process Go runs the
+// internal wrapper first and suffixes only repeated method names.
+func twinCases(internal, external gotestast.TestSuiteSpecSet) []string {
+	if len(internal) == 0 || len(external) == 0 {
+		return nil
+	}
+	byName := make(map[string]*gotestast.TestSuiteSpec)
+	for _, s := range internal {
+		byName[s.Identifier()] = s
+	}
+	var paths []string
+	for _, s := range external {
+		twin := byName[s.Identifier()]
+		if twin == nil {
+			continue
+		}
+		seen := map[string]bool{}
+		for _, m := range twin.TestCases() {
+			seen[m.Identifier()] = true
+		}
+		for _, m := range s.TestCases() {
+			name := m.Identifier()
+			if seen[name] {
+				name += "#01"
+			}
+			paths = append(paths, "Test"+s.Identifier()+"/"+name)
+		}
+	}
+	return paths
 }

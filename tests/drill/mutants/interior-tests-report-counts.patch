@@ -9,6 +9,6 @@ Clause: when a method's When holds Its and its Each table rows → each It and e
  		openCensuses.Add(-1)
 -		if children := c.children.Load(); children > 0 {
 +		if children := c.children.Load(); false && children > 0 {
- 			if !c.exposed.Load() {
- 				closeGroup(tt, children)
- 			}
+ 			// A group with no selected children looks like a successful leaf
+ 			// to test2json. Keep this role explicit in the streamed evidence.
+ 			tt.Attr(protocol.AttrGroup, "true")

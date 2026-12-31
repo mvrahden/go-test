@@ -4,7 +4,7 @@ Clause: when a text and a -json run of a suite whose method runs two passing sub
 Clause: when a text and a -json run of a package whose Its pass, fail and skip, and whose FailFast suite skips a method, end → both count 6 behaviors passed, 3 failed and 2 skipped
 --- a/internal/gotestrunner/behaviors.go
 +++ b/internal/gotestrunner/behaviors.go
-@@ -128,7 +128,7 @@
+@@ -152,13 +152,13 @@
  		}
  	}
  	for _, name := range append([]string{r.Target.SuiteName}, r.Target.FuzzFuncs...) {
@@ -13,3 +13,10 @@ Clause: when a text and a -json run of a package whose Its pass, fail and skip, 
  			continue
  		}
  		id := control.FuncID(name)
+ 		for _, l := range r.Ended {
+ 			if l.Func == id {
+-				if action := endedAction(l.Ended); action != "pass" || inFuzz(name) {
++				if action := endedAction(l.Ended); true {
+ 					b.Add(action)
+ 				}
+ 			}

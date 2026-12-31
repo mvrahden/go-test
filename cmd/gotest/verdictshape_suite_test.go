@@ -69,7 +69,7 @@ func (s *VerdictShapeTestSuite) TestStreamOpensEachPackageOnce(t *gotest.T) {
 
 func (s *VerdictShapeTestSuite) TestRunThatDeselectsEveryMethod(t *gotest.T) {
 	stdout, stderr, code := s.cli.runSplit(t, plainDir, "-run", "PlainTestSuite/NoSuchMethod")
-	gotest.Equal(t, 0, code, stderr)
+	gotest.Equal(t, 2, code, stderr)
 	gotest.Regexp(t, `^ok  \t`+shapeRepo+`census/plain\t\d+\.\d{3}s \[no tests to run\]\n$`, stdout)
 }
 

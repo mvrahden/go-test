@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"maps"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -24,14 +25,23 @@ type behaviorCount struct {
 // one of whose own failed, until their own verdict.
 type behaviorSets struct {
 	parents, failedParents map[string]bool
+	direct                 map[string]string
 }
 
-// counts books the verdict action of test in pkg and reports whether it is
-// a behavior's.
-func (c *behaviorCount) counts(pkg, test, action string) bool {
-	if fuzz, under := fuzzTarget(test); fuzz {
-		return !under
+// started retains the actual parent until the verdict. A slash in a
+// sibling label is not evidence that the shorter sibling has children.
+func (c *behaviorCount) started(pkg, test string, stamp *protocol.Stamp) {
+	if stamp == nil || stamp.Subtest == "" {
+		return
 	}
+	s := c.sets(pkg)
+	if s.direct == nil {
+		s.direct = map[string]string{}
+	}
+	s.direct[test] = protocol.PlacementFromStamp(test, *stamp).Parent
+}
+
+func (c *behaviorCount) sets(pkg string) *behaviorSets {
 	if c.pkgs == nil {
 		c.pkgs = map[string]*behaviorSets{}
 	}
@@ -40,12 +50,32 @@ func (c *behaviorCount) counts(pkg, test, action string) bool {
 		s = &behaviorSets{parents: map[string]bool{}, failedParents: map[string]bool{}}
 		c.pkgs[pkg] = s
 	}
+	return s
+}
+
+// counts books the verdict action of test in pkg and reports whether it is
+// a behavior's.
+func (c *behaviorCount) counts(pkg, test, action string) bool {
+	if fuzz, under := fuzzTarget(test); fuzz {
+		return !under
+	}
+	s := c.sets(pkg)
 	counted := !s.parents[test] || action == "fail" && !s.failedParents[test]
-	// Every prefix: a subtest's own name may hold a slash.
-	for i := strings.IndexByte(test, '/'); i > 0; i = nextSlash(test, i) {
-		s.parents[test[:i]] = true
+	mark := func(parent string) {
+		s.parents[parent] = true
 		if action == "fail" {
-			s.failedParents[test[:i]] = true
+			s.failedParents[parent] = true
+		}
+	}
+	if parent, ok := s.direct[test]; ok {
+		delete(s.direct, test)
+		if parent != "" {
+			mark(parent)
+		}
+	} else {
+		// Old streams may contain verdicts alone.
+		for i := strings.IndexByte(test, '/'); i > 0; i = nextSlash(test, i) {
+			mark(test[:i])
 		}
 	}
 	// A name run again under -count starts clean.
@@ -157,7 +187,9 @@ func (t *textLeaves) behaviors(r *SuiteResult) protocol.Tally {
 		id := control.FuncID(name)
 		for _, l := range r.Ended {
 			if l.Func == id {
-				b.Add(endedAction(l.Ended))
+				if action := endedAction(l.Ended); action != "pass" || inFuzz(name) {
+					b.Add(action)
+				}
 			}
 		}
 	}
@@ -233,6 +265,20 @@ func (c *OutputCollector) countBehaviors(r *SuiteResult, t *textLeaves) {
 	case r.Target.Bench || c.list || r.Hello < skipsSince:
 		c.noBehaviors = true
 	default:
+		t.leaves = slices.DeleteFunc(t.leaves, func(l protocol.LeafCount) bool {
+			if l.Failed {
+				c.verify.observe(l.Test, "fail")
+				return false
+			}
+			if c.verify.traversal(l.Test) {
+				return true
+			}
+			c.verify.observe(l.Test, "pass")
+			return false
+		})
+		for _, test := range t.skipped {
+			c.verify.observe(test, "skip")
+		}
 		b := t.behaviors(r)
 		c.behaviors.Passed += b.Passed
 		c.behaviors.Failed += b.Failed

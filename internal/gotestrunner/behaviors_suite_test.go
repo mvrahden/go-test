@@ -102,7 +102,7 @@ func (s *BehaviorsTestSuite) TestATextRunCountsWhatItsProcessesReport(t *gotest.
 		{Desc: "a fuzz target two of whose seeds failed", results: []gotestrunner.SuiteResult{fuzzReport("", "--- FAIL: FuzzS_F/seed#1 (0.00s)\n--- FAIL: FuzzS_F/seed#2 (0.00s)\n--- FAIL: FuzzS_F (0.00s)\n", control.EndedFailed)}, want: &protocol.Tally{Failed: 1}},
 		{Desc: "a fuzz target whose seeds ran Its", results: []gotestrunner.SuiteResult{fuzzReport(`{"Test":"FuzzS_F/seed#0/holds","Assertions":1}`+"\n"+`{"Test":"","Assertions":0,"Skipped":"FuzzS_F/seed#0/skips"}`+"\n", "", control.EndedOK)}, want: &protocol.Tally{Passed: 1}},
 		{Desc: "a suite its guard skipped", results: []gotestrunner.SuiteResult{textReport("", "", control.EndedSkipped)}, want: &protocol.Tally{Skipped: 1}},
-		{Desc: "a suite that ran no method", results: []gotestrunner.SuiteResult{textReport("", "", control.EndedOK)}, want: &protocol.Tally{Passed: 1}},
+		{Desc: "a suite that ran no method", results: []gotestrunner.SuiteResult{textReport("", "", control.EndedOK)}, want: &protocol.Tally{}},
 		{Desc: "a suite the runner gave up on beside one a stop kept from starting", results: []gotestrunner.SuiteResult{
 			gotestrunner.ExportNeverRan(textReport("", "", 0), "fail"), gotestrunner.ExportNeverRan(textReport("", "", 0), "skip"),
 		}, want: &protocol.Tally{Failed: 1, Skipped: 1}},
@@ -158,4 +158,18 @@ func (s *BehaviorsTestSuite) TestAStreamCountsWhatTheCensusFoundNotRun(t *gotest
 			gotest.Equal(it, &protocol.Tally{Failed: 2}, res.Behaviors)
 		})
 	})
+}
+
+func (*BehaviorsTestSuite) TestStampedSiblings(t *gotest.T) {
+	const starts = `{"Package":"p","Action":"run","Test":"TestS/.","Gotest":{"Subtest":"."}}
+{"Package":"p","Action":"run","Test":"TestS/./pkg","Gotest":{"Subtest":"./pkg"}}
+`
+	for _, order := range [][]string{{".", "./pkg"}, {"./pkg", "."}} {
+		stream := starts + streamOf("p TestS/"+order[0]+" pass", "p TestS/"+order[1]+" pass", "p TestS pass", "p - pass")
+		live, _ := gotestrunner.ExportStreamFailures(stream)
+		rec, err := gotestrunner.RecordOfStream([]byte(stream))
+		gotest.NoError(t, err)
+		gotest.Equal(t, &protocol.Tally{Passed: 2}, live.Behaviors)
+		gotest.Equal(t, live.Behaviors, rec.Result.Behaviors)
+	}
 }

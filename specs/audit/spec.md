@@ -517,6 +517,13 @@ A successful, complete, unfiltered run in a Git checkout SHALL keep a bounded re
 - **WHEN** a clean checkout exports a passing summary for review
 - **THEN** the baseline retains case counts without the stream or invocation and refuses a dirty replacement
 
+### Requirement: Review of same-named suites
+When internal and external suites share a wrapper name, text-mode review history SHALL retain both complete trees in execution order and keep their cases distinct.
+
+#### Scenario: Same-named suites in a text run
+- **WHEN** a package has internal and external suites with the same name and only the external check changes between two ordinary runs
+- **THEN** the automatic review attributes the decline to the external suite and keeps the internal case distinct
+
 ### Requirement: Automatic baseline selection
 With a Git base and a live working tree, audit SHALL look for a compatible, clean baseline at the exact base commit and a source-current head run. It SHALL use only local, unexpired runs or a specified compact baseline. It SHALL explain the choice or the absence of a match, without executing tests, changing policy or treating the projection as a replayable stream. An explicit base stream SHALL take precedence. `--baseline=off` SHALL disable discovery.
 

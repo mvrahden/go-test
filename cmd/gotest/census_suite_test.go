@@ -28,8 +28,8 @@ func (s *CensusTestSuite) TestRunsAreCensused(t *gotest.T) {
 	})
 
 	t.When("the run is filtered to nothing", func(w *gotest.T) {
-		w.It("spec stands down instead of reporting every method missing", func(it *gotest.T) {
-			gotest.Equal(it, 0, main.ExportRunSpec(main.Invocation{Args: []string{"./testdata/census/plain/", "-run", "TestNothingMatches"}}))
+		w.It("spec rejects the unmatched filter instead of reporting every method missing", func(it *gotest.T) {
+			gotest.Equal(it, 2, main.ExportRunSpec(main.Invocation{Args: []string{"./testdata/census/plain/", "-run", "TestNothingMatches"}}))
 		})
 	})
 

@@ -16,6 +16,8 @@ func (c *OutputCollector) recordScopes(plan *RunPlan, sel selection, cfg *Pipeli
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	limited := scopeSelection(cfg, flags)
+	filters := planFilters{}
+	skip := filters.compile(sel.Skip)
 	c.partial = make(map[string]bool)
 	missing := make(map[CensusCase]bool, len(c.missing))
 	for _, unit := range c.missing {
@@ -47,7 +49,7 @@ func (c *OutputCollector) recordScopes(plan *RunPlan, sel selection, cfg *Pipeli
 			}
 			r := results[s.TestFunc()]
 			for _, name := range suiteFuncs(s.Name, s.Testless, s.FuzzNames()) {
-				enters := eligible && selected && selectsFunc(run, name) && !skipsFunc(sel.Skip, name)
+				enters := eligible && selected && filters.compile(run).selects(name) && !skip.skips(name)
 				notRun := missing[CensusCase{Pkg: pkg.Path, Path: name}]
 				status, reason := wrapperScope(r, name, filter, enters, notRun, state, stopped, setupErr)
 				c.scopes = append(c.scopes, protocol.SuiteScope{Package: pkg.Path, Test: name, Status: status, Reason: reason})

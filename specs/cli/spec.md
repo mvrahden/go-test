@@ -81,11 +81,72 @@ In a text run given no -run, -skip, -list or -count=0, nor -test.run, -test.skip
 
 #### Scenario: Suites that legitimately run nothing
 - **WHEN** a text run covers a guarded suite, a suite whose methods are all excluded, a run narrowed by focus and a -run that matches nothing
-- **THEN** passes each, the last noted as no tests to run
+- **THEN** passes the first three and exits 2 for the unmatched pattern
 
 #### Scenario: The binary's own selection flags
 - **WHEN** a text run gives the binary -test.count=0, -test.run, -test.skip, -test.list or -test.bench after -args
 - **THEN** passes each, never naming a suite as one that ran no tests
+
+### Requirement: A requested behavior
+An ordinary positive -run SHALL record the pattern and decision and exit 2 on no complete match across the run, including replay. Failures, skips and interruptions stand. A -skip covering requested work in either package variant, focus, group filters, -list, ^$, zero count and binary flags after -args may leave no work. A successful wrapper, filtered group or prefix that only leads to a deeper selector SHALL count in raw Tests alone, marked Traversal.
+
+#### Scenario: Fuzz inputs selected by name
+- **WHEN** a positive pattern enters a fuzz target to select an input
+- **THEN** a missing input earns no pass and a matching input earns one target verdict
+
+#### Scenario: An unrelated exclusion
+- **WHEN** a positive pattern misses beside an excluded suite or an unrelated skip pattern
+- **THEN** unrelated exclusions cannot satisfy the request in any view
+
+#### Scenario: Native child with a skip filter
+- **WHEN** a native child is selected alongside a skip filter
+- **THEN** text and JSON count the same surviving native child
+
+#### Scenario: An unmatched nested request
+- **WHEN** a positive pattern names a missing method, a missing outcome or a path below an actual leaf
+- **THEN** all run views reject the match without crediting its ancestors
+- **AND** replay preserves the unmet request and the raw Go verdicts
+
+#### Scenario: A positive match beside an empty twin
+- **WHEN** only one of two same-named suite wrappers contains a requested method
+- **THEN** the successful wrapper without a matching child contributes no behavior in any view
+- **AND** deliberate exclusions and zero repetitions still allow empty runs
+
+### Requirement: Descendant selection and traversal
+A shared method or fuzz target alone SHALL NOT establish overlap between different descendant selectors. For dynamic levels, accept identical expressions, catch-all patterns or a literal covered by the other expression. If overlap is unknown, an otherwise empty positive request exits 2. A synthesized suite left empty after traversal SHALL contribute no pass in any view.
+
+#### Scenario: Disjoint descendants
+- **WHEN** a request names a missing child and the skip names a sibling
+- **THEN** the sibling cannot excuse the miss and a matching exclusion still permits emptiness
+
+#### Scenario: Excluding a twin method
+- **WHEN** a positive pattern explicitly excludes a method of the external twin
+- **THEN** the external method and a duplicate with a Go suffix permit an empty selection
+
+#### Scenario: A synthetic fuzz suite
+- **WHEN** a missing fuzz input leaves a synthetic suite empty
+- **THEN** live and replayed views count only real matches even beside a passing alternative
+
+### Requirement: Exact behavior selection
+--exact=<Go test path> SHALL select a literal leaf in one package on a test, spec or summary run. Repeat it to require every distinct path. Record each outcome, refuse absent or ambiguous passes with exit 2, and preserve failures. Another selection, repetition or replay is incompatible. Go names can change across edits. A pass proves execution. Exact paths SHALL stop at their last level. Use structural parentage when available. Traversal alone SHALL NOT count as a vacuous pass.
+
+#### Scenario: Parallel slash siblings
+- **WHEN** parallel siblings are named . and ./pkg
+- **THEN** selecting the shorter leaf alone never starts the longer sibling
+- **AND** selecting both credits each independently of completion order
+
+#### Scenario: Missing native child under CI
+- **WHEN** a CI selector reaches only the parent of a missing native child
+- **THEN** traversal earns no vacuous pass and every view reports the unmet selection
+
+#### Scenario: An exact set after a case disappears
+- **WHEN** two literal paths are requested and only one runs
+- **THEN** the successful member cannot satisfy the absent member
+- **AND** selecting both existing paths records both passes
+
+#### Scenario: A raw subtest
+- **WHEN** a method delegates a check to a native Go subtest
+- **THEN** text and JSON verify the same literal path and full-depth pattern
 
 ### Requirement: A warning a test prints
 A suite process that reported a function gotest generated for it ran its tests: the testing package's warning that no tests ran, printed on stderr by a test, SHALL NOT fail the suite as one that ran no tests.
@@ -93,6 +154,17 @@ A suite process that reported a function gotest generated for it ran its tests: 
 #### Scenario: A test that prints the binary's warning
 - **WHEN** a passing test prints the testing package's warning that no tests ran on stderr in a text run without a pattern
 - **THEN** passes with exit 0, never naming the suite as one that ran no tests
+
+### Requirement: Exact execution evidence
+An exact run SHALL require runtime support before dispatch. It and Each callbacks are terminal for exact selection and SHALL run only at requested Go names. Methods and When may discover children. A native subtest without observed leaf evidence SHALL be unverified, contribute no pass and leave the request incomplete. A gotest assertion on the native T can supply that evidence if it attempted no children. Ordinary patterns retain Go matching.
+
+#### Scenario: Longer slash sibling
+- **WHEN** a longer literal path shares a prefix with an It or a row
+- **THEN** only the requested callback runs even if the shorter sibling would fail
+
+#### Scenario: Native leaf evidence
+- **WHEN** a native parent runs another native subtest
+- **THEN** an exact parent request cannot claim the inner pass and an observed leaf can pass
 
 ### Requirement: Benchmarks a test run leaves out
 A test run SHALL note on stderr, in every mode, how many benchmarks its packages declare that it did not run, and that gotest bench runs them. The cases are the table in `tests/conformance/cli/newcomer_suite_test.go`.
@@ -415,18 +487,18 @@ The version subcommand SHALL exit 0 and print the version on stdout.
 - **THEN** prints one JSON document naming the version, the subcommands and the audit's schema
 
 ### Requirement: The event stream's schema
-`gotest version --json` SHALL name under `schemas` the schema of the go test -json stream as `events`, a number that grows when gotest adds a field to its events: 1 says a package verdict an interrupt cut off carries `Interrupted`, 2 that the run's closing `Result` carries `Behaviors`, 3 that it reports suite scope in `Suites`. A tool reads it to learn what the stream marks before it starts a run.
+`gotest version --json` SHALL name under `schemas` the schema of the go test -json stream as `events`, a number that grows when gotest adds a field to its events: 1 says a package verdict an interrupt cut off carries `Interrupted`, 2 that the run's closing `Result` carries `Behaviors`, 3 that it reports suite scope in `Suites`, 4 that it distinguishes traversal from matching behaviors and carries the selection result. A tool reads it to learn what the stream marks before it starts a run.
 
 #### Scenario: Asking what the stream marks
 - **WHEN** the version subcommand is asked with --json what the stream marks
-- **THEN** names schema 3 of events in schemas
+- **THEN** names schema 4 of events in schemas
 
 ### Requirement: Every schema in the version
 `gotest version --json` SHALL name under `schemas`, beside the stream's `events`, every document gotest writes that carries a schema number, with that number: `audit`, the audit's document and record; `scenarios`, the scenarios document; `bench`, the report of bench --json; `benchBaseline`, a saved benchmark baseline, and `reviewBaseline`, a compact suite review. A tool reads them before it parses a document, and a document gotest starts to number is added here.
 
 #### Scenario: Asking which documents carry a schema
 - **WHEN** the version subcommand is asked with --json which documents carry a schema
-- **THEN** names audit, bench, benchBaseline and reviewBaseline in schemas with 1, scenarios with 2, events with 3, and no other
+- **THEN** names audit, bench, benchBaseline and reviewBaseline in schemas with 1, scenarios with 2, events with 4, and no other
 
 ### Requirement: A shared fixture with per-test hooks
 gotest SHALL refuse with exit 2 a shared fixture that declares BeforeEach or AfterEach, in the suite's package or another: shared fixtures have no per-test hooks, so the hook would never run. The error is located at the hook and says where the per-test work goes instead.
@@ -839,7 +911,7 @@ The `Result` of the stream's last event SHALL hold `Vacuous`, how many tests pas
 - **AND** a run whose tests reported no count closes it with no Vacuous
 
 ### Requirement: The behaviors a run counts
-The `Result` of the stream's last event SHALL hold `Behaviors`, the verdicts of the tests that had no tests of their own and of each test that failed while none of its own did, a fuzz target by its own verdict and no input it replays, a test run again under -count once for each run, and each declared unit the census found without a verdict as one failed.
+The `Result` of the stream's last event SHALL hold `Behaviors`, the verdicts of the tests that had no tests of their own except successful wrappers and traversal-only passes, and of each test that failed while none of its own did, a fuzz target by its own verdict and no input it replays, a test run again under -count once for each run, and each declared unit the census found without a verdict as one failed.
 
 #### Scenario: A failing It
 - **WHEN** a -json run of a method with one When and two Its ends, one It failing
@@ -864,7 +936,7 @@ The `Result` of the stream's last event SHALL hold `Behaviors`, the verdicts of 
 - **AND** 12 tests passed and 3 failed
 
 ### Requirement: The behaviors a text run counts
-A text run SHALL count the behaviors a -json run of its suites counts, from what its suite processes report, but for a subtest started through t.T().Run, which it does not count unless it failed. A suite process that says hello with a version below 3, or none, reports no skipped test, and a text run that holds one SHALL count no behaviors.
+A text run SHALL count the behaviors a -json run of its suites counts, from what its suite processes report. Without a positive -run or --exact, it omits subtests started through t.T().Run unless they failed. A suite process that says hello with a version below 3, or none, reports no skipped test, and a text run that holds one SHALL count no behaviors.
 
 #### Scenario: A text and a -json run of one suite
 - **WHEN** a text and a -json run of a package whose Its pass, fail and skip, and whose FailFast suite skips a method, end

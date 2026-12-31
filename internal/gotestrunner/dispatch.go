@@ -3,6 +3,7 @@ package gotestrunner
 import (
 	"context"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -11,6 +12,8 @@ import (
 	"slices"
 	"strings"
 	"sync"
+
+	"github.com/mvrahden/go-test/internal/protocol"
 )
 
 // dispatchEvent is one step of a run's dispatch.
@@ -111,6 +114,17 @@ func (r *streamRun) runSuite(t SuiteTarget, idx int, mode suiteMode, held chan s
 	if held != nil {
 		defer r.slots.leave(held)
 	}
+	if len(r.cfg.Exact) != 0 {
+		// Go enters every matching prefix, then accepts all further levels
+		// once the pattern ends. An impossible final level keeps each path
+		// open for traversal but rejects every extension, even a slash in
+		// a sibling label. Only the binary receives this extra constraint.
+		alts := splitTopLevelOr(t.RunFilter)
+		for i := range alts {
+			alts[i] += "/$a"
+		}
+		t.RunFilter = strings.Join(alts, "|")
+	}
 	keys := plannedKeys(r.plan, &t)
 	stopped := func() {
 		traceSuite("stopped", &t, keys)
@@ -145,6 +159,10 @@ func (r *streamRun) runSuite(t SuiteTarget, idx int, mode suiteMode, held chan s
 		return
 	}
 	env = withSuiteCoverDir(env, &t)
+	if len(r.cfg.Exact) > 0 {
+		names, _ := json.Marshal(r.cfg.Exact)
+		env = append(slices.Clone(env), protocol.EnvExact+"="+string(names))
+	}
 	if mode != alone {
 		if held == nil {
 			held = r.slots.queue()
@@ -213,6 +231,11 @@ func newStreamRun(ctx context.Context, cfg PipelineConfig, overlay *OverlayResul
 
 	r.plan = overlay.plan()
 	sel := selection{Run: pf.UserRunFilter, Skip: pf.UserSkipFilter, Groups: overlay.groups, Only: cfg.Only}
+	if len(cfg.Exact) > 0 && len(overlay.legacyRuntime) > 0 {
+		// Book an incomplete selection through the normal stream without
+		// starting any tests or shared fixtures on an incompatible runtime.
+		sel.Run = "^$"
+	}
 	r.sel = sel
 	r.win = planFixtureWindows(r.plan, overlay.SharedFixtures, sel)
 	r.win.reportSkipped()
@@ -270,6 +293,7 @@ func newStreamRun(ctx context.Context, cfg PipelineConfig, overlay *OverlayResul
 
 	c := NewOutputCollector(cfg.OutputMode, pf.Verbose, WithStdout(cfg.Stdout), WithEvents(cfg.Events), WithInputs(cfg.Inputs), WithManifest(cfg.Manifest), WithLive(cfg.Live))
 	r.collector = c
+	c.verify.init(&r.cfg, &r.pf, overlay)
 	c.StdlibTestsByPkg = r.plan.StdlibTests()
 	c.holdToTests = cfg.OutputMode == RunBatchText && !mayRunNothing(cfg.GoTestArgs, r.pf.RunFlags) && cfg.Only == nil
 	c.censusAside = censusAside(cfg, r.pf.RunFlags)
@@ -561,6 +585,7 @@ func (r *streamRun) finish() PipelineResult {
 	applySetupFailure(c, &result, setupErr)
 	applyTeardownFailure(c, &result, teardownErr)
 	c.recordScopes(r.plan, r.sel, &r.cfg, &r.pf, dispatchErr, setupErr)
+	c.verify.finish(c, &result)
 	if !empty || result.ExitCode != 0 {
 		result.CapturedJSON = c.CapturedJSON()
 	}

@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLIVerification .* / text and JSON count the same surviving native child \(
+Clause: when a native child is selected alongside a skip filter → text and JSON count the same surviving native child
+--- a/internal/gotestrunner/output_collector.go
++++ b/internal/gotestrunner/output_collector.go
+@@ -552,7 +552,7 @@
+ }
+ 
+ func (c *OutputCollector) UsesTest2JSON() bool {
+-	return c.mode != RunBatchText || c.verify.result != nil
++	return c.mode != RunBatchText || c.verify.strict
+ }
+ 
+ func (c *OutputCollector) EmitSkippedSuites(skippedByPkg map[string][]string) {

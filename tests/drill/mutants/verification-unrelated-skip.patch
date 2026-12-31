@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLIVerification .* / unrelated exclusions cannot satisfy the request in any view \(
+Clause: when a positive pattern misses beside an excluded suite or an unrelated skip pattern → unrelated exclusions cannot satisfy the request in any view
+--- a/internal/gotestrunner/verification.go
++++ b/internal/gotestrunner/verification.go
+@@ -43,7 +43,7 @@
+ 	if v.strict && flags.UserSkipFilter != "" {
+ 		skip, err := parseNameFilter(flags.UserSkipFilter, "-skip")
+ 		if err == nil {
+-			v.strict = !filter.overlaps(skip, overlay.Declared.Tests) &&
++			v.strict = false && !filter.overlaps(skip, overlay.Declared.Tests) &&
+ 				!filter.overlaps(skip, overlay.twinTests) &&
+ 				!filter.overlaps(skip, overlay.Declared.Fuzz)
+ 		}

@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLIVerification .* / selecting both existing paths records both passes \(
+Clause: when two literal paths are requested and only one runs → selecting both existing paths records both passes
+--- a/internal/gotestrunner/verification.go
++++ b/internal/gotestrunner/verification.go
+@@ -73,7 +73,7 @@
+ 		if old != "missing" {
+ 			action = "ambiguous"
+ 		}
+-		v.result.Targets[test] = action
++		v.result.Targets[test] = "missing"
+ 	}
+ }
+ 

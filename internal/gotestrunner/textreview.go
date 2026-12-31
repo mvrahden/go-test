@@ -15,11 +15,13 @@ type textReview struct {
 	capture  *reviewCapture
 	placer   *protocol.Placer
 	groups   map[string]int64
+	root     string
+	second   bool
 	complete bool
 }
 
 func (r *textReview) observe(line *protocol.LeafCount) bool {
-	if line.Failed || line.Assertions < 0 || r.complete {
+	if line.Failed || line.Assertions < 0 {
 		return false
 	}
 	if name := line.Close; name != "" {
@@ -46,6 +48,20 @@ func (r *textReview) observe(line *protocol.LeafCount) bool {
 	}
 	if line.Children != 0 || (len(r.groups) == 0 && (line.Open == "" || strings.Contains(name, "/"))) {
 		return false
+	}
+	// Internal and external suites of the same name share a process.
+	// Keep the placer across the two roots so their instances stay distinct.
+	// A repeated run is ineligible for automatic review independently.
+	if len(r.groups) == 0 {
+		switch {
+		case r.root == "":
+			r.root = name
+		case r.complete && r.root == name && !r.second:
+			r.second = true
+			r.complete = false
+		default:
+			return false
+		}
 	}
 	pl := r.placer.Place("run", name)
 	if pl.Guessed {

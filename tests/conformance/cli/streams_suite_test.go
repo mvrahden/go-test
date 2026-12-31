@@ -180,6 +180,11 @@ func (s *CLIStreamsTestSuite) TestEventsSayWhereTheirTestSits(t *gotest.T) {
 				if events[i].Test == "" {
 					continue
 				}
+				// Remove the schema 4 annotation before comparing Go's fields.
+				if strings.HasSuffix(line, `,"Traversal":true}`) {
+					gotest.Equal(it, "pass", events[i].Action)
+					line = strings.TrimSuffix(line, `,"Traversal":true}`) + "}"
+				}
 				if events[i].Gotest != nil {
 					gotest.Regexp(it, gotestObject, line)
 					line = gotestObject.ReplaceAllString(line, "}")

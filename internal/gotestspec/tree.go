@@ -144,9 +144,10 @@ func WithDeclarations(idx DeclarationIndex) BuildOption {
 }
 
 type Node struct {
-	Name    string
-	Display string
-	Kind    NodeKind
+	traversal bool
+	Name      string
+	Display   string
+	Kind      NodeKind
 	// Vocab is the call that declared this node, when it is known from source.
 	Vocab Vocab
 	// SourceLabel is the description as written, when it is known from source.
@@ -385,9 +386,7 @@ func BuildTree(events []TestEvent, opts ...BuildOption) []*Package {
 				node.Status = StatusPass
 			}
 		case ActionPass, ActionFail, ActionSkip:
-			node.Status = verdictOver(node.Status, statusFrom(ev.Action))
-			node.Duration = elapsed(ev.Elapsed)
-			node.End = ev.Time
+			node.recordVerdict(ev)
 		case ActionAttr:
 			readAttr(node, ev.Key, ev.Value)
 		}
@@ -426,6 +425,7 @@ func BuildTree(events []TestEvent, opts ...BuildOption) []*Package {
 			classify(n, true)
 		}
 		FailBranches(pkg)
+		pkg.Nodes = pruneNodes(pkg.Nodes, nil)
 	}
 
 	result := make([]*Package, 0, len(pkgs))
@@ -444,6 +444,13 @@ func BuildTree(events []TestEvent, opts ...BuildOption) []*Package {
 		return result[i].Path < result[j].Path
 	})
 	return result
+}
+
+func (node *Node) recordVerdict(ev *TestEvent) {
+	node.traversal = ev.Traversal && ev.Action == ActionPass
+	node.Status = verdictOver(node.Status, statusFrom(ev.Action))
+	node.Duration = elapsed(ev.Elapsed)
+	node.End = ev.Time
 }
 
 // stampedPackages are the packages one of whose runs carries a Subtest:
@@ -598,7 +605,7 @@ func (b *treeBuild) prune() {
 func pruneNodes(nodes []*Node, empty map[*Node]bool) []*Node {
 	return slices.DeleteFunc(nodes, func(n *Node) bool {
 		n.Children = pruneNodes(n.Children, empty)
-		return empty[n] && len(n.Children) == 0
+		return (empty[n] || n.traversal && n.Status == StatusPass) && len(n.Children) == 0
 	})
 }
 
@@ -1382,7 +1389,9 @@ func attachFuzzWrappers(pkg *Package) {
 		suiteName := "Test" + suiteType
 		suite := suites[suiteName]
 		if suite == nil {
-			suite = &Node{Name: suiteName, Status: StatusPass, Start: n.Start, End: n.End}
+			// A display parent has no passing behavior of its own if all
+			// of its children are removed as traversal.
+			suite = &Node{Name: suiteName, Status: StatusPass, Start: n.Start, End: n.End, traversal: true}
 			suites[suiteName] = suite
 			synthesized = append(synthesized, suite)
 			kept = append(kept, suite)

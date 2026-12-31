@@ -59,6 +59,7 @@ var gotestFlags = map[string]FlagKind{
 	"--dry-run":    BoolFlag,
 	"--dir":        ValueFlag,
 
+	"--exact":      ListFlag,
 	"--group":      ListFlag,
 	"--skip-group": ListFlag,
 
@@ -96,7 +97,7 @@ var gotestFlags = map[string]FlagKind{
 var testAllowed = flagSet(
 	"--debug", "--ci", "--spec", "--update-snapshots", "--no-cache",
 	"--min", "--setup-timeout", "--timeout", "--parallel", "--compile-parallel",
-	"--no-harvest", "--events-file", "--group", "--skip-group", "--control",
+	"--no-harvest", "--events-file", "--exact", "--group", "--skip-group", "--control",
 	"--agent", "--failed", "--changed", "--live",
 )
 
@@ -104,7 +105,7 @@ var specAllowed = flagSet(
 	"--debug", "--ci", "--update-snapshots", "--no-cache",
 	"--min", "--setup-timeout", "--timeout", "--parallel", "--compile-parallel",
 	"--format", "--output", "--input", "--no-color", "--render-only", "--stamp",
-	"--static", "--declared", "--hide", "--match", "--only", "--group", "--skip-group", "--control",
+	"--static", "--declared", "--hide", "--match", "--only", "--exact", "--group", "--skip-group", "--control",
 	"--failed", "--changed", "--check-fresh",
 )
 
@@ -113,7 +114,7 @@ var summaryAllowed = flagSet(
 	"--min", "--setup-timeout", "--timeout", "--parallel", "--compile-parallel",
 	"--format", "--output", "--input", "--no-color", "--github",
 	"--coverage", "--render-only", "--badge", "--events-file", "--save-baseline",
-	"--group", "--skip-group", "--control", "--failed", "--changed", "--check-fresh",
+	"--exact", "--group", "--skip-group", "--control", "--failed", "--changed", "--check-fresh",
 )
 
 var watchAllowed = flagSet(
@@ -180,6 +181,10 @@ func (f *OwnFlags) add(name, value string) {
 // refuseGroups reports, on stderr, --group or --skip-group given where mode
 // runs no suite.
 func refuseGroups(own OwnFlags, mode string) bool {
+	if own.Given("--exact") {
+		fmt.Fprintf(os.Stderr, "FAIL: --exact requires a live suite run, not %s\n", mode)
+		return true
+	}
 	if !own.Given("--group") && !own.Given("--skip-group") {
 		return false
 	}

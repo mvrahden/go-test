@@ -28,6 +28,8 @@ func RecordOfStream(stream []byte) (protocol.RunRecord, error) {
 			Elapsed   float64
 			InputHash string
 			RunLevel  bool
+			Traversal bool
+			Gotest    *protocol.Stamp
 			Manifest  *protocol.Manifest
 			Result    *protocol.RunResult
 		}
@@ -51,7 +53,7 @@ func RecordOfStream(stream []byte) (protocol.RunRecord, error) {
 			}
 			continue
 		}
-		tally.count(ev.Package, ev.Test, ev.Action, ev.Elapsed, ev.InputHash)
+		tally.count(ev.Package, ev.Test, ev.Action, ev.Elapsed, ev.InputHash, ev.Traversal, nil, ev.Gotest)
 	}
 	rec.Packages = tally.verdicts(runLevel)
 	if len(rec.Packages) == 0 {

@@ -138,6 +138,26 @@ lint:
 
 ## Test Selection
 
+### Verify specific cases
+
+Use a [positive pattern](../specs/cli/spec.md#requirement-a-requested-behavior) to look for at least one match across packages. If a script previously relied on a typo returning success, handle exit 2. Use `-run='^$'` to explicitly request no tests.
+
+When combining `-run` and `-skip`, anchor sibling names such as `^price$` and `^quantity$`. If two complex expressions might overlap on a dynamically named child, gotest can still report a miss. Use the same expression at that level when you intend to exclude the whole selection.
+
+For a checklist, copy full Go names from a run into [exact selections](../specs/cli/spec.md#requirement-exact-behavior-selection).
+
+```sh
+go tool gotest --exact=TestCartTestSuite/TestAdd/one_item/quantity \
+  --exact=TestCartTestSuite/TestAdd/one_item/price ./cart/
+```
+
+Choose one package and supply leaves, including any suffix Go assigned to duplicate names. A name can refer to a different case after reordering rows or same-named suite variants. The command checks current Go names only. For long-term comparisons use [suite review](suite-review.md). In JSON, inspect `Result.Selection.Targets` for individual outcomes and `Result.Behaviors` for the overall tally. Go ancestors remain in `Tests`. A successful traversal event is marked `Traversal` and contributes no successful behavior.
+
+
+For exact reruns, upgrade the module’s gotest runtime along with the CLI. An older runtime leaves targets marked `unsupported` before dispatch. Use methods and `When` for grouping. Exact mode treats `It` and `Each` callbacks as endpoints. Go may report the start of a shorter prefix while looking for a slash-bearing label, but gotest leaves that endpoint’s body untouched.
+
+A native `testing.T.Run` callback runs under Go’s matcher. To supply [leaf evidence](../specs/cli/spec.md#requirement-exact-execution-evidence), use a gotest assertion on the native child handle. If the child is opaque to gotest, an exact run reports `unverified`. Use `-run` for ordinary Go matching, including nested callbacks under table rows.
+
 ### Focus and Exclude
 
 ```go

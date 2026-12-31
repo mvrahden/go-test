@@ -51,6 +51,9 @@ func eachRun[E any](parent *T, name string, entry E, rest int, yield func(*T, E)
 	by := parent.declared()
 	go func() {
 		parent.t.Run(name, func(tt *testing.T) {
+			if !selectedOutcome(tt) {
+				return
+			}
 			openCensus(tt, by)
 			ready <- tt
 			<-done

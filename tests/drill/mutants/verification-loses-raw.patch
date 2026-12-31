@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLIVerification .* / text and JSON verify the same literal path and full-depth pattern \(
+Clause: when a method delegates a check to a native Go subtest → text and JSON verify the same literal path and full-depth pattern
+--- a/internal/gotestrunner/output_collector.go
++++ b/internal/gotestrunner/output_collector.go
+@@ -552,7 +552,7 @@
+ }
+ 
+ func (c *OutputCollector) UsesTest2JSON() bool {
+-	return c.mode != RunBatchText || c.verify.result != nil
++	return c.mode != RunBatchText
+ }
+ 
+ func (c *OutputCollector) EmitSkippedSuites(skippedByPkg map[string][]string) {

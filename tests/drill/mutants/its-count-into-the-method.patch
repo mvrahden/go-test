@@ -3,10 +3,10 @@ Judge: ./tests/canary CanaryTestSuite/TestAssertionsAreCounted
 Clause: when a method's When holds Its and its Each table rows → an It that asserts only on the method's T reports 0
 --- a/pkg/gotest/t.go
 +++ b/pkg/gotest/t.go
-@@ -177,7 +177,8 @@
- 	t.opens()
- 	by := t.declared()
- 	t.t.Run(description, func(tt *testing.T) {
+@@ -182,7 +182,8 @@
+ 		if !selectedOutcome(tt) {
+ 			return
+ 		}
 -		openCensus(tt, by)
 +		censuses.Store(tt, t.census())
 +		_ = by

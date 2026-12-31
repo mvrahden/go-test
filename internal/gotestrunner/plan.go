@@ -232,6 +232,8 @@ func (sel selection) runFilter(pkg string) (filter string, selected bool) { //no
 // in a selected group, that -run enters and -skip does not drop whole.
 func (p *RunPlan) testRun(sel selection) []*PlannedSuite { //nolint:gocritic // hugeParam: once per run
 	var out []*PlannedSuite
+	filters := planFilters{}
+	skip := filters.compile(sel.Skip)
 	for _, s := range p.All() {
 		if !s.Tests || !sel.Groups.selects(s.Group) {
 			continue
@@ -241,7 +243,7 @@ func (p *RunPlan) testRun(sel selection) []*PlannedSuite { //nolint:gocritic // 
 			continue
 		}
 		funcs := suiteFuncs(s.Name, s.Testless, s.FuzzNames())
-		if selectsSuite(run, funcs) && !skipsSuite(sel.Skip, funcs) {
+		if selectsSuite(filters.compile(run), funcs) && !skipsSuite(skip, funcs) {
 			out = append(out, s)
 		}
 	}
@@ -251,8 +253,10 @@ func (p *RunPlan) testRun(sel selection) []*PlannedSuite { //nolint:gocritic // 
 // benchRun lists the suites a bench run dispatches, by (Package, Name).
 func (p *RunPlan) benchRun(sel selection) []*PlannedSuite { //nolint:gocritic // hugeParam: once per run
 	var out []*PlannedSuite
+	filters := planFilters{}
+	run, bench, skip := filters.compile(sel.Run), filters.compile(sel.Bench), filters.compile(sel.Skip)
 	for _, s := range p.All() {
-		if s.Bench && selectsBench(sel.Run, sel.Bench, sel.Skip, s.BenchFunc()) {
+		if s.Bench && selectsBench(run, bench, skip, s.BenchFunc()) {
 			out = append(out, s)
 		}
 	}

@@ -1,5 +1,5 @@
-Expect: ^FAIL .*conformance/cli CLIVersion / TheStreamSchemaInTheVersion / when the version subcommand is asked with --json what the stream marks / names schema 3 of events in schemas \(
-Clause: when the version subcommand is asked with --json what the stream marks → names schema 3 of events in schemas
+Expect: ^FAIL .*conformance/cli CLIVersion / TheStreamSchemaInTheVersion / when the version subcommand is asked with --json what the stream marks / names schema 4 of events in schemas \(
+Clause: when the version subcommand is asked with --json what the stream marks → names schema 4 of events in schemas
 --- a/cmd/gotest/version.go
 +++ b/cmd/gotest/version.go
 @@ -12,7 +12,6 @@

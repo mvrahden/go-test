@@ -20,6 +20,7 @@ import (
 // every run-level failure flows through. It is safe for concurrent use from
 // multiple goroutines.
 type OutputCollector struct {
+	verify verification
 	// observed unites, per package, what its suite processes were seen to
 	// read.
 	observed map[string]*protocol.ObservedInputs
@@ -244,6 +245,10 @@ func (c *OutputCollector) recordResultLocked(pkg string, idx int, r SuiteResult,
 		r.ExitCode = max(r.ExitCode, 1)
 		note = fmt.Sprintf("gotest: --timeout expired while %s %s was running\n", pkg, r.Target.SuiteName)
 	}
+	var streamed bool
+	if c.mode == RunBatchText && c.verify.result != nil && r.booked == "" && r.Target.SuiteName != "" {
+		streamed = c.textEvidence(pkg, &r)
+	}
 	if c.holdToTests && r.ExitCode == 0 && r.Target.SuiteName != "" && !r.Target.Bench && ranNone(&r) {
 		r.ExitCode = 2
 		r.Stderr = append(r.Stderr, fmt.Sprintf("gotest: %s ran no tests: the test binary holds no such function, so the generated harness was not part of the build; rerun with --debug to inspect it\n", r.Target.SuiteName)...)
@@ -280,8 +285,10 @@ func (c *OutputCollector) recordResultLocked(pkg string, idx int, r SuiteResult,
 
 	switch c.mode {
 	case RunBatchText:
-		leaves := c.assertions.observeCounts(pkg, r.Counts, r.Stdout)
-		c.countBehaviors(&r, &leaves)
+		if !streamed {
+			leaves := c.assertions.observeCounts(pkg, r.Counts, r.Stdout)
+			c.countBehaviors(&r, &leaves)
+		}
 		c.flushReadyText()
 	case RunStreamJSON, RunCaptureJSON:
 		if census == nil {
@@ -545,11 +552,13 @@ func (c *OutputCollector) WorstExitCode() int {
 }
 
 func (c *OutputCollector) UsesTest2JSON() bool {
-	return c.mode != RunBatchText
+	return c.mode != RunBatchText || c.verify.result != nil
 }
 
 func (c *OutputCollector) EmitSkippedSuites(skippedByPkg map[string][]string) {
-	if c.mode == RunBatchText {
+	// Positive selections already retain excluded suites in Result.Suites.
+	// Synthetic skips would be indistinguishable from an actual guard.
+	if c.mode == RunBatchText || c.verify.result != nil {
 		return
 	}
 	c.mu.Lock()
@@ -649,7 +658,7 @@ func (c *OutputCollector) ranNothingNote(s *pkgState) string {
 // jsonWriter is where JSON events no suite process wrote are written; the
 // census indexes them on the way.
 func (c *OutputCollector) jsonWriter() io.Writer {
-	return io.MultiWriter(c.jsonTarget(), &c.verdicts, &c.assertions)
+	return io.MultiWriter(c.jsonTarget(), &c.verdicts)
 }
 
 // jsonWriterTo is where one suite's JSON events are written, census reading
@@ -657,7 +666,7 @@ func (c *OutputCollector) jsonWriter() io.Writer {
 // writes ends on a whole line: the stream and the assertion index split by
 // line what every suite writes.
 func (c *OutputCollector) jsonWriterTo(census *suiteCensus) io.Writer {
-	return io.MultiWriter(c.jsonTarget(), census, &c.assertions)
+	return io.MultiWriter(c.jsonTarget(), census)
 }
 
 // bookRunFailure books a failure that happened outside any test binary as a
@@ -696,7 +705,8 @@ func (c *OutputCollector) jsonTarget() io.Writer {
 		if c.events != nil {
 			w = io.MultiWriter(w, c.events)
 		}
-		c.starts = &startWriter{w: w, body: w, started: map[string]bool{}, gate: c.gate, runLevel: c.runLevel, inputs: c.inputs}
+		w = io.MultiWriter(w, &c.assertions)
+		c.starts = &startWriter{verify: &c.verify, w: w, body: w, started: map[string]bool{}, gate: c.gate, runLevel: c.runLevel, inputs: c.inputs}
 		if c.manifest != nil {
 			c.starts.open(c.manifest)
 		}
@@ -712,12 +722,16 @@ func (c *OutputCollector) jsonTarget() io.Writer {
 // split a line; each is passed on whole. A write holds the gate, so an exit
 // comes before or after it, never between stdout and the events file.
 type startWriter struct {
-	w       io.Writer
-	body    io.Writer // the stream before its closing event
-	digest  hash.Hash // also receives body for a run with a manifest
-	buf     []byte
-	started map[string]bool
-	gate    *writeGate
+	verify        *verification
+	exactLeaves   map[CensusCase]bool
+	groups        map[CensusCase]bool
+	inputsMatched map[CensusCase]bool
+	w             io.Writer
+	body          io.Writer // the stream before its closing event
+	digest        hash.Hash // also receives body for a run with a manifest
+	buf           []byte
+	started       map[string]bool
+	gate          *writeGate
 	// runLevel is the collector's: the packages the run booked for itself.
 	runLevel map[string]bool
 	// run tallies a stream its manifest opened; nil for one without.
@@ -755,12 +769,14 @@ func (s *startWriter) bookExit() {
 
 func (s *startWriter) writeLine(line []byte) {
 	var ev struct {
-		Time      json.RawMessage
-		Action    string
-		Package   string
-		Test      string
-		Elapsed   float64
-		InputHash string
+		Gotest     *protocol.Stamp
+		Key, Value string
+		Time       json.RawMessage
+		Action     string
+		Package    string
+		Test       string
+		Elapsed    float64
+		InputHash  string
 	}
 	if json.Unmarshal(line, &ev) == nil && ev.Package != "" {
 		if ev.Test == "" && isVerdict(ev.Action) && !s.runLevel[ev.Package] && ev.InputHash == "" && s.inputs != nil {
@@ -768,7 +784,32 @@ func (s *startWriter) writeLine(line []byte) {
 				line, ev.InputHash = withInputHash(line, h), h
 			}
 		}
-		s.run.count(ev.Package, ev.Test, ev.Action, ev.Elapsed, ev.InputHash)
+		key := CensusCase{Pkg: ev.Package, Path: ev.Test}
+		if ev.Action == "attr" && (ev.Key == protocol.AttrExactLeaf && ev.Value == "true" ||
+			ev.Key == protocol.AttrAssertions && s.verify != nil && s.verify.legacyRuntime[key.Pkg]) {
+			if s.exactLeaves == nil {
+				s.exactLeaves = map[CensusCase]bool{}
+			}
+			s.exactLeaves[key] = true
+		}
+		if ev.Action == "attr" && ev.Key == protocol.AttrGroup && ev.Value == "true" {
+			if s.groups == nil {
+				s.groups = map[CensusCase]bool{}
+			}
+			s.groups[key] = true
+		}
+		traversal := ev.Test != "" && isVerdict(ev.Action) && s.traversal(key, ev.Action)
+		if isVerdict(ev.Action) {
+			delete(s.groups, key)
+			delete(s.exactLeaves, key)
+		}
+		if traversal {
+			end := bytes.LastIndexByte(line, '}')
+			out := append([]byte(nil), line[:end]...)
+			out = append(out, `,"Traversal":true`...)
+			line = append(out, line[end:]...)
+		}
+		s.run.count(ev.Package, ev.Test, ev.Action, ev.Elapsed, ev.InputHash, traversal, s.verify, ev.Gotest)
 		switch {
 		case !s.started[ev.Package] && ev.Action == "start":
 			s.started[ev.Package] = true
@@ -950,4 +991,80 @@ func (c *OutputCollector) withInputs(vs []protocol.PackageVerdict) []protocol.Pa
 		}
 	}
 	return vs
+}
+
+// textEvidence keeps the compact text renderer and assertion census while
+// verifying positive filters against the same events as -json. A native
+// testing.T.Run descendant has no entry in the framework's counts file.
+func (c *OutputCollector) textEvidence(pkg string, r *SuiteResult) bool {
+	tally := &runTally{}
+	reader := startWriter{body: &c.assertions, run: tally, verify: &c.verify, started: map[string]bool{pkg: true}}
+	var out bytes.Buffer
+	var seen bool
+	st := newStamper()
+	for line := range bytes.Lines(r.Stdout) {
+		var ev struct{ Action, Test, Output string }
+		if json.Unmarshal(line, &ev) != nil {
+			out.Write(line)
+			continue
+		}
+		seen = true
+		if ev.Action == "output" {
+			out.WriteString(ev.Output)
+		}
+		if ev.Test != "" {
+			reader.writeLine(st.line(line))
+		}
+	}
+	if !seen {
+		return false
+	}
+	r.Stdout = out.Bytes()
+	if c.behaviors == nil {
+		c.behaviors = &protocol.Tally{}
+	}
+	c.behaviors.Passed += tally.behaviors.Passed
+	c.behaviors.Failed += tally.behaviors.Failed
+	c.behaviors.Skipped += tally.behaviors.Skipped
+	return true
+}
+
+// A fuzz wrapper counts once, but a deeper request must reach an input.
+// Go reports children before parents. Consume the evidence at the target
+// verdict so it cannot leak across packages or repetitions.
+func (s *startWriter) traversal(key CensusCase, action string) bool {
+	group := s.groups[key]
+	if action == "pass" && s.verify != nil && s.verify.result != nil && len(s.verify.result.Targets) > 0 {
+		_, requested := s.verify.result.Targets[key.Path]
+		if requested && group {
+			s.verify.observe(key.Path, "container")
+		} else if requested && !s.exactLeaves[key] {
+			s.verify.observe(key.Path, "unverified")
+		}
+		return !requested || group || !s.exactLeaves[key]
+	}
+	// Before group markers, a managed leaf reported its assertion count
+	// (even zero), while a group that lost every child reported nothing.
+	if action == "pass" && s.verify != nil && s.verify.legacyRuntime[key.Pkg] && !s.exactLeaves[key] && !inFuzz(key.Path) && s.verify.legacySkip.matches(key.Path, true) {
+		return true
+	}
+	partial := s.verify != nil && s.verify.traversal(key.Path)
+	if s.verify != nil && s.verify.result != nil && inFuzz(key.Path) {
+		target, _, child := strings.Cut(key.Path, "/")
+		if child {
+			if !partial && !group && action == "pass" {
+				if s.inputsMatched == nil {
+					s.inputsMatched = make(map[CensusCase]bool)
+				}
+				s.inputsMatched[CensusCase{Pkg: key.Pkg, Path: target}] = true
+			}
+			if !partial && action == "skip" {
+				s.verify.observe(key.Path, action)
+			}
+		} else {
+			partial = partial && !s.inputsMatched[key]
+			delete(s.inputsMatched, key)
+		}
+	}
+	return action == "pass" && (group || partial)
 }

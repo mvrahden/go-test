@@ -4,12 +4,12 @@ Clause: when a -json run of a failing and a passing package ends → closes the 
 Clause: when a -json run of a method with one When and two Its ends, one It failing → four tests failed
 --- a/internal/gotestrunner/manifest.go
 +++ b/internal/gotestrunner/manifest.go
-@@ -50,7 +50,7 @@
+@@ -54,7 +54,7 @@
  		}
  	}
  	if test != "" {
 -		r.tests.Add(action)
 +		r.tests.Add("pass")
- 		if r.leaves.counts(pkg, test, action) {
+ 		if r.leaves.counts(pkg, test, action) && !traversal {
+ 			verify.observe(test, action)
  			r.behaviors.Add(action)
- 		}

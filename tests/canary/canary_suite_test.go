@@ -1601,12 +1601,15 @@ func (s *CanaryTestSuite) TestAssertionsAreCounted(t *gotest.T) {
 	}
 	count, by := " "+protocol.AttrAssertions, " "+protocol.AttrAssertsBy
 	want := map[string]string{
+		"TestCountTestSuite/TestNested " + protocol.AttrGroup:             "true",
+		"TestCountTestSuite/TestDeclaredAbove " + protocol.AttrGroup:      "true",
 		"TestCountTestSuite/TestEverywhere" + count:                       "6",
 		"TestCountTestSuite/TestNothing" + count:                          "0",
 		"TestCountTestSuite/TestNested/asserts_on_the_method's_T" + count: "0",
 		"TestCountTestSuite/TestNested/#0" + count:                        "1",
 		"TestCountTestSuite/TestNoRows" + count:                           "0",
 		"TestCountTestSuite/TestRaw" + count:                              "0",
+		"TestCountTestSuite/TestRaw " + protocol.AttrGroup:                "true",
 		"TestCountTestSuite/TestDeclared" + count:                         "0",
 		"TestCountTestSuite/TestDeclared" + by:                            "a raw check",
 		"TestCountTestSuite/TestDeclaredAbove/is_covered" + count:         "0",
@@ -1666,4 +1669,16 @@ func (s *CanaryTestSuite) TestATextRunReadsTheCounts(t *gotest.T) {
 // A test that declares an empty reason for how it asserts fails.
 func (s *CanaryTestSuite) TestAnEmptyReasonFails(t *gotest.T) {
 	s.check(t, "emptyreason")
+}
+
+// A mutant in the callback dispatcher must be judged without relying on
+// It or Each to execute the checks themselves.
+func (s *CanaryTestSuite) TestExactSiblings(t *gotest.T) {
+	for _, method := range []string{"TestOutcomes", "TestRows"} {
+		name := "TestPathsTestSuite/" + method + "/a/b"
+		r := s.runIn(t, "", "../conformance/testdata/exactpaths/", "exactpaths", t.TempDir(), nil, "--exact="+name)
+		if r.code != 0 || !strings.Contains(r.stream, `"`+name+`":"pass"`) {
+			t.Errorf("exact sibling %s: exit %d, want the longer outcome alone: %s", method, r.code, r.stderr)
+		}
+	}
 }

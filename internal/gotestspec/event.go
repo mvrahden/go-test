@@ -42,12 +42,13 @@ const (
 )
 
 type TestEvent struct {
-	Time    time.Time `json:"Time"`
-	Action  Action    `json:"Action"`
-	Package string    `json:"Package"`
-	Test    string    `json:"Test"`
-	Output  string    `json:"Output"`
-	Elapsed float64   `json:"Elapsed"`
+	Traversal bool      `json:"Traversal,omitempty"`
+	Time      time.Time `json:"Time"`
+	Action    Action    `json:"Action"`
+	Package   string    `json:"Package"`
+	Test      string    `json:"Test"`
+	Output    string    `json:"Output"`
+	Elapsed   float64   `json:"Elapsed"`
 	// ImportPath names the build a build-output or build-fail event is about.
 	ImportPath string `json:"ImportPath"`
 	// FailedBuild names the build whose failure failed this package.

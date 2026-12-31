@@ -2,12 +2,12 @@ Expect: ^FAIL .*conformance/fuzz .* / the suite does not run: its shared fixture
 Clause: when -skip names every Test and Fuzz function of a suite → the suite does not run: its shared fixture never starts and the run passes
 --- a/internal/gotestrunner/suiterun.go
 +++ b/internal/gotestrunner/suiterun.go
-@@ -409,7 +409,7 @@
+@@ -502,7 +502,7 @@
  // test would enter none of funcs. Otherwise the suite runs and the binary
  // applies the filter.
- func skipsSuite(userSkipFilter string, funcs []string) bool {
--	if userSkipFilter == "" || len(funcs) == 0 {
-+	if userSkipFilter == "" || len(funcs) != 1 {
+ func skipsSuite(skip nameFilter, funcs []string) bool {
+-	if len(skip.alts) == 0 || len(funcs) == 0 {
++	if len(skip.alts) == 0 || len(funcs) != 1 {
  		return false
  	}
- 	return !slices.ContainsFunc(funcs, func(f string) bool { return !skipsFunc(userSkipFilter, f) })
+ 	return !slices.ContainsFunc(funcs, func(f string) bool { return !skip.skips(f) })

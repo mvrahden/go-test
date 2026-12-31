@@ -8,12 +8,12 @@ Clause: when a text and a -json run of a package whose Its pass, fail and skip, 
 Clause: when a text and a -json run of a suite whose method runs two passing subtests through t.T().Run end → the -json run counts both subtests and the text run neither
 --- a/internal/gotestrunner/manifest.go
 +++ b/internal/gotestrunner/manifest.go
-@@ -51,7 +51,7 @@
+@@ -55,7 +55,7 @@
  	}
  	if test != "" {
  		r.tests.Add(action)
--		if r.leaves.counts(pkg, test, action) {
-+		if r.leaves.counts(pkg, test, action) || true {
+-		if r.leaves.counts(pkg, test, action) && !traversal {
++		if r.leaves.counts(pkg, test, action) && !traversal || true {
+ 			verify.observe(test, action)
  			r.behaviors.Add(action)
  		}
- 		return

@@ -59,6 +59,20 @@ if ! "$work/gotest" --no-cache ./... >"$work/run.out" 2>&1; then
   exit 1
 fi
 
+# v1.45.0 has neither callback filtering nor group evidence. A successful
+# build cannot show that this CLI declines an unverifiable exact request.
+if [ "$target" = v1.45.0 ]; then
+  status=0
+  "$work/gotest" -json --exact=TestStoreTestSuite/TestNormalize ./store >"$work/exact.out" 2>"$work/exact.err" || status=$?
+  if [ "$status" != 2 ] || ! grep -q '"TestStoreTestSuite/TestNormalize":"unsupported"' "$work/exact.out" || grep -q '"Action":"run"' "$work/exact.out" || ! grep -q 'upgrade the gotest runtime' "$work/exact.err"; then
+    cat "$work/exact.out" "$work/exact.err" >&2
+    echo "FAIL  unsupported exact selection must stop before dispatch" >&2
+    exit 1
+  fi
+  "$work/gotest" -json -run=Store/TestNormalize -skip=Store/TestNormalize/. ./store >"$work/filtered.out"
+  grep -q '"Behaviors":{"Passed":0,' "$work/filtered.out"
+fi
+
 (cd "$root" && go build -o "$work/render" ./tests/runtimecompat/render)
 "$work/render" ./... | grep -oE 'gotestruntime\.[A-Za-z_0-9]+' | sort -u >"$work/got"
 # The fuzz fan writes its runtime calls from Go (internal/gotestgen/fuzzfan.go).

@@ -2,12 +2,12 @@ Expect: ^FAIL .*conformance/fixtures .* / the fixture starts and the suite's oth
 Clause: when -skip names one method of the suite binding a shared fixture → the fixture starts and the suite's other method passes against it
 --- a/internal/gotestrunner/namefilter.go
 +++ b/internal/gotestrunner/namefilter.go
-@@ -159,7 +159,7 @@
- 		return false
- 	}
- 	ok, partial := f.matchTop(funcName)
+@@ -162,7 +162,7 @@
+ // match still lets the binary run the remaining subtests.
+ func (f nameFilter) skips(name string) bool {
+ 	ok, partial := f.matchTop(name)
 -	return ok && !partial
 +	return ok || partial
  }
  
- // selectsBench reports whether a bench run dispatches the benchmark wrapper
+ // selectsBench applies both positive selectors to the benchmark wrapper.

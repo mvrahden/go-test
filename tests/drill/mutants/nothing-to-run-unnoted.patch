@@ -1,5 +1,5 @@
-Expect: ^FAIL .*conformance/cli .* / passes each, the last noted as no tests to run / a -run that matches nothing \(
-Clause: when a text run covers a guarded suite, a suite whose methods are all excluded, a run narrowed by focus and a -run that matches nothing → passes each, the last noted as no tests to run
+Expect: ^FAIL .*conformance/cli .* / passes the first three and exits 2 for the unmatched pattern / a -run that matches nothing \(
+Clause: when a text run covers a guarded suite, a suite whose methods are all excluded, a run narrowed by focus and a -run that matches nothing → passes the first three and exits 2 for the unmatched pattern
 --- a/internal/gotestrunner/output_collector.go
 +++ b/internal/gotestrunner/output_collector.go
 @@ -250,7 +250,7 @@

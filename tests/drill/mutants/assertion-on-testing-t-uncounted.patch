@@ -3,12 +3,15 @@ Judge: ./tests/canary CanaryTestSuite/TestAssertionsAreCounted
 Clause: when a leaf asserts on its T, its *testing.T, Ts made from them, in a helper, on a gotest.Go goroutine, in a poll and with TimeIsNow → reports one assertion per call, none for what the poll's R asserts
 --- a/pkg/gotest/census.go
 +++ b/pkg/gotest/census.go
-@@ -75,8 +75,6 @@
- 	switch v := t.(type) {
- 	case *T:
- 		c = v.census()
+@@ -193,11 +193,6 @@
+ 		if c == nil {
+ 			observeNative(v.t)
+ 		}
 -	case *testing.T:
 -		c = censusOf(v)
+-		if c == nil {
+-			observeNative(v)
+-		}
  	}
  	if c != nil {
  		c.n.Add(1)

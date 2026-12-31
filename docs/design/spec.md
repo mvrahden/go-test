@@ -150,6 +150,7 @@ gotest [subcommand] [packages...] [go-test-flags...] [--gotest-flags...]
 | `--parallel=<n>` | Total concurrent test method budget (default: 2×GOMAXPROCS, auto-halved for -race/-msan/-asan) |
 | `--compile-parallel=<n>` | Concurrent compilation processes (default: NumCPU, auto-halved for -race/-msan/-asan) |
 | `--group=<name>` | Run only the suites of this `ExclusiveGroup` (repeatable; default runs, `spec`, `summary`); a name no suite declares exits 2 before any build |
+| `--exact=<path>` | Require a literal behavior path in one package (repeatable) |
 | `--skip-group=<name>` | Leave the suites of this `ExclusiveGroup` out (repeatable) |
 | `--agent` | Print a text run for a coding agent: what failed, whole, then the verdict as the last line of stdout; on by itself under a detected agent (`AI_AGENT`, Claude Code, Codex), off with `--agent=false` or `GOTEST_AGENT=0` ([Agent output](../../specs/cli/spec.md#requirement-agent-output), [The agent a run is made under](../../specs/cli/spec.md#requirement-the-agent-a-run-is-made-under), [The closing line](../../specs/cli/spec.md#requirement-the-closing-line)) |
 | `--failed` | Rerun only what the last run in the working directory failed, read from the record each run leaves in the cache (default runs, `-json`, `spec`, `summary`) ([Rerunning what failed](../../specs/cli/spec.md#requirement-rerunning-what-failed), [A run's record](../../specs/cli/spec.md#requirement-a-runs-record)) |

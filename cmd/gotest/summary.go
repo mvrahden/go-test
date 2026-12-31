@@ -131,6 +131,7 @@ func runSummary(inv Invocation) int { //nolint:gocritic // hugeParam: stable API
 		GlobalTimeout:   cfg.GlobalTimeout,
 		NoTestFiles:     noTestFiles,
 		PackageOrder:    pkgs.Order,
+		Exact:           cfg.Exact,
 		Groups:          cfg.Groups,
 		SkipGroups:      cfg.SkipGroups,
 		Manifest:        manifest,

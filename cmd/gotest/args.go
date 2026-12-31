@@ -81,6 +81,7 @@ type ExecConfig struct {
 	HarvestSeeds    bool
 	// Groups and SkipGroups are --group and --skip-group, each occurrence.
 	Groups, SkipGroups []string
+	Exact              []string
 	// Events receives the run's go test -json event stream as it is
 	// written; nil without --events-file.
 	Events io.Writer

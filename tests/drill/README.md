@@ -526,6 +526,23 @@ shards of one run do not add up to every mutant exactly once.
 | `suite-that-ran-nothing-passes` | a text run never holds a suite to the tests it runs | CLI conformance: the wrapped binary that ran nothing passes |
 | `dropped-case-gated-alias-reported` | lint reports a generic suite whose only alias sits in a test file the build constraints leave out | lint conformance: the gated generic suite is reported |
 | `dropped-case-generator-verdict-silences-all` | wherever the generator's verdict is known, lint reports no case of a type that is no suite | lint conformance: the case reached from nowhere beside the gated ones is not reported |
+| `verification-outcome` | execute an unrequested shorter outcome | exact sibling canary |
+| `verification-row` | yield a shorter row for a longer exact name | exact sibling canary |
+| `verification-native` | trust a native pass without leaf evidence | CLI verification conformance |
+| `verification-boundary` | run a slash sibling beyond an exact path | CLI verification conformance |
+| `verification-placement` | discard a leaf whose own label contains a slash | CLI verification conformance |
+| `verification-vacuous` | judge traversal as a vacuous pass | CLI verification conformance |
+| `verification-sibling-skip` | let a disjoint sibling hide a miss | CLI verification conformance |
+| `verification-twin-exclusion` | forget exclusions on external twins | CLI verification conformance |
+| `verification-synthetic-pass` | credit a synthetic parent without inputs | CLI verification conformance |
+| `verification-fuzz-prefix` | credit a fuzz target without a matching input | CLI verification conformance |
+| `verification-unrelated-skip` | allow an unrelated skip to hide a typo | CLI verification conformance |
+| `verification-skip-raw` | lose native children under a skip filter | CLI verification conformance |
+| `verification-loses-raw` | omit native subtest verdicts from text verification | CLI verification conformance |
+| `verification-forgets-member` | forget a requested leaf that passed | CLI verification conformance |
+| `verification-refuses-empty` | reject a deliberate empty selection | CLI verification conformance |
+| `verification-credits-wrapper` | count the wrapper beside a matching method | CLI verification conformance |
+| `verification-miss-passes` | ignore an unsatisfied selection | CLI verification conformance |
 | `nothing-to-run-unnoted` | a package whose suites a `-run` deselected passes without `[no tests to run]` | CLI conformance: the `-run` that matches nothing is not noted as no tests to run |
 | `ran-nothing-rule-matches-substrings` | the no-tests rule matches the testing package's warning inside a longer line | runner unit: a child's line that quotes the warning fails the suite |
 | `binary-count-zero-held-to-tests` | the no-tests rule ignores `-test.count=0` after `-args` | CLI conformance: the run exits 2 naming the suite |
@@ -1229,6 +1246,7 @@ shards of one run do not add up to every mutant exactly once.
 | `audit-review-no-rerun` | loses the rerun target of the next action | audit conformance: the review clause fails |
 | `audit-baseline-helper` | omits helper losses from local history comparisons | audit conformance: AuditHelperReview / AutomaticHelperReview |
 | `audit-baseline-stale` | uses obsolete head inputs | audit conformance: AuditRuntimeReview / AutomaticBaseline |
+| `audit-text-second-variant` | discards the second complete wrapper in a text report | audit conformance: AuditRuntimeReview / TextVariants |
 | `audit-baseline-text` | discards the case reports from plain runs | audit conformance: AuditRuntimeReview / TextBaseline |
 | `audit-baseline-dirty` | publishes a dirty baseline | audit conformance: AuditRuntimeReview / PortableBaseline |
 | `audit-runner-mismatch` | compares different gotest versions | audit conformance: AuditRuntimeReview / IncompatibleStreams |

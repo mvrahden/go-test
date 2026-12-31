@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLIVerification .* / selecting the shorter leaf alone never starts the longer sibling \(
+Clause: when parallel siblings are named . and ./pkg → selecting the shorter leaf alone never starts the longer sibling
+--- a/internal/gotestrunner/dispatch.go
++++ b/internal/gotestrunner/dispatch.go
+@@ -118,7 +118,7 @@
+ 		// a sibling label. Only the binary receives this extra constraint.
+ 		alts := splitTopLevelOr(t.RunFilter)
+ 		for i := range alts {
+-			alts[i] += "/$a"
++			alts[i] += ""
+ 		}
+ 		t.RunFilter = strings.Join(alts, "|")
+ 	}

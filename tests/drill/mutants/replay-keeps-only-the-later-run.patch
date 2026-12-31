@@ -4,12 +4,12 @@ Clause: when a stream holds a package's failed run and, after it, a run in which
 Clause: when a stream holds a package's failed run and, after it, a run in which the same tests passed → counts one failure and exits 1, or 0 with --render-only
 --- a/internal/gotestspec/tree.go
 +++ b/internal/gotestspec/tree.go
-@@ -384,7 +384,7 @@
- 				node.Status = StatusPass
- 			}
- 		case ActionPass, ActionFail, ActionSkip:
--			node.Status = verdictOver(node.Status, statusFrom(ev.Action))
-+			node.Status = statusFrom(ev.Action)
- 			node.Duration = elapsed(ev.Elapsed)
- 			node.End = ev.Time
- 		case ActionAttr:
+@@ -448,7 +448,7 @@
+ 
+ func (node *Node) recordVerdict(ev *TestEvent) {
+ 	node.traversal = ev.Traversal && ev.Action == ActionPass
+-	node.Status = verdictOver(node.Status, statusFrom(ev.Action))
++	node.Status = statusFrom(ev.Action)
+ 	node.Duration = elapsed(ev.Elapsed)
+ 	node.End = ev.Time
+ }

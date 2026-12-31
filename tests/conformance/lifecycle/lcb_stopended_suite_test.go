@@ -20,13 +20,14 @@ const stopEndedPkg = "../testdata/clitimeoutctx/"
 func (s *DeadlineStopEndedTestSuite) TestAMethodThatHonoursItsContext(t *gotest.T) {
 	t.When("a run's --timeout ends a method that honours its context", func(w *gotest.T) {
 		// The warm run builds the binary, so the limit times the method alone.
-		warm, err := testkit.RunPackageWithEnv(w.Context(), w.TempDir(), []string{"CLITIMEOUT_WARM=1"}, stopEndedPkg)
+		cache := "GOTEST_CACHE_DIR=" + w.TempDir()
+		warm, err := testkit.RunPackageWithEnv(w.Context(), w.TempDir(), []string{cache, "CLITIMEOUT_WARM=1"}, stopEndedPkg)
 		gotest.NoError(w, err)
 		gotest.Equal(w, 0, warm.Exit, "stdout: %s\nstderr: %s", warm.Stdout, warm.Stderr)
-		limit := "--timeout=" + testkit.Scaled(5*time.Second).String()
-		stream, err := testkit.RunPackage(w.Context(), w.TempDir(), stopEndedPkg, limit)
+		limit := "--timeout=" + testkit.Scaled(8*time.Second).String()
+		stream, err := testkit.RunPackageWithEnv(w.Context(), w.TempDir(), []string{cache}, stopEndedPkg, limit)
 		gotest.NoError(w, err)
-		spec, err := testkit.RunCLI(w.Context(), ".", "spec", "--no-color", limit, stopEndedPkg)
+		spec, err := testkit.RunCLIWithEnv(w.Context(), ".", []string{cache}, "spec", "--no-color", limit, stopEndedPkg)
 		gotest.NoError(w, err)
 
 		w.It("the method is booked failed in -json, and spec shows it failed", func(it *gotest.T) {

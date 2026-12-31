@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLIVerification .* / live and replayed views count only real matches even beside a passing alternative \(
+Clause: when a missing fuzz input leaves a synthetic suite empty → live and replayed views count only real matches even beside a passing alternative
+--- a/internal/gotestspec/tree.go
++++ b/internal/gotestspec/tree.go
+@@ -1391,7 +1391,7 @@
+ 		if suite == nil {
+ 			// A display parent has no passing behavior of its own if all
+ 			// of its children are removed as traversal.
+-			suite = &Node{Name: suiteName, Status: StatusPass, Start: n.Start, End: n.End, traversal: true}
++			suite = &Node{Name: suiteName, Status: StatusPass, Start: n.Start, End: n.End}
+ 			suites[suiteName] = suite
+ 			synthesized = append(synthesized, suite)
+ 			kept = append(kept, suite)

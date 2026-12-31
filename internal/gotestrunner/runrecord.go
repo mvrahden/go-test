@@ -84,7 +84,7 @@ func (c *OutputCollector) judged() (*protocol.RunResult, []protocol.FailedUnit) 
 		res, failed := c.starts.run.snapshot(c.runLevel)
 		return &res, narrowFailures(append(failed, c.vacuousUnits()...))
 	}
-	res := protocol.RunResult{NotRun: c.notRun, Vacuous: c.vacuous, Suites: c.scopes}
+	res := protocol.RunResult{Selection: c.verify.result, NotRun: c.notRun, Vacuous: c.vacuous, Suites: c.scopes}
 	var failed []protocol.FailedUnit
 	missed := map[string]bool{}
 	for _, m := range c.missing {

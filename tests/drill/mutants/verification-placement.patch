@@ -1,0 +1,12 @@
+Expect: ^FAIL .*conformance/cli CLIVerification .* / selecting both credits each independently of completion order \(
+Clause: when parallel siblings are named . and ./pkg → selecting both credits each independently of completion order
+--- a/internal/gotestrunner/behaviors.go
++++ b/internal/gotestrunner/behaviors.go
+@@ -69,6 +69,7 @@
+ 	}
+ 	if parent, ok := s.direct[test]; ok {
+ 		delete(s.direct, test)
++		if strings.Contains(strings.TrimPrefix(test, parent+"/"), "/") { counted = false }
+ 		if parent != "" {
+ 			mark(parent)
+ 		}
