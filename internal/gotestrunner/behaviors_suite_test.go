@@ -159,3 +159,17 @@ func (s *BehaviorsTestSuite) TestAStreamCountsWhatTheCensusFoundNotRun(t *gotest
 		})
 	})
 }
+
+func (*BehaviorsTestSuite) TestStampedSiblings(t *gotest.T) {
+	const starts = `{"Package":"p","Action":"run","Test":"TestS/.","Gotest":{"Subtest":"."}}
+{"Package":"p","Action":"run","Test":"TestS/./pkg","Gotest":{"Subtest":"./pkg"}}
+`
+	for _, order := range [][]string{{".", "./pkg"}, {"./pkg", "."}} {
+		stream := starts + streamOf("p TestS/"+order[0]+" pass", "p TestS/"+order[1]+" pass", "p TestS pass", "p - pass")
+		live, _ := gotestrunner.ExportStreamFailures(stream)
+		rec, err := gotestrunner.RecordOfStream([]byte(stream))
+		gotest.NoError(t, err)
+		gotest.Equal(t, &protocol.Tally{Passed: 2}, live.Behaviors)
+		gotest.Equal(t, live.Behaviors, rec.Result.Behaviors)
+	}
+}

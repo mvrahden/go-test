@@ -25,14 +25,23 @@ type behaviorCount struct {
 // one of whose own failed, until their own verdict.
 type behaviorSets struct {
 	parents, failedParents map[string]bool
+	direct                 map[string]string
 }
 
-// counts books the verdict action of test in pkg and reports whether it is
-// a behavior's.
-func (c *behaviorCount) counts(pkg, test, action string) bool {
-	if fuzz, under := fuzzTarget(test); fuzz {
-		return !under
+// started retains the actual parent until the verdict. A slash in a
+// sibling label is not evidence that the shorter sibling has children.
+func (c *behaviorCount) started(pkg, test string, stamp *protocol.Stamp) {
+	if stamp == nil || stamp.Subtest == "" {
+		return
 	}
+	s := c.sets(pkg)
+	if s.direct == nil {
+		s.direct = map[string]string{}
+	}
+	s.direct[test] = protocol.PlacementFromStamp(test, *stamp).Parent
+}
+
+func (c *behaviorCount) sets(pkg string) *behaviorSets {
 	if c.pkgs == nil {
 		c.pkgs = map[string]*behaviorSets{}
 	}
@@ -41,12 +50,32 @@ func (c *behaviorCount) counts(pkg, test, action string) bool {
 		s = &behaviorSets{parents: map[string]bool{}, failedParents: map[string]bool{}}
 		c.pkgs[pkg] = s
 	}
+	return s
+}
+
+// counts books the verdict action of test in pkg and reports whether it is
+// a behavior's.
+func (c *behaviorCount) counts(pkg, test, action string) bool {
+	if fuzz, under := fuzzTarget(test); fuzz {
+		return !under
+	}
+	s := c.sets(pkg)
 	counted := !s.parents[test] || action == "fail" && !s.failedParents[test]
-	// Every prefix: a subtest's own name may hold a slash.
-	for i := strings.IndexByte(test, '/'); i > 0; i = nextSlash(test, i) {
-		s.parents[test[:i]] = true
+	mark := func(parent string) {
+		s.parents[parent] = true
 		if action == "fail" {
-			s.failedParents[test[:i]] = true
+			s.failedParents[parent] = true
+		}
+	}
+	if parent, ok := s.direct[test]; ok {
+		delete(s.direct, test)
+		if parent != "" {
+			mark(parent)
+		}
+	} else {
+		// Old streams may contain verdicts alone.
+		for i := strings.IndexByte(test, '/'); i > 0; i = nextSlash(test, i) {
+			mark(test[:i])
 		}
 	}
 	// A name run again under -count starts clean.

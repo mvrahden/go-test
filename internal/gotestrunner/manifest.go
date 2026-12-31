@@ -37,8 +37,14 @@ type runTally struct {
 }
 
 // count books one event of the stream; the run's own package is not counted.
-func (r *runTally) count(pkg, test, action string, elapsed float64, hash string, traversal bool, verify *verification) {
+func (r *runTally) count(pkg, test, action string, elapsed float64, hash string, traversal bool, verify *verification, stamp *protocol.Stamp) {
 	if r == nil || pkg == protocol.RunPackage {
+		return
+	}
+	if action == "run" && test != "" && stamp != nil && !inFuzz(test) {
+		r.mu.Lock()
+		r.leaves.started(pkg, test, stamp)
+		r.mu.Unlock()
 		return
 	}
 	switch action {

@@ -52,6 +52,12 @@ func openCensus(tt *testing.T, by *string) *census {
 			}
 			return
 		}
+		// testing marks a native Run even when the matcher rejects
+		// every child. This parent cannot prove a leaf ran.
+		if ranSubtests(tt) {
+			tt.Attr(protocol.AttrGroup, "true")
+			return
+		}
 		if c.void.Load() {
 			return
 		}

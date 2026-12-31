@@ -3,8 +3,8 @@ Judge: ./tests/canary CanaryTestSuite/TestAPanickingRowReportsNoCount
 Clause: when the body of an Each row panics → the row reports no count, and under --ci the run names no test as passing without an assertion
 --- a/pkg/gotest/census.go
 +++ b/pkg/gotest/census.go
-@@ -49,7 +49,7 @@
- 			}
+@@ -58,7 +58,7 @@
+ 			tt.Attr(protocol.AttrGroup, "true")
  			return
  		}
 -		if c.void.Load() {

@@ -197,3 +197,43 @@ func (*CLIVerificationTestSuite) TestSynthetic(t *gotest.T) {
 		})
 	})
 }
+
+func (*CLIVerificationTestSuite) TestLiteralBoundaries(t *gotest.T) {
+	t.When("parallel siblings are named . and ./pkg", func(w *gotest.T) {
+		const path = "TestParallelSlashesTestSuite/TestPatterns/a_package_pattern_is_read/."
+		const exact = "--exact=" + path
+		w.It("selecting the shorter leaf alone never starts the longer sibling", func(it *gotest.T) {
+			run := selectionProbe(it, "specslashes", 0, "-json", exact)
+			gotest.NotContains(it, run.Stdout, `"Test":"`+path+`/pkg"`)
+			_, b := closingResult(it, &run)
+			gotest.Equal(it, &tally{Passed: 1}, b)
+			gotest.Contains(it, replayStream(it, run.Stdout, "summary").Stdout, "1 test passed")
+			gotest.Contains(it, selectionProbe(it, "specslashes", 0, "--agent", exact).Stdout, "tests: 1 passed")
+		})
+		w.It("selecting both credits each independently of completion order", func(it *gotest.T) {
+			run := selectionProbe(it, "specslashes", 0, "-json", "--live", exact, exact+"/pkg")
+			_, b := closingResult(it, &run)
+			gotest.Equal(it, &tally{Passed: 2}, b)
+			gotest.Contains(it, run.Stdout, `"`+path+`":"pass"`)
+			gotest.Contains(it, run.Stdout, `"`+path+`/pkg":"pass"`)
+			gotest.Contains(it, selectionProbe(it, "specslashes", 0, exact, exact+"/pkg").Stderr, "tests: 2 passed")
+		})
+	})
+	t.When("a CI selector reaches only the parent of a missing native child", func(w *gotest.T) {
+		w.It("traversal earns no vacuous pass and every view reports the unmet selection", func(it *gotest.T) {
+			for _, flag := range []string{"-run=", "--exact="} {
+				arg := flag + "TestCartTestSuite/TestRaw/missing"
+				for _, mode := range []string{"-json", "--agent", "spec", "summary"} {
+					run := verificationRun(it, 2, mode, "--ci", arg)
+					gotest.NotContains(it, run.Stderr, "passed without an assertion")
+					if mode == "-json" {
+						gotest.Equal(it, 2, replayStream(it, run.Stdout, "summary").Exit)
+					}
+				}
+				verificationRun(it, 2, "--ci", arg)
+			}
+			verificationRun(it, 0, "--ci", "-json", "--exact=TestCartTestSuite/TestRaw/raw")
+			selectionProbe(it, "specslashes", 2, "--ci", "-json", "-run=Slashes/TestRepeats/a_module_is_listed_twice/seed#01/missing")
+		})
+	})
+}

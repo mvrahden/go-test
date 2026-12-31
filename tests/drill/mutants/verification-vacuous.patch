@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLIVerification .* / traversal earns no vacuous pass and every view reports the unmet selection \(
+Clause: when a CI selector reaches only the parent of a missing native child → traversal earns no vacuous pass and every view reports the unmet selection
+--- a/internal/gotestrunner/vacuous.go
++++ b/internal/gotestrunner/vacuous.go
+@@ -80,7 +80,7 @@
+ 		x.attr(key, ev.Key, ev.Value)
+ 	case "pass", "fail", "skip":
+ 		x.capture(key, ev.Gotest, ev.Action)
+-		if ev.Traversal {
++		if false && ev.Traversal {
+ 			delete(x.pending, key)
+ 			return
+ 		}

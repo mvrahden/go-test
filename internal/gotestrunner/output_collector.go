@@ -285,8 +285,8 @@ func (c *OutputCollector) recordResultLocked(pkg string, idx int, r SuiteResult,
 
 	switch c.mode {
 	case RunBatchText:
-		leaves := c.assertions.observeCounts(pkg, r.Counts, r.Stdout)
 		if !streamed {
+			leaves := c.assertions.observeCounts(pkg, r.Counts, r.Stdout)
 			c.countBehaviors(&r, &leaves)
 		}
 		c.flushReadyText()
@@ -658,7 +658,7 @@ func (c *OutputCollector) ranNothingNote(s *pkgState) string {
 // jsonWriter is where JSON events no suite process wrote are written; the
 // census indexes them on the way.
 func (c *OutputCollector) jsonWriter() io.Writer {
-	return io.MultiWriter(c.jsonTarget(), &c.verdicts, &c.assertions)
+	return io.MultiWriter(c.jsonTarget(), &c.verdicts)
 }
 
 // jsonWriterTo is where one suite's JSON events are written, census reading
@@ -666,7 +666,7 @@ func (c *OutputCollector) jsonWriter() io.Writer {
 // writes ends on a whole line: the stream and the assertion index split by
 // line what every suite writes.
 func (c *OutputCollector) jsonWriterTo(census *suiteCensus) io.Writer {
-	return io.MultiWriter(c.jsonTarget(), census, &c.assertions)
+	return io.MultiWriter(c.jsonTarget(), census)
 }
 
 // bookRunFailure books a failure that happened outside any test binary as a
@@ -705,6 +705,7 @@ func (c *OutputCollector) jsonTarget() io.Writer {
 		if c.events != nil {
 			w = io.MultiWriter(w, c.events)
 		}
+		w = io.MultiWriter(w, &c.assertions)
 		c.starts = &startWriter{verify: &c.verify, w: w, body: w, started: map[string]bool{}, gate: c.gate, runLevel: c.runLevel, inputs: c.inputs}
 		if c.manifest != nil {
 			c.starts.open(c.manifest)
@@ -767,6 +768,7 @@ func (s *startWriter) bookExit() {
 
 func (s *startWriter) writeLine(line []byte) {
 	var ev struct {
+		Gotest     *protocol.Stamp
 		Key, Value string
 		Time       json.RawMessage
 		Action     string
@@ -798,7 +800,7 @@ func (s *startWriter) writeLine(line []byte) {
 			out = append(out, `,"Traversal":true`...)
 			line = append(out, line[end:]...)
 		}
-		s.run.count(ev.Package, ev.Test, ev.Action, ev.Elapsed, ev.InputHash, traversal, s.verify)
+		s.run.count(ev.Package, ev.Test, ev.Action, ev.Elapsed, ev.InputHash, traversal, s.verify, ev.Gotest)
 		switch {
 		case !s.started[ev.Package] && ev.Action == "start":
 			s.started[ev.Package] = true
@@ -987,9 +989,10 @@ func (c *OutputCollector) withInputs(vs []protocol.PackageVerdict) []protocol.Pa
 // testing.T.Run descendant has no entry in the framework's counts file.
 func (c *OutputCollector) textEvidence(pkg string, r *SuiteResult) bool {
 	tally := &runTally{}
-	reader := startWriter{body: io.Discard, run: tally, verify: &c.verify, started: map[string]bool{pkg: true}}
+	reader := startWriter{body: &c.assertions, run: tally, verify: &c.verify, started: map[string]bool{pkg: true}}
 	var out bytes.Buffer
 	var seen bool
+	st := newStamper()
 	for line := range bytes.Lines(r.Stdout) {
 		var ev struct{ Action, Test, Output string }
 		if json.Unmarshal(line, &ev) != nil {
@@ -1000,8 +1003,8 @@ func (c *OutputCollector) textEvidence(pkg string, r *SuiteResult) bool {
 		if ev.Action == "output" {
 			out.WriteString(ev.Output)
 		}
-		if ev.Test != "" && (isVerdict(ev.Action) || ev.Action == "attr") {
-			reader.writeLine(line)
+		if ev.Test != "" {
+			reader.writeLine(st.line(line))
 		}
 	}
 	if !seen {

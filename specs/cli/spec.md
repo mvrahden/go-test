@@ -128,7 +128,16 @@ A shared method or fuzz target alone SHALL NOT establish overlap between differe
 - **THEN** live and replayed views count only real matches even beside a passing alternative
 
 ### Requirement: Exact behavior selection
---exact=<Go test path> SHALL select a literal leaf in one package on a test, spec or summary run. Repeat it to require every distinct path. Record each outcome, refuse absent or ambiguous passes with exit 2, and preserve failures. Another selection, repetition or replay is incompatible. Paths use current Go names and can change across edits. A pass establishes execution, independently of the assertion census and its CI policy.
+--exact=<Go test path> SHALL select a literal leaf in one package on a test, spec or summary run. Repeat it to require every distinct path. Record each outcome, refuse absent or ambiguous passes with exit 2, and preserve failures. Another selection, repetition or replay is incompatible. Go names can change across edits. A pass proves execution. Exact paths SHALL stop at their last level. Use structural parentage when available. Traversal alone SHALL NOT count as a vacuous pass.
+
+#### Scenario: Parallel slash siblings
+- **WHEN** parallel siblings are named . and ./pkg
+- **THEN** selecting the shorter leaf alone never starts the longer sibling
+- **AND** selecting both credits each independently of completion order
+
+#### Scenario: Missing native child under CI
+- **WHEN** a CI selector reaches only the parent of a missing native child
+- **THEN** traversal earns no vacuous pass and every view reports the unmet selection
 
 #### Scenario: An exact set after a case disappears
 - **WHEN** two literal paths are requested and only one runs

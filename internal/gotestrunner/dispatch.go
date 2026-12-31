@@ -111,6 +111,17 @@ func (r *streamRun) runSuite(t SuiteTarget, idx int, mode suiteMode, held chan s
 	if held != nil {
 		defer r.slots.leave(held)
 	}
+	if len(r.cfg.Exact) != 0 {
+		// Go enters every matching prefix, then accepts all further levels
+		// once the pattern ends. An impossible final level keeps each path
+		// open for traversal but rejects every extension, even a slash in
+		// a sibling label. Only the binary receives this extra constraint.
+		alts := splitTopLevelOr(t.RunFilter)
+		for i := range alts {
+			alts[i] += "/$a"
+		}
+		t.RunFilter = strings.Join(alts, "|")
+	}
 	keys := plannedKeys(r.plan, &t)
 	stopped := func() {
 		traceSuite("stopped", &t, keys)

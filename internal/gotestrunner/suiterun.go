@@ -410,7 +410,7 @@ func askTestLog(target *SuiteTarget, env []string) (path, blind string) {
 // counts to and names it in env; "" and env as given for a process that
 // writes none. testing prints the counts' attributes only under -v.
 func askCounts(target SuiteTarget, env []string, test2json bool) (string, []string) { //nolint:gocritic // hugeParam: as RunSingleSuite
-	if target.CountsDir == "" || test2json && target.RunFilter == "" || target.Bench {
+	if target.CountsDir == "" || test2json || target.Bench {
 		return "", env
 	}
 	f, err := os.CreateTemp(target.CountsDir, "*.jsonl")

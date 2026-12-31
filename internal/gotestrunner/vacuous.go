@@ -63,6 +63,7 @@ func (x *assertionIndex) observe(line []byte) {
 	var ev struct {
 		Action, Package, Test, Key, Value string
 		Gotest                            *protocol.Stamp
+		Traversal                         bool
 	}
 	if json.Unmarshal(line, &ev) != nil || ev.Test == "" {
 		return
@@ -73,18 +74,31 @@ func (x *assertionIndex) observe(line []byte) {
 	}
 	switch ev.Action {
 	case "run":
-		x.started(key)
+		x.started(key, ev.Gotest)
 		x.capture(key, ev.Gotest, ev.Action)
 	case "attr":
 		x.attr(key, ev.Key, ev.Value)
 	case "pass", "fail", "skip":
 		x.capture(key, ev.Gotest, ev.Action)
+		if ev.Traversal {
+			delete(x.pending, key)
+			return
+		}
 		x.verdict(key, ev.Action)
 	}
 }
 
 // started marks every test above key's as a parent.
-func (x *assertionIndex) started(key assertionKey) {
+func (x *assertionIndex) started(key assertionKey, stamp *protocol.Stamp) {
+	if stamp != nil && stamp.Subtest != "" {
+		if parent := protocol.PlacementFromStamp(key.test, *stamp).Parent; parent != "" {
+			if x.parents == nil {
+				x.parents = map[assertionKey]bool{}
+			}
+			x.parents[assertionKey{key.pkg, parent, key.instance}] = true
+		}
+		return
+	}
 	for i := range len(key.test) {
 		if key.test[i] == '/' {
 			if x.parents == nil {
