@@ -88,7 +88,7 @@ In a text run given no -run, -skip, -list or -count=0, nor -test.run, -test.skip
 - **THEN** passes each, never naming a suite as one that ran no tests
 
 ### Requirement: A requested behavior
-An ordinary positive -run SHALL record the pattern and decision and exit 2 on no complete match across the run, including replay. Failures, skips and interruptions stand. A -skip that can exclude a requested declared method or fuzz target, focus, group filters, -list, ^$, zero count and binary flags after -args may leave no work. A successful wrapper, filtered group or prefix that only leads to a deeper selector SHALL count in raw Tests alone, marked Traversal.
+An ordinary positive -run SHALL record the pattern and decision and exit 2 on no complete match across the run, including replay. Failures, skips and interruptions stand. A -skip covering requested work in either package variant, focus, group filters, -list, ^$, zero count and binary flags after -args may leave no work. A successful wrapper, filtered group or prefix that only leads to a deeper selector SHALL count in raw Tests alone, marked Traversal.
 
 #### Scenario: Fuzz inputs selected by name
 - **WHEN** a positive pattern enters a fuzz target to select an input
@@ -111,6 +111,21 @@ An ordinary positive -run SHALL record the pattern and decision and exit 2 on no
 - **WHEN** only one of two same-named suite wrappers contains a requested method
 - **THEN** the successful wrapper without a matching child contributes no behavior in any view
 - **AND** deliberate exclusions and zero repetitions still allow empty runs
+
+### Requirement: Descendant selection and traversal
+A shared method or fuzz target alone SHALL NOT establish overlap between different descendant selectors. For dynamic levels, accept identical expressions, catch-all patterns or a literal covered by the other expression. If overlap is unknown, an otherwise empty positive request exits 2. A synthesized suite left empty after traversal SHALL contribute no pass in any view.
+
+#### Scenario: Disjoint descendants
+- **WHEN** a request names a missing child and the skip names a sibling
+- **THEN** the sibling cannot excuse the miss and a matching exclusion still permits emptiness
+
+#### Scenario: Excluding a twin method
+- **WHEN** a positive pattern explicitly excludes a method of the external twin
+- **THEN** the external method and a duplicate with a Go suffix permit an empty selection
+
+#### Scenario: A synthetic fuzz suite
+- **WHEN** a missing fuzz input leaves a synthetic suite empty
+- **THEN** live and replayed views count only real matches even beside a passing alternative
 
 ### Requirement: Exact behavior selection
 --exact=<Go test path> SHALL select a literal leaf in one package on a test, spec or summary run. Repeat it to require every distinct path. Record each outcome, refuse absent or ambiguous passes with exit 2, and preserve failures. Another selection, repetition or replay is incompatible. Paths use current Go names and can change across edits. A pass establishes execution, independently of the assertion census and its CI policy.

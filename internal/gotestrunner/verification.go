@@ -3,6 +3,7 @@ package gotestrunner
 import (
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -19,7 +20,7 @@ type verification struct {
 	result           *protocol.SelectionResult
 }
 
-func (v *verification) init(cfg *PipelineConfig, flags *ParsedFlags, declared *DeclaredUnits) {
+func (v *verification) init(cfg *PipelineConfig, flags *ParsedFlags, overlay *OverlayResult) {
 	if flags.UserRunFilter == "" {
 		return
 	}
@@ -42,7 +43,9 @@ func (v *verification) init(cfg *PipelineConfig, flags *ParsedFlags, declared *D
 	if v.strict && flags.UserSkipFilter != "" {
 		skip, err := parseNameFilter(flags.UserSkipFilter, "-skip")
 		if err == nil {
-			v.strict = !filter.overlaps(skip, declared.Tests) && !filter.overlaps(skip, declared.Fuzz)
+			v.strict = !filter.overlaps(skip, overlay.Declared.Tests) &&
+				!filter.overlaps(skip, overlay.twinTests) &&
+				!filter.overlaps(skip, overlay.Declared.Fuzz)
 		}
 	}
 }
@@ -51,8 +54,16 @@ func (v *verification) init(cfg *PipelineConfig, flags *ParsedFlags, declared *D
 // empty run. Dynamic descendants are unknown until the method runs.
 func (f nameFilter) overlaps(skip nameFilter, units []CensusCase) bool {
 	for _, unit := range units {
-		if f.matches(unit.Path, true) && skip.matches(unit.Path, true) {
-			return true
+		levels := strings.Split(unit.Path, "/")
+		for _, run := range f.alts {
+			if !matchesSharedLevels(run, levels) {
+				continue
+			}
+			for _, exclude := range skip.alts {
+				if matchesSharedLevels(exclude, levels) && compatibleChildren(run, exclude, len(levels)) {
+					return true
+				}
+			}
 		}
 	}
 	return false
@@ -71,19 +82,43 @@ func (v *verification) traversal(test string) bool {
 // requires one whole alternative, even when a different one is partial.
 func (f nameFilter) matches(test string, prefix bool) bool {
 	levels := strings.Split(test, "/")
-alternatives:
 	for _, alt := range f.alts {
-		if !prefix && len(alt) > len(levels) {
-			continue
+		if (prefix || len(alt) <= len(levels)) && matchesSharedLevels(alt, levels) {
+			return true
 		}
-		for i, re := range alt[:min(len(alt), len(levels))] {
-			if !re.MatchString(levels[i]) {
-				continue alternatives
-			}
-		}
-		return true
 	}
 	return false
+}
+
+func matchesSharedLevels(alt []*regexp.Regexp, levels []string) bool {
+	for i, re := range alt[:min(len(alt), len(levels))] {
+		if !re.MatchString(levels[i]) {
+			return false
+		}
+	}
+	return true
+}
+
+// Beyond a declared method or fuzz target we have no inventory. Require
+// evidence of overlap at each shared dynamic level. Unrelated patterns
+// and unknown regex intersections leave verification strict.
+func compatibleChildren(run, skip []*regexp.Regexp, depth int) bool {
+	for i := depth; i < min(len(run), len(skip)); i++ {
+		a, b := run[i], skip[i]
+		if a.String() != b.String() && !coversLevel(a, b) && !coversLevel(b, a) {
+			return false
+		}
+	}
+	return true
+}
+
+func coversLevel(pattern, other *regexp.Regexp) bool {
+	switch pattern.String() {
+	case "", ".", ".*", "^.*$":
+		return true
+	}
+	literal, ok := other.LiteralPrefix()
+	return ok && pattern.MatchString(literal)
 }
 
 func (v *verification) observe(test, action string) {

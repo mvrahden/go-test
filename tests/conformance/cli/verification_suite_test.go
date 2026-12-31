@@ -139,10 +139,61 @@ func (*CLIVerificationTestSuite) TestExclusions(t *gotest.T) {
 		w.It("text and JSON count the same surviving native child", func(it *gotest.T) {
 			const pattern = "-run=Cart/TestRaw/raw"
 			const skip = "-skip=Cart/TestRaw/other"
+			gotest.Contains(it, verificationRun(it, 0, "-run=Cart/TestRaw", skip).Stderr, "tests: 1 passed")
 			gotest.Contains(it, verificationRun(it, 0, pattern, skip).Stderr, "tests: 1 passed")
 			run := verificationRun(it, 0, "-json", pattern, skip)
 			_, b := closingResult(it, &run)
 			gotest.Equal(it, &tally{Passed: 1}, b)
+		})
+	})
+}
+
+func (*CLIVerificationTestSuite) TestDescendants(t *gotest.T) {
+	t.When("a request names a missing child and the skip names a sibling", func(w *gotest.T) {
+		w.It("the sibling cannot excuse the miss and a matching exclusion still permits emptiness", func(it *gotest.T) {
+			const skip = "-skip=Cart/TestAdd/one_item/^price$"
+			run := verificationRun(it, 2, "-json", "--live", "-run=Cart/TestAdd/one_item/^missing$", skip)
+			gotest.Contains(it, run.Stdout, `"Status":"no-match"`)
+			gotest.Equal(it, 2, replayStream(it, run.Stdout, "summary").Exit)
+			verificationRun(it, 0, "-run=Cart/TestAdd/one_item/^price$", skip)
+			verificationRun(it, 2, "-run=Cart/TestRaw/^missing$", "-skip=Cart/TestRaw/^other$")
+			const fuzz = "FuzzFuzzCountTestSuite_FuzzPasses/"
+			selectionProbe(it, "behaviorcountfuzz", 2, "-run="+fuzz+"missing", "-skip="+fuzz+"other")
+		})
+	})
+	t.When("a positive pattern explicitly excludes a method of the external twin", func(w *gotest.T) {
+		w.It("the external method and a duplicate with a Go suffix permit an empty selection", func(it *gotest.T) {
+			run := verificationRun(it, 0, "-json", "-run=Cart/TestRemove", "-skip=Cart/TestRemove")
+			gotest.Contains(it, run.Stdout, `"Status":"empty"`)
+			verificationRun(it, 0, "-run=Cart/TestRemove", "-skip=.")
+			const duplicate = "^TestTwinTestSuite$/^TestShared#01$"
+			selectionProbe(it, "specslashes", 0, "-run="+duplicate, "-skip="+duplicate)
+			verificationRun(it, 2, "-run=Cart/TestAbsent", "-skip=Cart/TestRemove")
+		})
+	})
+}
+
+func (*CLIVerificationTestSuite) TestSynthetic(t *gotest.T) {
+	t.When("a missing fuzz input leaves a synthetic suite empty", func(w *gotest.T) {
+		w.It("live and replayed views count only real matches even beside a passing alternative", func(it *gotest.T) {
+			const miss = "-run=FuzzFuzzCountTestSuite_FuzzPasses/missing"
+			const pkg = "behaviorcountfuzz"
+			const mixed = miss + "|Cart/TestRemove"
+			const cart = "../testdata/verification/"
+			empty := selectionProbe(it, pkg, 2, "-json", miss)
+			one := selectionProbe(it, pkg, 0, "-json", mixed, cart)
+			_, counts := closingResult(it, &one)
+			gotest.Equal(it, &tally{Passed: 1}, counts)
+			for _, cmd := range []string{"spec", "summary"} {
+				gotest.NotContains(it, selectionProbe(it, pkg, 2, cmd, miss).Stdout, "1 passed")
+				gotest.NotContains(it, replayStream(it, empty.Stdout, cmd).Stdout, "1 passed")
+				want := "1 test passed"
+				if cmd == "spec" {
+					want = "1 behavior: 1 passed"
+				}
+				gotest.Contains(it, selectionProbe(it, pkg, 0, cmd, mixed, cart).Stdout, want)
+				gotest.Contains(it, replayStream(it, one.Stdout, cmd).Stdout, want)
+			}
 		})
 	})
 }

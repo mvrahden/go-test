@@ -142,6 +142,8 @@ lint:
 
 Use a [positive pattern](../specs/cli/spec.md#requirement-a-requested-behavior) to look for at least one match across packages. If a script previously relied on a typo returning success, handle exit 2. Use `-run='^$'` to explicitly request no tests.
 
+When combining `-run` and `-skip`, anchor sibling names such as `^price$` and `^quantity$`. If two complex expressions might overlap on a dynamically named child, gotest can still report a miss. Use the same expression at that level when you intend to exclude the whole selection.
+
 For a checklist, copy full Go names from a run into [exact selections](../specs/cli/spec.md#requirement-exact-behavior-selection).
 
 ```sh

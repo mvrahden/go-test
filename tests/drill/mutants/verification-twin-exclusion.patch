@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLIVerification .* / the external method and a duplicate with a Go suffix permit an empty selection \(
+Clause: when a positive pattern explicitly excludes a method of the external twin → the external method and a duplicate with a Go suffix permit an empty selection
+--- a/internal/gotestrunner/verification.go
++++ b/internal/gotestrunner/verification.go
+@@ -44,7 +44,7 @@
+ 		skip, err := parseNameFilter(flags.UserSkipFilter, "-skip")
+ 		if err == nil {
+ 			v.strict = !filter.overlaps(skip, overlay.Declared.Tests) &&
+-				!filter.overlaps(skip, overlay.twinTests) &&
++				true &&
+ 				!filter.overlaps(skip, overlay.Declared.Fuzz)
+ 		}
+ 	}

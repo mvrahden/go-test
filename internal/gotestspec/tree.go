@@ -1389,7 +1389,9 @@ func attachFuzzWrappers(pkg *Package) {
 		suiteName := "Test" + suiteType
 		suite := suites[suiteName]
 		if suite == nil {
-			suite = &Node{Name: suiteName, Status: StatusPass, Start: n.Start, End: n.End}
+			// A display parent has no passing behavior of its own if all
+			// of its children are removed as traversal.
+			suite = &Node{Name: suiteName, Status: StatusPass, Start: n.Start, End: n.End, traversal: true}
 			suites[suiteName] = suite
 			synthesized = append(synthesized, suite)
 			kept = append(kept, suite)

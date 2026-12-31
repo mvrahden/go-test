@@ -33,7 +33,8 @@ type OverlayResult struct {
 	groups groupSelection
 	// Declared are the units the packages declare, which the census holds a
 	// green run to.
-	Declared DeclaredUnits
+	Declared  DeclaredUnits
+	twinTests []CensusCase
 	// Plan is every static fact the run reads about the packages' suites.
 	Plan *RunPlan
 }
@@ -89,7 +90,9 @@ func GenerateOverlay(loaded []*gotestgen.LoadResult, broken []gotestgen.BrokenPa
 	var suitePkgs []string
 	var noSuitePkgs []string
 	var declared DeclaredUnits
+	var twins []CensusCase
 	for _, r := range allResults {
+		twins = appendCases(twins, r.PkgPath, r.TwinCases)
 		declared.Tests = appendCases(declared.Tests, r.PkgPath, r.TestCases)
 		declared.Fuzz = appendCases(declared.Fuzz, r.PkgPath, r.FuzzCases)
 		declared.Benchmarks = appendCases(declared.Benchmarks, r.PkgPath, r.BenchCases)
@@ -110,6 +113,7 @@ func GenerateOverlay(loaded []*gotestgen.LoadResult, broken []gotestgen.BrokenPa
 		BrokenPackages:  broken,
 		NoSuitePackages: noSuitePkgs,
 		Declared:        declared,
+		twinTests:       twins,
 		Plan:            planRun(allResults),
 	}, cleanup, nil
 }

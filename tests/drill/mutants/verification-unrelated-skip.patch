@@ -2,12 +2,12 @@ Expect: ^FAIL .*conformance/cli CLIVerification .* / unrelated exclusions cannot
 Clause: when a positive pattern misses beside an excluded suite or an unrelated skip pattern → unrelated exclusions cannot satisfy the request in any view
 --- a/internal/gotestrunner/verification.go
 +++ b/internal/gotestrunner/verification.go
-@@ -51,7 +51,7 @@
- // empty run. Dynamic descendants are unknown until the method runs.
- func (f nameFilter) overlaps(skip nameFilter, units []CensusCase) bool {
- 	for _, unit := range units {
--		if f.matches(unit.Path, true) && skip.matches(unit.Path, true) {
-+		if true || f.matches(unit.Path, true) && skip.matches(unit.Path, true) {
- 			return true
+@@ -43,7 +43,7 @@
+ 	if v.strict && flags.UserSkipFilter != "" {
+ 		skip, err := parseNameFilter(flags.UserSkipFilter, "-skip")
+ 		if err == nil {
+-			v.strict = !filter.overlaps(skip, overlay.Declared.Tests) &&
++			v.strict = false && !filter.overlaps(skip, overlay.Declared.Tests) &&
+ 				!filter.overlaps(skip, overlay.twinTests) &&
+ 				!filter.overlaps(skip, overlay.Declared.Fuzz)
  		}
- 	}

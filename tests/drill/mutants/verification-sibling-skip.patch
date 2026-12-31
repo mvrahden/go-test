@@ -1,0 +1,13 @@
+Expect: ^FAIL .*conformance/cli CLIVerification .* / the sibling cannot excuse the miss and a matching exclusion still permits emptiness \(
+Clause: when a request names a missing child and the skip names a sibling → the sibling cannot excuse the miss and a matching exclusion still permits emptiness
+--- a/internal/gotestrunner/verification.go
++++ b/internal/gotestrunner/verification.go
+@@ -60,7 +60,7 @@
+ 				continue
+ 			}
+ 			for _, exclude := range skip.alts {
+-				if matchesSharedLevels(exclude, levels) && compatibleChildren(run, exclude, len(levels)) {
++				if matchesSharedLevels(exclude, levels) {
+ 					return true
+ 				}
+ 			}
